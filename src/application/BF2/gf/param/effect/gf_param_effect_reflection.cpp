@@ -9,12 +9,12 @@
 
 namespace gf {
 
-fw::Reflection *createReflectionEffFootStep() {
+fw::Reflection &createReflectionEffFootStep() {
 #line 23
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(1, nullptr);
   FootStepParam::createReflection(reflection, "footstep", 0);
-  return reflection;
+  return *reflection;
 }
 
 } // namespace gf

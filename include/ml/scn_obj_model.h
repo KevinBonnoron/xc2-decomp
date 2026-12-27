@@ -15,6 +15,24 @@ namespace ml {
 class Scn;
 class WinProc;
 
+// Inferred role: adds change to scale and keeps every component at least 0.001; original name unknown.
+// Evidence: inlined in ScnObjModel::addScl (1.0.0: 0x7100755500) and ScnDebugManipuScale::checkMouseMove (0x710074b964).
+inline void unknown905(mm::Vec3 &scale, const mm::Vec3 &change) {
+  scale += change;
+  if (scale.x < 0.001f) {
+    f32 add = 0.001f - scale.x;
+    scale += mm::Vec3(add, add, add);
+  }
+  if (scale.y < 0.001f) {
+    f32 add = 0.001f - scale.y;
+    scale += mm::Vec3(add, add, add);
+  }
+  if (scale.z < 0.001f) {
+    f32 add = 0.001f - scale.z;
+    scale += mm::Vec3(add, add, add);
+  }
+}
+
 class ScnObjModel : public ScnObj {
 public:
   struct RENDER_INFO {
@@ -45,6 +63,12 @@ public:
   const RENDER_OFFSET_INFO *getOffsetInfo(bool isBack) const;
   bool isDisp() const;
   bool isClip() const;
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: reads the requested display flag that setDisp stores. Its user is tail (1.0.0: 0x7100753f68, 14 instructions). Forms tried without the helper: the plain test
+  // `unknown34c & FLAG_UNKNOWN_16` read twice, held in a `bool` local, or with the operands of `!=` swapped gives 14 instructions with the clear arm laid out first (tbnz/cbnz,
+  // InstCombine turns the one-use test into a branch on zero); through the inlined `bool` getter the test stays shared and keeps the game's tbz.
+  bool isDispNext() const { return unknown34c & FLAG_UNKNOWN_16; }
   void renderDebug(DebDraw *debDraw) override;
   void tail() override;
   ~ScnObjModel() override {}

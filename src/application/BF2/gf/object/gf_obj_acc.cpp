@@ -357,6 +357,17 @@ bool GfObjAcc::isCameraFadeDisableForBattle() const { return GfObjUtil::testFlag
 
 void GfObjAcc::setCameraFadeDisableForBattle(bool isDisable) { GfObjUtil::setFlag(m_GFOBJ_INFO, OBJ_FLAG_UNKNOWN_12, isDisable); }
 
+bool GfObjAcc::isCameraFadeAllOK() const {
+  f32 alpha = getAlphaCamera();
+  if (isCameraFadeEnable() && (!isCameraFadeDisableForEvent() || (isCameraFadeDisableForEvent() && alpha < 1.0f)) &&
+      (!isCameraFadeDisableForBattle() || (isCameraFadeDisableForBattle() && alpha < 1.0f))) {
+    if (m_obj == nullptr || GfObjUtil::getParentObj(m_obj) == nullptr) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void GfObjAcc::setCollisionChar(bool isEnable) {
   if (m_obj == nullptr) {
     return;
@@ -711,7 +722,7 @@ bool GfObjAcc::isLoadedWaitOK() const {
   return true;
 }
 
-u16 GfObjAcc::getView() const { return m_GFOBJ_INFO != nullptr ? m_GFOBJ_INFO->unknown02 : 0; }
+u32 GfObjAcc::getView() const { return m_GFOBJ_INFO != nullptr ? m_GFOBJ_INFO->unknown02 : 0; }
 
 u32 GfObjAcc::getLayer() const { return m_obj != nullptr ? m_obj->m_layer : 4; }
 

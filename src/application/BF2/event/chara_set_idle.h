@@ -1,5 +1,6 @@
 #pragma once
 #include "event/i_cmd.h"
+#include "gf/object/gf_obj_handle.h"
 #include "types.h"
 
 namespace gf {
@@ -11,7 +12,10 @@ namespace event {
 class CharaDysUpdater;
 
 class CharaSetIdle : public ICmd {
+  friend class CharaObj;
+
 public:
+  CharaSetIdle() : unknown08(0), unknown10(gf::unknown020), m_charaDysUpdater(nullptr), unknown20(0) {}
   static const char *type2stat(int type);
   static const char *type2name(int type);
   virtual void init();

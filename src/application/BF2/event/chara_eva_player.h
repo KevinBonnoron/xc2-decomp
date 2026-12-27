@@ -26,7 +26,7 @@ public:
   virtual ~CharaEvaPlayer();
   void stop();
   void update(f32 delta);
-  inline void setSpMotWeapon(bool isSpMotion, void *data);
+  void setSpMotWeapon(bool isSpMotion, void *data);
   void setScaleWeapon(f32 scale);
   void playTar(bool isPlay, const mm::Vec3 &tar);
   void playAction(int type);
@@ -39,6 +39,7 @@ public:
   void stopAction();
 
   void setPos(const mm::Vec3 &pos) { this->unknown140 = pos; }
+  const mm::Vec3 &unknown001() const { return unknown140; } // Inferred role: gets the position; original name unknown.
 
 private:
   u32 unknown08;                      // Inferred role: flags; original member name unknown.

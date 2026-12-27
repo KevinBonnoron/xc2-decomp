@@ -7,11 +7,15 @@
 #include "ml/critical_section.h"
 #include "ml/dev_graph.h"
 #include "ml/work_cpu.h"
+#include "mm_mtl/fixstr.h"
+#include "mm_mtl/hash.h"
 #include "mtl/alloc_handle.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 #include "nn/os.h"
 
 namespace ml {
+
+u32 DrCalcTexStreamMan::MEM_4K_ALIGNMENT = 0x1000;
 
 // The game clears the four lists with one memset of 0x50 bytes (value-initialisation). The statement order is the one found to match
 // (0x71008b2000): the order of the members merges the two read mode limits (0x2490, 0x2494) into one 64-bit store and the order [0], [1]
@@ -177,28 +181,33 @@ bool DrCalcTexStreamMan::memSeachOptimization(u32 size) {
   return isFound;
 }
 
+// Inferred helper: splits the last `size` bytes off a free object (or takes it whole) and marks the result used; original name unknown.
+static DrCalcTexStmObj *unknown001(DrCalcTexStreamMan *man, DrCalcTexStmObj *obj, u32 size) {
+  // Unsigned: the game adds it to the address with a zero extension (1.0.0: 0x71008b4470, uxtw).
+  u32 rest = obj->unknown20 - size;
+  if (rest != 0) {
+    DrCalcTexStmObj *child = man->unknown18.unknown00;
+    if (child == nullptr) {
+      return nullptr;
+    }
+    obj->unknown20 = rest;
+    child->unknown20 = size;
+    child->unknown18 = obj->unknown18 + rest;
+    man->unknown18.unknown001(child);
+    child->unknown24 = 0;
+    man->unknown08.unknown003(obj, child);
+    obj = child;
+  } else {
+    obj->unknown24 = 0;
+  }
+  obj->unknown24 |= 1;
+  return obj;
+}
+
 DrCalcTexStmObj *DrCalcTexStreamMan::createBackwardFreeObj(u32 size) {
   for (DrCalcTexStmObj *obj = unknown08.unknown08; obj != nullptr; obj = obj->unknown08) {
-    if ((obj->unknown24 & 1) == 0 && static_cast<u32>(obj->unknown20) >= size) {
-      // Unsigned: the game adds it to the address with a zero extension (1.0.0: 0x71008b4470, uxtw).
-      u32 rest = obj->unknown20 - size;
-      if (rest != 0) {
-        DrCalcTexStmObj *child = unknown18.unknown00;
-        if (child == nullptr) {
-          return nullptr;
-        }
-        obj->unknown20 = rest;
-        child->unknown20 = size;
-        child->unknown18 = obj->unknown18 + rest;
-        unknown18.unknown001(child);
-        child->unknown24 = 0;
-        unknown08.unknown003(obj, child);
-        obj = child;
-      } else {
-        obj->unknown24 = 0;
-      }
-      obj->unknown24 |= 1;
-      return obj;
+    if ((obj->unknown24 & 1) == 0 && obj->unknown20 >= size) {
+      return unknown001(this, obj, size);
     }
   }
   return nullptr;
@@ -216,11 +225,11 @@ DrCalcTexStmObj *DrCalcTexStreamMan::createAheadFreeObj(u32 size) {
   return nullptr;
 }
 
+// The split arm is written first: inlined into copyTempBuff (0x71008b4a34) the game computes the address of `unknown18` (`add x22, x19, #24`) in the
+// `rest == 0` arm before the store of `unknown24` (0x71008b4adc); with the empty arm first the store comes before it (the standalone copy is the same).
 bool DrCalcTexStreamMan::createSizeFreeObj(DrCalcTexStmObj *object, u32 size) {
   int rest = object->unknown20 - size;
-  if (rest == 0) {
-    object->unknown24 = 0;
-  } else {
+  if (rest != 0) {
     DrCalcTexStmObj *child = unknown18.unknown00;
     if (child == nullptr) {
       return false;
@@ -231,6 +240,8 @@ bool DrCalcTexStreamMan::createSizeFreeObj(DrCalcTexStmObj *object, u32 size) {
     unknown18.unknown001(child);
     child->unknown24 = 0;
     unknown08.unknown003(object, child);
+  } else {
+    object->unknown24 = 0;
   }
   object->unknown24 |= 1;
   return true;
@@ -266,6 +277,65 @@ void DrCalcTexStreamMan::changeListAndCopyMemObj(DrCalcTexStmObj *first, DrCalcT
   unknown08.changeList(first, second);
 }
 
+// 1.0.0: 0x71008b4bc4 (85 instructions); createBackwardFreeObj inlined.
+DrCalcTexStmObj *DrCalcTexStreamMan::copyMemObj(DrCalcTexStmObj *object) {
+  DrCalcTexStmObj *copy = createBackwardFreeObj(object->unknown20);
+  if (copy == nullptr) {
+    return nullptr;
+  }
+  changeListAndCopyMemObj(copy, object);
+  return copy;
+}
+
+// 1.0.0: 0x71008b4a34 (100 instructions). The first free object (getTopAheadFreeObj, inlined) is used when it is big enough, split by createSizeFreeObj
+// (a failure returns nullptr, there is no copyMemObj fallback) and swapped with the object by changeListAndCopyMemObj; otherwise copyMemObj. The flags of
+// the old object are read once: `unknown24 | 0x10` is stored before the test of bit 1.
+DrCalcTexStmObj *DrCalcTexStreamMan::copyTempBuff(DrCalcTexStmObj *object) {
+  DrCalcTexStmObj *copy = getTopAheadFreeObj();
+  if (copy != nullptr && static_cast<u32>(copy->unknown20) >= static_cast<u32>(object->unknown20)) {
+    if (!createSizeFreeObj(copy, object->unknown20)) {
+      return nullptr;
+    }
+    changeListAndCopyMemObj(copy, object);
+  } else {
+    copy = copyMemObj(object);
+    if (copy == nullptr) {
+      return nullptr;
+    }
+  }
+  u32 flags = object->unknown24;
+  object->unknown24 = flags | 0x10;
+  if (flags & 2) {
+    copy->unknown24 |= 2;
+  }
+  return copy;
+}
+
+// 1.0.0: 0x71008b4260 (113 instructions); both searches inlined.
+DrCalcTexStmObj *DrCalcTexStreamMan::createReadFreeObj(u32 size) {
+  if (m_cacherClearMode & 1) {
+    return createBackwardFreeObj(size);
+  }
+  return createAheadFreeObj(size);
+}
+
+// 1.0.0: 0x71008b45e8 (59 instructions). Searches from the end: a used object without the 0x400 flag ends the search and so does a free one that is too small;
+// the object is split from its tail end by unknown001, like createBackwardFreeObj does.
+DrCalcTexStmObj *DrCalcTexStreamMan::createSizeModeFreeObj(u32 size) {
+  for (DrCalcTexStmObj *obj = unknown08.unknown08; obj != nullptr; obj = obj->unknown08) {
+    if ((obj->unknown24 & 1) == 0) {
+      if (obj->unknown20 < size) {
+        return nullptr;
+      }
+      return unknown001(this, obj, size);
+    }
+    if ((obj->unknown24 & 0x400) == 0) {
+      return nullptr;
+    }
+  }
+  return nullptr;
+}
+
 void DrCalcTexStreamMan::changeListAndMoveMemObj(DrCalcTexStmObj *object) {
   DrCalcTexStmObj *prev = object->unknown08;
   memmove(prev->unknown18, object->unknown18, object->unknown20);
@@ -277,6 +347,27 @@ void DrCalcTexStreamMan::changeListAndMoveMemObj(DrCalcTexStmObj *object) {
   object->unknown24 |= 0x10;
 }
 
+// 1.0.0: 0x71008b47dc (79 instructions). Merges the object with a free neighbour before it (it becomes the object) and then with a free one after it. The
+// sums load the neighbour first (`prev->unknown20 + object->unknown20`, `next->unknown20 + object->unknown20`: a product or sum of loads is ordered by the program order of its
+// loads), and the unlink of DrResChankList (the link pair of the object) keeps the pre-indexed pair address out of the entry load of the previous object.
+void DrCalcTexStreamMan::clearMemObj(DrCalcTexStmObj *object) {
+  DrCalcTexStmObj *prev = object->unknown08;
+  object->unknown24 = 0;
+  if (prev != nullptr && (prev->unknown24 & 1) == 0) {
+    prev->unknown20 = prev->unknown20 + object->unknown20;
+    unknown08.unknown001(object);
+    unknown18.unknown004(object);
+    object = prev;
+  }
+  DrCalcTexStmObj *next = object->unknown10;
+  if (next != nullptr && (next->unknown24 & 1) == 0) {
+    object->unknown20 = next->unknown20 + object->unknown20;
+    unknown08.unknown001(next);
+    next->unknown24 = 0;
+    unknown18.unknown004(next);
+  }
+}
+
 void DrCalcTexStreamMan::releaseFreeObj(DrCalcTexStmObj *&object) {
   if (object != nullptr) {
     clearMemObj(object);
@@ -285,6 +376,14 @@ void DrCalcTexStreamMan::releaseFreeObj(DrCalcTexStmObj *&object) {
 }
 
 void DrCalcTexStreamMan::jobWait() { WorkCpu::sync(unknown2498, WKCPU_SYNC_UNKNOWN_0, CPUID_UNKNOWN_0); }
+
+// 1.0.0: 0x71008b24a8 (47 instructions); stateUpdate is inlined.
+void DrCalcTexStreamMan::update() {
+  calcUpdateList();
+  stateUpdate();
+  calcMemOptimization();
+  afterUpdate();
+}
 
 // 1.0.0: 0x71008b257c (145 instructions). Loop forms that matter (measured, docs/lessons.md "for_each form"): the loops are `while` loops over a pointer declared
 // before them, a `for (T *obj = ...;;)` leaves the empty for.cond.cleanup block of the loop variable and the exit block ends up ahead of the loop, so early Tail
@@ -311,6 +410,17 @@ void DrCalcTexStreamMan::calcUpdateList() {
       obj->updateHeaderInfo();
       obj = obj->unknown10;
     }
+  }
+}
+
+// 1.0.0: 0x71008b27c0 (42 instructions); the store order is the one measured to match (0x2488 first: the other five orders give 10 to 23 differing lines). The call of
+// DrCalcStmListObj::update is inlined; its statement order (mode, unknownc8, flag, table) gives the game's index/mask registers in this loop and in update() itself.
+void DrCalcTexStreamMan::stateUpdate() {
+  unknown2488 = 0;
+  unknown2494 = unknown2490;
+  unknown2490 = 3;
+  for (DrCalcStmListObj *list = unknown28.unknown00; list != nullptr; list = list->unknown10) {
+    list->update();
   }
 }
 
@@ -436,19 +546,13 @@ void DrCalcTexStreamMan::release() {
       unknown2070[i].~DrCalcTexStmObj();
     }
     unknown206c = 0;
-    if (unknown2070 != nullptr) {
-      mtl::MemManager::deallocate(unknown2070, 0, false);
-      unknown2070 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown2070);
     unknown18.unknown00 = nullptr;
     unknown18.unknown08 = nullptr;
     unknown08.unknown00 = nullptr;
     unknown08.unknown08 = nullptr;
     DevGraph::releaseMemPoolBuffer(unknown2078);
-    if (unknown2078 != nullptr) {
-      mtl::MemManager::deallocate(unknown2078, 0, false);
-      unknown2078 = nullptr;
-    }
+    MTL_SAFE_FREE(unknown2078);
   }
   m_cacherClearMode = 0;
 }
@@ -474,6 +578,72 @@ bool DrCalcTexStreamMan::memTempCopy(u32 size) {
   return isEmpty;
 }
 
+DrCalcStmListObj *DrCalcTexStreamMan::checkTexStmListObj(const char *path, u32 hash) {
+  DrCalcStmListObj *heads[3] = {unknown28.unknown00, unknown38[DrMan::s_nDblStockIdx].unknown00, unknown38[DrMan::s_nDblIdx].unknown00};
+  DrCalcStmListObj *list;
+  if (!(m_cacherClearMode & FLAG_UNKNOWN_4)) {
+    for (int i = 0; i < 3; i++) {
+      for (list = heads[i]; list != nullptr; list = list->unknown10) {
+        if (!(list->unknown80 & 0x10000002) && list->unknown1d8 == hash && strcmp(list->unknownd4.c_str(), path) == 0) {
+          list->unknowna6++;
+          return list;
+        }
+      }
+    }
+  } else {
+    for (int i = 0; i < 3; i++) {
+      for (list = heads[i]; list != nullptr; list = list->unknown10) {
+        if (!(list->unknown80 & 0x10010002)) {
+          s16 count = list->unknowna6;
+          if (count != 0 && list->unknown1d8 == hash && strcmp(list->unknownd4.c_str(), path) == 0) {
+            list->unknowna6 = count + 1;
+            return list;
+          }
+        }
+      }
+    }
+  }
+  return nullptr;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether a path starts at a root or with a drive letter. The only user is createTexStmListObj(const char *, const u8 *) (0x71008b2f14, 200 instructions). With the two tests written in the
+// condition, joined by || or &&, swapped arms or a helper that takes the pointer, the absolute arm is placed before the relative one (three wrong branch targets); the game's order needs the two
+// characters passed by value, so that both are read before the test.
+static inline bool isRootedPath(char first, char second) { return first == '/' || second == ':'; }
+
+DrCalcStmListObj *DrCalcTexStreamMan::createTexStmListObj(const char *path, const u8 *header) {
+  CS cs(getCriticalSection());
+  DrCalcStmListObj *list;
+  if (path[0] != '\0' && !isRootedPath(path[0], path[1])) {
+    mm::mtl::FixStr<256> name;
+    name = "/";
+    name += path;
+    u32 hash = mm::mtl::hashStrCrc(name.c_str());
+    list = checkTexStmListObj(name.c_str(), hash);
+    if (list == nullptr) {
+      list = new (DrMan::get()->unknown18) DrCalcStmListObj(name.c_str(), header, hash);
+      list->unknowna6++;
+      unknown38[DrMan::s_nDblStockIdx].unknown004(list);
+    } else if (list->unknown80 & 0x2000) {
+      list->setupInfo(header, true);
+      list->unknown80 &= 0xffff9fff;
+    }
+  } else {
+    u32 hash = mm::mtl::hashStrCrc(path);
+    list = checkTexStmListObj(path, hash);
+    if (list == nullptr) {
+      list = new (DrMan::get()->unknown18) DrCalcStmListObj(path, header, hash);
+      list->unknowna6++;
+      unknown38[DrMan::s_nDblStockIdx].unknown004(list);
+    } else if (list->unknown80 & 0x2000) {
+      list->setupInfo(header, true);
+      list->unknown80 &= 0xffff9fff;
+    }
+  }
+  return list;
+}
+
 DrCalcStmListObj *DrCalcTexStreamMan::createBufferListObj(u32 size) {
   CS cs(getCriticalSection());
   DrCalcStmListObj *list = new (DrMan::get()->unknown18) DrCalcStmListObj(size);
@@ -482,7 +652,7 @@ DrCalcStmListObj *DrCalcTexStreamMan::createBufferListObj(u32 size) {
   return list;
 }
 
-DrCalcTexStmObj::DrCalcTexStmObj() : unknown18(nullptr), unknown20(0), unknown24(0), unknown28(0) {}
+DrCalcTexStmObj::DrCalcTexStmObj() : unknown199<DrCalcTexStmObj>(), unknown18(nullptr), unknown20(0), unknown24(0), unknown28(0) {}
 
 } // namespace ml
 

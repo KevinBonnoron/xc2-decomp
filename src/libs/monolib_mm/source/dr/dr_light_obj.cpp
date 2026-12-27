@@ -6,6 +6,7 @@
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_man.h"
+#include "mm_math/mm_math.h"
 
 namespace ml {
 
@@ -33,15 +34,13 @@ void DrLightObj::setCullON(bool isEnable) { unknown1c = !isEnable ? unknown1c & 
 
 bool DrLightObj::isCullON() const { return (unknown1c & FLAG_UNKNOWN_30) != 0; }
 
-DrLightObj::DrLightObj() : unknown08(nullptr), unknown10(nullptr), unknown1c(0), m_drPixlMan(nullptr), m_drPixlShadowObj(nullptr) {}
+DrLightObj::DrLightObj() : unknown199<DrLightObj>(), unknown1c(0), m_drPixlMan(nullptr), m_drPixlShadowObj(nullptr) {}
 
-// The statements are in the order that matches this constructor (0x71007e9858) and its copies inlined into the derived light constructors
-// and the createXxxLight functions: a member initialiser list, in declaration order or with the one body statement it replaces, changes the
-// stores of the inlined copies.
-DrLightObj::DrLightObj(DrPixlMan *pixlMan) {
-  unknown10 = nullptr;
+// The base's constructor clears the links and the body is in the order that matches this constructor (0x71007e9858) and its copies inlined into the
+// derived light constructors, the createXxxLight functions and DrEnvironmentObjLgt::setupLgt: members moved to the initialiser list change the stores
+// of the inlined copies.
+DrLightObj::DrLightObj(DrPixlMan *pixlMan) : unknown199<DrLightObj>() {
   m_drPixlMan = pixlMan;
-  unknown08 = nullptr;
   unknown1c = 0;
   m_drPixlShadowObj = nullptr;
 }
@@ -108,9 +107,7 @@ void unknown031(mm::Mat44 &destination, const f32 *matrix) {
 // Inferred role: normalized direction of a light matrix (its third row negated); shared by DrLightObjDir::setMat and
 // DrLightObjSpt::setMat; original name unknown.
 void unknown032(mm::Vec3 &direction, const mm::Mat44 &matrix) {
-  direction = mm::Vec3(matrix.rows[0][0] * 0.0f + matrix.rows[1][0] * 0.0f - matrix.rows[2][0],
-                       matrix.rows[0][1] * 0.0f + matrix.rows[1][1] * 0.0f - matrix.rows[2][1],
-                       matrix.rows[0][2] * 0.0f + matrix.rows[1][2] * 0.0f - matrix.rows[2][2]);
+  mm::unknown029(direction, matrix, mm::Vec3(0.0f, 0.0f, -1.0f));
   direction.unknown001();
 }
 
@@ -125,10 +122,15 @@ DrLightObjDir::DrLightObjDir() : DrLightObj() { initDir(); }
 DrLightObjDir::DrLightObjDir(DrPixlMan *pixlMan) : DrLightObj(pixlMan) { initDir(); }
 
 void DrLightObjDir::setDir(const mm::Vec3 &direction) {
-  f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
+  f32 pitch = atan2f(direction.y, direction.unknown008());
   f32 yaw = atan2f(direction.x, -direction.z);
-  unknown30.setRotXYZ(mm::Vec3(pitch, -yaw, 0.0f));
+  unknown30.unknown024(mm::Vec3(pitch, -yaw, 0.0f));
   unknown70 = direction;
+}
+
+void DrLightObjDir::setMat(const mm::Mat44 &matrix) {
+  unknown30 = matrix;
+  unknown032(unknown70, unknown30);
 }
 
 void DrLightObjDir::setMat(const f32 *matrix) {
@@ -150,7 +152,7 @@ void DrLightObjDir::initDir() {
   unknown80.r = 1.0f;
   unknown80.g = 1.0f;
   unknown80.b = 1.0f;
-  unknown80.a = 1.0f;
+  unknown8c = 1.0f;
   unknown70.x = 0.0f;
   unknown70.y = 0.0f;
   unknown70.z = -1.0f;
@@ -220,8 +222,8 @@ void DrLightObjPnt::initPnt() {
   unknownb0 = 1.0f;
   unknowna4 = 1.0f;
   m_pos.y = 0.0f;
-  m_size = 5.0f;
   m_pos.z = 0.0f;
+  m_size = 5.0f;
   unknowna0 = true;
   unknowna8 = 1.0f;
   unknown90.b = 1.0f;
@@ -247,6 +249,12 @@ void DrLightObjPnt::releasePnt() {
   }
 }
 
+void DrLightObjSpt::setMat(const mm::Mat44 &matrix) {
+  unknown30 = matrix;
+  unknown032(unknown90, unknown30);
+  m_pos = mm::Vec3(unknown30.rows[3][0], unknown30.rows[3][1], unknown30.rows[3][2]);
+}
+
 void DrLightObjSpt::setMat(const f32 *matrix) {
   unknown031(unknown30, matrix);
   unknown032(unknown90, unknown30);
@@ -263,7 +271,7 @@ void DrLightObjSpt::setPos(const mm::Vec3 &position) {
 // Pitch and yaw as in DrLightObjDir::setDir (x and y loaded as a pair, ldp at 0x71007ea24c); the translation row is set from a Vec3
 // copy of m_pos, which the game loads as one 64-bit value and a word (ldr x8, [x19, #0x70] at 0x71007ea32c), as in event::EffectCtrl.
 void DrLightObjSpt::setDir(const mm::Vec3 &direction) {
-  f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
+  f32 pitch = atan2f(direction.y, direction.unknown008());
   f32 yaw = atan2f(direction.x, -direction.z);
   unknown30.unknown011(mm::Vec3(pitch, -yaw, 0.0f));
   unknown30.setTrans(mm::Vec3(m_pos));

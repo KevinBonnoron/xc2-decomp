@@ -32,7 +32,7 @@ public:
   bool seqPageFadeOut();
   bool seqPageLoad();
 
-  u32 unknown24; // Inferred role: unused; original member name unknown.
+  u32 unknown24; // Inferred role: current help page, cycled by the page inputs of the main listener (0 when none); original member name unknown.
   u8 _28[0x30 - 0x28];
   GfMenuSequence<GfMenuObjHelpHud, 8> unknown30; // Inferred role: page steps; original member name unknown.
   bool unknown2c0;                               // Inferred role: page fade control started flag; original member name unknown.

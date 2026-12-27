@@ -17,6 +17,7 @@ public:
   DrPixlPostObjRainDrop(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan);
   ~DrPixlPostObjRainDrop();
   void render();
+  void debugRender();
   void resetColorBuff();
   void releaseColorBuff();
   void requestRebuildDepth();

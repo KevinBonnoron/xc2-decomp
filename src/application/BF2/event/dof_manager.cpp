@@ -1,7 +1,5 @@
 #include "event/dof_manager.h"
 
-#include <math.h>
-
 #include "bdat.h"
 #include "event/cam_interface.h"
 #include "event/cam_manager.h"
@@ -10,7 +8,7 @@
 #include "event/object_chara.h"
 #include "event/object_manager.h"
 #include "event/text_manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "ml/dev_graph.h"
 #include "ml/scn.h"
 #include "mm_math/mm_col4.h"
@@ -19,16 +17,6 @@
 #include "scn/scn_render_dr_sys_parm_acc.h"
 
 namespace event {
-
-namespace {
-
-f32 getValF32(unsigned char *bdat, const char *name, int id) {
-  Bdat::Value value;
-  value.valueU32 = Bdat::getValCheck(bdat, name, id, 8);
-  return value.valueF32;
-}
-
-} // namespace
 
 void DofManager::render() {
   if (!(unknown10 & DISP_FLAG_UNKNOWN_0)) {
@@ -105,16 +93,16 @@ void DofManager::stop() {
   unsigned char *bdat = Bdat::getFP("EVT_dof");
   unknown14 = 0;
   m_axis = 1;
-  m_dist = getValF32(bdat, "dist", Bdat::getIdTop(bdat));
-  unknown20 = getValF32(bdat, "dist", Bdat::getIdTop(bdat));
-  unknown24 = getValF32(bdat, "range", Bdat::getIdTop(bdat));
+  m_dist = Bdat::unknown008(bdat, "dist", Bdat::getIdTop(bdat));
+  unknown20 = Bdat::unknown008(bdat, "dist", Bdat::getIdTop(bdat));
+  unknown24 = Bdat::unknown008(bdat, "range", Bdat::getIdTop(bdat));
   unknown28 = false;
   unknown2c = 0;
   unknown30 = 0.1f;
-  unknown34 = getValF32(bdat, "pixel", Bdat::getIdTop(bdat));
-  unknown38 = getValF32(bdat, "lens", Bdat::getIdTop(bdat));
-  unknown3c = getValF32(bdat, "strength", Bdat::getIdTop(bdat));
-  unknown40 = getValF32(bdat, "blend", Bdat::getIdTop(bdat));
+  unknown34 = Bdat::unknown008(bdat, "pixel", Bdat::getIdTop(bdat));
+  unknown38 = Bdat::unknown008(bdat, "lens", Bdat::getIdTop(bdat));
+  unknown3c = Bdat::unknown008(bdat, "strength", Bdat::getIdTop(bdat));
+  unknown40 = Bdat::unknown008(bdat, "blend", Bdat::getIdTop(bdat));
   unknown44 = static_cast<s16>(Bdat::getValCheck(bdat, "pixelLv", Bdat::getIdTop(bdat), 5));
   unknown48 = static_cast<s16>(Bdat::getValCheck(bdat, "hlv", Bdat::getIdTop(bdat), 5)) > 0;
   unknown50 = "";
@@ -210,7 +198,7 @@ f32 DofManager::calcDistSub(CharaObj *chara, f32 dist) {
   mm::Vec3 charaDir;
   mm::Vec3 tarDir;
   charaDir = charaPos - camPos;
-  f32 length = sqrtf(charaDir.x * charaDir.x + charaDir.y * charaDir.y + charaDir.z * charaDir.z);
+  f32 length = charaDir.unknown007();
   if (!charaDir.unknown003()) {
     charaDir.unknown001();
   }
@@ -218,7 +206,7 @@ f32 DofManager::calcDistSub(CharaObj *chara, f32 dist) {
   if (!tarDir.unknown003()) {
     tarDir.unknown001();
   }
-  return (charaDir.x * tarDir.x + charaDir.y * tarDir.y + charaDir.z * tarDir.z) * length;
+  return charaDir.unknown005(tarDir) * length;
 }
 
 void DofManager::play(int axis, f32 dist, f32 range, f32 pixel, f32 lens, f32 strength, f32 blend, int pixelLv, bool isHlv, const char *name) {
@@ -240,12 +228,12 @@ void DofManager::play(int axis, f32 dist, f32 range, f32 pixel, f32 lens, f32 st
 void DofManager::play(int axis, int id) {
   unsigned char *bdat = Bdat::getFP("EVT_dof");
   play(axis,
-       getValF32(bdat, "dist", id),
-       getValF32(bdat, "range", id),
-       getValF32(bdat, "pixel", id),
-       getValF32(bdat, "lens", id),
-       getValF32(bdat, "strength", id),
-       getValF32(bdat, "blend", id),
+       Bdat::unknown008(bdat, "dist", id),
+       Bdat::unknown008(bdat, "range", id),
+       Bdat::unknown008(bdat, "pixel", id),
+       Bdat::unknown008(bdat, "lens", id),
+       Bdat::unknown008(bdat, "strength", id),
+       Bdat::unknown008(bdat, "blend", id),
        static_cast<s16>(Bdat::getValCheck(bdat, "pixelLv", id, 5)),
        static_cast<s16>(Bdat::getValCheck(bdat, "hlv", id, 5)) > 0,
        reinterpret_cast<const char *>(Bdat::getValCheck(bdat, "name", id, 7)));
@@ -268,11 +256,11 @@ void DofManager::playSimple(int focusNum, f32 focusMin, f32 pixel, f32 lens, f32
 void DofManager::playSimple(int focusNum, int id) {
   unsigned char *bdat = Bdat::getFP("EVT_dof");
   playSimple(focusNum,
-             getValF32(bdat, "foMin", id),
-             getValF32(bdat, "pixel", id),
-             getValF32(bdat, "lens", id),
-             getValF32(bdat, "strength", id),
-             getValF32(bdat, "blend", id),
+             Bdat::unknown008(bdat, "foMin", id),
+             Bdat::unknown008(bdat, "pixel", id),
+             Bdat::unknown008(bdat, "lens", id),
+             Bdat::unknown008(bdat, "strength", id),
+             Bdat::unknown008(bdat, "blend", id),
              static_cast<s16>(Bdat::getValCheck(bdat, "pixelLv", id, 5)),
              static_cast<s16>(Bdat::getValCheck(bdat, "hlv", id, 5)) > 0,
              reinterpret_cast<const char *>(Bdat::getValCheck(bdat, "name", id, 7)));

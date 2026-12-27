@@ -15,4 +15,6 @@ void *StateCache::getAdr(u32 id) {
   return unknown08[index].unknown04;
 }
 
+const void *StateCache::getAdr(u32 id) const { return getEntry(id).unknown04; }
+
 } // namespace ml

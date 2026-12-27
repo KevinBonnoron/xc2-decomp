@@ -40,6 +40,8 @@ public:
   // Inferred role: reads and writes the alpha value of an index (u32 in the game's callers: zero extended indices in DrResMdoSeamWrkBase::releaseReadVertexList, 0x710087e6c8); original names unknown.
   f32 unknown004(u32 index) const { return unknown30[index]; }
   void unknown005(u32 index, f32 alpha) { unknown30[index] = alpha; }
+  // Inferred role: tests the inverted alpha bit of an index; original name unknown.
+  bool unknown006(u32 index) const { return (unknown38[index >> 5] & (1u << (index & 0x1f))) != 0; }
   static void release(DrResMdoAlpTbl *&table);
   static int calcCntWorkSize(u32 count);
   static int calcWorkSize(const u8 *resource);

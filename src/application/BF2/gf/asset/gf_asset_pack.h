@@ -26,7 +26,7 @@ struct GF_ASSET_HANDLE;
 struct GF_SLOT_HANDLE;
 
 struct GfAssetFilesInfo {
-  GfAssetFilesInfo() : m_GF_ASSET_HANDLE(unknown018), unknown08(ASSET_TYPE_UNKNOWN_0), unknown30(nullptr), unknown38(0), unknown3c(1), unknown40(0) {}
+  explicit GfAssetFilesInfo(GF_ASSET_HANDLE *handle) : unknown08(ASSET_TYPE_UNKNOWN_0), unknown30(nullptr), unknown38(0), unknown3c(1), unknown40(0) { m_GF_ASSET_HANDLE = handle; }
 
   GF_ASSET_HANDLE *m_GF_ASSET_HANDLE;            // Inferred role: handle; original member name unknown.
   GfAssetType unknown08;                         // Inferred role: asset type; original member name unknown.

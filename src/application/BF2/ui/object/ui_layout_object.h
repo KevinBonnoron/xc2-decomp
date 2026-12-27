@@ -1,13 +1,19 @@
 #pragma once
 #include <stddef.h>
 
-#include "mm_math/mm_pnt.h"
+#include "mm_math/mm_pnt.h" // for Pnt
 #include "mm_math/mm_rect.h"
-#include "types.h"
-#include "ui/ui_object.h"
+#include "mm_mtl/fixstr.h" // for FixStr
+#include "types.h"         // for s16, u32, u16
+#include "ui/ui_object.h"  // for UIObject
+
+namespace layer {
+class LayerBase;
+} // namespace layer
 
 namespace mm {
 namespace mtl {
+class IAllocator;
 class RTTI;
 } // namespace mtl
 } // namespace mm
@@ -21,10 +27,13 @@ class UILayoutObject : public UIObject {
 public:
   static mm::mtl::RTTI m_rtti;
 
+  static UILayoutObject *create(UILayoutObject *parent, const mm::mtl::FixStr<32> &name, bool flag, mm::mtl::IAllocator *allocator);
+  UILayoutObject(layer::LayerBase *layer, const mm::mtl::FixStr<32> &name);
   virtual ~UILayoutObject();
   virtual void update();
   virtual const mm::mtl::RTTI *getRTTI() const;
   virtual void apply();
+  virtual u32 duplicateImpl(u32 parent);
   virtual void setInitialize();
   virtual void getDisplayOffset(u16 mode, mm::Pnt<s16> &offset) const;
   void setLayoutData(UILayoutData *layoutData);

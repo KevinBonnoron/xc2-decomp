@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_grp_obj.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
@@ -47,10 +48,7 @@ DrMdoGrpObj::~DrMdoGrpObj() {
   for (int i = 0; i < unknown68; i++) {
     unknown28[i].unknown005();
   }
-  if (unknown70 != nullptr) {
-    mtl::MemManager::deallocate(unknown70, 0, false);
-    unknown70 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown70);
   unknown38[0].unknown005();
   unknown38[1].unknown005();
   unknown58.unknown005();
@@ -73,6 +71,59 @@ DrMdlObj *DrMdoGrpObj::createMdl(const void *data, const char *name, u32 index) 
   mdl->unknownfc |= DrMdoMat::unknown027_27;
   unknown38[DrMan::s_nDblStockIdx].unknown004(mdl);
   return mdl;
+}
+
+DrMdlObj *DrMdoGrpObj::createInstantMdl(const void *data, const char *name, u32 index) {
+  CS lock(DrMan::getCriticalSection());
+  DrMdlObj *mdl;
+  if (DrMdlMan::headerChek(data) == 1) {
+    mdl = new (DrMan::s_pTop->unknown10) DrMdoCtlNom(data, name, DrMan::s_pTop, unknown1a);
+  } else {
+    mdl = new (DrMan::s_pTop->unknown10) DrMdoCtlDammy(data, DrMan::s_pTop, unknown1a);
+  }
+  mdl->m_disp |= unknown038_2;
+  mdl->resourceInit();
+  mdl->unknownfc |= DrMdoMat::unknown027_27;
+  if (unknown68 <= static_cast<s32>(index)) {
+    index = unknown68 - 1;
+  }
+  mdl->unknown1e = index;
+  unknown28[static_cast<s32>(index)].unknown004(mdl);
+  return mdl;
+}
+
+// 0x71007cfe64, 118 instructions. The models of the current buffer are sorted into their groups, then each group drops the models that were released.
+void DrMdoGrpObj::updateList() {
+  unknown58.unknown005();
+  s32 index = DrMan::s_nDblIdx;
+  for (DrMdlBase *mdl = unknown38[index].unknown00; mdl != nullptr;) {
+    mdl->resourceInit();
+    DrMdlBase *next = mdl->unknown10;
+    index = DrMan::s_nDblIdx;
+    unknown38[index].unknown001(mdl);
+    unknown28[mdl->unknown1e].unknown004(mdl);
+    mdl = next;
+  }
+  // The group count is read at the loop guard (0x71007cff68) and again only after a group that had models (0x71007cfffc, behind the inner loop); the empty
+  // group jumps to the increment (0x71007d0000) with the count of the guard or of the last reload. `i < unknown68` reloads it on both paths (7 differing lines).
+  s32 count = unknown68;
+  for (int i = 0; i < count; i++) {
+    DrMdlBase *mdl = unknown28[i].unknown00;
+    if (mdl != nullptr) {
+      do {
+        // The flags are tested before the next model is loaded (0x71007cff90 to 0x71007cff98: ldr w, and w, then ldr x), and the do loop behind its guard keeps
+        // the join of the unlink and the append in front of the loop test; the while form duplicates the store of the join into both arms.
+        bool isRelease = (mdl->m_disp & (unknown038_3 << index)) != 0;
+        DrMdlBase *next = mdl->unknown10;
+        if (isRelease) {
+          unknown28[i].unknown001(mdl);
+          unknown58.unknown004(mdl);
+        }
+        mdl = next;
+      } while (mdl != nullptr);
+      count = unknown68;
+    }
+  }
 }
 
 void DrMdoGrpObj::dispOffUpdate() {

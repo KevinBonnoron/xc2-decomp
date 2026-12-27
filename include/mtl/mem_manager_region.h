@@ -36,7 +36,7 @@ public:
   void log_callSTack(void *callStack);
   void log(MemoryInfo *info, bool isDetail);
   void getMemImage(MEMIMAGE_HEAD *head);
-  u64 getTopAdr() const;
+  void *getTopAdr() const;
   u32 getAllocs() const;
 
   // Inferred role: bits of the flags at 0xb0; original names unknown.
@@ -57,7 +57,7 @@ public:
   mm::mtl::FixStr<64> m_name;
   u8 _64[0x68 - 0x64];
   ALLOC_HANDLE unknown68; // Inferred role: handle of the region; original member name unknown.
-  u64 m_topAdr;
+  void *m_topAdr;         // Region::destroy passes +0x70 to deallocate_section; isMemParent passes getTopAdr straight to hasMemory.
   ALLOC_HANDLE m_parent;
   ml::CriticalSectionNC m_criticalSectionNC; // Inferred role: lock of the region; original member name unknown.
   size_t m_blockSize;

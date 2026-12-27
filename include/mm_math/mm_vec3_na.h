@@ -16,6 +16,17 @@ struct Vec3NA {
   // initialising them in the mem-initializer list leaves 20 of the 138 functions of CacheDraw different.
   Vec3NA(const Vec3 &vector) : Vec3NA(vector.x, vector.y, vector.z) {}
 
+  // Evidence for the reference: gmk::GmkRoutedFootPrintPoint::updateConcrete (0x710062110c) passes the address of the record to DistHvCond::isMatch(const mm::Vec3 &); a conversion by value builds a
+  // copy (74 instructions against 66).
+  operator const Vec3 &() const { return *reinterpret_cast<const Vec3 *>(this); }
+
+  Vec3NA &operator=(const Vec3 &vector) {
+    x = vector.x;
+    y = vector.y;
+    z = vector.z;
+    return *this;
+  }
+
   Vec3NA &operator=(const Vec3NA &vector) {
     x = vector.x;
     y = vector.y;
@@ -29,5 +40,12 @@ struct Vec3NA {
 };
 
 static_assert(sizeof(Vec3NA) == 0x0c, "");
+
+inline Vec3 &Vec3::operator=(const Vec3NA &vector) {
+  x = vector.x;
+  y = vector.y;
+  z = vector.z;
+  return *this;
+}
 
 } // namespace mm

@@ -11,13 +11,27 @@ namespace event {
 CharaWinkPlayer::CharaWinkPlayer() : unknown08(), m_charaWeightPlayer(nullptr), unknown18(nullptr), unknown30("") {}
 
 void CharaWinkPlayer::create(CharaWeightPlayer *weight) {
-  unknown18 = nullptr;
   m_charaWeightPlayer = weight;
+  unknown18 = nullptr;
 }
 
 void CharaWinkPlayer::destroy() {
   unknown18 = nullptr;
   m_charaWeightPlayer = nullptr;
+}
+
+void CharaWinkPlayer::update(f32 delta) {
+  if (m_charaWeightPlayer == nullptr) {
+    return;
+  }
+  State prev = nullptr;
+  while (prev != unknown18) {
+    prev = unknown18;
+    if (!prev) {
+      break;
+    }
+    (this->*prev)();
+  }
 }
 
 void CharaWinkPlayer::open(bool isDirect) {

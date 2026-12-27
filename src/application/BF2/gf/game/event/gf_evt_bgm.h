@@ -57,7 +57,7 @@ public:
   // Layout from GfEvtBgm::clear (0x7100306e9c), isPlayBgm (0x7100307364) and isPlaySilent (0x71003077a4), which walk 128 task pointers at 0x78 from the
   // index at 0x480 for the count at 0x478 with `& 0x7f`.
   mm::mtl::FixedQueue<EvtBgmTask *, 128> unknown78; // Inferred role: queue of the event bgm tasks; original member name unknown.
-  void *unknown488;                                 // Role and original member name unknown.
+  EvtBgmTask *unknown488;                           // Inferred role: running task, called through its vtable by updateBgmTask; original member name unknown.
 };
 
 static_assert(offsetof(GfEvtBgm, m_initialized) == 0x08, "");

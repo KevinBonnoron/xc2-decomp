@@ -9,7 +9,6 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_mtl/queue.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 #include "ui/ui_util.h"
@@ -39,11 +38,7 @@ void GfMenuObjDamageBuff::initialize() {
 // __LINE__ must be 99 as in the original file: it is the line argument of operator new.
 #line 99
     ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
   }
   ui::UIObjectAcc(unknown18).setTerm();
   GfMenuObject::initialize();
@@ -225,6 +220,114 @@ void GfMenuObjDamageBuff::setupScreen(u32 handle, int color, int resist, int nam
     addColor = "white";
   }
   GfMenuObjUtil::setChildAddColor(handle, "IMG_bg", addColor);
+}
+
+void GfMenuObjDamageBuff::ListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(false);
+    break;
+  case 0x21: {
+    ui::UIObjectAcc item(acc.searchDuplicatedChild("LAY_buff_root", event.unknown0e));
+    if (item.isValid()) {
+      acc.setDisp(true);
+      item.setDisp(true);
+      setupScreen(item.unknown10, event.unknown08, event.unknown0c_u16, event.unknown10, event.unknown14);
+      bool isDebuff = event.unknown08 != 0;
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown00 = 1.0f;
+      param.unknown08 = isDebuff ? 0x40 : 0x20;
+      param.unknown20 = 0x3c;
+      param.unknown04 = isDebuff | (event.unknown0e << 16) | 0x100;
+      int ctrl = GfMenuObjUtil::startCtrl(item.unknown10, param, nullptr);
+      if (ctrl != -1) {
+        GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+      } else {
+        removeObject(item);
+      }
+    }
+    break;
+  }
+  case 0x22: {
+    ui::UIObjectAcc item(acc.searchDuplicatedChild("LAY_buff_root", event.unknown08_u16));
+    if (item.isValid()) {
+      removeObject(item);
+    }
+    break;
+  }
+  case 0x100: {
+    ui::UIObjectAcc item(acc.searchDuplicatedChild("LAY_unite_root", event.unknown0e));
+    if (item.isValid()) {
+      acc.setDisp(true);
+      item.setDisp(true);
+      {
+        u16 msg = event.unknown10;
+        ui::UIObjectAcc name(item.unknown10, "TXT_dr_combo_name");
+        u32 id = GfMenuObjUtil::getMsgIDFromList(BDAT_MNU_MSG_REACTION, msg);
+        name.setText(ui::UIStr(GfDataBdat::getFP(BDAT_MENU_ENEMY_REACTION), id));
+      }
+      {
+        u32 combo = event.unknown14;
+        ui::UIObjectAcc name(item.unknown10, "TXT_bl_combo_name");
+        name.setText(GfMenuObjUtil::getElementComboName(combo));
+      }
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown00 = 1.0f;
+      param.unknown08 = 0x20;
+      param.unknown20 = 0x3c;
+      param.unknown04 = (event.unknown0e << 16) | 0x1100;
+      int ctrl = GfMenuObjUtil::startCtrl(item.unknown10, param, nullptr);
+      if (ctrl != -1) {
+        GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+      } else {
+        removeObject(item);
+      }
+    }
+    break;
+  }
+  case 0x101: {
+    ui::UIObjectAcc item(acc.searchDuplicatedChild("LAY_unite_root", event.unknown08_u16));
+    if (item.isValid()) {
+      removeObject(item);
+    }
+    break;
+  }
+  case 3: {
+    u32 value = event.unknown08;
+    u16 index = value >> 16;
+    u32 kind = (value >> 12) & 0xf;
+    if (value != 0) {
+      ui::UIObjectAcc item(kind == 0 ? acc.searchDuplicatedChild("LAY_buff_root", index) : acc.searchDuplicatedChild("LAY_unite_root", index));
+      if (item.isValid()) {
+        switch ((value >> 8) & 0xf) {
+        case 1: {
+          GfMenuObjUtil::CtrlParam param;
+          param.unknown00 = 0.25f;
+          param.unknown3c = 0.0f;
+          param.unknown20 = 0xf;
+          param.unknown08 = (value & 0xff) == 0 ? 0x22 : 0x42;
+          param.unknown04 = (value & 0xff) | (index << 16) | (kind << 12) | 0x200;
+          int ctrl = GfMenuObjUtil::startCtrl(item.unknown10, param, nullptr);
+          if (ctrl != -1) {
+            GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+          } else {
+            removeObject(item);
+          }
+          break;
+        }
+        case 2:
+          removeObject(item);
+          break;
+        }
+      }
+    }
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
 }
 
 void GfMenuObjDamageBuff::update() { GfMenuObject::update(); }

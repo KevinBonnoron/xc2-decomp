@@ -44,7 +44,7 @@ void GfMenuBdat::initialize() {
   // Inferred role: BDAT table names loaded by initialize; original name unknown.
   static const char *const unknown003[] = {"MNU_OffsetList", "MNU_IconList", "MNU_Layer", "FLD_FieldSkillList", "ITM_CollectionList", "itm_collection", "BTL_Arts_Dr"};
 
-  for (u32 i = 0; i < sizeof(unknown003) / sizeof(unknown003[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown003); i++) {
     s_BdatArray[i] = Bdat::getFP(unknown003[i]);
   }
 }
@@ -108,6 +108,10 @@ u32 GfMenuBdat::getTopDriverIconID() { return 199; }
 u32 GfMenuBdat::getTopBladeIconID() { return 207; }
 
 int GfMenuBdat::getFieldSkillTypeMax() { return Bdat::getIdCount(s_BdatArray[3]); }
+
+// The game returns u16 here (0x71003b8dbc): the caller's zeroext return attribute differs from the callee's int return, so clang does not tail-call
+// Bdat::getIdTop (frame and bl, no extension), while getFieldSkillTypeMax above tail-calls getIdCount.
+u16 GfMenuBdat::getFieldSkillTypeTop() { return Bdat::getIdTop(s_BdatArray[3]); }
 
 u8 *GfMenuBdat::getItemDataFP(u8 itemType, u16 item) {
   switch (itemType) {
@@ -216,11 +220,28 @@ u32 GfMenuBdat::getIconIDFromArtsID(u16 arts) {
   return 1;
 }
 
+// 0x71003b9078. The table id is a narrow `u16` local: the zero test is `and w9, w8, #0xffff; cbz w9` and the
+// argument of the "Price" lookup extends the value again (`and w2, w8, #0xffff`); a `table.valueU16 != 0` test
+// widens first and gives 53 instructions (one shared `and`) against the game's 56.
+u32 GfMenuBdat::getShopInnPrice(u32 shop) {
+  u32 price = 0;
+  u8 *list = GfDataBdat::getFP(BDAT_MNU_SHOP_LIST);
+  u8 *inn = GfDataBdat::getFP(BDAT_MNU_SHOP_INN);
+  if (list != nullptr && inn != nullptr && isValidBdatID(list, shop)) {
+    Bdat::uVal type = Bdat::getVal(list, "ShopType", shop);
+    u16 table = Bdat::getVal(list, "TableID", shop).valueU16;
+    if (type.valueU8 == 2 && table) {
+      price = Bdat::getVal(inn, "Price", table).valueU16;
+    }
+  }
+  return price;
+}
+
 int GfMenuBdat::getIconIDFromWeatherType(u32 weatherType) { return weatherType + 167; }
 
 const char *GfMenuBdat::getSortKeyName() {
   u32 lang = fw::LangUtil::getLangType();
-  for (u32 i = 0; i < sizeof(unknown002) / sizeof(unknown002[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown002); i++) {
     if (unknown002[i].unknown00 == lang) {
       return unknown002[i].unknown08;
     }

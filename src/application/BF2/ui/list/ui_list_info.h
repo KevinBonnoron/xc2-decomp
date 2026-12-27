@@ -119,17 +119,17 @@ public:
   }
 
   T &getContents(u32 index) {
-    if (index < contents.size()) {
-      return contents[index];
+    if (index >= contents.size()) {
+      return invalid;
     }
-    return invalid;
+    return contents[index];
   }
 
   const T &getContents(u32 index) const {
-    if (index < contents.size()) {
-      return contents[index];
+    if (index >= contents.size()) {
+      return invalid;
     }
-    return invalid;
+    return contents[index];
   }
 
   void sort(std::function<bool(const T &, const T &)> compare) {

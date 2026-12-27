@@ -71,6 +71,7 @@ void Utf8ToUTF16(const char *source, char16_t *destination, unsigned long size);
 void Utf16ToSjis(const char16_t *source, char *destination, unsigned long size);
 void Utf16ToUTF8(const char16_t *source, char *destination, unsigned long size);
 char16_t *SjisToUTF16(const char *source, unsigned long *length);
+char16_t *Utf8ToUTF16(const char *source, unsigned long *length);
 
 class TextFixedBase : public TextRef {
 public:
@@ -131,5 +132,12 @@ public:
 
 static_assert(offsetof(String, m_memoryBlock) == 0x20, "");
 static_assert(sizeof(String) == 0x30, "");
+
+// Read the signed decimal number at the start of `text` into `value`; any run of '+' and '-' may precede the digits. Always returns 0.
+int ParseValue(const char16_t *text, long long *value);
+int ParseValue(const char16_t *text, int *value);
+int ParseValue(const char16_t *text, unsigned int *value);
+int ParseValue(const char16_t *text, double *value);
+int ParseValue(const char16_t *text, float *value);
 
 } // namespace ssd

@@ -14,6 +14,7 @@ namespace event {
 enum ACC_TYPE {
   ACC_TYPE_UNKNOWN_0, // Inferred role: none; original name unknown.
   ACC_TYPE_UNKNOWN_1, // Inferred role: normal; original name unknown.
+  ACC_TYPE_UNKNOWN_2, // Inferred role: exact frames, not rounded down; original name unknown.
 };
 
 struct FrameInfo {
@@ -149,15 +150,16 @@ private:
     }
   }
 
-  void clearPage() {
-    m_maxFrame = unknown003;
-    unknown1188 = -1;
+  // Inferred helper: clears the page state shared by init and end; original name unknown.
+  void unknown004() {
     m_pageName = "";
     m_pageID = 0;
     m_frame = 0.0f;
     unknown13c = 0.0f;
     unknown144 = 0.0f;
     unknown158 = 0.0f;
+    m_maxFrame = unknown003;
+    unknown1188 = -1;
     unknown168.clear();
     unknown160 = 0.0f;
   }

@@ -4,10 +4,6 @@
 #include "dr/dr_pixl_post_obj.h"
 #include "types.h"
 
-namespace grlib {
-class CGLibTextureBuffer;
-} // namespace grlib
-
 namespace ml {
 
 class DrMan;
@@ -27,7 +23,8 @@ public:
   void temporalSuperSampling2();
   void debugRender();
   void releaseColorBuff();
-  grlib::CGLibTextureBuffer *getReflectionTexture() const;
+  // The result is the render target: DrShdLgtGlobalIBL::renderByLinkList (0x7100897334) reads its texture at 0x70.
+  DrPixlRenderTarget *getReflectionTexture() const;
 
   u32 unknown18; // Inferred role: clear request; original member name unknown.
   u8 _1c[0x20 - 0x1c];

@@ -173,10 +173,7 @@ public:
   Reflection() : unknown10(Allocator::getDebAllocator()) {}
   ~Reflection() override {
     for (u32 i = 0; i < unknown10.size(); i++) {
-      if (unknown10[i] != nullptr) {
-        unknown10[i]->release();
-        unknown10[i] = nullptr;
-      }
+      MM_SAFE_RELEASE(unknown10[i]);
     }
   }
   void setReflectionStruct(u32 index, ReflectionValueStruct *value);

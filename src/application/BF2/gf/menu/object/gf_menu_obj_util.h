@@ -60,6 +60,8 @@ public:
   };
 
   struct DockingOption {
+    DockingOption() : unknown00(0), unknown04(0, 0), unknown08(mm::Rect<s16>::zero()) {}
+
     u32 unknown00;           // Inferred role: align type; original member name unknown.
     mm::Pnt<s16> unknown04;  // Inferred role: offset; original member name unknown.
     mm::Rect<s16> unknown08; // Inferred role: area; original member name unknown.
@@ -87,6 +89,80 @@ public:
       unknown08 = 0x10000000;
       unknown50 = "cmn_fade_motion_lr";
       unknown58 = motion;
+    }
+
+    // Inferred helper: sets the method flags and the control time; original name unknown.
+    void unknown005(u32 method, f32 time) {
+      unknown08 = method;
+      unknown00 = time;
+    }
+
+    // Inferred helper: plays a motion of the given motion data with loop flags; original name unknown.
+    void unknown006(const char *data, const char *motion, u32 loop) {
+      unknown08 = 0x10000000;
+      unknown50 = data;
+      unknown58 = motion;
+      unknown14 = loop;
+    }
+
+    // Inferred helper: plays a motion of the given motion data; original name unknown.
+    void unknown008(const char *data, const char *motion) {
+      unknown08 = 0x10000000;
+      unknown50 = data;
+      unknown58 = motion;
+    }
+
+    // Inferred helper: plays a motion of the common left/right fade motion data with loop flags; original name unknown.
+    void unknown007(const char *motion, u32 loop) {
+      unknown004(motion);
+      unknown14 = loop;
+    }
+
+    // Inferred helper: sets the layout offset and its method flag; original name unknown.
+    void unknown009(const mm::Pnt<s16> &offset) {
+      unknown08 |= 0x80;
+      unknown26 = offset;
+    }
+
+    // Inferred helper: sets the scale and its method flag; original name unknown.
+    void unknown010(f32 scale) {
+      unknown08 |= 0x80000;
+      unknown2c = scale;
+    }
+
+    // Inferred helper: sets the colour and its method flag; original name unknown.
+    void unknown011(const mm::Col3 &color) {
+      unknown08 |= 0x2000000;
+      unknown40_col3 = color;
+    }
+
+    // Inferred helper: plays the left or right motion of the common fade motion data, 0 for left, with loop flags; original name unknown. The side is read after the motion data is set.
+    void unknown012(const int &side, const char *left, const char *right, u32 loop) {
+      unknown08 = 0x10000000;
+      unknown50 = "cmn_fade_motion_lr";
+      unknown58 = side == 0 ? left : right;
+      unknown14 = loop;
+    }
+
+    // Inferred helper: sets the direction, then starts the control; original name unknown.
+    int unknown013(u32 handle, u32 direction) {
+      unknown04 = direction;
+      return startCtrl(handle, *this, nullptr);
+    }
+
+    // Inferred helper: starts a motion of the common left/right fade motion data whose end becomes the default, in a direction; original name unknown.
+    int unknown014(const u32 &handle, const char *motion, u32 direction) {
+      unknown004(motion);
+      unknown11 = true;
+      return unknown013(handle, direction);
+    }
+
+    // Inferred helper: unknown014 with loop flags; original name unknown.
+    int unknown015(const u32 &handle, const char *motion, u32 loop, u32 direction) {
+      unknown004(motion);
+      unknown11 = true;
+      unknown14 = loop;
+      return unknown013(handle, direction);
     }
 
     f32 unknown00;  // Inferred role: control time, 0 for the motion length; original member name unknown.
@@ -243,6 +319,8 @@ public:
   static void getIdeagramBlade(u32 blade, SDataIdea &idea);
   static void getIdeagramDriverFromHandle(GF_OBJ_HANDLE *handle, SDataIdea &idea);
   static int getDriverPartyID(u32 driver);
+  static u16 getDriverFaceIconID(GF_OBJ_HANDLE *handle);
+  static u16 getDriverFaceIconID(u32 driver);
   static u16 getBladeFaceIconID(GF_OBJ_HANDLE *handle);
   static u16 getBladeFaceIconID(u32 blade);
   static u32 getBladeWeaponTypeIconID(u32 blade);

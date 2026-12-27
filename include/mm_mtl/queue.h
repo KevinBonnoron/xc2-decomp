@@ -147,6 +147,17 @@ public:
     destruct(&at(index));
   }
 
+  // Inferred role: removes the front element and returns it; original name unknown.
+  // __LINE__ must be 781 as in the original header: it is the line argument of the assert.
+#line 780
+  T unknown003() {
+    MM_ASSERT(!empty());
+    size_t index = m_front;
+    m_front = (m_front + 1) % m_capacity;
+    m_size--;
+    return at(index);
+  }
+
   bool empty() const { return m_size == 0; }
 
   void clear() {

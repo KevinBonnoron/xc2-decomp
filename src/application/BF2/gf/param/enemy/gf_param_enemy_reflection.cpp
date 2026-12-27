@@ -11,7 +11,7 @@
 
 namespace gf {
 
-fw::Reflection *createReflectionEnemey() {
+fw::Reflection &createReflectionEnemey() {
 #line 25
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(30, nullptr);
@@ -20,7 +20,7 @@ fw::Reflection *createReflectionEnemey() {
     name.format("enemy_move_%02d", index);
     EnemyMoveParam::createReflection(reflection, name.c_str(), index);
   }
-  return reflection;
+  return *reflection;
 }
 
 } // namespace gf

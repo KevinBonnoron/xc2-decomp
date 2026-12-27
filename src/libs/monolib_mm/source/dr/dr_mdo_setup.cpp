@@ -1,4 +1,5 @@
 #include "dr/dr_mdo_setup.h"
+#include "dr/dr_res_bit_tbl.h"
 
 #include <math.h>
 
@@ -7,6 +8,7 @@
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_ini_sys.h"
 #include "dr/dr_man.h"
+#include "dr/dr_mdl_man.h"
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_mdo_shd_set.h"
 #include "dr/dr_pixl_deferred.h"
@@ -36,6 +38,9 @@
 #include "mm_math/mm_col4.h"
 
 namespace ml {
+
+// 0x71007f0c10, 65 instructions: DrMdoAnim's constructor (DrMdoNode, DrMdoMat) inlined, then the vtable of DrMdoSetup.
+DrMdoSetup::DrMdoSetup(int viewNum) : DrMdoAnim(viewNum) {}
 
 void DrMdoSetup::changeShader(bool isChange) {
   if (isChange) {
@@ -198,6 +203,105 @@ void DrMdoSetup::setupZPrePassPartsMaterial(const MdsMatInfoHeader *header, int 
   }
 }
 
+void DrMdoSetup::setupMaterial(const MdsMatInfoHeader *header) {
+  MdoWrkMatSetupArg arg;
+  getSetupMaterial(arg, header, 0);
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  apCache->setupDepthStencil(arg.unknown14, arg.unknown10, arg.unknown04 != 0, arg.unknown08);
+  if (!(unknown168 & 0x100)) {
+    apCache->setupCulling(static_cast<DrApCullType>(header->unknown2a));
+  } else {
+    switch (static_cast<u16>(unknownf2)) {
+    case 1:
+    case 4:
+    case 7:
+    case 8:
+      apCache->setupCulling(DR_AP_CULL_TYPE_UNKNOWN_2);
+      break;
+    default:
+      apCache->setupCulling(static_cast<DrApCullType>(header->unknown2a));
+      break;
+    }
+  }
+  switch (static_cast<u16>(unknownf2)) {
+  case 0:
+  case 6:
+    if (!(header->unknown04 & 0x80)) {
+      u16 mask = 0x1f;
+      if (header->unknown08 & 0x800) {
+        mask |= 0x20;
+      }
+      if (header->unknown08 & 0x1000) {
+        m_drMan->m_drMdlMan->unknown230->unknown0a = true;
+        mask |= 0x40;
+      }
+      if (header->unknown08 & 0x2000) {
+        m_drMan->m_drMdlMan->unknown230->unknown0b = true;
+        mask |= 0x80;
+      }
+      if (header->unknown08 & 0x4000) {
+        mask |= 0x400;
+      }
+      m_drMan->m_drPixlMan->selectGBuffRenderTarget(mask);
+      apCache->setGBuffRender(0x77777777);
+    }
+    break;
+  case 7:
+    if (header->unknown04 & 0x400000) {
+      if (arg.unknown00 == 11) {
+        static const u32 targets[] = {1, 4, 2, 2, 2, 2, 4};
+        u32 mask = 0;
+        for (int i = 0; i < 7; i++) {
+          if (header->unknown68 & (1 << i)) {
+            mask |= targets[i];
+          }
+        }
+        m_drMan->m_drPixlMan->selectGBuffRenderTarget(mask);
+        apCache->setMrtGBuffRender(header->unknown68, mask);
+      } else {
+        apCache->setGBuffRender(0x77777777);
+      }
+    }
+    break;
+  case 8:
+    if (!(header->unknown05 & 4)) {
+      apCache->setRefractionRender();
+    } else {
+      apCache->endRefractionRender();
+    }
+    // fall through
+  case 1:
+  case 4: {
+    u32 target;
+    if (header->unknown04 & 0x200000) {
+      switch (arg.unknown00) {
+      case 2:
+        target = 0xc0;
+        break;
+      case 3:
+        target = 0x80;
+        break;
+      case 4:
+        target = 0x140;
+        break;
+      default:
+        target = 0x100;
+        break;
+      }
+    } else if ((header->unknown04 & 0x400) && unknownf2 == 8) {
+      target = 0x1f;
+    } else if (header->unknown04 & 0x200) {
+      target = 0x200;
+    } else {
+      target = 0x40;
+    }
+    m_drMan->m_drPixlMan->selectGBuffRenderTarget(target);
+    break;
+  }
+  }
+  apCache->setupAlphaBlend(arg.unknown0c);
+}
+
 void DrMdoSetup::createUniformBlock(const MdsMatInfoHeader *header, DrResMdoMat *mat) {
   MdoWrkMatRes *matRes = unknown30;
   const MdsMatShaderTbl *shader = reinterpret_cast<const MdsMatShaderTbl *>(matRes->unknown10 + header->unknown4c);
@@ -231,7 +335,7 @@ void DrMdoSetup::updateUniformBlock(const u32 *flags) {
   const MdsMatInfoHeader *header = matRes->unknown28;
   DrResMdoMat *mat = matRes->m_materialRes;
   for (int i = 0; i < matNum; i++, header++, mat++) {
-    if (flags[i >> 5] & (1 << (i & 0x1f))) {
+    if (ML_BIT_TEST(flags, i)) {
       createUniformBlock(header, mat);
     }
   }
@@ -552,6 +656,18 @@ int DrMdoSetup::unimate_matColor(f32 *work, DrResMdoMat *mat, const MdsMatInfoHe
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_24];
 }
 
+int DrMdoSetup::unimate_depthRatio(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable) {
+  // The game computes the ratio before the four stores (0x710082e838 to 0x710082e848, fabs/fcsel ahead of `stp s2, s2`); stored in source order (value, value, 1.0f, ratio) the function has 16
+  // differing rows (the register of the work pointer), `work[3]` first matches 20=20.
+  f32 value = unknown30->unknownf8[header->unknown40 + variable->unknown02];
+  f32 magnitude = fabsf(value);
+  work[3] = magnitude < 1.0f ? 1.0f - magnitude : 0.0f;
+  work[0] = value;
+  work[1] = value;
+  work[2] = 1.0f;
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_9];
+}
+
 int DrMdoSetup::unimate_alphaInfo(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable) {
   work[0] = 1.0f;
   work[1] = mat->unknown18;
@@ -618,6 +734,25 @@ int DrMdoSetup::unimate_NomProjectionMat(f32 *work, DrResMdoMat *mat, const MdsM
     grlib::ShdF32TransposeMat34(work, &values[i * 16]);
   }
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_50] * variable->unknown06;
+}
+
+int DrMdoSetup::unimate_DollTexWork(f32 *work, DrResMdoMat *mat, const MdsMatInfoHeader *header, const MdsMatVariableTbl *variable) {
+  MdoWrkMatRes *matRes = unknown30;
+  const MdsMatTextureInfo *infos = reinterpret_cast<const MdsMatTextureInfo *>(matRes->unknown10 + header->unknown20);
+  grlib::CGLibTextureBuffer *texture = matRes->unknowne8[infos[variable->unknown02].unknown00];
+  f32 width = texture->getWidth();
+  f32 height = texture->getHeight();
+  work[0] = 1.0f / width;
+  work[1] = 1.0f / height;
+  work[2] = width;
+  work[3] = height;
+  // The two products are computed before both stores (game 0x710082ec04: fmul s2, fmul s0, then the stp at 0x710082ec10): with the stores written directly
+  // the second fmul follows the first store in the IR after InstCombine (measured with -print-after-all) and lands in s1 instead of the game's s0 (2 rows).
+  f32 halfWidth = work[0] * 0.5f;
+  f32 halfHeight = work[1] * 0.5f;
+  work[4] = halfWidth;
+  work[5] = halfHeight;
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_10];
 }
 
 void DrMdoSetup::varStTex_ColorTex(const MdsMatInfoHeader *header, u32 location, u32 index) {
@@ -895,7 +1030,8 @@ void DrMdoSetup::varStTex_Capture4(const MdsMatInfoHeader *header, u32 location,
   DrAPCache *cache = m_drMan->m_drAPCache;
   DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
   cache->beginTexSampling(2, 1);
-  grlib::CGLibRenderTarget *target = pixlMan->unknown9c0;
+  // Out of range in the game too: there are four resources.
+  grlib::CGLibRenderTarget *target = pixlMan->unknown10[4].unknown1d0;
   cache->setTexture(target != nullptr ? *target->unknown70 : *pixlMan->getDammyTexObj(), location);
 }
 

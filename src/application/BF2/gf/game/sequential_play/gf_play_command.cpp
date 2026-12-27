@@ -2,15 +2,19 @@
 
 #include <string.h>
 
+#include "battle/utility_battle.h"
 #include "bdat.h"
+#include "execute/title/title_main.h"
 #include "fw/fw_camera.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_event.h"
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_data_save.h"
 #include "gf/data/gf_data_util.h"
 #include "gf/field/gf_field_collect.h"
 #include "gf/field/gf_field_gimmick.h"
@@ -254,6 +258,32 @@ void GfPlayComWaitBattleEnd::end() {
     GfGameScene::get()->setForceStopBattle(false);
   }
   s_activate--;
+}
+
+// 0x710037fca8, 53 instructions: the game keeps every `return true` as its own block (orr w0, 1; b), which the early-return form (47
+// instructions) merges into one. The single exit through `isEnd` gives the game's blocks, and the timeout is tested as `> 15.0f` (b.le).
+bool GfPlayComWaitBattleEnd::update(const fw::UpdateInfo &info, bool isCancel) {
+  bool isEnd = true;
+  if (!isCancel) {
+    if (tl::TitleMain::get() == nullptr || !tl::TitleMain::isReturnTitle()) {
+      if (!btl::Utility::IsEnableEventStart()) {
+        isEnd = false;
+      } else if (!GfGameManager::isExistBossEnemyWithHp() && unknown18 != 0) {
+        unknown14 += info.unknown04;
+        if (unknown14 > 15.0f) {
+          isEnd = true;
+        } else if (GfDataEvent::getEventType(unknown18) - 1U < 3) {
+          GfGameScene *scene = GfGameScene::get();
+          if (scene != nullptr) {
+            if (scene->isNeedResetBladeForBattleEndForBattleEnd() || scene->isResetBladePlay()) {
+              isEnd = false;
+            }
+          }
+        }
+      }
+    }
+  }
+  return isEnd;
 }
 
 GfPlayComWaitBattleEnd *GfPlayComWaitBattleEnd::create(u32 battle) {
@@ -911,6 +941,15 @@ GfPlayComGimmickTaskComplete *GfPlayComGimmickTaskComplete::create(gmk::GmkType 
 u32 GfPlayComTalk::s_questTargetNpc;
 u32 GfPlayComTalk::s_questTargetCondID;
 
+GfPlayComTalk::GfPlayComTalk(const GfSetupPfTalk &talk) : GfPlayCom(PCOMTYPE_UNKNOWN_33, false), m_setupPfTalk(talk), unknown34(talk.unknown10), unknown3c(), unknown40() {
+  if (GfGameScene::get() != nullptr) {
+    unknown30 = GfGameScene::get()->createPlayerPause();
+  }
+  unknown38 = GfGameManager::getMapID();
+  s_questTargetNpc = 0;
+  s_questTargetCondID = 0;
+}
+
 u32 GfPlayComTalk::getQuestTargetNpc(u32 condId) {
   if (s_questTargetCondID == condId) {
     return s_questTargetNpc;
@@ -964,6 +1003,12 @@ bool GfPlayComTalk::update(const fw::UpdateInfo &, bool isCancel) {
     return true;
   }
   return !GfGameTalk::isPlaying();
+}
+
+GfPlayComTalk *GfPlayComTalk::create(const GfSetupPfTalk &talk) {
+  // __LINE__ must be 2441 as in the original file: its value changes the instruction order.
+#line 2441
+  return new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfPlayComTalk(talk);
 }
 
 GfPlayComQuestOrderUI::GfPlayComQuestOrderUI(QuestID quest, bool isForce) : GfPlayCom(PCOMTYPE_UNKNOWN_34, false), m_questID(quest), unknown14(isForce), m_menuCallContext(nullptr) {
@@ -1302,6 +1347,22 @@ void GfPlayComCollect::end() {
   }
 }
 
+bool GfPlayComCollect::update(const fw::UpdateInfo &, bool isCancel) {
+  if (isCancel) {
+    return true;
+  }
+  if (GfFieldCollect::get()->unknown19) {
+    GfObj *obj = GfObjUtil::getObj(GfGameManager::getControlMover());
+    if (obj == nullptr) {
+      return true;
+    }
+    if (strcmp(obj->getComponent<GfComAsm>()->getStateName(ANIM_LAYER_UNKNOWN_0), "S_idle") == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 GfPlayComFieldTbox::GfPlayComFieldTbox(GF_OBJ_HANDLE *handle) : GfPlayCom(PCOMTYPE_UNKNOWN_27, false), m_GF_OBJ_HANDLE(handle), unknown2c(0), unknown30(0.0f) {
   if (GfGameScene::get() != nullptr) {
     unknown18 = GfGameScene::get()->createPlayerPause();
@@ -1431,6 +1492,33 @@ void GfPlayComResetBlade::start() { unknown1c = 3; }
 
 void GfPlayComResetBlade::end() {}
 
+// The accessor is a temporary of the condition: as a named local the expired block stays in line and the function is 46 instructions long,
+// the game (0x7100384654, 48) places it after the ret.
+bool GfPlayComResetBlade::update(const fw::UpdateInfo &, bool) {
+  bool isEnd = true;
+  switch (unknown20) {
+  case 0:
+    if (!GfGameManager::isBattle() && !GfObjAcc(GfGameParty::getHandleDriver(unknown14)).isBattle()) {
+      if (--unknown1c > 0) {
+        isEnd = false;
+      } else if (!GfSequentialPlay::isSequenceSpecialAction()) {
+        unknown10 = GfReqCommand::reqChangeBladeWithSetId(unknown14, unknown18, true);
+        unknown20 = 1;
+        isEnd = false;
+      }
+    }
+    break;
+  case 1:
+    if (GfReqManager::isValid(unknown10)) {
+      isEnd = false;
+    } else {
+      unknown10 = -1;
+    }
+    break;
+  }
+  return isEnd;
+}
+
 bool GfPlayComResetBlade::isPlaying(u32 partyId) { return mm::mtl::find(s_execFlag.begin(), s_execFlag.end(), static_cast<u8>(partyId)) != s_execFlag.end(); }
 
 GfPlayComMoverSwitch::GfPlayComMoverSwitch() : GfPlayCom(PCOMTYPE_UNKNOWN_43, true), unknown10(-1), unknown14(0), unknown18(0) {}
@@ -1440,6 +1528,44 @@ GfPlayComMoverSwitch::~GfPlayComMoverSwitch() {}
 void GfPlayComMoverSwitch::start() { unknown14 = 3; }
 
 void GfPlayComMoverSwitch::end() {}
+
+bool GfPlayComMoverSwitch::update(const fw::UpdateInfo &, bool) {
+  if (unknown18 == 0) {
+    if (--unknown14 > 0) {
+      return false;
+    }
+    if (GfSequentialPlay::isSequenceSpecialAction()) {
+      return true;
+    }
+    DataParamAcc acc(GfGameManager::getPartyLeaderDriver());
+    if (!acc.isValid()) {
+      return true;
+    }
+    u32 blade = acc.getBlade(-1, false);
+    if (GfDataBlade::isDummyBlade(blade)) {
+      return true;
+    }
+    RQ_SETUP_PARTY party;
+    GfGameParty::getCurrentPartyInfo(party);
+    if (party.unknownc8 == 3) {
+      party.unknownc8 = 4;
+      party.unknowncc = blade;
+    } else {
+      party.unknownc8 = 3;
+      party.unknowncc = (acc.isValid() && acc.getObjType() == 3) ? acc.getBdatId() : 0;
+    }
+    unknown10 = GfReqCommand::reqChangeParty(party);
+    unknown18 = 1;
+    return false;
+  }
+  if (unknown18 == 1) {
+    if (GfReqManager::isValid(unknown10)) {
+      return false;
+    }
+    unknown10 = -1;
+  }
+  return true;
+}
 
 GfPlayComMoverSwitch *GfPlayComMoverSwitch::create() {
   // __LINE__ must be 2999 as in the original file: its value changes the instruction order.
@@ -1486,6 +1612,28 @@ GfPlayComHoodHomuraBattou *GfPlayComHoodHomuraBattou::create() {
 void GfPlayComReturnTitle::start() { GfMenuObjPopup::closeAll(); }
 
 void GfPlayComReturnTitle::end() {}
+
+bool GfPlayComReturnTitle::update(const fw::UpdateInfo &, bool) {
+  if (m_paramReturnTitle.unknown00) {
+    if (GfGameManager::isPlayEnemyVoice() || GfGameManager::isPartyMemberPlayVoice()) {
+      unknown1c = 19;
+      return false;
+    }
+    if (unknown1c > 0) {
+      --unknown1c;
+    }
+    if (unknown1c > 0) {
+      return false;
+    }
+  }
+  if (m_paramReturnTitle.unknown01) {
+    GfGameUtil::incGameClearCount();
+  }
+  if (tl::TitleMain::get() != nullptr) {
+    tl::TitleMain::returnTitle(SAVESLOT_UNKNOWN_FFFFFFFF);
+  }
+  return true;
+}
 
 GfPlayComReturnTitle *GfPlayComReturnTitle::create(const ParamReturnTitle &param) {
   // __LINE__ must be 2650 as in the original file: its value changes the instruction order.

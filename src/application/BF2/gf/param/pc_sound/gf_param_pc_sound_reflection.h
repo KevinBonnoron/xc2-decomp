@@ -6,6 +6,6 @@ class Reflection;
 
 namespace gf {
 
-fw::Reflection *createReflectionPcSound();
+fw::Reflection &createReflectionPcSound();
 
 } // namespace gf

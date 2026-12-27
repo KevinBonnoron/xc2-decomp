@@ -1,6 +1,5 @@
 #include "dr/dr_res_mdo_mat.h"
 
-#include <math.h>
 #include <string.h>
 
 #include "dr/dr_calc_man.h"
@@ -139,7 +138,7 @@ void DrResMdoMeshObj::updateUniforom(grlib::CGLibTriUniformArray *uniforms, bool
       params[0] = parts->unknown28 & 8 ? 0.0f : parts->unknown34;
       const mm::Mat44 &matrix = *parts->unknown10;
       mm::Vec3 axis(matrix.rows[0][0] + matrix.rows[1][0] + matrix.rows[2][0], matrix.rows[0][1] + matrix.rows[1][1] + matrix.rows[2][1], matrix.rows[0][2] + matrix.rows[1][2] + matrix.rows[2][2]);
-      params[1] = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z) * DrMdoMat::MDL_SCALE_PARAMS;
+      params[1] = axis.unknown007() * DrMdoMat::MDL_SCALE_PARAMS;
       grlib::ShdF32SetVec4(buff + 0x28, params);
       block->updateData();
       if (isOld) {
@@ -212,6 +211,53 @@ int DrResMdoMeshObj::getIdx(const char *name) const {
     }
   }
   return index;
+}
+
+int DrResMdoMeshObj::setup(const u8 *resource, u8 *work) {
+  const unknown001 *header = reinterpret_cast<const unknown001 *>(resource);
+  if (header->unknown68 == 0) {
+    return 0;
+  }
+  const unknown002 *entries = reinterpret_cast<const unknown002 *>(resource + header->unknown64);
+  const mm::Mat44 *baseMat = reinterpret_cast<const mm::Mat44 *>(resource + header->unknown6c);
+  // The work block carves the parts array (offset 0x10) and the matrices behind it (calcWorkSize: count * 0x40 + 0x10 + matrices * 0x40), as DrMdoCtlNom::setupWorkMdl does (decision 40).
+  m_drResMdoMeshParts = static_cast<DrResMdoMeshParts *>(static_cast<void *>(work + 0x10));
+  unknown08 = header->unknown68;
+  u32 size = unknown08 * 0x40 + 0x10;
+  u32 total = size + header->unknown70 * 0x40;
+  mm::Mat44 *matrix = static_cast<mm::Mat44 *>(static_cast<void *>(work + size));
+  s16 matIndex = 1;
+  for (u32 i = 0; i < unknown08; i++) {
+    const unknown002 *entry = &entries[i];
+    m_drResMdoMeshParts[i].setName(reinterpret_cast<const char *>(resource + entry->unknown00));
+    m_drResMdoMeshParts[i].setBoneName(reinterpret_cast<const char *>(resource + entry->unknown04));
+    m_drResMdoMeshParts[i].unknown28 = 0;
+    m_drResMdoMeshParts[i].setResetAlpha(1.0f);
+    m_drResMdoMeshParts[i].setExtVolumeFadeEffect(entry->unknown08 >> 20 & 7);
+    if (entry->unknown08 & 0x10) {
+      m_drResMdoMeshParts[i].unknown28 |= 0x10;
+    }
+    if (entry->unknown08 & 2) {
+      m_drResMdoMeshParts[i].setMatAdd(matrix, baseMat, baseMat + 1, matIndex);
+      m_drResMdoMeshParts[i].unknown28 |= DrResMdoMeshParts::FLAG_UNKNOWN_27;
+      if (entry->unknown08 & 4) {
+        m_drResMdoMeshParts[i].unknown28 |= 0x4000000;
+      }
+      if (entry->unknown08 & 0x400) {
+        m_drResMdoMeshParts[i].unknown28 |= 0x10000000;
+      }
+      matIndex++;
+      if (entry->unknown08 & 0x800) {
+        m_drResMdoMeshParts[i].unknown28 |= 0x20000000;
+      }
+      baseMat += 2;
+      matrix++;
+    }
+    if (entry->unknown08 & 8) {
+      m_drResMdoMeshParts[i].setResetAlpha(0.0f);
+    }
+  }
+  return total;
 }
 
 int DrResMdoMeshObj::calcWorkSize(const u8 *resource) {

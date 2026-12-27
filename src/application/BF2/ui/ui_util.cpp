@@ -1,9 +1,11 @@
 #include "ui/ui_util.h"
 
+#include <string.h>
+
+#include "framework/debug/debug_draw.h"
 #include "framework/memory/allocator.h"
 #include "framework/pointer_map.h"
 #include "fw/fw_bdat_manager.h"
-#include "fw/fw_debug.h"
 #include "fw/fw_pad.h"
 #include "layer/layer_acc_manager.h"
 #include "ml/dev_graph.h"
@@ -14,6 +16,7 @@
 #include "mm_math/mm_vec2.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/rtti.h"
+#include "mm_mtl/str_util.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "ui/event/ui_event_manager.h"
@@ -42,6 +45,21 @@ UICtrlCurveSin90 s_curveSin90;
 UICtrlCurveSin180 s_curveSin180;
 UICtrlCurveSin90Rev s_curveSin90Rev;
 UICtrlCurveSin180Rev s_curveSin180Rev;
+
+// Inferred role: formats the menu resource path of name and appends ext unless name already holds it; no game symbol,
+// original name unknown. The nine make*FileName below inline it (1.0.0: 0x71006f9aec-0x71006fa704, 85 to 87 instructions
+// each); the written-out bodies match too, and the helper was chosen as the most natural form (decision 8, P4).
+inline void unknown001(mm::mtl::FixStr<128> &fileName, const char *name, const char *format, const char *ext) {
+  fileName.format(format, name);
+  if (strstr(name, ext) == nullptr) {
+    fileName += ext;
+  }
+  mm::mtl::unknown002(fileName);
+}
+
+// Inferred role: adds a rectangle coordinate and its extent as s16; original name unknown. The game narrows each sum to s16;
+// plain int sums give 51 instructions against the game's 57.
+inline s16 unknown002(s16 a, s16 b) { return a + b; }
 
 } // namespace
 
@@ -198,6 +216,24 @@ u8 *UIUtil::getBdatFP(u8 type) {
   return nullptr;
 }
 
+void UIUtil::makeMenuFontDataFileName(mm::mtl::FixStr<128> &fileName, const char *name) { unknown001(fileName, name, "/menu/font/%s", ".wifnt"); }
+
+void UIUtil::makeMenuFontStyleFileName(mm::mtl::FixStr<128> &fileName, const char *name) { unknown001(fileName, name, "/menu/font/%s", ".wisty"); }
+
+void UIUtil::makeMSProjFileName(mm::mtl::FixStr<128> &fileName, const char *name) { unknown001(fileName, name, "/menu/msproj/%s", ".msbp"); }
+
+void UIUtil::makeMenuImageFileName(mm::mtl::FixStr<128> &fileName, const char *name) { unknown001(fileName, name, "/menu/image/%s", ".wilay"); }
+
+void UIUtil::makeMenuLayoutFileName(mm::mtl::FixStr<128> &fileName, const char *name) { unknown001(fileName, name, "/menu/layout/%s", ".wilay"); }
+
+void UIUtil::makeMenuUIOFileName(mm::mtl::FixStr<128> &fileName, const char *name) { unknown001(fileName, name, "/menu/object/%s", ".uio"); }
+
+void UIUtil::makeMenuUIMFileName(mm::mtl::FixStr<128> &fileName, const char *name) { unknown001(fileName, name, "/menu/motion/%s", ".uim"); }
+
+void UIUtil::makeMenuUIPFileName(mm::mtl::FixStr<128> &fileName, const char *name) { unknown001(fileName, name, "/menu/particle/%s", ".uip"); }
+
+void UIUtil::makeMenuEnvFileName(mm::mtl::FixStr<128> &fileName, const char *name) { unknown001(fileName, name, "/map/%s", ".wismhd"); }
+
 void UIUtil::setupAllocator(mtl::ALLOC_HANDLE parent) {
   mtl::ALLOC_HANDLE program = mtl::MemManager::create(parent, 0x500000, "MenuProgram", false, mtl::ALLOCATOR_TYPE_UNKNOWN_1, 0x10);
   mtl::ALLOC_HANDLE resource = mtl::MemManager::create(parent, 0x4b00000, "MenuResource", false, mtl::ALLOCATOR_TYPE_UNKNOWN_2, 0x1000);
@@ -264,6 +300,24 @@ void UIUtil::mergeRect(const mm::Rect<s16> &first, const mm::Rect<s16> &second, 
   result.height = bottom - y;
 }
 
+bool UIUtil::adjustRect(mm::Rect<s16> &rect, mm::Rect<s16> &area) {
+  if (area.x > rect.x) {
+    rect.x = area.x;
+  } else if (unknown002(area.x, area.width) > unknown002(rect.x, rect.width) && area.y <= rect.y && unknown002(area.y, area.height) > unknown002(rect.y, rect.height)) {
+    return false;
+  }
+  if (rect.y < area.y) {
+    rect.y = area.y;
+  }
+  if (rect.x + rect.width > area.x + area.width) {
+    rect.x = area.x + area.width - rect.width;
+  }
+  if (rect.y + rect.height > area.y + area.height) {
+    rect.y = area.y + area.height - rect.height;
+  }
+  return true;
+}
+
 void UIUtil::setSafeMergin(u32 width, u32 height) {
   s_SafeMarginW = width;
   s_SafeMarginH = height;
@@ -318,7 +372,7 @@ const UICtrlCurve *UIUtil::getCurve(CURVE_TYPE type) {
 const fw::PadData &UIUtil::getPadData() {
   UIManager *manager = UIManager::get();
   if (manager != nullptr && manager->unknown3d8 != nullptr) {
-    return *manager->unknown3d8->getPadData();
+    return *manager->unknown3d8->uiGetControlPad();
   }
   return *fw::PadManager::getControlPadData(0);
 }

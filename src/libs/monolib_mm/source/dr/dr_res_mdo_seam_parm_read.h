@@ -15,9 +15,8 @@ class DrResMdoSeamWrkMpf;
 struct _wkSeamReadWait {
   void *unknown00; // Inferred role: work; original member name unknown.
   u16 unknown08;   // Inferred role: resource index; original member name unknown.
-  s16 unknown0a;   // Inferred role: resource kind; original member name unknown.
-  u8 unknown0c;    // Inferred role: unknown, copied to the read call; original member name unknown.
-  u8 _0d[0x10 - 0x0d];
+  u16 unknown0a;   // Inferred role: resource kind, the index of s_pSeamReadCall (the game loads it with ldrh, DrMdoCtlSeamRead::updateReadCall 0x710081d48c); original member name unknown.
+  u32 unknown0c;   // Inferred role: unknown, its low byte is copied to the read call; original member name unknown.
 };
 
 static_assert(offsetof(_wkSeamReadWait, unknown08) == 0x08, "");
@@ -33,8 +32,8 @@ struct _wkSeamReadCall {
   u16 unknown18;                            // Inferred role: resource index; original member name unknown.
   u16 unknown1a;                            // Inferred role: unknown, copied from the read request; original member name unknown.
   u16 unknown1c;                            // Inferred role: file handle index; original member name unknown.
-  s16 unknown1e;                            // Inferred role: resource kind; original member name unknown.
-  s32 unknown20;                            // Inferred role: read size; original member name unknown.
+  u16 unknown1e; // Inferred role: resource kind, the index of s_pSeamWaitCall (the game loads it with ldrh, DrMdoCtlSeamRead::updateReadList 0x710081d170); original member name unknown.
+  s32 unknown20; // Inferred role: read size; original member name unknown.
   u8 _24[0x28 - 0x24];
 };
 
@@ -100,6 +99,12 @@ public:
   void setStockHeightTexture(int index);
   void resetTexture();
   void resetHeightLvTexture();
+  // Returns the number of waits written, isOverLevel and isReadWait are the two
+  // flags that DrMdoCtlSeamRead::updateReadCall turns into seam flags 0x400 and 0x10000.
+  int calcReadParms(_wkSeamReadWait *waits, bool &isOverLevel, bool &isReadWait, int level, const _wkSeamReadCall *calls, int callNum);
+  bool chkReadLv(int level, f32 distance);
+  bool chkReadWait() const;
+  bool unknown945(const _wkSeamReadWait *waits, int waitMax);
   DrResMdoSeamParmRead();
   void begin(wkSeamReadPacDataInf *packet);
   void setStockVertex(f32 level, int index);
@@ -116,8 +121,8 @@ public:
   mm::Vec3 unknown10[3]; // Inferred role: positions; original member name unknown.
   s32 unknown40;         // Inferred role: position num; original member name unknown.
   u8 _44[0x50 - 0x44];
-  mm::Vec3 unknown50; // Inferred role: main read position; original member name unknown.
-  u8 _60[0x68 - 0x60];
+  mm::Vec3 unknown50;   // Inferred role: main read position; original member name unknown.
+  const u32 *unknown60; // Inferred role: bit table of the read off collision boxes that are skipped (callReadOffColiTest 0x71008822ec); original member name unknown.
   s16 m_stockEnvMdl;
   s16 unknown6a[8]; // Inferred role: stock base maps; original member name unknown.
   u8 _7a[0x80 - 0x7a];
@@ -163,8 +168,8 @@ public:
   u16 unknown606;                                // Inferred role: stock mpf instance work num; original member name unknown.
   u16 unknown608;                                // Inferred role: stock mpf poli work num; original member name unknown.
   u8 _60a[0x610 - 0x60a];
-  _wkSeamReadCall *m_wkSeamReadCall; // Inferred role: read calls; original member name unknown.
-  s32 unknown618;                    // Inferred role: read call num; original member name unknown.
+  const _wkSeamReadCall *m_wkSeamReadCall; // Inferred role: read calls; original member name unknown.
+  s32 unknown618;                          // Inferred role: read call num; original member name unknown.
   u8 _61c[0x620 - 0x61c];
   _wkSeamReadWait *m_wkSeamReadWait; // Inferred role: read waits; original member name unknown.
   s32 unknown628;                    // Inferred role: read wait num; original member name unknown.

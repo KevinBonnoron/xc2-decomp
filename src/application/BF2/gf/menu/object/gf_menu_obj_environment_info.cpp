@@ -7,7 +7,6 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -35,11 +34,7 @@ void GfMenuObjEnvironmentInfo::initialize() {
 // __LINE__ must be 86 as in the original file: it is the line argument of operator new.
 #line 86
     ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
     attachExternalCall(unknown001, main);
     setupScreen(main);
   }

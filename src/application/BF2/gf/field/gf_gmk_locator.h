@@ -4,6 +4,10 @@
 #include "gmk/gmk_acc.h"
 #include "types.h"
 
+namespace mm {
+struct Vec3;
+} // namespace mm
+
 namespace gmk {
 class AGmkBase;
 } // namespace gmk
@@ -15,8 +19,8 @@ public:
   struct CreateInfo {
     CreateInfo() : unknown00(nullptr), unknown08(false) {}
 
-    gmk::AGmkBase *unknown00; // Inferred role: gimmick; original member name unknown.
-    bool unknown08;           // Inferred role: follow the gimmick through an accessor; original member name unknown.
+    const gmk::AGmkBase *unknown00; // Inferred role: gimmick; original member name unknown.
+    bool unknown08;                 // Inferred role: follow the gimmick through an accessor; original member name unknown.
   };
 
   explicit GfGmkLocator(const CreateInfo *info);
@@ -24,7 +28,10 @@ public:
   void create(const CreateInfo &info);
   void dispose();
   const gmk::AGmkBase *getBindedGmk() const;
+  u32 getPosNum() const;
+  const mm::Vec3 *getPos(u32 index) const;
   u32 getFsId() const;
+  static bool isShop(const gmk::AGmkBase &gmk);
 
   // Layout evidence: the element copies of Vector<GfGmkLocator>::push_back (0x71002e0b18) and expand copy the
   // 8 bytes at 0x08 as a whole, the padding of a CreateInfo.

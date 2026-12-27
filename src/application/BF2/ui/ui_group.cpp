@@ -168,6 +168,25 @@ void UIGroup::initializeObject(const char *name) {
   info->unknown5b = false;
 }
 
+void UIGroup::readyReInitialize(u32 handle) {
+  UIObject *object = UIUtil::getObject(handle);
+  object->setInitialize();
+  if (object->unknown98.test(UI_OBJECT_FLAG_LISTENER)) {
+    UIEventManager::EventInfo info;
+    info.unknown08.unknown00 = 1;
+    info.unknown08.unknown08 = 1;
+    UIEventManager *eventManager = UIEventManager::get();
+    info.unknown00 = handle;
+    eventManager->pushObjectEvent(info);
+  }
+  if (object->unknownd8 == UI_OBJECT_TYPE_LAYOUT) {
+    UIObjectList *list = UIUtil::getLayoutObject(handle)->unknown108;
+    for (mm::mtl::IntrusiveList<UIObject>::iterator it = list->unknown08.begin(); it != list->unknown08.end(); ++it) {
+      readyReInitialize(it.get()->unknowne8);
+    }
+  }
+}
+
 void UIGroup::readyTerminate(u32 handle) {
   UIObject *object = UIUtil::getObject(handle);
   if (object->unknown98.test(UI_OBJECT_FLAG_LISTENER)) {
@@ -275,7 +294,7 @@ u32 UIGroup::getLoadedResourceSize() {
   for (RootObjInfo *it = unknown10.begin(); it != unknown10.end(); ++it) {
     UIResource *resource = it->unknown50;
     for (u32 i = 0; i < resource->unknown30.size(); ++i) {
-      size += resource->unknown30[i]->getAssetSize();
+      size += resource->unknown30[i].unknown00->getAssetSize();
     }
   }
   return size;
@@ -305,3 +324,5 @@ void UIGroup::reloadText() {
 }
 
 } // namespace ui
+
+template ui::UIGroup::RootObjInfo *mm::mtl::Vector<ui::UIGroup::RootObjInfo>::erase(ui::UIGroup::RootObjInfo *);

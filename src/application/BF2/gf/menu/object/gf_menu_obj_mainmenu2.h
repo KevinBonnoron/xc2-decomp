@@ -72,6 +72,9 @@ public:
   struct unknown007 {
     unknown007() : unknown00(0), unknown04(0) {}
     unknown007(int type, u32 value) : unknown00(type), unknown04(value) {}
+    // Inferred role: the open type read through a pointer to this struct; original name unknown. Through the 8-aligned listener the loads of
+    // unknown00 and unknown04 in GfMenuObjBlWeapon2::ChrChangeListener::reciveEvent (case 0x21) are widened by GVN into one 64 bit load; the game keeps them 32 bit.
+    int unknown001() const { return unknown00; }
 
     int unknown00; // Inferred role: open type, -1 at start; original member name unknown.
     u32 unknown04; // Inferred role: value returned by openChrChangeSub; original member name unknown.

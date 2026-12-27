@@ -6,6 +6,6 @@ class Reflection;
 
 namespace gf {
 
-fw::Reflection *createReflectionBattle();
+fw::Reflection &createReflectionBattle();
 
 } // namespace gf

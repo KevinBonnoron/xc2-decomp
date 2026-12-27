@@ -12,8 +12,8 @@ void IDColiParmsCharacter::createSphere(f32 radius) {
   m_character->unknown1c |= IDColiObj::UPDATE_UNKNOWN_5;
 }
 
-void IDColiParmsCharacter::createCapsule(f32 radius, f32 height, bool isRotate) {
-  m_character->m_size = mm::Vec3(height, radius, height);
+void IDColiParmsCharacter::createCapsule(f32 height, f32 radius, bool isRotate) {
+  m_character->m_size = mm::Vec3(radius, height, radius);
   if (isRotate) {
     m_character->unknownc0 = SHAPE_TYPE_UNKNOWN_7;
     m_character->unknown1c |= IDColiObj::UPDATE_UNKNOWN_10;
@@ -36,8 +36,8 @@ void IDColiParmsCharacter::createBox(const mm::Vec3 &size, bool isRotate) {
   m_character->unknown1c |= IDColiObj::UPDATE_UNKNOWN_5;
 }
 
-void IDColiParmsCharacter::createCharacter(f32 radius, f32 height) {
-  m_character->m_size = mm::Vec3(height, radius, height);
+void IDColiParmsCharacter::createCharacter(f32 height, f32 radius) {
+  m_character->m_size = mm::Vec3(radius, height, radius);
   m_character->unknownc0 = SHAPE_TYPE_UNKNOWN_3;
   m_character->unknown1c |= IDColiObj::UPDATE_UNKNOWN_5;
 }

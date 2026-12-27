@@ -61,7 +61,7 @@ void GmkRoutedMob::PopXformFinder::onCreateGobInsts(u32 num) const { m_gmkRouted
 
 void GmkRoutedMob::debugDraw() const {
   if (isValid()) {
-    bool isPopCondMatched = m_gmkMobInsts.unknownb8 & GmkMobInsts::MATCHED_UNKNOWN_0;
+    bool isPopCondMatched = m_gmkMobInsts.unknownb8 & GmkMobInsts::UNKNOWN002_UNKNOWN_0;
     if (isValid()) {
       mm::Col4 color;
       if (isPopCondMatched) {

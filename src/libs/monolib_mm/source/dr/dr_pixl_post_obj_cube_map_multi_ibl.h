@@ -9,6 +9,10 @@
 #include "mm_mtl/fixed_queue.h"
 #include "types.h"
 
+namespace mm {
+struct Mat44;
+} // namespace mm
+
 namespace ml {
 
 class DrPixlRenderCubeMapMipMap;
@@ -28,6 +32,7 @@ public:
   void update();
   void debugRender() const;
   u32 getPremMipCount() const;
+  void getViewMatrixForFiltering(u32 face, mm::Mat44 &matrix);
   void relightCubeMap2(DrRequetIBL &request);
   void generateSH2(DrRequetIBL &request);
 

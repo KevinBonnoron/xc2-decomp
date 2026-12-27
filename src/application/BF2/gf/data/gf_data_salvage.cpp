@@ -46,7 +46,7 @@ bool GfDataSalvage::getSalvageSkillBlade(mm::mtl::FixedVector<u16, 422> &blades)
   return !blades.empty();
 }
 
-u8 GfDataSalvage::getSalvageSkillLevel(u32 blade) {
+u32 GfDataSalvage::getSalvageSkillLevel(u32 blade) {
   u8 level = 0;
   if (blade != 0) {
     SDataBlade &dataBlade = GfDataBlade::getSDataBlade(blade);

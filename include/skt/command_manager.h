@@ -156,10 +156,9 @@ public:
 
     void destroy();
 
-    u32 unknown00; // Inferred role: buffer size, copied from PortRegistInfo by openServer; original member name unknown.
-    u32 unknown04; // Inferred role: port id, read by findPortInfoFromID; original member name unknown.
-    u16 unknown08; // Inferred role: port number, copied from PortRegistInfo by openServer; original member name unknown.
-    u8 _0a[0x0c - 0x0a];
+    u32 unknown00;                 // Inferred role: buffer size, copied from PortRegistInfo by openServer; original member name unknown.
+    u32 unknown04;                 // Inferred role: port id, read by findPortInfoFromID; original member name unknown.
+    u16 unknown08;                 // Inferred role: port number, copied from PortRegistInfo by openServer; original member name unknown.
     mm::mtl::FixStr<32> unknown0c; // Inferred role: port name; original member name unknown.
     char unknown30;                // Inferred role: argument separator, copied from PortRegistInfo by openServer; original member name unknown.
     u8 _31[0x38 - 0x31];

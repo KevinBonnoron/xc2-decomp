@@ -4,8 +4,10 @@
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
+#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_manager.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
@@ -34,6 +36,8 @@ struct Xform {
   mm::Vec3 unknown10; // Inferred role: rotation; original member name unknown.
   mm::Vec3 unknown20; // Inferred role: scale; original member name unknown.
   u8 _30[0x40 - 0x30];
+
+  mm::Mat44 &toMatrix(mm::Mat44 &matrix, bool isNoScale) const;
 };
 
 static_assert(sizeof(Xform) == 0x40, "");
@@ -46,19 +50,6 @@ struct unknown072 {
 };
 
 static_assert(sizeof(unknown072) == 0x10, "");
-
-// Inferred helper: matrix of a debug drawing, the identity moved to a position; original name unknown.
-inline void unknown001(mm::Mat44 &matrix, const mm::Vec3 &position) {
-  for (int row = 0; row < 3; row++) {
-    for (int column = 0; column < 4; column++) {
-      matrix.rows[row][column] = row == column ? 1.0f : 0.0f;
-    }
-  }
-  matrix.rows[3][0] = position.x;
-  matrix.rows[3][1] = position.y;
-  matrix.rows[3][2] = position.z;
-  matrix.rows[3][3] = 1.0f;
-}
 
 // Inferred helper: sets or clears the target attribute of a game object; original name unknown.
 inline void unknown002(gf::GF_OBJ_HANDLE *handle, bool isTargetable) {
@@ -91,22 +82,14 @@ inline void unknown003(gf::GfObjSetup *setup, const Xform *xform) {
 inline mm::Vec3 unknown017(mm::Vec3 vector, f32 angle) {
   mm::Mat44 matrix;
   matrix.setRotY(angle);
-  mm::Vec3 result;
-  result.x = vector.x * matrix.rows[0][0] + vector.y * matrix.rows[1][0] + vector.z * matrix.rows[2][0] + matrix.rows[3][0];
-  result.y = vector.x * matrix.rows[0][1] + vector.y * matrix.rows[1][1] + vector.z * matrix.rows[2][1] + matrix.rows[3][1];
-  result.z = vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2] + matrix.rows[3][2];
-  return result;
+  return matrix.unknown023(vector);
 }
 
 // Inferred helper: rotation of a vector by Euler angles, the debug drawings of the door and the salvage locator; original name unknown.
 inline mm::Vec3 unknown095(mm::Vec3 vector, mm::Vec3 rotation) {
   mm::Mat44 matrix;
   matrix.setRotXYZ(rotation);
-  mm::Vec3 result;
-  result.x = vector.x * matrix.rows[0][0] + vector.y * matrix.rows[1][0] + vector.z * matrix.rows[2][0] + matrix.rows[3][0];
-  result.y = vector.x * matrix.rows[0][1] + vector.y * matrix.rows[1][1] + vector.z * matrix.rows[2][1] + matrix.rows[3][1];
-  result.z = vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2] + matrix.rows[3][2];
-  return result;
+  return matrix.unknown023(vector);
 }
 
 class AGmkBase {
@@ -161,9 +144,15 @@ public:
   void createBase(const CreateBaseInfo &info);
   void bindToGameObj(gf::GF_OBJ_HANDLE *handle) const;
   void unbindToGameObj(gf::GF_OBJ_HANDLE *handle) const;
+  // Inferred helper: unbinds and destroys a game object of the gimmick and forgets its handle; original name unknown.
+  void unknown098(gf::GF_OBJ_HANDLE *&handle) {
+    unbindToGameObj(handle);
+    gf::GfObjUtil::destroy(handle);
+    handle = gf::unknown020;
+  }
   int findBdatRowIndex() const;
   mm::Mat44 &getMatrix(mm::Mat44 &matrix, bool isRotation) const;
-  bool getPositionInShape(mm::Vec3 &position, bool isRandom) const;
+  mm::Vec3 &getPositionInShape(mm::Vec3 &position, bool isRandom) const;
   bool isInsideShape(const mm::Vec3 &position, f32 margin) const;
   bool getYSnapPosInShape(mm::Vec3 &position) const;
   bool getPositionAppliedYSnap(mm::Vec3 &result, const mm::Vec3 &position, bool isXformY) const;

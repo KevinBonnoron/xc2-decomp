@@ -9,7 +9,7 @@
 
 namespace gf {
 
-fw::Reflection *createReflectionFormation() {
+fw::Reflection &createReflectionFormation() {
 #line 25
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(4, nullptr);
@@ -17,7 +17,7 @@ fw::Reflection *createReflectionFormation() {
   FormationParam::createReflection(reflection, "battle_formation", 1);
   WarpForRandomTalkParam::createReflection(reflection, "random_talk_warp", 2);
   FormationParam::createReflection(reflection, "elevator_formation", 3);
-  return reflection;
+  return *reflection;
 }
 
 } // namespace gf

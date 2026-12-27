@@ -69,7 +69,7 @@ private:
 
 static_assert(sizeof(WeatherSnd) == 0x20, "");
 
-struct WeatherInfo {
+struct WeatherInfo : WeatherParam {
   WeatherInfo(WEATYPE type, u32 map, WEATHERID weather, f32 pastSec, f32 existSec, f32 fadeExistSec);
   ~WeatherInfo();
   void destroyEnv();
@@ -86,13 +86,7 @@ struct WeatherInfo {
   void resetParam(f32 pastSec, f32 existSec, f32 fadeExistSec);
   void setPause(bool isPause);
 
-  char unknown00[8];   // Inferred role: resource; original member name unknown.
-  WEATYPE unknown08;   // Inferred role: type; original member name unknown.
-  WEATHERID unknown0c; // Inferred role: weather; original member name unknown.
-  f32 unknown10;       // Inferred role: past sec; original member name unknown.
-  f32 unknown14;       // Inferred role: exist sec; original member name unknown.
-  u32 unknown18;       // Inferred role: map; original member name unknown.
-  u8 _1c[0x20 - 0x1c];
+  u32 unknown1c; // Inferred role: zeroed by the constructor; original member name unknown.
   f32 unknown20; // Inferred role: fade rate; original member name unknown.
   f32 unknown24; // Inferred role: fade past sec; original member name unknown.
   f32 unknown28; // Inferred role: fade exist sec; original member name unknown.
@@ -101,8 +95,6 @@ struct WeatherInfo {
   WeatherObj *unknown38; // Inferred role: snd; original member name unknown.
 };
 
-static_assert(offsetof(WeatherInfo, unknown08) == 0x08, "");
-static_assert(offsetof(WeatherInfo, unknown18) == 0x18, "");
 static_assert(offsetof(WeatherInfo, unknown20) == 0x20, "");
 static_assert(offsetof(WeatherInfo, unknown30) == 0x30, "");
 static_assert(sizeof(WeatherInfo) == 0x40, "");

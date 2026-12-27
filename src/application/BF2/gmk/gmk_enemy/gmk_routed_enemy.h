@@ -66,6 +66,11 @@ public:
   void disposeRouteNavis();
   void onEnemyDead(gf::GF_OBJ_HANDLE *handle);
 
+  // Inferred names; kept as an exception to the unknown-name rule (AGENTS.md): single-user helpers whose existence only the match proves; rename if a sibling build gives a symbol.
+  // For gf::GfRelSmnEnemy::create (1.0.0: 0x7100389990), which keeps a pointer to each value (add x8, x19, #100; add x9, x19, #104). With the members named in place, directly or
+  // through a reference to the instances, the pointer of the radius is built from the instances.
+  const f32 &getReleaseRadius() const { return m_gmkEnemyInsts.m_createInfo.unknown1c; }
+  const f32 &getReleaseHeight() const { return m_gmkEnemyInsts.m_createInfo.unknown20; }
   const Data *getData() const { return static_cast<const Data *>(m_createInfo.unknown08); }
 
   GmkEnemyInsts m_gmkEnemyInsts;                                                    // Inferred role: enemy instances; original member name unknown.

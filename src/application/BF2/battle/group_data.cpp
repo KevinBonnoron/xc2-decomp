@@ -1,11 +1,18 @@
 #include "battle/group_data.h"
 
+#include <string.h>
+
+#include "battle/arts_data.h"
 #include "battle/battle_global.h"
+#include "battle/character/battle_character.h"
+#include "battle/character/character_manager_battle.h"
+#include "battle/character/character_parameter_battle.h"
 #include "battle/data_manager_battle.h"
 #include "battle/misc_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
 #include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_param_acc.h"
@@ -20,6 +27,7 @@ namespace btl {
 
 constexpr int KIZUNA_STAGE_INVALID = 7;
 constexpr int POUCH_COUNT = 3;
+constexpr u16 GROUP_FLAG_UNKNOWN_4096 = 0x1000; // Inferred role: the start gauge bonus is applied; original name unknown.
 
 void KIZUNA_GAUGE_DATA::ResetGauge(int driver) {
   f32 value = static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_BL_KIZUNA_BASE), "KizunaDef", unknown18, 2));
@@ -43,6 +51,7 @@ void KIZUNA_GAUGE_DATA::SetGauge(f32 value, bool) {
     unknown00 = 0.0f;
     unknown04 = 0.0f;
     unknown08 = 0.0f;
+    unknown19_0 = false;
   } else if (value >= KIZUNA_GAUGE_MAX) {
     if (!unknown19_0) {
       unknown00 = KIZUNA_GAUGE_MAX - 1.0f;
@@ -56,14 +65,12 @@ void KIZUNA_GAUGE_DATA::SetGauge(f32 value, bool) {
       unknown04 = KIZUNA_GAUGE_MAX;
       unknown08 = 1.0f;
     }
-    unknown16 = KIZUNA_STAGE_INVALID;
-    return;
   } else {
     unknown00 = value;
     unknown04 = -1.0f;
     unknown08 = value * 0.001f;
+    unknown19_0 = false;
   }
-  unknown19_0 = false;
   unknown16 = KIZUNA_STAGE_INVALID;
 }
 
@@ -88,6 +95,19 @@ int KIZUNA_GAUGE_DATA::GetKizunaStage(f32 *rate) const {
 void KIZUNA_GAUGE_DATA::ResetTimingFlag() {
   unknown19_1 = false;
   unknown19_2 = false;
+}
+
+void KIZUNA_GAUGE_DATA::SetKizunaStage(int stage, f32 rate, bool isForce) {
+  rate = mm::clamp(rate, 0.0f, 1.0f);
+  f32 inverseRate = 1.0f - rate;
+  int minimum;
+  int maximum;
+  Misc::GetKizunaMinMax(stage, minimum, maximum);
+  f32 minimumRate = static_cast<f32>(minimum) * rate;
+  f32 maximumRate = static_cast<f32>(maximum) * inverseRate;
+  f32 value = minimumRate + maximumRate;
+  value = value < static_cast<f32>(maximum) ? value : static_cast<f32>(maximum);
+  SetGauge(value, isForce);
 }
 
 void GROUP_BLADE_DATA::Initialize(int blade, int driver, int index) {
@@ -187,7 +207,7 @@ void GROUP_DATA::Reset(gf::GF_OBJ_HANDLE *handle, bool isParty) {
   unknownf8 = 1.0f;
   unknown100 = 4;
   unknown101 = -1;
-  __builtin_memset(unknowne4, 0, sizeof(unknowne4));
+  memset(unknowne4, 0, sizeof(unknowne4));
   unknown00 = handle;
   unknownfc = 0;
   unknown102 = 0;
@@ -201,11 +221,128 @@ void GROUP_DATA::SetBuddyBladeIndex(int index) {
   }
 }
 
-const GROUP_BLADE_DATA *GROUP_DATA::GetBladeDataConst(int index) const {
+const GROUP_BLADE_DATA &GROUP_DATA::GetBladeDataConst(int index) const {
   if (index < 0) {
     index = unknownff;
   }
-  return &unknown08[index];
+  return unknown08[index];
+}
+
+static bool unknown002(const BattleCharacter *character) { // Inferred role: whether the buff of the character locks the gauge; original name unknown.
+  if (character == nullptr) {
+    return false;
+  }
+  const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+  return parameter != nullptr && parameter->IsBuff(14);
+}
+
+void GROUP_DATA::Update(const UPDATE_PARAM &param) {
+  unknownf4 = param.unknown0c;
+  unknownf8 = param.unknown10;
+  unknown100 = param.unknown16;
+  unknown104_6 = param.unknown17;
+  if (param.unknown1a) {
+    for (int i = 0; i < 5; i++) {
+      if (unknown08[i].unknown28_3) {
+        unknown08[i].unknown20 = 0.0f;
+        unknown08[i].unknown0c = 0.0f;
+      }
+    }
+    unknown105_3 = false;
+    return;
+  }
+
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(param.unknown00);
+  int partyId = unknownfe;
+  int buddy = unknownff;
+  if (partyId < 3) {
+    if (character == nullptr) {
+      memset(unknowne4, 0, sizeof(unknowne4));
+    } else if (!unknown105_3) {
+      u8 isBattle = character->IsBattle();
+      CharacterParameter *parameter = nullptr;
+      if (buddy >= 0 && isBattle && unknown08[buddy].unknown28_3) {
+        gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleBlade(partyId, buddy);
+        BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(handle);
+        if (blade != nullptr) {
+          parameter = blade->GetCharacterParameter(true);
+        }
+      }
+      if (parameter != nullptr) {
+        parameter->WritebackRecast(this);
+      } else {
+        memset(unknowne4, 0, sizeof(unknowne4));
+      }
+    }
+    unknown105_3 = false;
+
+    for (int i = 0; i < 5; i++) {
+      if (unknown08[i].unknown28_3) {
+        gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleBlade(partyId, i);
+        BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(handle);
+        if (blade != nullptr) {
+          CharacterParameter *parameter = blade->GetCharacterParameter(true);
+          if (parameter != nullptr) {
+            const ARTS_PALETTE_DATA *palette = parameter->GetArtsPaletteDataConst(-1);
+            for (int j = 0; j < 3; j++) {
+              ARTS_SLOT_DATA *slot = palette->unknown001(j, false);
+              if (slot->unknown00_0 == 0) {
+                break;
+              }
+              slot->unknown04 = unknowne4[j];
+            }
+          }
+        }
+        unknown08[i].unknown19_3 = i == buddy && unknown002(character);
+      }
+    }
+  } else {
+    for (int i = 0; i < 5; i++) {
+      if (unknown08[i].unknown28_3) {
+        unknown08[i].unknown19_3 = i == buddy && unknown002(character);
+      }
+    }
+  }
+
+  if (unknown104_7) {
+    return;
+  }
+
+  f32 time = param.unknown08;
+  u32 index = unknownff;
+  unknownf0 += time;
+  if (param.unknown18) {
+    ProgressCoolTime(time);
+  }
+  if (!param.unknown19) {
+    return;
+  }
+
+  u16 isApplied = unknown104 & GROUP_FLAG_UNKNOWN_4096;
+  if (character != nullptr && !isApplied) {
+    f32 rate = character->GetFriendEnhanceRate(BattleGlobal::get()->unknown65e1_1 ? 255 : 254, false);
+    unknown08[unknownff].AddGauge(rate, true);
+    if (BattleGlobal::get()->unknown65e1_4) {
+      for (int i = 0; i < 5; i++) {
+        if (unknown08[i].unknown24 == gf::BLADE_HIKARI) {
+          unknown08[i].SetGauge(KIZUNA_GAUGE_MAX, false);
+        }
+      }
+    }
+    unknown104 |= GROUP_FLAG_UNKNOWN_4096;
+  }
+
+  for (int i = 0; i < 5; i++) {
+    GROUP_BLADE_DATA &blade = unknown08[i];
+    if (blade.unknown28_3) {
+      blade.SetKizunaMax(param.unknown14);
+      if (i == index) {
+        blade.UpdateBuddy(time, unknown08[index].GetTrustRank(), unknown105_0);
+      } else {
+        blade.UpdateReserve(time);
+      }
+    }
+  }
 }
 
 void GROUP_DATA::SetNeedPermit(bool isNeedPermit) {

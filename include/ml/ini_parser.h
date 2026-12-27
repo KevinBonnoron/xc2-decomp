@@ -14,6 +14,10 @@ public:
     mm::mtl::FixStr<32> unknown108; // Inferred role: section name; original member name unknown.
   };
 
+  void parse(char *data, int size);
+  bool getLine(unsigned char *data, int &position, int size);
+  int splitToken(unsigned char *data, unsigned char **tokens, int maxTokens);
+  int getCode(const unsigned char *data, int &type, int &size);
   const char *getKeyValue(const char *section, const char *key) const;
 
   mm::mtl::FixedVector<KeyParam, 128> unknown0000; // Inferred role: parsed key parameters; original member name unknown.

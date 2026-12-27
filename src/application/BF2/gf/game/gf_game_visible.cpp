@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "framework/memory/framework_memory.h"
+#include "fw/fw_camera.h"
 #include "fw/fw_coli_check.h"
 #include "gf/game/gf_game_obj.h"
 #include "gf/gf_allocator.h"
@@ -62,6 +63,35 @@ bool GfGameVisible::isVisible(GF_OBJ_HANDLE *handle) {
 void GfGameVisible::update(const fw::UpdateInfo &info) {
   if (get() != nullptr) {
     get()->updateImpl(info);
+  }
+}
+
+void GfGameVisible::updateImpl(const fw::UpdateInfo &) {
+  if (unknown08.size() != 0) {
+    for (mm::mtl::Map<GF_OBJ_HANDLE *, Info *>::iterator it = unknown08.begin(); it != unknown08.end(); ++it) {
+      it->second->unknown01 = false;
+    }
+  }
+  mm::Vec3 position = mm::Vec3::zero;
+  if (fw::CameraManager::get() != nullptr) {
+    position = fw::CameraManager::get()->unknown20[0].getCameraPosition();
+  }
+  searchObj(5, position);
+  searchObj(6, position);
+  searchObj(7, position);
+  searchObj(8, position);
+  mm::mtl::FixedQueue<GF_OBJ_HANDLE *, 0x400> removed;
+  if (unknown08.size() != 0) {
+    for (mm::mtl::Map<GF_OBJ_HANDLE *, Info *>::iterator it = unknown08.begin(); it != unknown08.end(); ++it) {
+      if (!it->second->unknown01) {
+        removed.push(it->first);
+      }
+    }
+  }
+  for (mm::mtl::FixedQueue<GF_OBJ_HANDLE *, 0x400>::const_iterator it = removed.cbegin(); it != removed.cend(); ++it) {
+    Info *info = unknown08.find(*it)->second;
+    unknown08.erase(*it);
+    unknown20.push(info);
   }
 }
 
@@ -130,14 +160,10 @@ bool GfGameVisible::checkVisible(GF_OBJ_HANDLE *handle, const mm::Vec3 &position
         bool isHandled = obj->sendMessage(obj, message);
         if (message.unknown20 && isHandled) {
           mm::Vec3 end = message.unknown10 - position;
-          f32 distance = sqrtf(end.x * end.x + end.y * end.y + end.z * end.z);
+          f32 distance = end.unknown007();
           if (distance <= 30.0f) {
             fw::ColiCheckConfig config;
             config.unknown10 = 1;
-            config.unknown08 = 0.0f;
-            config.unknown0c = 0.0f;
-            config.unknown14 = false;
-            config.unknown15 = false;
             config.unknown04 = 0x80000000;
             config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
             if (!end.unknown003()) {

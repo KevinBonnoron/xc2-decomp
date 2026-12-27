@@ -48,7 +48,8 @@ struct wkPixlManRes {
   f32 unknown1cc;                         // Inferred role: height of the color buffers set by calcColorBuffer; original member name unknown.
   grlib::CGLibRenderTarget *unknown1d0;   // Inferred role: main render target; original member name unknown.
   u32 unknown1d8;                         // Inferred role: flags; original member name unknown.
-  u8 _1dc[0x1e0 - 0x1dc];
+  bool unknown1dc;                        // Inferred role: flag cleared by beforUpdate and shared with the draw work info; original member name unknown.
+  u8 _1dd[0x1e0 - 0x1dd];
   DrPixlRenderTarget *unknown1e0;             // Inferred role: render target; original member name unknown.
   DrPixlRenderTarget *unknown1e8;             // Inferred role: render target; original member name unknown.
   grlib::CGLibRenderArrayCubeMap *unknown1f0; // Inferred role: cube map array; original member name unknown.
@@ -102,10 +103,11 @@ public:
 
   void debugRender(const grlib::CGLibTextureBuffer &texture, int x, int y, int width, int height, bool isAlpha, bool isDepth, f32 scale, bool isFlip);
   void debugRender(int type, int x, int y, int width, int height, bool isAlpha);
-  void debugDeferredRender(int type, int x, int y, int width, int height, bool isAlpha);
-  // Game symbol _ZN2ml9DrPixlMan13debugRender3DERKN5grlib18CGLibTextureBufferEiiiifb (0x848c8c, not decompiled yet); the parameter roles are inferred.
+  void debugDeferredRender(int type, int x, int y, int width, int height, bool isWorld);
+  // Game symbol _ZN2ml9DrPixlMan13debugRender3DERKN5grlib18CGLibTextureBufferEiiiifb (0x848c8c); the parameter roles are inferred.
   void debugRender3D(const grlib::CGLibTextureBuffer &texture, int x, int y, int width, int height, f32 depth, bool isFlip);
   void debugRenderCube(const grlib::CGLibTextureBuffer &texture, u32 face, u32 level, bool isAlpha, int x, int y, int width, int height, bool isGamma, f32 scale);
+  void debugRenderCubeArray(const grlib::CGLibTextureBuffer &texture, u32 index, u32 face, u32 level, bool isAlpha, int x, int y, int width, int height, bool isGamma, f32 scale);
   void captureMainFrameBuffer(grlib::CGLibTextureBuffer *buffer, u32 width, u32 height);
   void debugRenderCh(const grlib::CGLibTextureBuffer &texture, int x, int y, int width, int height, u32 channel);
   void debugRenderSimilarity(int x, int y, int width, int height);
@@ -142,6 +144,17 @@ public:
   void createShadowParmDisplayList(wkPixlManRes *res);
   void setupCate(int cate);
   void delViewInfo(int index);
+  void addViewInfo(int index, int width, int height, bool unknown1, bool unknown2);
+  // Inferred role: resources of a view; original name unknown.
+  wkPixlManRes &unknown070(int view) { return unknown10[view]; }
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: sets a movie texture and its mip filter. User: DrMan::beginSetup (0x71007c9c30, 768 instructions). Forms tried without the helper: the two stores written out 772; a copy
+  // of the DR_MODEL_TEXTURE, a reference to it or two locals for its fields 772..776; a DrPixlMan pointer declared before the loop 765; a DrPixlMan pointer or reference declared in
+  // the arm gives 768 with 8 differing rows.
+  void setMovieTexture(int index, grlib::CGLibTextureBuffer *texture, bool isMip) {
+    unknown808[index] = texture;
+    unknown828[index] = isMip;
+  }
   void updateShadowDisplayList();
   void beforUpdate(int view);
   DrPixlRenderTarget *getResponsiveAAMask();
@@ -206,6 +219,7 @@ public:
   grlib::CGLibTextureBuffer *getDammyTexObj();
   void offScreenAlphaEnd();
   void debugDeferredRenderAlbedoAndFogRatio(int x, int y, int width, int height);
+  void debugDeferredRenderNormalShadow(int x, int y, int width, int height);
   DrPixlRenderTarget *getDeactivePixlObj(int type);
   DrPixlRenderTarget *getSpecIBLObj();
   DrPixlRenderTarget *getDiffIBLObj();
@@ -225,14 +239,13 @@ public:
   u8 _82c[0x830 - 0x82c];
   DrPixlRenderTarget *unknown830; // Inferred role: dammy tex; original member name unknown.
   DrPixlRenderTarget *unknown838; // Inferred role: dammy white tex; original member name unknown.
-  u8 _840[0x848 - 0x840];
+  bool unknown840;                // Inferred role: set to true by the constructor; original member name unknown.
+  u8 _841[0x848 - 0x841];
   DrPixlShadowObj *m_drPixlShadowObj;      // Inferred role: shadow obj; original member name unknown.
   grlib::CGLibDblUniformBlock *unknown850; // Inferred role: shadow uniform; original member name unknown.
   u32 unknown858;                          // Inferred role: render target; original member name unknown.
   u32 unknown85c;                          // Inferred role: gbuff mask; original member name unknown.
   s32 unknown860;                          // Inferred role: cate; original member name unknown.
-  u8 _864[0x9c0 - 0x864];
-  grlib::CGLibRenderTarget *unknown9c0; // Inferred role: capture4 render target; original member name unknown.
 };
 
 static_assert(offsetof(DrPixlMan, unknown00) == 0x000, "");
@@ -248,6 +261,6 @@ static_assert(offsetof(DrPixlMan, m_drPixlShadowObj) == 0x848, "");
 static_assert(offsetof(DrPixlMan, unknown850) == 0x850, "");
 static_assert(offsetof(DrPixlMan, unknown858) == 0x858, "");
 static_assert(offsetof(DrPixlMan, unknown860) == 0x860, "");
-static_assert(offsetof(DrPixlMan, unknown9c0) == 0x9c0, "");
+static_assert(sizeof(DrPixlMan) == 0x868, "");
 
 } // namespace ml

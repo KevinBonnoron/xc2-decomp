@@ -53,8 +53,7 @@ public:
   const mm::mtl::RTTI *getRTTI() const override;
 
   mm::mtl::FixedVector<mm::mtl::IntrusivePtr<FootPlacementIKSolver>, 6> unknown20; // Inferred role: foot solvers; original member name unknown.
-  f32 unknown58;                                                                   // Inferred role: unknown; original member name unknown.
-  u32 unknown5c;                                                                   // Inferred role: unknown; original member name unknown.
+  Description m_description{0.3f, 2};                                              // Inferred role: settings copied by createImpl as one 8 byte unit; original member name unknown.
   f32 unknown60;                                                                   // Inferred role: ground offset; original member name unknown.
   bool unknown64;                                                                  // Inferred role: placement enabled; original member name unknown.
   bool unknown65;                                                                  // Inferred role: unknown; original member name unknown.
@@ -66,8 +65,8 @@ static_assert(offsetof(PlacementGroundSolver::Description, unknown04) == 0x4, ""
 static_assert(sizeof(PlacementGroundSolver::Description) == 0x8, "");
 
 static_assert(offsetof(PlacementGroundSolver, unknown20) == 0x20, "");
-static_assert(offsetof(PlacementGroundSolver, unknown58) == 0x58, "");
-static_assert(offsetof(PlacementGroundSolver, unknown5c) == 0x5c, "");
+static_assert(offsetof(PlacementGroundSolver, m_description) == 0x58, "");
+static_assert(offsetof(PlacementGroundSolver, m_description.unknown04) == 0x5c, "");
 static_assert(offsetof(PlacementGroundSolver, unknown60) == 0x60, "");
 static_assert(offsetof(PlacementGroundSolver, unknown64) == 0x64, "");
 static_assert(offsetof(PlacementGroundSolver, m_iKGroundInterface) == 0x68, "");

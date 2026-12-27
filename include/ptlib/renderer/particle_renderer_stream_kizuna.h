@@ -18,13 +18,17 @@ namespace renderer {
 // Layout evidence: constructor 0x710093fc24, init 0x710093fd30, lockStream 0x710094002c.
 class StreamObjKizuna {
 public:
+  StreamObjKizuna();
   ~StreamObjKizuna();
+  void init(STREAM_SIZE_TYPE sizeType, u32 count, u32 flags);
+  void initSub();
   void release();
   void releaseSub();
   void *lockStream(const DrDrawWorkInfoEF *info);
   void unlockStream(const DrDrawWorkInfoEF *info);
   grlib::CGLibSampler *getSampler(u32 clamp);
   grlib::CGLibSampler *getSampler(u32 clampS, u32 clampT);
+  void initVertex();
 
   grlib::CGLibVtxVertex unknown00; // Inferred role: vertex buffer; original member name unknown.
   STREAM_SIZE_TYPE unknown28;      // Inferred role: size type; original member name unknown.

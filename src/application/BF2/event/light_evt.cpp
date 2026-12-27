@@ -2,7 +2,7 @@
 
 #include "event/extend.h"
 #include "event/manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "ml/scn.h"
 #include "ml/scn_obj_light.h"
 #include "mm_math/mm_col4.h"

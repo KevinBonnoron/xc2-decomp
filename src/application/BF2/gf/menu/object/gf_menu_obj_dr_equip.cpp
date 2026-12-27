@@ -6,6 +6,7 @@
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_item_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
+#include "gf/menu/gf_menu_item_util.h"
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/gf_menu_reference_item.h"
 #include "gf/menu/list/gf_menu_item_list.h"
@@ -18,7 +19,6 @@
 #include "types.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
 
@@ -48,11 +48,7 @@ void GfMenuObjDrEquip::initialize() {
 // __LINE__ must be 76 as in the original file: it is the line argument of operator new.
 #line 76
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main.unknown10, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown172(main, mainListener);
   attachExternalCall(unknown001, main.unknown10);
   {
     ui::UIObjectAcc equip(main.unknown10, "LAY_equip");
@@ -66,11 +62,7 @@ void GfMenuObjDrEquip::initialize() {
 // __LINE__ must be 119 as in the original file: it is the line argument of operator new.
 #line 119
     ItemListener *itemListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListener(this);
-    itemListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(item.unknown10, itemListener);
-    if (itemListener != nullptr) {
-      itemListener->release();
-    }
+    unknown172(item, itemListener);
     {
       ui::UISelectObjList::CreateParam createParam = {};
       createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
@@ -220,6 +212,59 @@ void GfMenuObjDrEquip::MainListener::reciveEvent(const ui::EventData &event, u32
         GfItemHandle item(0);
         GfEquipUtil::equipDriverAcce(driver, 0, 0, item);
       }
+      m_menuObjDrEquip->resumeInput();
+    }
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// The game's dispatch tests 0x41 and falls into the body of 8. Of the 24 source orders of the four cases, the 8 that match (211 instructions) all have case 8 before case 0x41 and
+// before case 6; the other 16 lay the blocks out differently.
+void GfMenuObjDrEquip::ItemListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    break;
+  case 8: {
+    u64 param = event.unknown08_u64;
+    MenuItemInfo &item = m_menuObjDrEquip->m_menuItemList->getContents(m_menuObjDrEquip->m_menuItemList->getIndex(false));
+    u32 driver = GfMenuReference::getReferenceDriverID(m_menuObjDrEquip->unknown24);
+    if (static_cast<u32>(param) == 0xffffffff || (param >> 32) != 1) {
+      break;
+    }
+    u32 result = GfMenuItemUtil::canEquipAcc(item.unknown04, driver, 0);
+    if (result == 0) {
+      GfItemHandle equipHandle(0);
+      GfEquipUtil::equipDriverAcce(driver, 0, item.unknown04, equipHandle);
+    } else {
+      u32 window = GfMenuItemUtil::getEquipErrorCmnWindowID(result);
+      if (window != 0) {
+        if (m_menuObjDrEquip->unknown48 == nullptr) {
+          m_menuObjDrEquip->unknown48 = GfMenuCallContext::create();
+        }
+        m_menuObjDrEquip->unknown48->reset();
+        GfMenuObjCommonText::open(m_menuObjDrEquip->unknown48, window, 0);
+        GfMenuObject::setCallContextEventHandler(m_menuObjDrEquip->unknown48, acc.unknown10);
+        m_menuObjDrEquip->suspendInput();
+      }
+    }
+    break;
+  }
+  case 6: {
+    u32 index = event.unknown08;
+    if (index != 0xffffffff) {
+      m_menuObjDrEquip->m_menuItemList->setIndex(index);
+      m_menuObjDrEquip->unknown30->setIndex(m_menuObjDrEquip->m_menuItemList->getIndex(true));
+      m_menuObjDrEquip->unknown2e8->setMenuItemInfo(m_menuObjDrEquip->m_menuItemList->getContents(m_menuObjDrEquip->m_menuItemList->getIndex(false)));
+    }
+    acc.setDispChild(index != 0xffffffff, "IMG_item_cursor");
+    break;
+  }
+  case 0x41:
+    if (m_menuObjDrEquip->unknown48->unknown0c == event.unknown08) {
       m_menuObjDrEquip->resumeInput();
     }
     break;

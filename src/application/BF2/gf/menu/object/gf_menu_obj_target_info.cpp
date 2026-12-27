@@ -13,7 +13,6 @@
 #include "mm_mtl/reference_object.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/plugin/ui_object_dock_plugin.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
@@ -39,11 +38,7 @@ void GfMenuObjTargetInfo::initialize() {
 // __LINE__ must be 84 as in the original file: it is the line argument of operator new.
 #line 84
     EnemyListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EnemyListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(root, listener);
     attachExternalCall(0xc, root.unknown10);
   }
   {
@@ -51,11 +46,7 @@ void GfMenuObjTargetInfo::initialize() {
 // __LINE__ must be 95 as in the original file: it is the line argument of operator new.
 #line 95
     OtherListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) OtherListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(root, listener);
     attachExternalCall(0xd, root.unknown10);
   }
   {
@@ -63,11 +54,7 @@ void GfMenuObjTargetInfo::initialize() {
 // __LINE__ must be 107 as in the original file: it is the line argument of operator new.
 #line 107
     SymbolListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SymbolListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(root.unknown10, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown172(root, listener);
     attachExternalCall(0xe, root.unknown10);
   }
   GfMenuObject::initialize();
@@ -102,6 +89,37 @@ void GfMenuObjTargetInfo::dispAllSymbol(bool disp) {
   ui::UIObjectAcc acc(GfMenuObject::getAttachedObject(0xe));
   if (acc.isValid()) {
     acc.setDisp(disp);
+  }
+}
+
+void GfMenuObjTargetInfo::close(GfMenuCallContext *context) {
+  if (context != nullptr && context->isActive()) {
+    u32 handle = 0;
+    switch (context->unknown10) {
+    case 12:
+      handle = GfMenuObject::getAttachedObject(0xc);
+      break;
+    case 13:
+      handle = GfMenuObject::getAttachedObject(0xd);
+      break;
+    case 14:
+      handle = GfMenuObject::getAttachedObject(0xe);
+      break;
+    case 15:
+      return;
+    }
+    ui::UIObjectAcc root(handle);
+    if (root.isValid() && !root.isTerm()) {
+      ui::UIObjectAcc object(context->unknown14);
+      GfMenuObject::nextCallContext(context, 0xf);
+      ui::EventData event;
+      // The game stores the 0x08/0x0c words after the 0x14 word (0x71004dcc48, 63 instructions); the explicit zero parameters give that order, the constructor's zeroing alone swaps the two stores.
+      event.unknown08 = 0;
+      event.unknown0c = 0;
+      event.unknown00 = 0x101;
+      event.unknown10 = object.getDuplicateIndex();
+      ui::UIManager::get()->requestObjectEvent(root.unknown10, event, 0.0f);
+    }
   }
 }
 

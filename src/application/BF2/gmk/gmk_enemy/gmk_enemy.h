@@ -36,7 +36,7 @@ struct ForcePopEnemyInfo {
   u8 unknown01;  // Role and original member name unknown.
   u8 unknown02;  // Role and original member name unknown.
   u8 unknown03;  // Role and original member name unknown.
-  u32 unknown04; // Role and original member name unknown.
+  f32 unknown04; // Role and original member name unknown.
 };
 
 static_assert(sizeof(ForcePopEnemyInfo) == 0x8, "");
@@ -110,7 +110,7 @@ public:
     struct PopEnemyInfo {
       PopEnemyInfo()
           : unknown00(0), unknown02(0), unknown03(0), unknown04(0), unknown05(0), unknown06(0), unknown07(0), unknown08(0.0f), unknown0c(0), unknown10(nullptr), unknown18(nullptr), unknown20(0),
-            unknown24(0.0f) {}
+            unknown21(0), unknown24(0.0f) {}
       ~PopEnemyInfo() { dispose(); }
       void dispose();
 
@@ -122,8 +122,9 @@ public:
         return (unknown10->size() + unknown18->size()) & 0xff;
       }
 
-      // Inferred helper: number of defeated enemies, the high byte of unknown20; original name unknown.
-      u8 unknown002() const { return unknown20 >> 8; }
+      // Inferred helper: whether every enemy of this entry is there, removed or defeated; original name unknown. A member, not the comparison written in PopInfo::isPopFinished (0x71005ee5b4):
+      // clang then widens the load of the two counters to the game's halfword (59 instructions; 60 with two byte loads).
+      bool unknown002() const { return unknown04 == unknown001() + unknown20 + unknown21; }
 
       u16 unknown00; // Inferred role: enemy id; original member name unknown.
       u8 unknown02;  // Inferred role: enemy level; original member name unknown.
@@ -137,7 +138,8 @@ public:
       u8 _0d[0x10 - 0x0d];
       mm::mtl::Vector<gf::GF_OBJ_HANDLE *> *unknown10; // Inferred role: game objects; original member name unknown.
       mm::mtl::Vector<gf::GF_OBJ_HANDLE *> *unknown18; // Inferred role: game objects; original member name unknown.
-      u16 unknown20;                                   // Inferred role: counts, the low byte then the defeated num in the high byte; original member name unknown.
+      u8 unknown20;                                    // Inferred role: number of enemies removed as dead; original member name unknown.
+      u8 unknown21;                                    // Inferred role: number of defeated enemies; original member name unknown.
       u8 _22[0x24 - 0x22];
       f32 unknown24; // Inferred role: seconds since the pop attempts started, validatePopPos adds the frame time and compares it with 5.0; original member name unknown.
     };
@@ -160,6 +162,7 @@ public:
     bool hasTypeGenus(u8 genus, bool flag) const;
     void validatePopPos(f32 deltaTime, const GmkEnemyInsts &insts, const IPopXformFinder &finder);
     bool findPopPosRot(mm::Vec3 &position, mm::Vec3 &rotation, gf::GF_OBJ_HANDLE *handle, const PopEnemyInfo &info, const IPopXformFinder &finder);
+    void update(const GmkEnemyInsts &insts, const IPopXformFinder &finder);
 
     bool unknown00; // Inferred role: enemy priority, the bdat flag ene_priority (PopInfo::create 0x71005ed1ac); original member name unknown.
     u8 unknown01;   // Inferred role: pop act type, the bdat value pop_act_type; original member name unknown.
@@ -236,7 +239,6 @@ static_assert(offsetof(GmkEnemyInsts, unknown90) == 0x90, "");
 static_assert(sizeof(GmkEnemyInsts::PopInfo::PopEnemyInfo) == 0x28, "");
 static_assert(offsetof(GmkEnemyInsts::PopInfo::PopEnemyInfo, unknown10) == 0x10, "");
 static_assert(offsetof(GmkEnemyInsts::PopInfo::PopEnemyInfo, unknown18) == 0x18, "");
-static_assert(offsetof(GmkEnemyInsts::PopInfo::PopEnemyInfo, unknown20) == 0x20, "");
 static_assert(offsetof(GmkEnemyInsts::PopInfo::PopEnemyInfo, unknown24) == 0x24, "");
 static_assert(sizeof(GmkEnemyInsts::PopInfo) == 0xa8, "");
 static_assert(offsetof(GmkEnemyInsts, m_popInfo) == 0x98, "");
@@ -304,6 +306,11 @@ public:
   mm::Vec3 &getPositionInRandomWalk(mm::Vec3 &result, f32 angleMin, f32 angleMax, f32 distanceMin, f32 distanceMax) const;
   void onGobEvent(gf::IGfObjListener::OBJEVT event, gf::GF_OBJ_HANDLE *handle) override;
 
+  // Inferred names; kept as an exception to the unknown-name rule (AGENTS.md): single-user helpers whose existence only the match proves; rename if a sibling build gives a symbol.
+  // For gf::GfRelSmnEnemy::create (1.0.0: 0x7100389990), which keeps a pointer to each value (add x8, x19, #100; add x9, x19, #104). With the members named in place, directly or
+  // through a reference to the instances, the pointer of the radius is built from the instances.
+  const f32 &getReleaseRadius() const { return m_gmkEnemyInsts.m_createInfo.unknown1c; }
+  const f32 &getReleaseHeight() const { return m_gmkEnemyInsts.m_createInfo.unknown20; }
   const Data *getData() const { return static_cast<const Data *>(m_createInfo.unknown08); }
 
   GmkEnemyInsts m_gmkEnemyInsts; // Inferred role: enemy instances; original member name unknown.

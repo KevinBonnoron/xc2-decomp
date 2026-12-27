@@ -10,7 +10,10 @@ namespace mtl {
 
 template <size_t ALIGN> struct FixedVectorUnit;
 template <> struct FixedVectorUnit<1> {
-  typedef unsigned char type;
+  // A struct unit keeps the buffer address apart from the element addresses, as in the game (btl::CharacterManager::UpdateProc).
+  struct type {
+    unsigned char unknown00; // Inferred role: storage byte; original member name unknown.
+  };
 };
 template <> struct FixedVectorUnit<2> {
   // A struct unit keeps the buffer address apart from the element addresses, as in the game (gf::GfUnpopBladeIds).
@@ -26,7 +29,10 @@ template <> struct FixedVectorUnit<4> {
   };
 };
 template <> struct FixedVectorUnit<8> {
-  typedef unsigned long type;
+  // A struct unit keeps the member addresses of an element apart from the buffer's (event::TodoManager::insert).
+  struct type {
+    unsigned long unknown00;
+  };
 };
 template <> struct FixedVectorUnit<16> {
   // Two 8-byte words: a byte array lets the compiler fold element member addresses differently from the game.
@@ -112,12 +118,15 @@ public:
     m_size++;
   }
 
+  // The element is addressed with at(), as push_back does, not with end(): the game's inlined resize in SlopeGroundSolver::createImpl (0x7100183fe8) and
+  // PlacementGroundSolver::createImpl (0x71001826f4) keeps no null test of the element address, while the out-of-line resize (0x710018a2c8, vector at offset 0) keeps it.
+  // A GEP that walks a struct field at a non-zero offset is known non-null, which at() gives for a member vector and end() (a bitcast plus a variable index) does not.
   void pop_back() {
 #line 253
     MM_ASSERT(m_size > size_type(0U));
     if (m_size != 0) {
       --m_size;
-      destroy(end());
+      destroy(at(m_size));
     }
   }
 
@@ -159,10 +168,11 @@ public:
   T *erase(T *it) {
 #line 345
     MM_ASSERT(validate_iterator(it));
-    if (it == end()) {
+    T *last = end();
+    if (it == last) {
       return it;
     }
-    copy(it + 1, end(), it);
+    copy(it + 1, last, it);
     --m_size;
     destroy(end());
     return it;

@@ -4,6 +4,8 @@
 
 #include "layer/layer_acc_manager.h"
 #include "layer/layer_acc_obj_base.h"
+#include "layer/layer_anime_obj.h"
+#include "layer/layer_base.h"
 #include "layer/layer_manager.h"
 #include "layer/layer_obj.h"
 #include "layer/layer_obj_util.h"
@@ -127,6 +129,64 @@ void LayerAccLayoutBinary::setLayoutObj(LayerObj *object, const char *name, bool
     return;
   }
   setLayoutObj(object, index, initScale);
+}
+
+// 0x71008f9880. The values are read into locals before the stores through `info` (the reference may alias the escaped `pos` array, so a load after a
+// store stays behind it): the font arm copies the position as `ldp w8, w9` / `stp w8, w9` (0x71008f98e4), the x position is read as a float before the
+// flip test (`ldr s1, [sp]` 0x71008f98f8, used by the fadd of the flipped arm), the position y before the first store (0x71008f9904), the two scale
+// quotients are computed before their stores (`ldp s0, s2` then two fdiv then `stp`, 0x71008f9920) and the flipped arm reads the width and the y before
+// the position stores (0x71008f993c). Direct `info.unknown08 = pos[0]` statements are 71 instructions; without the sclX/sclY locals 69.
+void LayerAccLayoutBinary::setLayoutAnimeObj(LayerAnimeInfo &info, const LayerObj *object, u32 index, bool initScale) {
+  if (index < unknown08) {
+    f32 pos[4];
+    LayerObjUtil::getLayoutInfo(pos,
+                                &m_lyrLayoutPosData[index],
+                                static_cast<LayerCenterType>(object->m_layerResRenderInfo.m_centerType),
+                                static_cast<u16>(object->m_layerResRenderInfo.m_pixelWidth),
+                                static_cast<u16>(object->m_layerResRenderInfo.m_pixelHeight));
+    if (object->unknown18 == LAYER_OBJ_TYPE_FONT) {
+      f32 x = pos[0];
+      f32 y = pos[1];
+      info.unknown08 = x;
+      info.unknown0c = y;
+      info.unknown00 |= 1;
+    } else {
+      f32 x = pos[0];
+      if (!(object->unknowna8 & 0x2)) {
+        f32 y = pos[1];
+        info.unknown08 = x;
+        info.unknown0c = y;
+        info.unknown00 |= 1;
+        if (initScale) {
+          f32 sclX = pos[2] / object->m_layerResRenderInfo.unknown00;
+          f32 sclY = pos[3] / object->m_layerResRenderInfo.unknown04;
+          info.unknown14 = sclX;
+          info.unknown18 = sclY;
+          info.unknown00 |= 4;
+        }
+      } else {
+        f32 width = pos[2];
+        f32 y = pos[1];
+        info.unknown08 = x + width;
+        info.unknown0c = y;
+        info.unknown00 |= 1;
+        if (initScale) {
+          f32 height = pos[3];
+          info.unknown14 = width;
+          info.unknown18 = height;
+          info.unknown00 |= 4;
+        }
+      }
+    }
+  }
+}
+
+void LayerAccLayoutBinary::setLayoutAnimeObj(LayerAnimeInfo &info, const LayerObj *object, const char *name, bool initScale) {
+  u32 index = getPosIdx(name);
+  if (index == 0xffffffff) {
+    return;
+  }
+  setLayoutAnimeObj(info, object, index, initScale);
 }
 
 } // namespace layer

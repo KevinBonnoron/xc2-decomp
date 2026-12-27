@@ -1,8 +1,8 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_chank_list.h"
 #include "mm_math/mm_col3.h"
-#include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
@@ -12,7 +12,7 @@ class DrLightMan;
 class DrPixlMan;
 class DrPixlShadowObj;
 
-class DrLightObj {
+class DrLightObj : public unknown199<DrLightObj> {
 public:
   enum Type {
     TYPE_UNKNOWN_0, // Inferred role: amb; original name unknown.
@@ -80,8 +80,6 @@ public:
   bool isAmbModeOn() const;
   bool isCacheShadow() const;
 
-  DrLightObj *unknown08;              // Inferred role: prev; original member name unknown.
-  DrLightObj *unknown10;              // Inferred role: next; original member name unknown.
   Type unknown18;                     // Inferred role: type; original member name unknown.
   u32 unknown1c;                      // Inferred role: flags; original member name unknown.
   DrPixlMan *m_drPixlMan;             // Inferred role: pixl man; original member name unknown.
@@ -122,13 +120,15 @@ public:
 
   mm::Mat44 unknown30; // Inferred role: matrix; original member name unknown.
   mm::Vec3 unknown70;  // Inferred role: direction; original member name unknown.
-  mm::Col4 unknown80;  // Inferred role: color; original member name unknown.
+  mm::Col3 unknown80;  // Inferred role: color; original member name unknown.
+  f32 unknown8c;       // Inferred role: color alpha; DrLightMan::stockDirList (1.0.0: 0x71007e5c94) copies the color and this value separately; original member name unknown.
   f32 unknown90;       // Inferred role: intensity; original member name unknown.
 };
 
 static_assert(offsetof(DrLightObjDir, unknown30) == 0x30, "");
 static_assert(offsetof(DrLightObjDir, unknown70) == 0x70, "");
 static_assert(offsetof(DrLightObjDir, unknown80) == 0x80, "");
+static_assert(offsetof(DrLightObjDir, unknown8c) == 0x8c, "");
 static_assert(offsetof(DrLightObjDir, unknown90) == 0x90, "");
 static_assert(sizeof(DrLightObjDir) == 0xa0, "");
 

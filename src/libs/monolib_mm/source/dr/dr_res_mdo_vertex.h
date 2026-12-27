@@ -121,7 +121,12 @@ static_assert(offsetof(unknown053, unknown0c) == 0xc, "");
 
 // Inferred role: model data weight vertex info; original type name unknown.
 struct unknown054 {
-  u8 _00[0x28 - 0x00];
+  s32 unknown00; // Inferred role: stream out offset in vertices; original member name unknown.
+  s32 unknown04; // Inferred role: vertex offset; original member name unknown.
+  s32 unknown08; // Inferred role: point count; original member name unknown.
+  u8 _0c[0x1e - 0x0c];
+  u8 unknown1e; // Inferred role: weight count; original member name unknown.
+  u8 _1f[0x28 - 0x1f];
 };
 
 // Inferred role: model data vertex header; original type name unknown.

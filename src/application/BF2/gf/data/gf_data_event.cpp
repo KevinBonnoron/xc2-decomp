@@ -7,6 +7,10 @@
 #include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_manager.h"
 #include "gf/data/gf_game_flag.h"
+#include "mm_mtl/bitflag.h"
+#include "mm_mtl/fixed_array.h"
+
+#include <string.h>
 
 namespace gf {
 
@@ -56,7 +60,7 @@ static const u16 unknown016[] = {
 
 // Inferred role: bdat id of the event list holding the event; original name unknown.
 static u32 unknown001(u32 event) {
-  for (const unknown067 *list = unknown014; list != unknown014 + sizeof(unknown014) / sizeof(unknown014[0]); list++) {
+  for (const unknown067 *list = unknown014; list != unknown014 + ARRAY_COUNT(unknown014); list++) {
     u8 *bdat = GfDataBdat::getFP(list->bdat);
     u32 top = Bdat::getIdTop(bdat);
     u32 end = top + Bdat::getIdCount(bdat);
@@ -73,7 +77,7 @@ int GfDataEvent::getEventPlayFlag(u32 event) {
     return -1;
   }
 
-  for (int list = 0; list < static_cast<int>(sizeof(unknown014) / sizeof(unknown014[0])); list++) {
+  for (int list = 0; list < static_cast<int>(ARRAY_COUNT(unknown014)); list++) {
     u8 *bdat = GfDataBdat::getFP(unknown014[list].bdat);
     if (static_cast<int>(event) < Bdat::getIdTop(bdat) + Bdat::getIdCount(bdat)) {
       if (Bdat::getIdCount(bdat) >= unknown014[list].playFlagCount) {
@@ -98,6 +102,34 @@ int GfDataEvent::getEventType(u32 event) {
     return static_cast<u8>(Bdat::getValCheck(bdat, "category", event, 1));
   }
 
+  return 0;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is GfDataEvent::getEventID (0x71002b0fc4, 54 instructions). Forms tried without it: the loop written in getEventID with a `found` variable set before a break
+// (46 instructions) or with a bool flag (56 instructions).
+static u32 findEventID(u8 *bdat, const char *name) {
+  u32 top = Bdat::getIdTop(bdat);
+  u32 end = top + Bdat::getIdCount(bdat);
+  for (u32 id = top; id < end; id++) {
+    const char *eventName = reinterpret_cast<const char *>(Bdat::getValCheck(bdat, "evtName", id, 7));
+    if (eventName == nullptr) {
+      continue;
+    }
+    if (strcmp(eventName, name) == 0) {
+      return id;
+    }
+  }
+  return 0;
+}
+
+u32 GfDataEvent::getEventID(const char *name) {
+  for (u64 i = 0; i < ARRAY_COUNT(unknown014); i++) {
+    u32 event = findEventID(GfDataBdat::getFP(unknown014[i].bdat), name);
+    if (event != 0) {
+      return event;
+    }
+  }
   return 0;
 }
 
@@ -171,7 +203,7 @@ bool GfDataEvent::isBladeQuestEvent(u32 event) { return event - EVENT_UNKNOWN_20
 bool GfDataEvent::isScenarioEvent(u32 event) { return event - EVENT_UNKNOWN_10001 < EVENT_UNKNOWN_604; }
 
 bool GfDataEvent::isSaveScenarioEvent(u32 event) {
-  for (u32 index = 0; index < sizeof(unknown016) / sizeof(unknown016[0]); index++) {
+  for (u32 index = 0; index < ARRAY_COUNT(unknown016); index++) {
     if (unknown016[index] == event) {
       return true;
     }
@@ -219,6 +251,43 @@ void GfDataEvent::setWatchedEventFlag(u32 event) {
 
 bool GfDataEvent::isWatchedEventFlag(u32 event) { return isWatchedEventFlag(*GfDataManager::getDataGame(), event); }
 
+bool GfDataEvent::isWatchedEventFlag(const SDataGame &dataGame, u32 event) {
+  GfBdatShop *bdatShop = GfBdatShop::get();
+  u32 flagBase;
+  if (isBladeQuestEvent(event)) {
+    flagBase = FLAG_UNKNOWN_46786;
+  } else if (isBladeCreateEvent(event)) {
+    flagBase = FLAG_UNKNOWN_46987;
+  } else {
+    return false;
+  }
+
+  u32 theater = bdatShop->getMNU_EventTheaterStart();
+  u32 end = bdatShop->getMNU_EventTheaterEnd();
+  while (true) {
+    if (theater >= end) {
+      return false;
+    }
+
+    if (bdatShop->getMNU_EventTheaterevent_id(theater) == event) {
+      break;
+    }
+
+    theater++;
+  }
+
+  if (theater == 0) {
+    return false;
+  }
+
+  u32 flagIndex = bdatShop->getMNU_EventTheaterflag_index(theater);
+  if (flagIndex == 0) {
+    return false;
+  }
+
+  return dataGame.m_gameFlag.unknown00.unknown005(flagIndex + flagBase);
+}
+
 bool GfDataEvent::isSaveEvent(u32 event) {
   if (isBladeCreateEvent(event) || isBladeQuestEvent(event)) {
     return true;
@@ -228,8 +297,8 @@ bool GfDataEvent::isSaveEvent(u32 event) {
 }
 
 bool GfDataEvent::isSavedEvent(u32 event, const SDataGame &dataGame) {
-  for (u32 index = 0; index < dataGame.unknown1171d4; index++) {
-    if (dataGame.unknown10ae84[index].unknown00 == event) {
+  for (u32 index = 0; index < dataGame.unknown10ae84.unknownc350; index++) {
+    if (dataGame.unknown10ae84.unknown00[index].unknown00 == event) {
       return true;
     }
   }

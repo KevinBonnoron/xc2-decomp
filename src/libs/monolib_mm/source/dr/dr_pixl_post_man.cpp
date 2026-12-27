@@ -1,4 +1,6 @@
 #include "dr/dr_pixl_post_man.h"
+#include "dr/dr_mdl_man.h"
+#include "mtl/mem_release.h"
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
@@ -46,6 +48,7 @@
 #include "grlib/cglib_state.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
@@ -59,105 +62,69 @@ class CGLibDepthBuffer;
 
 namespace ml {
 
+DrPixlPostMan::DrPixlPostMan(DrMan *drMan, DrPixlMan *pixlMan, int)
+    : m_drMan(drMan), m_drPixlMan(pixlMan), m_drPixlPostObj3dLut(nullptr), m_drPixlPostObjToneMap(nullptr), m_drPixlPostObjBloom(nullptr), m_drPixlPostObjVolume(nullptr),
+      m_drPixlPostObjDepthofField(nullptr), m_drPixlPostObjFxAA(nullptr), m_drPixlPostObjCubeMapMultiIBL(nullptr), m_drPixlPostObjCubeMapIBL(nullptr), m_drPixlPostObjMotionBlur(nullptr),
+      m_drPixlPostObjMotionBlur2(nullptr), m_drPixlPostObjHistgram(nullptr), m_drPixlPostObjTMAA(nullptr), m_drPixlPostObjSSR(nullptr), m_drPixlPostObjTSSAO(nullptr),
+      m_drPixlPostObjExpStencil(nullptr), m_drPixlSkyDome(nullptr), m_drPixlToonGrad(nullptr), m_drPixlPostObjRainDrop(nullptr), m_drPixlPostObjGlassBr(nullptr), m_drPixlPostObjCapture(nullptr),
+      m_drPixlPostObjUnbranchToDepth(nullptr), unknownc0(), unknownd0(nullptr), unknownd8(nullptr), unknowne0(nullptr), unknowne8(nullptr), m_drResUseQueryObj(nullptr), unknownf8(0),
+      unknown108(0.0f) {
+  m_drPixlPostObj3dLut = new (drMan->unknown0c) DrPixlPostObj3dLut(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjToneMap = new (m_drMan->unknown0c) DrPixlPostObjToneMap(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjFxAA = new (m_drMan->unknown0c) DrPixlPostObjFxAA(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjCubeMapMultiIBL = new (m_drMan->unknown0c) DrPixlPostObjCubeMapMultiIBL(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjCubeMapIBL = new (m_drMan->unknown0c) DrPixlPostObjCubeMapIBL(m_drMan, m_drPixlMan, this);
+  unknownc0[0] = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknownc0[1] = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknowne0 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknowne8 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  m_drPixlPostObjBloom = new (m_drMan->unknown0c) DrPixlPostObjBloom(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjVolume = new (m_drMan->unknown0c) DrPixlPostObjVolume(m_drMan, m_drPixlMan, this);
+  m_drPixlSkyDome = new (m_drMan->unknown0c) DrPixlSkyDome(m_drMan);
+  m_drPixlPostObjRainDrop = new (m_drMan->unknown0c) DrPixlPostObjRainDrop(m_drMan, m_drPixlMan, this);
+  m_drPixlToonGrad = new (m_drMan->unknown0c) DrPixlToonGrad(m_drMan);
+  m_drPixlPostObjTMAA = new (m_drMan->unknown0c) DrPixlPostObjTMAA(m_drMan, pixlMan, this);
+  m_drPixlPostObjSSR = new (m_drMan->unknown0c) DrPixlPostObjSSR(m_drMan, pixlMan, this);
+  m_drPixlPostObjTSSAO = new (m_drMan->unknown0c) DrPixlPostObjTSSAO(m_drMan, pixlMan, this);
+  m_drPixlPostObjExpStencil = new (m_drMan->unknown0c) DrPixlPostObjExpStencil(m_drMan);
+  m_drResUseQueryObj = new (m_drMan->unknown0c) DrResUseQueryObj();
+  m_drPixlPostObjHistgram = new (m_drMan->unknown0c) DrPixlPostObjHistgram(m_drMan, m_drPixlMan, this);
+  m_drPixlPostObjUnbranchToDepth = new (m_drMan->unknown0c) DrPixlPostObjUnbranchToDepth(m_drMan, m_drPixlMan, this);
+  m_drPixlShadowRaytrace = new (m_drMan->unknown0c) DrPixlShadowRaytrace(m_drMan);
+  setupDepthBuff();
+  unknownd8 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+}
+
 DrPixlPostMan::~DrPixlPostMan() {
-  if (m_drResUseQueryObj != nullptr) {
-    delete m_drResUseQueryObj;
-    m_drResUseQueryObj = nullptr;
-  }
-  if (m_drPixlShadowRaytrace != nullptr) {
-    delete m_drPixlShadowRaytrace;
-    m_drPixlShadowRaytrace = nullptr;
-  }
-  if (m_drPixlPostObjExpStencil != nullptr) {
-    delete m_drPixlPostObjExpStencil;
-    m_drPixlPostObjExpStencil = nullptr;
-  }
-  unknown120(unknownc0[0]);
-  unknown120(unknownc0[1]);
-  unknown120(unknowne0);
-  unknown120(unknownd0);
-  unknown120(unknownd8);
-  unknown120(unknowne8);
-  if (m_drPixlToonGrad != nullptr) {
-    delete m_drPixlToonGrad;
-    m_drPixlToonGrad = nullptr;
-  }
-  if (m_drPixlSkyDome != nullptr) {
-    delete m_drPixlSkyDome;
-    m_drPixlSkyDome = nullptr;
-  }
-  if (m_drPixlPostObjRainDrop != nullptr) {
-    delete m_drPixlPostObjRainDrop;
-    m_drPixlPostObjRainDrop = nullptr;
-  }
-  if (m_drPixlPostObjFxAA != nullptr) {
-    delete m_drPixlPostObjFxAA;
-    m_drPixlPostObjFxAA = nullptr;
-  }
-  if (m_drPixlPostObj3dLut != nullptr) {
-    delete m_drPixlPostObj3dLut;
-    m_drPixlPostObj3dLut = nullptr;
-  }
-  if (m_drPixlPostObjToneMap != nullptr) {
-    delete m_drPixlPostObjToneMap;
-    m_drPixlPostObjToneMap = nullptr;
-  }
-  if (m_drPixlPostObjBloom != nullptr) {
-    delete m_drPixlPostObjBloom;
-    m_drPixlPostObjBloom = nullptr;
-  }
-  if (m_drPixlPostObjVolume != nullptr) {
-    delete m_drPixlPostObjVolume;
-    m_drPixlPostObjVolume = nullptr;
-  }
-  if (m_drPixlPostObjDepthofField != nullptr) {
-    delete m_drPixlPostObjDepthofField;
-    m_drPixlPostObjDepthofField = nullptr;
-  }
-  if (m_drPixlPostObjMotionBlur != nullptr) {
-    delete m_drPixlPostObjMotionBlur;
-    m_drPixlPostObjMotionBlur = nullptr;
-  }
-  if (m_drPixlPostObjMotionBlur2 != nullptr) {
-    delete m_drPixlPostObjMotionBlur2;
-    m_drPixlPostObjMotionBlur2 = nullptr;
-  }
-  if (m_drPixlPostObjCubeMapMultiIBL != nullptr) {
-    delete m_drPixlPostObjCubeMapMultiIBL;
-    m_drPixlPostObjCubeMapMultiIBL = nullptr;
-  }
-  if (m_drPixlPostObjCubeMapIBL != nullptr) {
-    delete m_drPixlPostObjCubeMapIBL;
-    m_drPixlPostObjCubeMapIBL = nullptr;
-  }
-  if (m_drPixlPostObjHistgram != nullptr) {
-    delete m_drPixlPostObjHistgram;
-    m_drPixlPostObjHistgram = nullptr;
-  }
-  if (m_drPixlPostObjTMAA != nullptr) {
-    delete m_drPixlPostObjTMAA;
-    m_drPixlPostObjTMAA = nullptr;
-  }
-  if (m_drPixlPostObjSSR != nullptr) {
-    delete m_drPixlPostObjSSR;
-    m_drPixlPostObjSSR = nullptr;
-  }
-  if (m_drPixlPostObjTSSAO != nullptr) {
-    delete m_drPixlPostObjTSSAO;
-    m_drPixlPostObjTSSAO = nullptr;
-  }
-  if (m_drPixlPostObjGlassBr != nullptr) {
-    delete m_drPixlPostObjGlassBr;
-    m_drPixlPostObjGlassBr = nullptr;
-  }
-  if (m_drPixlPostObjCapture != nullptr) {
-    delete m_drPixlPostObjCapture;
-    m_drPixlPostObjCapture = nullptr;
-  }
-  if (m_drPixlPostObjUnbranchToDepth != nullptr) {
-    delete m_drPixlPostObjUnbranchToDepth;
-    m_drPixlPostObjUnbranchToDepth = nullptr;
-  }
+  MTL_SAFE_DELETE(m_drResUseQueryObj);
+  MTL_SAFE_DELETE(m_drPixlShadowRaytrace);
+  MTL_SAFE_DELETE(m_drPixlPostObjExpStencil);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknownc0[0]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknownc0[1]);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknowne0);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknownd0);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknownd8);
+  MTL_SAFE_RELEASE_WORK(grlib::CGLibRenderTarget, unknowne8);
+  MTL_SAFE_DELETE(m_drPixlToonGrad);
+  MTL_SAFE_DELETE(m_drPixlSkyDome);
+  MTL_SAFE_DELETE(m_drPixlPostObjRainDrop);
+  MTL_SAFE_DELETE(m_drPixlPostObjFxAA);
+  MTL_SAFE_DELETE(m_drPixlPostObj3dLut);
+  MTL_SAFE_DELETE(m_drPixlPostObjToneMap);
+  MTL_SAFE_DELETE(m_drPixlPostObjBloom);
+  MTL_SAFE_DELETE(m_drPixlPostObjVolume);
+  MTL_SAFE_DELETE(m_drPixlPostObjDepthofField);
+  MTL_SAFE_DELETE(m_drPixlPostObjMotionBlur);
+  MTL_SAFE_DELETE(m_drPixlPostObjMotionBlur2);
+  MTL_SAFE_DELETE(m_drPixlPostObjCubeMapMultiIBL);
+  MTL_SAFE_DELETE(m_drPixlPostObjCubeMapIBL);
+  MTL_SAFE_DELETE(m_drPixlPostObjHistgram);
+  MTL_SAFE_DELETE(m_drPixlPostObjTMAA);
+  MTL_SAFE_DELETE(m_drPixlPostObjSSR);
+  MTL_SAFE_DELETE(m_drPixlPostObjTSSAO);
+  MTL_SAFE_DELETE(m_drPixlPostObjGlassBr);
+  MTL_SAFE_DELETE(m_drPixlPostObjCapture);
+  MTL_SAFE_DELETE(m_drPixlPostObjUnbranchToDepth);
 }
 void DrPixlPostMan::setupDepthBuff() {
   f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
@@ -437,7 +404,7 @@ void DrPixlPostMan::renderRefractionMap(bool isRefractionMap, bool isHalfMap) {
   shdList->unknown002(shader);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int location = shader->unknown001()->getTextureLocation("s0");
   u32 offset = uniform.unknown001("gScal");
   f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
   f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c);
@@ -445,10 +412,7 @@ void DrPixlPostMan::renderRefractionMap(bool isRefractionMap, bool isHalfMap) {
   // DrPixlPostObjMotionBlur (ofs[8]) of this unit: the game's frame holds 32 bytes for it (the uniform utility sits at sp+0x20,
   // 0x7100842e84, and the four values at sp+0), with `f32 work[4]` the frame is 16 bytes smaller.
   f32 work[8];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(offset, work);
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*m_drPixlMan->unknown7f0->unknown138->unknown70, location);
@@ -565,8 +529,8 @@ void DrPixlPostMan::renderDeferredTemporal() {
     unknownf8 &= ~FLAG_UNKNOWN_22;
     isReset = true;
   }
-  if (m_drMan->m_autoResetScene) {
-    isReset |= viewWork->unknown9aa != 0;
+  if (m_drMan->m_autoResetScene && viewWork->unknown9aa) {
+    isReset = true;
   }
   // Both indices are locals: written inside the arguments of their calls the function has 1122 instructions against the game's 1123 (measured).
   u32 execClear = isReset ? 1 : (isUpsGlobalIbl ? 2 : 1);
@@ -597,32 +561,32 @@ void DrPixlPostMan::renderDeferredTemporal() {
   u32 jitter = psUniform.unknown001("gJitter");
   // Written out like the lookups of the other post objects (DrPixlPostObjTSSAO, MotionBlur2). A static helper for the lookup matches too (1123 instructions) but the quality gate still reports
   // 3 findings with it (the two uniform families and the 9 repeats of the helper call) against 4 written out, so the helper only adds a second convention.
-  int curHdrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurHDRCalc");
-  int prevHdrLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevHDRCalc");
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
-  int velocityLenLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocityLen");
-  int curStencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurStencil");
-  int prevStencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevStencil");
-  int curHdr2Location = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurHDRCalc2");
-  int prevHdr2Location = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevHDRCalc2");
+  int curHdrLocation = shader->unknown001()->getTextureLocation("gTCurHDRCalc");
+  int prevHdrLocation = shader->unknown001()->getTextureLocation("gTPrevHDRCalc");
+  int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
+  int velocityLenLocation = shader->unknown001()->getTextureLocation("gTVelocityLen");
+  int curStencilLocation = shader->unknown001()->getTextureLocation("gTCurStencil");
+  int prevStencilLocation = shader->unknown001()->getTextureLocation("gTPrevStencil");
+  int curHdr2Location = shader->unknown001()->getTextureLocation("gTCurHDRCalc2");
+  int prevHdr2Location = shader->unknown001()->getTextureLocation("gTPrevHDRCalc2");
   // The game queries three more locations (0x7100844050, 0x7100844068, 0x7100844080) and keeps none of them.
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurSSAO");
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevSSAO");
-  (shader->unknown38 + shader->unknown58)->getTextureLocation("gTSSAOContinuityMask");
-  int curRaytraceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurShwRaytrace");
-  int prevRaytraceLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevShwRaytrace");
-  int curShadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTCurShwHalf");
-  int prevShadowLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevShwHalf");
-  int downDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDownDepth");
-  int prevDownDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevDownDepth");
-  int similarityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTDepthWithSimilarity");
+  shader->unknown001()->getTextureLocation("gTCurSSAO");
+  shader->unknown001()->getTextureLocation("gTPrevSSAO");
+  shader->unknown001()->getTextureLocation("gTSSAOContinuityMask");
+  int curRaytraceLocation = shader->unknown001()->getTextureLocation("gTCurShwRaytrace");
+  int prevRaytraceLocation = shader->unknown001()->getTextureLocation("gTPrevShwRaytrace");
+  int curShadowLocation = shader->unknown001()->getTextureLocation("gTCurShwHalf");
+  int prevShadowLocation = shader->unknown001()->getTextureLocation("gTPrevShwHalf");
+  int downDepthLocation = shader->unknown001()->getTextureLocation("gTDownDepth");
+  int prevDownDepthLocation = shader->unknown001()->getTextureLocation("gTPrevDownDepth");
+  int similarityLocation = shader->unknown001()->getTextureLocation("gTDepthWithSimilarity");
   mm::Vec4 paramValue[2];
   paramValue[0].x = 0.0f;
   paramValue[0].y = postParm->unknown148 * postParm->unknown148;
   paramValue[0].z = postParm->m_toneMapOn ? viewPixlMan->unknown7f0->unknown188 : 1.0f;
   paramValue[0].w = 0.0f;
   f32 strength = postParm->unknown150;
-  f32 blend = strength < 0.2f ? 0.2f : (strength > 1.0f ? 1.0f : strength);
+  f32 blend = mm::clamp(strength, 0.2f, 1.0f);
   paramValue[1].x = (1.0f - blend) * 0.25f;
   paramValue[1].y = blend;
   paramValue[1].z = 0.0f;
@@ -709,6 +673,31 @@ void DrPixlPostMan::fastRender() {
   }
   if (m_drPixlToonGrad != nullptr) {
     m_drPixlToonGrad->render();
+  }
+}
+
+void DrPixlPostMan::renderBegin() {
+  if (unknownf8 & FLAG_UNKNOWN_2) {
+    DrMdlMan::unknown004 *rendered = m_drMan->m_drMdlMan->unknown230;
+    bool isBloom = false;
+    if (rendered->unknown00 || rendered->unknown01) {
+      isBloom = true;
+    }
+    bool isVolume = false;
+    if (m_drMan->unknown120[m_drMan->unknown1c98]->m_godRay && (unknownf8 & FLAG_UNKNOWN_3)) {
+      isVolume = rendered->unknown02;
+    } else {
+      if (isBloom) {
+        unknownf8 |= FLAG_UNKNOWN_15;
+      }
+      return;
+    }
+    if (isBloom) {
+      unknownf8 |= FLAG_UNKNOWN_15;
+    }
+    if (isVolume) {
+      unknownf8 |= FLAG_UNKNOWN_16;
+    }
   }
 }
 
@@ -892,14 +881,8 @@ void DrPixlPostMan::setBlur(bool isBlur) {
       m_drPixlPostObjMotionBlur2 = new (m_drMan->unknown0c) DrPixlPostObjMotionBlur2(m_drMan, m_drPixlMan, this);
     }
   } else if (unknownf8 & FLAG_UNKNOWN_6) {
-    if (m_drPixlPostObjMotionBlur != nullptr) {
-      delete m_drPixlPostObjMotionBlur;
-      m_drPixlPostObjMotionBlur = nullptr;
-    }
-    if (m_drPixlPostObjMotionBlur2 != nullptr) {
-      delete m_drPixlPostObjMotionBlur2;
-      m_drPixlPostObjMotionBlur2 = nullptr;
-    }
+    MTL_SAFE_DELETE(m_drPixlPostObjMotionBlur);
+    MTL_SAFE_DELETE(m_drPixlPostObjMotionBlur2);
     unknownf8 &= ~FLAG_UNKNOWN_6;
   }
 }
@@ -912,10 +895,7 @@ void DrPixlPostMan::setDepthField(bool isDepthField) {
     }
   } else if (unknownf8 & FLAG_UNKNOWN_5) {
     unknownf8 &= ~FLAG_UNKNOWN_5;
-    if (m_drPixlPostObjDepthofField != nullptr) {
-      delete m_drPixlPostObjDepthofField;
-      m_drPixlPostObjDepthofField = nullptr;
-    }
+    MTL_SAFE_DELETE(m_drPixlPostObjDepthofField);
   }
 }
 
@@ -989,21 +969,21 @@ void DrPixlPostMan::renderDownDepth(bool isDepth, bool isTemporal, bool isEtc) {
   jitterValue.z = 0.0f;
   jitterValue.w = 0.0f;
   uniform.setVec4SetVec4(jitter, jitterValue);
-  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  int depthLocation = shader->unknown001()->getTextureLocation("s0");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drPixlMan->getDepthObj()->unknown128, depthLocation);
   if (isTemporal) {
-    int stencilLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTStencil");
+    int stencilLocation = shader->unknown001()->getTextureLocation("gTStencil");
     apCache->beginTexSampling(2, 0);
     apCache->setTexture(*m_drPixlMan->getDepthObj()->unknown130, stencilLocation);
   }
-  int prevDepthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTPrevDownDepth");
+  int prevDepthLocation = shader->unknown001()->getTextureLocation("gTPrevDownDepth");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->getOldDownDepth()->unknown70, prevDepthLocation);
-  int velocityLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTVelocity");
+  int velocityLocation = shader->unknown001()->getTextureLocation("gTVelocity");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drMan->m_drPixlMan->getPixlObj(3)->unknown70, velocityLocation);
-  int etcLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTEtc");
+  int etcLocation = shader->unknown001()->getTextureLocation("gTEtc");
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*m_drMan->m_drPixlMan->getPixlObj(1)->unknown70, etcLocation);
   uniform.updateData();

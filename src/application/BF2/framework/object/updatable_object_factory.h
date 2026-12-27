@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "mm_mtl/singleton.h"
+#include "types.h"
 
 namespace mm {
 namespace mtl {
@@ -16,6 +17,9 @@ class UpdatableObjectManager;
 class UpdatableObjectFactory : public mm::mtl::PtrSingleton<UpdatableObjectFactory> {
 public:
   UpdatableObjectFactory(mm::mtl::IAllocator *allocator, UpdatableObjectManager *manager) : unknown08(allocator), m_updatableObjectManager(manager) {}
+
+  // Inferred role: creates, registers and initializes an updatable object of type T (defined in updatable_object_impl.h); original name unknown.
+  template <typename T> static T *unknown001(u32 group, u32 layer);
 
   mm::mtl::IAllocator *unknown08;                   // Inferred role: allocator; original member name unknown.
   UpdatableObjectManager *m_updatableObjectManager; // Inferred role: manager; original member name unknown.

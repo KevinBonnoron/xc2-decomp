@@ -199,6 +199,7 @@ def write_ids():
         if t == t.lower() and name in uppercase:
             name += "_MS"
         out.append(f"  {name} = {index:#x},")
+    out.append(f'  BDAT_UNKNOWN_{len(tables)}, // Inferred role: number of bdats, used as "none"; original name unknown.')
     out += ["};", "", "} // namespace gf", ""]
     open(os.path.join(ROOT, "src", "application", "BF2", "gf", "data", "gf_bdat_id.h"), "w").write("\n".join(out))
 

@@ -7,7 +7,10 @@ Run from the repository root: python3 -I tools/quality_gate.py [base] [head]
   type punning through u64 pointers);
 - destructors declared in the added code without a definition anywhere;
 - duplicated code: a changed function that shares a run of statements with another function (an existing
-  helper copied inline, or the same body pasted into several new functions).
+  helper copied inline, or the same body pasted into several new functions). Statements are compared after
+  dropping grouping parentheses, `this->`, the function's own class qualifier and `== true` / `!= false`, and
+  ordering the operands of a simple commutative operation, so these spellings do not hide a copy. A function whose
+  comment names ruling 8 of docs/decisions.md is listed instead of reported: the reviewer reads its measurements.
 Exits 1 when it finds anything.
 """
 import re
@@ -28,7 +31,8 @@ FORBIDDEN = [
     ("goto", re.compile(r"\bgoto\b")),
     ("noinline or other attribute", re.compile(r"__attribute__")),
     ("volatile", re.compile(r"\bvolatile\b")),
-    ("inline asm", re.compile(r"\b(asm|__asm__)\b")),
+    # The keyword is followed by its string, a qualifier or the end of the line; ".asm" in a string is a file extension.
+    ("inline asm", re.compile(r"\b__asm(__)?\b|(?<!\.)\basm\b(?=\s*(\(|\{|volatile\b|goto\b|inline\b|$))")),
     ("raw offset on this", re.compile(r"reinterpret_cast<[^>]*>\(\s*this\s*\)\s*\+|\(\s*u8\s*\*\s*\)\s*this")),
     ("raw offset on a pointer", re.compile(r"_cast<(const )?(u8|char|s8|void) \*>\(.*\)\s*\+\s*0x|\(\s*(const )?(u8|char) \*\s*\)\s*\w+\s*\+\s*0x")),
     ("type punning through a u64 pointer", re.compile(r"reinterpret_cast<(const )?u64 \*>")),
@@ -100,6 +104,24 @@ def strip_comments(text):
     return re.sub(r'"(\\.|[^"\\])*"', '""', text)
 
 
+# The brace that opens a body follows the parameter list `)`, a closing brace (the last member initialiser written
+# `m{0} {}`) or a qualifier; the brace of a member initialiser follows the member's name.
+BODY_OPEN = re.compile(r"(?:[)}]|\b(?:const|noexcept|override|final))\s*$")
+
+
+def one_line_body(sig):
+    """Index of the opening brace of a definition whose body is closed at the end of `sig`, else None."""
+    sig = sig.rstrip()
+    if not sig.endswith("}"):
+        return None
+    depth = 0
+    for k in range(len(sig) - 1, -1, -1):
+        depth += (sig[k] == "}") - (sig[k] == "{")
+        if depth == 0:
+            return k if BODY_OPEN.search(sig[:k]) else None
+    return None
+
+
 def functions(path, text):
     """Top-level function definitions (column 0) of a file: (name, first line, last line, body lines)."""
     found = []
@@ -109,7 +131,7 @@ def functions(path, text):
         line = lines[i]
         if line and not line[0].isspace() and "(" in line and not line.startswith(("#", "}", "namespace", "class ", "struct ", "static_assert", "using", "typedef", "extern")):
             start, sig = i, line
-            while not sig.rstrip().endswith("{") and ";" not in sig and i + 1 < len(lines) and i - start < 6:
+            while not sig.rstrip().endswith("{") and ";" not in sig and one_line_body(sig) is None and i + 1 < len(lines) and i - start < 6:
                 i += 1
                 sig += " " + lines[i].strip()
             if sig.rstrip().endswith("{") and ";" not in sig.split("{")[0]:
@@ -123,20 +145,66 @@ def functions(path, text):
                 found.append((name.group(1) if name else sig[:40], start + 1, j + 1, body))
                 i = j
             elif sig.rstrip().endswith("}"):
-                found.append((re.search(r"([\w:~]+)\s*\(", sig).group(1) if re.search(r"([\w:~]+)\s*\(", sig) else sig[:40], start + 1, i + 1, [(start + 1, sig[sig.index("{") + 1:sig.rindex("}")])]))
+                opening = one_line_body(sig)
+                opening = sig.index("{") if opening is None else opening
+                found.append((re.search(r"([\w:~]+)\s*\(", sig).group(1) if re.search(r"([\w:~]+)\s*\(", sig) else sig[:40], start + 1, i + 1, [(start + 1, sig[opening + 1:sig.rindex("}")])]))
         i += 1
     return found
 
 
-def skeleton(line):
+TERM = r"(?:->|[\w.\[\]])+"
+COMMUTATIVE = re.compile(rf"(?P<pre>^|\(|,\s|(?<![=!<>])=\s|return\s)(?P<a>{TERM}) (?P<op>\+|\*|==|!=|&&|\|\||&|\||\^) (?P<b>{TERM})(?=\)|,|;|$)")
+
+
+def drop_grouping(s):
+    """`s` without the parentheses that only group: those not opened right after a name, `>`, `]` or `)`."""
+    keep, stack = [True] * len(s), []
+    for i, c in enumerate(s):
+        if c == "(":
+            prev = s[:i].rstrip()[-1:]
+            word = re.search(r"(\w+)\s*$", s[:i])
+            grouping = not (prev.isalnum() or prev in "_>])") or (word is not None and word.group(1) in KEYWORDS)
+            stack.append((i, grouping))
+        elif c == ")":
+            if not stack:
+                return s
+            j, grouping = stack.pop()
+            if grouping:
+                keep[i] = keep[j] = False
+    if stack:
+        return s
+    return re.sub(r"\s+", " ", "".join(c for c, k in zip(s, keep) if k)).strip()
+
+
+def normalise(s, owner=None):
+    """One spelling for statements that differ only by grouping, `this->`, the own class qualifier, a comparison
+    with a bool literal or the order of a commutative operation's operands."""
+    s = re.sub(r"\bthis->", "", s)
+    if owner:
+        s = re.sub(rf"(?<![\w:]){re.escape(owner)}::", "", s)
+    s = re.sub(r"\s(?:==\strue|!=\sfalse)\b", "", s)
+    def ordered(m):
+        a, b = sorted((m.group("a"), m.group("b")))
+        return f"{m.group('pre')}{a} {m.group('op')} {b}"
+    return drop_grouping(COMMUTATIVE.sub(ordered, s))
+
+
+def skeleton(line, owner=None):
     """A statement with every plain identifier (locals, members) replaced, keeping calls and constants."""
     s = line.strip()
     if TRIVIAL.match(s):
         return None
     s = re.sub(r"^(const )?[\w:<>]+ \*?&?(\w+) = ", r"\2 = ", s)  # a declaration reads like an assignment
+    s = normalise(s, owner)
+    if TRIVIAL.match(s):
+        return None
     def name(m):
         word = m.group(1)
         if word in KEYWORDS or re.fullmatch(r"unknown[0-9a-f_]+|m_\w+|_[0-9a-f]+", word):
+            return word
+        # A template argument names a type: statements that differ only by it call different instantiations, which
+        # no loop can express.
+        if s[m.start() - 1:m.start()] == "<" and s[m.end():m.end() + 1] == ">":
             return word
         return "C" if re.fullmatch(r"[A-Z][A-Z0-9_]+", word) else "V"
     return IDENT.sub(name, s)
@@ -152,7 +220,7 @@ RELEASE_TEST = rf"if \((?P<p>{POINTER})(?: != (?:nullptr|0))?\) \{{ delete(?:\[\
 RELEASE_IDIOM = [re.compile(RELEASE_TEST + r" (?P=p) = nullptr; \}"), re.compile(RELEASE_TEST + r" \} (?P=p) = nullptr;")]
 
 
-def statements(body):
+def statements(body, owner=None):
     """The normalised statements of a function body. A release idiom becomes None: it never matches anything, and
     no run of statements that contains it is compared, so it neither forms a duplicate nor joins a longer run."""
     lines = [s for s in (l.strip() for _, l in body) if s]
@@ -164,11 +232,37 @@ def statements(body):
             out.append(None)
             k += span
             continue
-        sk = skeleton(lines[k])
+        sk = skeleton(lines[k], owner)
         if sk:
             out.append(sk)
         k += 1
     return out
+
+
+SINGLE_CALL = re.compile(r"^(?:[\w.\[\]>-]+ = )?[\w:.>-]+\([^(){}]*\);$")
+
+
+RULING_8 = re.compile(r"\bruling 8\b", re.I)
+
+
+def ruling_8_comment(lines, first, last):
+    """The `//` comment line that cites ruling 8 (code the original source duplicates) in the body of a function or
+    directly above it, else None."""
+    top = first - 1
+    while top > 0 and lines[top - 1].startswith("//"):
+        top -= 1
+    comments = (line.partition("//")[2].strip() for line in lines[top:last])
+    return next((comment for comment in comments if RULING_8.search(comment)), None)
+
+
+def shareable(run):
+    """Whether a run repeated in several functions could move to a helper. Two kinds cannot: the same single call
+    made several times in a row with other arguments, which already is the use of a shared function, and a run that
+    holds the header of a `switch`, whose block the caller has to open itself. The statements around either are still
+    compared, and rules (A) and (C) do not use this."""
+    if any(sk.startswith("switch ") for sk in run):
+        return False
+    return not (len(set(run)) == 1 and SINGLE_CALL.match(run[0]))
 
 
 def main():
@@ -202,15 +296,23 @@ def main():
 
     print("\n== Duplicated code")
     files = [f for f in git("ls-tree", "-r", "--name-only", HEAD, "--", *PATHS).splitlines() if f.endswith((".cpp", ".h"))]
-    bodies, changed, where = {}, set(), {}
+    bodies, changed, where, on_purpose = {}, set(), {}, []
     for path in files:
         text = git("show", f"{HEAD}:{path}")
+        lines = text.split("\n")
         for name, first, last, body in functions(path, text):
             key = (path, name, first)
             where[key] = f"{path}:{first} {name}"
             if not path.startswith(EMBEDDED_DUPLICATES) and any(first <= n <= last for n in added.get(path, ())):
-                changed.add(key)
-            bodies[key] = statements(body)
+                comment = ruling_8_comment(lines, first, last)
+                if comment:
+                    on_purpose.append(f"{where[key]}: repeats statements on purpose: {comment[:200]}")
+                else:
+                    changed.add(key)
+            bodies[key] = statements(body, name.split("::")[-2] if "::" in name else None)
+
+    for line in sorted(on_purpose):
+        print(line)
 
     # (A) a changed function holds the whole body of another function: it should call it.
     def contains(outer, inner):
@@ -244,7 +346,7 @@ def main():
         for key, body in bodies.items():
             for k in range(len(body) - size + 1):
                 run = tuple(body[k:k + size])
-                if None not in run and sum(len(sk) > 14 for sk in run) >= 3 and len(" ".join(run)) > 20 * size:
+                if None not in run and shareable(run) and sum(len(sk) > 14 for sk in run) >= 3 and len(" ".join(run)) > 20 * size:
                     runs[run].add(key)
         for run, keys in runs.items():
             if len(keys) >= copies and keys & changed:

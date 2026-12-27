@@ -38,6 +38,8 @@ public:
   void finalize() override;
   void update() override;
   void setupComboReq(const ui::UIObjectAcc &acc, u16 index, u16 combo, bool isEnable, u32 button);
+
+  int unknown24[3]; // Inferred role: control handle of each combo slot (-1 when none); original member name unknown. Lives in the tail padding of GfMenuObject (0x24).
 };
 
 static_assert(offsetof(GfMenuObjComboRequest::MainListener, m_menuObjComboRequest) == 0x20, "");

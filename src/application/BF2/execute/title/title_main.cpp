@@ -38,7 +38,7 @@ struct FiberType;
 template <typename T> nn::os::FiberType *MicroUpdater<T>::fnMicroUpdate(void *) {
   MicroUpdater *updater = static_cast<MicroUpdater *>(ml::MicroThread::get()->getCurrentUserData());
   updater->unknown18(updater->unknown10);
-  updater->unknown08 = -1;
+  updater->unknown08 = reinterpret_cast<ml::MLTH *>(-1);
   ml::MicroThread::get()->exit();
   return nullptr;
 }
@@ -167,7 +167,7 @@ void TitleMain::update(const fw::UpdateInfo &info) {
     MicroUpdater<TitleMain> *updater = main->unknown80;
     if (updater->unknown00 != reinterpret_cast<ml::MLTHG *>(-1)) {
       ml::MicroThread::get()->update(updater->unknown00);
-      if (updater->unknown08 == static_cast<u64>(-1)) {
+      if (updater->unknown08 == reinterpret_cast<ml::MLTH *>(-1)) {
         ml::MicroThread::get()->releaseGroup(updater->unknown00);
         updater->unknown00 = reinterpret_cast<ml::MLTHG *>(-1);
       }
@@ -220,6 +220,27 @@ void TitleMain::setMaskVolume(f32 volume, f32 fadeTime) {
       }
     }
     sound->setCategoryVolume(unknown170, gf::CATEGORY_BGM, volume, fadeTime);
+  }
+}
+
+// 0x7100143c6c: the game tests state 1 first (cmp #1; b.eq), then 5/2 (cmp #5; ccmp #2), with the name copied in both arms (a null test of `name`
+// in each). The cases written 5, 2 first and 1 last give those tests; `case 1` written first, the if/else chains and one shared copy do not.
+void TitleMain::returnTitle(const char *name) {
+  TitleMain *main = get();
+  if (main != nullptr) {
+    u32 state = main->m_fsm.getState()->m_state;
+    switch (state) {
+    case 5:
+    case 2:
+      main->unknown95 = true;
+      main->unknowna8 = name;
+      break;
+    case 1:
+      gf::GfMenuManager::closeFullScreen(true, true);
+      main->unknown95 = true;
+      main->unknowna8 = name;
+      break;
+    }
   }
 }
 

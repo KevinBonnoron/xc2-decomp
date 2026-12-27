@@ -7,6 +7,8 @@
 
 namespace mm {
 struct Vec3;
+struct Vec3d;
+struct Mat44d;
 } // namespace mm
 
 namespace ml {
@@ -26,7 +28,7 @@ public:
     FLAG_UNKNOWN_6 = 1 << 6,
   };
 
-  DrPixlShadowObj(DrMan *man, int type, int index) : unknown48(index), unknown4a(0), unknown4c(type), unknown50(0), unknown170(5.0f), unknown174(0.0001f), m_drMan(man), m_drPixlShadowObj(nullptr) {}
+  DrPixlShadowObj(DrMan *man, int type, int index);
   virtual ~DrPixlShadowObj() {}
   virtual void update();
   virtual void afterUpdate();
@@ -45,6 +47,7 @@ public:
   bool renderEnd();
   static void getScaleTranslateToFit(mm::Mat44 *mat, const mm::Vec3 &max, const mm::Vec3 &min);
   static void getLightMatrix(mm::Mat44 &matrix, const mm::Vec3 &position, const mm::Vec3 &target, const mm::Vec3 &up);
+  static void getLightMatrix(mm::Mat44d &matrix, const mm::Vec3d &position, const mm::Vec3d &target, const mm::Vec3d &up);
 
   grlib::CGLibDblUniformBlock m_cGLibDblUniformBlock; // Inferred role: shadow uniform; original member name unknown.
   MdoShdPxlWrkTex *m_mdoShdPxlWrkTex;                 // Inferred role: shadow work texture; original member name unknown.

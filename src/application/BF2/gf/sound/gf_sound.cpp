@@ -20,6 +20,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "ml/fixed_size_alloc.h"
 #include "mm_mtl/fixed_vector.h"
+#include "mm_mtl/reference_object.h"
 
 namespace fw {
 enum SoundVolumeType : int;
@@ -644,12 +645,7 @@ fw::SoundPack *GfSound::createObjSePack(GfAssetResource *resource) {
   return fw::SoundPack::create(info);
 }
 
-void GfSound::destroyObjSePack(fw::SoundPack *&pack) {
-  if (pack != nullptr) {
-    pack->release();
-    pack = nullptr;
-  }
-}
+void GfSound::destroyObjSePack(fw::SoundPack *&pack) { mm::mtl::safeRelease(pack); }
 
 void GfSound::gevPause(u32 resumeBits, u32 pauseBits) {
   if (pauseBits & PAUSE_BIT_UNKNOWN_3) {
@@ -839,18 +835,19 @@ void GfSound::setPauseType(SoundHandle handle, bool isPause, f32 fadeTime, u8 ty
   SeParam *param = getSeParam(static_cast<u16>(handle.unknown04));
   if (param != nullptr) {
     u8 oldBits = param->unknown03;
-    u8 newBits;
     if (isPause) {
-      newBits = oldBits | type;
+      param->unknown03 |= type;
     } else {
-      newBits = oldBits & ~type;
+      param->unknown03 &= ~type;
     }
-    param->unknown03 = newBits;
+    u8 newBits = param->unknown03;
     if ((oldBits == 0) != (newBits == 0) && fw::SoundManager::get() != nullptr) {
       fw::SoundManager::get()->pause(handle.unknown00, isPause, fadeTime);
     }
   }
 }
+
+void GfSound::setPause(SoundHandle handle, bool isPause, f32 fadeTime) { setPauseType(handle, isPause, fadeTime, 1); }
 
 void GfSound::deAllocateSeParam(u16 id) {
   if (id != INVALID_UNKNOWN_65535) {

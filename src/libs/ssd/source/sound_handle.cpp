@@ -14,12 +14,9 @@
 #include "ssd/ssd_stream_controller.h"
 #include "ssd/ssd_text.h"
 #include "ssd/ssd_voice_handle.h"
+#include "ssd/ssd_wave_info.h"
 #include "ssd/ssd_wave_source.h"
 #include "types.h"
-
-namespace fw {
-class SoundSsdDriver;
-} // namespace fw
 
 namespace ssd {
 
@@ -60,7 +57,7 @@ void SoundHandle::Quit() {
     VoiceHandle *voice = core->GetVoiceHandle(unknownf8);
     if (voice != nullptr) {
       Stop(0.0f);
-      voice->m_soundHandle = nullptr;
+      voice->soundHandle_ = nullptr;
     }
     m_soundEntry = nullptr;
     ClearDelegate();
@@ -255,7 +252,7 @@ int SoundHandle::GetState() const {
   if (voice == nullptr) {
     return 0;
   }
-  return voice->unknown44;
+  return voice->state_;
 }
 
 TextRef SoundHandle::GetStateName() const {
@@ -268,7 +265,7 @@ TextRef SoundHandle::GetStateName() const {
   VoiceHandle *voice = core->GetVoiceHandle(unknownf8);
   int index = 0;
   if (voice != nullptr) {
-    index = voice->unknown44 + 1;
+    index = voice->state_ + 1;
   }
   return TextRef(names[index]);
 }
@@ -392,7 +389,7 @@ long SoundHandle::GetDataTime(f32 *time) const {
   WaveSource *waveSource = voice->unknown002();
   f32 dataTime;
   if (waveSource->unknown18) {
-    dataTime = waveSource->unknown30 / waveSource->unknown2c;
+    dataTime = waveSource->dataInfo_.unknown14 / waveSource->dataInfo_.unknown10;
   } else {
     dataTime = 0.0f;
   }
@@ -490,7 +487,7 @@ long SoundHandle::SetRemainLoopCount(int count) {
   if (voice->m_streamController == nullptr) {
     return -44;
   }
-  if (!voice->m_streamController->m_waveSource.unknown50) {
+  if (!voice->m_streamController->m_waveSource.unknown44.unknown0c) {
     return -1;
   }
   return set_result(voice->SetRemainLoopCount(count));
@@ -619,9 +616,6 @@ void SoundHandle::DisplayDebugVerbose() {
   voice->DisplayDebugVerbose();
 }
 
-template class Delegate::Object<fw::SoundSsdDriver, SoundHandle *, SoundHandle::Notify::Type>;
-
 } // namespace ssd
 
 template void mm::mtl::ObjectAllocator<ssd::SoundHandle>::destroy();
-template void mm::mtl::ObjectAllocator<ssd::SoundHandle>::reserve(mm::mtl::IAllocator *, u32);

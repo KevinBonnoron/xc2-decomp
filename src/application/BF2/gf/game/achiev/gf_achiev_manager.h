@@ -28,6 +28,7 @@ public:
   static u32 checkMove(u32 move, u32 count);
   static void checkItem(u32 item, int count);
   static void checkBladeActivate(u32 blade);
+  static void getAchievementAddCount(u32 &addCount, u32 &totalCount, u32 statsId, u32 value, u32 previous, u32 goal);
   static void checkTalk(u32 npc, GF_OBJ_HANDLE *handle);
 };
 

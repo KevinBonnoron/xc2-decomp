@@ -19,7 +19,8 @@ class MenuForceCalculator : public fw::ForceCalculator {
 public:
   static mm::mtl::RTTI m_rtti;
 
-  static mm::mtl::IntrusivePtr<MenuForceCalculator> create();
+  // Returns the base pointer: createComponent (0x710058e1cc) passes it on as GfComDynamics::SetupInfo::forceCalculator without a conversion.
+  static mm::mtl::IntrusivePtr<fw::ForceCalculator> create();
   MenuForceCalculator();
   ~MenuForceCalculator() override;
   void calcForce(f32 deltaTime, const skd::DynamicsSolver &solver, mm::mtl::Vector<mm::Vec3> *forces) override;

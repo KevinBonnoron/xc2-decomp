@@ -1,10 +1,8 @@
 #include "gmk/gmk_jump.h"
-#include "framework/debug/debug_draw.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
-#include "mm_math/mm_col3.h"
-#include "mm_math/mm_col4.h"
 
 #include "bdat.h"
+#include "eflib/effect_send_param.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
@@ -15,8 +13,11 @@
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_mtl/rtti.h"
 
 namespace fw {
@@ -28,6 +29,7 @@ namespace gmk {
 template bool TGmkList<GmkJump, GmkJump::BdatInfo, 1347245386u, 3u, GmkJumpGobCustom>::initGmkBdatInfo(GmkJump::BdatInfo &, int &, const AGmkBase &);
 
 constexpr int WILDCARD_UNKNOWN_1_2 = 1;                                        // Inferred role: wildcard jump icon dist row; original name unknown.
+constexpr int WILDCARD_UNKNOWN_37_2 = 37;                                      // Inferred role: wildcard jump icon height row; original name unknown.
 constexpr u32 ICON_FADE_OUT_UNKNOWN_5 = 5;                                     // Inferred role: icon fade out frame; original name unknown.
 const fw::EF_CATEGORY EF_CATEGORY_UNKNOWN_1 = static_cast<fw::EF_CATEGORY>(1); // Inferred role: icon effect category; original name unknown.
 
@@ -60,7 +62,7 @@ void GmkJump::create(const CreateInfo &info) {
       u8 releaseRadius = Bdat::getValCheck(mapList, "ene_release_r", map, BDAT_TYPE_UNKNOWN_1);
       u8 releaseHeight = Bdat::getValCheck(mapList, "ene_release_h", map, BDAT_TYPE_UNKNOWN_1);
       unknown68.set(displayRadius + releaseRadius, displayHeight + releaseHeight);
-      f32 iconDistance = Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_1_2, BDAT_TYPE_UNKNOWN_8).valueF32;
+      f32 iconDistance = unknown921(WILDCARD_UNKNOWN_1_2);
       m_distCond.unknown00 = iconDistance * iconDistance;
       return;
     }
@@ -93,9 +95,7 @@ void GmkJump::disposeGobInst(bool isFadeOut) {
   if (isFadeOut) {
     gmk::disposeGobInst(unknown58, 1.0f);
   } else {
-    unbindToGameObj(unknown58);
-    gf::GfObjUtil::destroy(unknown58);
-    unknown58 = gf::unknown020;
+    unknown098(unknown58);
   }
 }
 
@@ -188,6 +188,33 @@ void GmkJump::createIcon() {
 }
 
 void GmkJump::debugUpdateMmf() {}
+
+void GmkJump::validateIconPos() {
+  if (unknown70 == 0) {
+    return;
+  }
+  effect::SendParam param;
+  const unknown001 *point = unknown016();
+  mm::Vec3 position;
+  f32 rotation;
+  if (getBdatInfo()->unknown02 == 1) {
+    mm::Vec3 start = *point;
+    start.y += 3.0f;
+    if (!getYSnapPos(position, start, 6.0f)) {
+      position = *point;
+    }
+    rotation = 0.0f;
+  } else {
+    position.x = point->x;
+    position.z = point->z;
+    position.y = point->y + unknown921(WILDCARD_UNKNOWN_37_2);
+    rotation = point->unknown0c;
+  }
+  param.unknown00.setRotY(rotation);
+  param.unknown00.unknown025(position);
+  param.unknowna3 = unknown79 && debugIsDispGmkType(getGmkType());
+  fw::EffectManager::get()->setParam(unknown70, &param);
+}
 
 void GmkJump::reqDeadIcon() {
   if (unknown78) {

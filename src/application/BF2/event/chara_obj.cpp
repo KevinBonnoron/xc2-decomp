@@ -2,27 +2,34 @@
 
 #include <math.h>
 
+#include "bdat.h"
 #include "event/alpha_manager.h"
 #include "event/alpha_obj.h"
 #include "event/attach_actor_base.h"
+#include "event/attach_actor_cs.h"
+#include "event/attach_actor_gf.h"
 #include "event/chara_facial_util.h"
 #include "event/chara_manager.h"
 #include "event/chara_util.h"
 #include "event/cmd_param.h"
 #include "event/cmd_variable.h"
-#include "event/data_manager.h"
 #include "event/debug_manager.h"
 #include "event/group_manager.h"
 #include "event/i_attach_actor.h"
 #include "event/light_manager.h"
+#include "event/manager.h"
 #include "event/mdlstm_manager.h"
+#include "event/memory_manager.h"
 #include "event/model_manager.h"
 #include "event/model_obj.h"
+#include "event/model_util.h"
 #include "event/offscr_manager.h"
 #include "event/skip_manager.h"
 #include "event/tar_axis.h"
 #include "fw/fw_transform.h"
+#include "gf/data/gf_object_type.h"
 #include "gf/event/gf_evt_model.h"
+#include "gf/game/gf_game_party.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
@@ -32,8 +39,19 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_mtl/singleton.h"
+#include "mtl/alloc_handle.h"
 
 namespace event {
+
+// 0x71000bd624, 592 instructions: every command and player is built inline (their constructors are the inline constructors of the headers, or the
+// out of line ones that clang inlines here); the Vec3 members are constants (0, 0, 0), not Vec3::zero copies, because the game stores them with
+// wzr/xzr. The reuse flag is read from the CharaManager singleton (guard, constructor and atexit inlined at 0x71000bdee8).
+CharaObj::CharaObj(const char *name)
+    : unknownca0(), unknownca4(0), m_name(name), unknowncec(static_cast<CHARA_TYPE>(0)), unknowncf0(0), unknownd38(0), unknownd3c(0), unknownd40(gf::unknown020), unknownd48(nullptr),
+      m_modelObj(nullptr), m_iAttachActor(nullptr), m_eyeOffset(0.0f), m_pos(0.0f, 0.0f, 0.0f), unknown2fc0(0.0f, 0.0f, 0.0f), m_rot(0.0f, 0.0f, 0.0f), unknown2fe0(0.0f, 0.0f, 0.0f), m_frameInfo(),
+      unknown3048(1.0f), unknown304c() {
+  unknown3054 = mm::mtl::Singleton<CharaManager>::getPtr()->getReuseFlag();
+}
 
 const char *CharaObj::getName() const { return m_name.c_str(); }
 
@@ -266,9 +284,9 @@ void CharaObj::update(const FrameInfo &info) {
           mm::Vec3 headPos = boneMatrix.unknown004();
           mm::Mat44 inverse = unknown2ff0;
           inverse.unknown012();
-          // Only the y of the transformed point is kept (0x71000c0a00): the point goes through DataManager::unknown001 (the product rows first), and its
+          // Only the y of the transformed point is kept (0x71000c0a00): the point goes through Mat44::unknown023, and its
           // x and z are dead. Written as pos.x * inverse.rows[0][1] + ... the copies of the head position are scheduled differently.
-          m_eyeOffset = DataManager::unknown001(inverse, headPos.x, headPos.y, headPos.z).y;
+          m_eyeOffset = inverse.unknown023(mm::Vec3(headPos.x, headPos.y, headPos.z)).y;
         }
       }
     }
@@ -335,6 +353,250 @@ void CharaObj::renderWeight() { m_charaWeightPlayer.render(m_pos, m_eyeOffset); 
 
 void CharaObj::renderIK() { m_charaIKUpdater.render(m_pos, m_eyeOffset); }
 
+// 0x71000c0b44, 927 instructions. Every state which set up its actor sets the flag and returns itself; the duplicates are
+// merged after scheduling.
+void CharaObj::initModel() {
+  switch (unknownca4) {
+  case STATE_UNKNOWN_1: {
+    if (unknownd40 == gf::unknown020) {
+      Manager::get()->failureSkip();
+      break;
+    }
+    gf::GfObj *obj = gf::GfObjUtil::getObj(unknownd40);
+    m_iAttachActor = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) AttachActorGf(m_name.c_str(), unknownd40);
+    unknownca0.set(FLAG_UNKNOWN_0, true);
+    m_charaIKUpdater.create(unknownd40);
+    m_charaWeightPlayer.create(unknownd40, this);
+    m_charaTarPlayer.create(unknownd40, &m_charaIKUpdater);
+    m_charaTarPlayerMot.create(unknownd40, &m_charaWeightPlayer);
+    m_charaLensPlayer.create(&m_charaIKUpdater);
+    m_charaDysUpdater.create(unknownd40);
+    m_charaEffectPlayer.create(unknownd40);
+    m_charaSetPos.unknown08 = unknownd40;
+    m_charaSetRot.unknown08 = unknownd40;
+    if (obj->unknown28 == gf::OBJECT_TYPE_NPC || gf::GfGameParty::isLeaderDriver(unknownd40)) {
+      m_charaSetTar.unknown019(unknownd40, &m_charaTarPlayer, &m_charaTarPlayerMot, &m_charaLensPlayer, &m_charaDysUpdater, m_iAttachActor);
+    }
+    m_charaLinerPos.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaLinerPos.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaLinerPos.unknown18 = unknownd3c;
+    m_charaLinerRot.m_charaDysUpdater = &m_charaDysUpdater;
+    if (mm::mtl::Singleton<CharaManager>::getPtr()->isAutoTalkMode() && (obj->unknown28 == gf::OBJECT_TYPE_NPC || gf::GfGameParty::isLeaderDriver(unknownd40))) {
+      m_charaPlayActionAuto.unknown10 = unknownd40;
+      m_charaPlayActionAuto.m_charaDysUpdater = &m_charaDysUpdater;
+      m_charaPlayActionAuto.unknown08 |= CharaPlayActionAuto::FLAG_UNKNOWN_0;
+    }
+    if (mm::mtl::Singleton<CharaManager>::getPtr()->isAutoTalkMode() && (obj->unknown28 == gf::OBJECT_TYPE_NPC || gf::GfGameParty::isLeaderDriver(unknownd40))) {
+      m_charaPlayTalkAuto.setup(unknownd40, &m_charaPlayAction);
+    }
+    m_charaPlayAction.unknown10 = unknownd40;
+    m_charaPlayAction.unknown18 = unknownd48;
+    m_charaPlayAction.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayAction.m_charaSetIdle = &m_charaSetIdle;
+    m_charaPlayAction.unknown08 |= CharaPlayAction::FLAG_UNKNOWN_0;
+    m_charaFade.unknown08 = unknownd40;
+    unknownca0.set(FLAG_UNKNOWN_3, true);
+    return;
+  }
+  case STATE_UNKNOWN_2: {
+    if (m_modelObj->isBusy()) {
+      return;
+    }
+    unknownd40 = m_modelObj->unknown120;
+    if (unknownd40 == gf::unknown020) {
+      Manager::get()->failureSkip();
+      break;
+    }
+    gf::GfObj *obj = gf::GfObjUtil::getObj(unknownd40);
+    unknownd48 = m_modelObj->unknown128;
+    m_iAttachActor = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) AttachActorGf(m_name.c_str(), unknownd40);
+    unknownca0.set(FLAG_UNKNOWN_0, true);
+    m_charaIKUpdater.create(unknownd40);
+    m_charaWeightPlayer.create(unknownd40, this);
+    m_charaTarPlayer.create(unknownd40, &m_charaIKUpdater);
+    m_charaTarPlayerMot.create(unknownd40, &m_charaWeightPlayer);
+    m_charaLensPlayer.create(&m_charaIKUpdater);
+    m_charaDysUpdater.create(unknownd40);
+    m_charaEffectPlayer.create(unknownd40);
+    m_charaPartUpdater.create(unknownd40, unknownd48);
+    m_charaWinkPlayer.create(&m_charaWeightPlayer);
+    m_charaSetPos.unknown08 = unknownd40;
+    m_charaSetRot.unknown08 = unknownd40;
+    m_charaWalkPos.unknown08 = unknownd40;
+    m_charaWalkPos.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaWalkPos.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaWalkPos.unknown20 = unknownd3c;
+    m_charaLinerPos.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaLinerPos.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaLinerPos.unknown18 = unknownd3c;
+    m_charaLinerRot.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaTurnRot.unknown10 = unknownd40;
+    m_charaTurnRot.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaSetTar.unknown019(unknownd40, &m_charaTarPlayer, &m_charaTarPlayerMot, &m_charaLensPlayer, &m_charaDysUpdater, m_iAttachActor);
+    if (mm::mtl::Singleton<CharaManager>::getPtr()->isAutoTalkMode() && (obj->unknown28 == gf::OBJECT_TYPE_NPC || gf::GfGameParty::isLeaderDriver(unknownd40))) {
+      m_charaPlayActionAuto.unknown10 = unknownd40;
+      m_charaPlayActionAuto.m_charaDysUpdater = &m_charaDysUpdater;
+      m_charaPlayActionAuto.unknown08 &= ~CharaPlayActionAuto::FLAG_UNKNOWN_0;
+    }
+    m_charaPlayAction.unknown10 = unknownd40;
+    m_charaPlayAction.unknown18 = unknownd48;
+    m_charaPlayAction.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayAction.m_charaSetIdle = &m_charaSetIdle;
+    m_charaPlayAction.unknown08 &= ~CharaPlayAction::FLAG_UNKNOWN_0;
+    m_charaStopAction.unknown08 = unknownd40;
+    m_charaPlayMotion.unknown10 = unknownd40;
+    m_charaPlayMotion.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaPlayMotion.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayMotion.unknown08 = 1;
+    m_charaPlayMotionABC.unknown10 = unknownd40;
+    m_charaPlayMotionABC.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaPlayMotionABC.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayEva.unknown10 = unknownd48;
+    m_charaPlayEva.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayEva.unknown08 = 0;
+    m_charaPlayEvaEff.unknown10 = unknownd48;
+    m_charaPlayEvaEff.m_charaEffectPlayer = &m_charaEffectPlayer;
+    m_charaPlayEvaEff.unknown08 = 0;
+    m_charaPlayHead.unknown10 = unknownd40;
+    m_charaPlayHead.m_charaWeightPlayer = &m_charaWeightPlayer;
+    m_charaStopHead.unknown08 = unknownd40;
+    m_charaStopHead.m_charaWeightPlayer = &m_charaWeightPlayer;
+    m_charaPlayFacial.unknown10 = unknownd40;
+    m_charaPlayFacial.m_charaWeightPlayer = &m_charaWeightPlayer;
+    m_charaPlayTalk.unknown10 = unknownd40;
+    m_charaPlayTalk.m_charaPlayFacial = &m_charaPlayFacial;
+    m_charaPlayTalk.m_charaWeightPlayer = &m_charaWeightPlayer;
+    m_charaPlayWink.setup(unknownd40, &m_charaPlayFacial, &m_charaWinkPlayer, &m_charaLensPlayer, m_iAttachActor);
+    m_charaFade.unknown08 = unknownd40;
+    m_charaSetIdle.unknown10 = unknownd40;
+    m_charaSetIdle.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaMount.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaMount.unknown08 = unknownd48;
+    ModelUtil::setupRenderState(unknownd40);
+    if (unknownd3c != 0) {
+      CharaUtil::setGravity(unknownd40, false);
+    }
+    mm::mtl::Singleton<AlphaManager>::getPtr()->setAlpha(unknownd40, ALPHA_ATTR_UNKNOWN_1, 0.0f, 1.0f);
+    unknownca0.set(FLAG_UNKNOWN_3, true);
+    return;
+  }
+  case STATE_UNKNOWN_3: {
+    if (m_modelObj->isBusy()) {
+      return;
+    }
+    unknownd40 = m_modelObj->unknown120;
+    if (unknownd40 == gf::unknown020) {
+      Manager::get()->failureSkip();
+      break;
+    }
+    unknownd48 = m_modelObj->unknown128;
+    m_iAttachActor = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) AttachActorGf(m_name.c_str(), unknownd40);
+    unknownca0.set(FLAG_UNKNOWN_0, true);
+    m_charaEffectPlayer.create(unknownd40);
+    m_charaPartUpdater.create(unknownd40, unknownd48);
+    m_charaDysUpdater.create(unknownd40);
+    m_charaSetPos.unknown08 = unknownd40;
+    m_charaSetRot.unknown08 = unknownd40;
+    m_charaLinerPos.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaLinerPos.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaLinerPos.unknown18 = unknownd3c;
+    m_charaLinerRot.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayMotion.unknown10 = unknownd40;
+    m_charaPlayMotion.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaPlayMotion.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayMotion.unknown08 = 1;
+    m_charaPlayMotionABC.unknown10 = unknownd40;
+    m_charaPlayMotionABC.m_charaIKUpdater = &m_charaIKUpdater;
+    m_charaPlayMotionABC.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayEva.unknown10 = unknownd48;
+    m_charaPlayEva.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaPlayEva.unknown08 = 0;
+    m_charaPlayEvaEff.unknown10 = unknownd48;
+    m_charaPlayEvaEff.m_charaEffectPlayer = &m_charaEffectPlayer;
+    m_charaPlayEvaEff.unknown08 = 0;
+    m_charaFade.unknown08 = unknownd40;
+    m_charaSetIdle.unknown10 = unknownd40;
+    m_charaSetIdle.m_charaDysUpdater = &m_charaDysUpdater;
+    m_charaMount.unknown08 = unknownd48;
+    m_charaMount.m_charaDysUpdater = &m_charaDysUpdater;
+    ModelUtil::setupRenderState(unknownd40);
+    if (unknownd3c != 0) {
+      CharaUtil::setGravity(unknownd40, false);
+    }
+    mm::mtl::Singleton<AlphaManager>::getPtr()->setAlpha(unknownd40, ALPHA_ATTR_UNKNOWN_1, 0.0f, 1.0f);
+    unknownca0.set(FLAG_UNKNOWN_3, true);
+    return;
+  }
+  case STATE_UNKNOWN_4:
+    m_iAttachActor = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) AttachActorCS(m_name.c_str());
+    unknownca0.set(FLAG_UNKNOWN_1, true);
+    unknownca0.set(FLAG_UNKNOWN_3, true);
+    return;
+  case STATE_UNKNOWN_5:
+    m_iAttachActor = new (mm::mtl::Singleton<MemoryManager>::getPtr()->getSysHandle(), nullptr, 0, 4, false) AttachActorCS(m_name.c_str());
+    unknownca0.set(FLAG_UNKNOWN_1, true);
+    unknownca0.set(FLAG_UNKNOWN_3, true);
+    return;
+  case STATE_UNKNOWN_6:
+    break;
+  default:
+    return;
+  }
+  unknownca0.set(FLAG_UNKNOWN_3, true);
+}
+
+// 0x71000c1a28, 224 instructions. The resets give the commands the values of the constructor (handles -1, pointers null) in the only statement order
+// measured to schedule like the game (the order of the members: 13 rows, the same with the members of the commands in their own order: 8 rows; the
+// (0, 1, 0) of CharaSetTar as a Vec3 temporary leaves the x outside the 44 byte memset: 6 rows).
+void CharaObj::exitModelStream() {
+  if (m_modelObj != nullptr) {
+    if (unknownca4 == STATE_UNKNOWN_4) {
+      mm::mtl::Singleton<AlphaManager>::getPtr()->setAlpha(unknownd40, ALPHA_ATTR_UNKNOWN_1, 0.0f, 1.0f);
+    }
+    return;
+  }
+  if (unknownca0.test(FLAG_UNKNOWN_1)) {
+    static_cast<AttachActorCS *>(m_iAttachActor)->setActor(gf::unknown020);
+  }
+  m_charaSetPos.unknown08 = gf::unknown020;
+  m_charaSetRot.unknown08 = gf::unknown020;
+  m_charaSetTar.unknown10 = gf::unknown020;
+  m_charaSetTar.m_charaTarPlayer = nullptr;
+  m_charaSetTar.m_charaTarPlayerMot = nullptr;
+  m_charaSetTar.m_charaLensPlayer = nullptr;
+  m_charaSetTar.m_charaDysUpdater = nullptr;
+  m_charaSetTar.m_iAttachActor = nullptr;
+  m_charaSetTar.unknown40.x = 0.0f;
+  m_charaSetTar.unknown40.y = 1.0f;
+  m_charaSetTar.unknown40.z = 0.0f;
+  m_charaLinerRot.m_charaDysUpdater = nullptr;
+  m_charaLinerPos.m_charaIKUpdater = nullptr;
+  m_charaLinerPos.m_charaDysUpdater = nullptr;
+  m_charaLinerPos.unknown18 = 0;
+  m_charaPlayMotion.unknown10 = gf::unknown020;
+  m_charaPlayMotion.m_charaDysUpdater = nullptr;
+  m_charaPlayMotion.m_charaIKUpdater = nullptr;
+  m_charaPlayMotion.unknown08 = 1;
+  m_charaPlayEva.unknown08 = 0;
+  m_charaPlayEva.unknown10 = nullptr;
+  m_charaPlayEva.m_charaDysUpdater = nullptr;
+  m_charaPlayEvaEff.unknown08 = 0;
+  m_charaPlayEvaEff.unknown10 = nullptr;
+  m_charaPlayEvaEff.m_charaEffectPlayer = nullptr;
+  m_charaHideWpn.unknown08.clear();
+  m_charaFade.unknown08 = gf::unknown020;
+  m_charaSetIdle.unknown10 = gf::unknown020;
+  m_charaSetIdle.m_charaDysUpdater = nullptr;
+  m_charaMount.unknown08 = nullptr;
+  m_charaMount.m_charaDysUpdater = nullptr;
+  if (m_modelObj != nullptr) {
+    mm::mtl::Singleton<MdlstmManager>::getPtr()->dispose(m_modelObj);
+    m_modelObj = nullptr;
+    unknownd48 = nullptr;
+    unknownd40 = gf::unknown020;
+  }
+}
+
 // The original flag names are unknown. The routine at 0x71000c1da8 tests
 // bits 0 and 1 at +0xca0, then calls AttachActorBase::render for each set bit.
 void CharaObj::renderBone() {
@@ -346,6 +608,22 @@ void CharaObj::renderBone() {
       static_cast<AttachActorBase *>(m_iAttachActor)->render();
     }
   }
+}
+
+void CharaObj::tail(const FrameInfo &info) {
+  if (!unknownca0.test(FLAG_UNKNOWN_3)) {
+    return;
+  }
+  unknown29d8.update();
+  m_charaPartUpdater.updateRequest();
+  m_charaEffectPlayer.update(info.unknown0c);
+  m_charaTarPlayer.update(info.unknown0c);
+  m_charaTarPlayerMot.update(info.unknown0c);
+  m_charaLensPlayer.update(info.unknown0c);
+  m_charaIKUpdater.update(info.unknown0c);
+  m_charaWinkPlayer.update(info.unknown0c);
+  m_charaWeightPlayer.update(info.unknown0c);
+  m_charaDysUpdater.update(info.unknown0c);
 }
 
 void CharaObj::setPos(const mm::Vec3 &pos) {
@@ -663,6 +941,160 @@ void CharaObj::playMotion(const char *name, f32 frame, f32 blend, f32 speed) {
   }
 }
 
+// Inferred role: plays the idle motion of the driver or blade on both weapons; original name unknown.
+template <class T> static void unknown900(T *model, gf::GF_OBJ_HANDLE *const &handle) {
+  if (model == nullptr) {
+    return;
+  }
+  gf::GF_OBJ_HANDLE *weapon = model->getWeaponHandleRight();
+  if (weapon != gf::unknown020) {
+    const char *motion = gf::GfObjUtil::getAssetMotionName(weapon);
+    const char *base = gf::GfObjUtil::getModelBaseName(handle);
+    if (motion != nullptr && base != nullptr && *motion != '\0' && *base != '\0') {
+      mm::mtl::FixStr<64> name;
+      name.format("%s_%s_idle", motion, base);
+      model->playAnimWeaponRightCS(name.c_str());
+    }
+  }
+  weapon = model->getWeaponHandleLeft();
+  if (weapon != gf::unknown020) {
+    const char *motion = gf::GfObjUtil::getAssetMotionName(weapon);
+    const char *base = gf::GfObjUtil::getModelBaseName(handle);
+    if (motion != nullptr && base != nullptr && *motion != '\0' && *base != '\0') {
+      mm::mtl::FixStr<64> name;
+      name.format("%s_%s_idle", motion, base);
+      model->playAnimWeaponLeftCS(name.c_str());
+    }
+  }
+  model->setWeaponFieldMount();
+}
+
+// Inferred role: the type of the model, -1 without a model; original name unknown.
+static int unknown901(const gf::GfEvtModel *model) { return model != nullptr ? model->unknown18 : -1; }
+
+// Inferred role: shows or hides one weapon of the model; original name unknown.
+template <class T> static void unknown902(T *model, bool isLeft, bool isDisp) {
+  if (model != nullptr) {
+    model->setDispWeapon(isLeft, isDisp);
+  }
+}
+
+// 0x71000c60e0, 1152 instructions. isDisp is a variable: the game reads the name again after the value.
+void CharaObj::initModelStream() {
+  if (m_modelObj != nullptr) {
+    if (unknownca4 == STATE_UNKNOWN_4) {
+      mm::mtl::Singleton<AlphaManager>::getPtr()->setAlpha(unknownd40, ALPHA_ATTR_UNKNOWN_1, 1.0f, 1.0f);
+    }
+    if (unknownca4 == STATE_UNKNOWN_5) {
+      mm::mtl::Singleton<AlphaManager>::getPtr()->setAlpha(unknownd40, ALPHA_ATTR_UNKNOWN_1, 1.0f, 1.0f);
+    }
+    return;
+  }
+  exitModelStream();
+  bool isStream = false;
+  bool isWeapon = false;
+  u32 weaponId = 0;
+  bool isLeft = false;
+  m_modelObj = nullptr;
+  if (unknownca4 == STATE_UNKNOWN_5) {
+    isStream = true;
+    switch (unknowncec) {
+    case CHARA_TYPE_UNKNOWN_1:
+      m_modelObj = mm::mtl::Singleton<MdlstmManager>::getPtr()->build(MODEL_TYPE_UNKNOWN_1, unknowncf0, unknownd3c);
+      break;
+    case CHARA_TYPE_UNKNOWN_2:
+      m_modelObj = mm::mtl::Singleton<MdlstmManager>::getPtr()->build(MODEL_TYPE_UNKNOWN_2, unknowncf0, unknownd3c);
+      break;
+    case CHARA_TYPE_UNKNOWN_3:
+      m_modelObj = mm::mtl::Singleton<MdlstmManager>::getPtr()->build(MODEL_TYPE_UNKNOWN_3, unknowncf0, unknownd3c);
+      break;
+    case CHARA_TYPE_UNKNOWN_5:
+      m_modelObj = mm::mtl::Singleton<MdlstmManager>::getPtr()->build(MODEL_TYPE_UNKNOWN_4, unknowncf0, unknownd3c);
+      break;
+    default:
+      break;
+    }
+  }
+  if (m_modelObj == nullptr && unknownca4 == STATE_UNKNOWN_4) {
+    m_modelObj = mm::mtl::Singleton<MdlstmManager>::getPtr()->build(unknowncf4.c_str(), unknownd3c);
+    if (m_modelObj->unknown10 == MODEL_TYPE_UNKNOWN_5) {
+      weaponId = m_modelObj->unknown14;
+      isLeft = m_modelObj->m_OPTION.unknown04 != 0;
+      isWeapon = true;
+    }
+  }
+  unknownd40 = m_modelObj->unknown120;
+  unknownd48 = m_modelObj->unknown128;
+  m_charaIKUpdater.create(unknownd40);
+  m_charaWeightPlayer.create(unknownd40, this);
+  m_charaTarPlayer.create(unknownd40, &m_charaIKUpdater);
+  m_charaTarPlayerMot.create(unknownd40, &m_charaWeightPlayer);
+  m_charaLensPlayer.create(&m_charaIKUpdater);
+  m_charaDysUpdater.create(unknownd40);
+  m_charaEffectPlayer.create(unknownd40);
+  m_charaPartUpdater.create(unknownd40, unknownd48);
+  m_charaWinkPlayer.create(&m_charaWeightPlayer);
+  m_charaSetPos.unknown08 = unknownd40;
+  m_charaSetRot.unknown08 = unknownd40;
+  m_charaSetTar.unknown019(unknownd40, &m_charaTarPlayer, &m_charaTarPlayerMot, &m_charaLensPlayer, &m_charaDysUpdater, m_iAttachActor);
+  m_charaLinerPos.m_charaIKUpdater = &m_charaIKUpdater;
+  m_charaLinerPos.m_charaDysUpdater = &m_charaDysUpdater;
+  m_charaLinerPos.unknown18 = unknownd3c;
+  m_charaLinerRot.m_charaDysUpdater = &m_charaDysUpdater;
+  m_charaPlayMotion.unknown10 = unknownd40;
+  m_charaPlayMotion.m_charaIKUpdater = &m_charaIKUpdater;
+  m_charaPlayMotion.m_charaDysUpdater = &m_charaDysUpdater;
+  m_charaPlayMotion.unknown08 = !(isStream || isWeapon);
+  m_charaPlayEva.unknown10 = unknownd48;
+  m_charaPlayEva.m_charaDysUpdater = &m_charaDysUpdater;
+  m_charaPlayEva.unknown08 = isStream ? CharaPlayEva::FLAG_UNKNOWN_0 : 0;
+  if (isWeapon) {
+    m_charaPlayEva.unknown08 |= CharaPlayEva::FLAG_UNKNOWN_1;
+  }
+  m_charaPlayEvaEff.unknown10 = unknownd48;
+  m_charaPlayEvaEff.m_charaEffectPlayer = &m_charaEffectPlayer;
+  m_charaPlayEvaEff.unknown08 = 0;
+  m_charaHideWpn.unknown08.clear();
+  if (isWeapon) {
+    m_charaHideWpn.unknown08.set(CharaHideWpn::FLAG_UNKNOWN_0, true);
+    m_charaHideWpn.unknown08.set(CharaHideWpn::FLAG_UNKNOWN_1, isLeft);
+    m_charaHideWpn.unknown0c = weaponId;
+  } else {
+    m_charaHideWpn.unknown08.set(CharaHideWpn::FLAG_UNKNOWN_0, false);
+  }
+  m_charaMount.unknown08 = unknownd48;
+  m_charaFade.unknown08 = unknownd40;
+  m_charaSetIdle.unknown10 = unknownd40;
+  m_charaSetIdle.m_charaDysUpdater = &m_charaDysUpdater;
+  m_charaMount.m_charaDysUpdater = &m_charaDysUpdater;
+  if (unknownca0.test(FLAG_UNKNOWN_1)) {
+    static_cast<AttachActorCS *>(m_iAttachActor)->setActor(unknownd40);
+  }
+  ModelUtil::setupRenderState(unknownd40);
+  CharaUtil::setGravity(unknownd40, false);
+  m_charaIKUpdater.setFootIK(false, CharaIKUpdater::FOOT_TYPE_UNKNOWN_0);
+  if (unknownd38 != 0) {
+    const char *names[] = {"ExtraParts1", "ExtraParts2", "ExtraParts3", "ExtraParts4", "ExtraParts5", "ExtraParts6", nullptr};
+    u8 *bdat = Bdat::getFP("RSC_NpcList");
+    Bdat::getIdTop(bdat);
+    Bdat::getIdCount(bdat);
+    for (const char **name = names; *name != nullptr; name++) {
+      bool isDisp = Bdat::getVal(bdat, *name, unknownd38).valueU8;
+      m_charaPartUpdater.setExtDisp(*name, isDisp);
+    }
+  }
+  if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_0) {
+    unknown900(static_cast<gf::GfEvtModelDriver *>(unknownd48), unknownd40);
+  }
+  if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_1) {
+    unknown900(static_cast<gf::GfEvtModelBlade *>(unknownd48), unknownd40);
+  }
+  updateScaleWeapon();
+  updateHideWeapon(false);
+  updateHideWeapon(true);
+  updateDispJiji();
+}
+
 void CharaObj::playMotionABC(const char *nameA, const char *nameB, const char *nameC, f32 frameA, f32 frameB, f32 frameC, f32 blendA, f32 blendB, f32 blendC) {
   if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
     return;
@@ -861,6 +1293,56 @@ void CharaObj::setScaleWeapon(f32 scale) {
 void CharaObj::updateScaleWeapon() {
   if (unknownd48 != nullptr && unknownd48->unknown18 == gf::GF_EVT_MODEL_UNKNOWN_2) {
     static_cast<gf::GfEvtModelWeapon *>(unknownd48)->setScale(unknown3048);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling
+// build gives a symbol. Shows or hides one weapon of the model for setHideWeapon (0x71000c8694): only as an inlined function, optimised once on its own and
+// again in the caller, is the type of the model reused from one test to the next. About 100 forms of the three tests written in setHideWeapon give 88 to 92
+// instructions with 2 or more wrong branch targets; updateHideWeapon (0x71000c8804) has the same tests and does not match through this helper.
+inline void CharaObj::setDispWeaponModel(bool isLeft, bool isDisp) {
+  if (unknownd48 != nullptr) {
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_0) {
+      unknown902(static_cast<gf::GfEvtModelDriver *>(unknownd48), isLeft, isDisp);
+    }
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_1) {
+      unknown902(static_cast<gf::GfEvtModelBlade *>(unknownd48), isLeft, isDisp);
+    }
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_5) {
+      unknown902(static_cast<gf::GfEvtModelEnemy *>(unknownd48), isLeft, isDisp);
+    }
+  }
+}
+
+void CharaObj::setHideWeapon(WPNHIDEID id, bool isHide, bool isLeft) {
+  if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
+    return;
+  }
+  bool isDisp;
+  u32 &flags = unknown304c[isLeft];
+  if (isHide) {
+    flags |= 1 << id;
+    isDisp = false;
+  } else {
+    flags &= ~(1 << id);
+    isDisp = flags == 0;
+  }
+  setDispWeaponModel(isLeft, isDisp);
+}
+
+// 0x71000c8804, 50 instructions. isDisp is computed before the guard: inside it the mask of isLeft is shared with the first call's argument (49 instructions).
+void CharaObj::updateHideWeapon(bool isLeft) {
+  bool isDisp = unknown304c[isLeft] == 0;
+  if (unknownd48 != nullptr) {
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_0) {
+      unknown902(static_cast<gf::GfEvtModelDriver *>(unknownd48), isLeft, isDisp);
+    }
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_1) {
+      unknown902(static_cast<gf::GfEvtModelBlade *>(unknownd48), isLeft, isDisp);
+    }
+    if (unknown901(unknownd48) == gf::GF_EVT_MODEL_UNKNOWN_5) {
+      unknown902(static_cast<gf::GfEvtModelEnemy *>(unknownd48), isLeft, isDisp);
+    }
   }
 }
 

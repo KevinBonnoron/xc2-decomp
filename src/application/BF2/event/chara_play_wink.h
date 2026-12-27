@@ -1,7 +1,9 @@
 #pragma once
 #include <stddef.h>
 
+#include "event/chara_tar_util.h"
 #include "event/i_cmd.h"
+#include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
@@ -20,14 +22,31 @@ class ObjectChara;
 
 class CharaPlayWink : public ICmd {
 public:
+  CharaPlayWink()
+      : unknown08(0), unknown10(gf::unknown020), m_charaPlayFacial(nullptr), m_charaWinkPlayer(nullptr), m_charaLensPlayer(nullptr), m_iAttachActor(nullptr), unknown40(0.0f, 1.0f, 0.0f),
+        unknown50(mm::Vec3::zero), unknown60(-1.0f) {}
   enum {
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: manual lens flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: play flag; original name unknown.
     FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: loop flag; original name unknown.
+    FLAG_UNKNOWN_3 = 1 << 3, // Inferred role: blends the lens when the wink ends; original name unknown.
   };
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Sets up the command for CharaObj::initModel (0x71000c0b44); written out there it gives 926 instructions and 16 other blocks.
+  void setup(gf::GF_OBJ_HANDLE *handle, CharaPlayFacial *playFacial, CharaWinkPlayer *winkPlayer, CharaLensPlayer *lensPlayer, IAttachActor *attachActor) {
+    mm::Vec3 eyeVec = CharaTarUtil::getCharaDefaultEyeVec(handle);
+    unknown10 = handle;
+    m_charaPlayFacial = playFacial;
+    m_charaWinkPlayer = winkPlayer;
+    m_charaLensPlayer = lensPlayer;
+    m_iAttachActor = attachActor;
+    unknown40 = eyeVec;
+  }
 
   virtual void init();
   void update();
+  void play(int type, f32 life, bool isLens, const mm::Vec2 &lens, ObjectChara *target, bool isBlendIn, bool isBlendOut);
   void idle();
   virtual RESULT update(const Param &param);
   virtual void term();
@@ -35,6 +54,15 @@ public:
 
 private:
   mm::Vec2 calcLensXYFromTarAxis(const mm::Vec3 &target);
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md, decision 2026-11-14 #26): inline flag helper, no game symbol gives its name; rename if a sibling build gives a symbol.
+  void setFlag(u32 flag, bool isSet) {
+    if (isSet) {
+      unknown08 |= flag;
+    } else {
+      unknown08 &= ~flag;
+    }
+  }
 
   u32 unknown08;                      // Inferred role: flags; original member name unknown.
   gf::GF_OBJ_HANDLE *unknown10;       // Inferred role: handle; original member name unknown.

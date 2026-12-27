@@ -6,6 +6,6 @@ class Reflection;
 
 namespace gf {
 
-fw::Reflection *createReflectionEnv();
+fw::Reflection &createReflectionEnv();
 
 } // namespace gf

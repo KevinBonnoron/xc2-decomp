@@ -7,21 +7,18 @@
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
+#include "mm_mtl/allocator.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/vector.h"
 #include "skd/skd_packet.h"
 #include "types.h"
-
-namespace mm {
-namespace mtl {
-class IAllocator;
-} // namespace mtl
-} // namespace mm
 
 namespace anm {
 class Pose;
 class ThreadPool;
 class XmlInterface;
 class JobQueue;
+struct ElementHandle;
 struct QsTransform;
 } // namespace anm
 
@@ -39,6 +36,9 @@ struct DetectInfo;
 struct DetectInfoBuffer;
 
 struct ResSolver {
+  // Leaves the arrays unset: importXML stores nothing in its local before the node group is read (0x710097736c).
+  explicit ResSolver(const anm::SerialiseArg &arg) : unknown08(arg), unknown18(arg), unknown28(arg), unknown38(arg), unknown48(arg) {}
+
   const char *unknown00;                     // Inferred role: name; original member name unknown.
   anm::Array<ResNode> unknown08;             // Inferred role: nodes; original member name unknown.
   anm::Array<ResNodeCollision> unknown18;    // Inferred role: node collisions; original member name unknown.
@@ -95,25 +95,20 @@ struct ResCollisionPlane : ResCollision {};
 
 static_assert(sizeof(ResCollisionPlane) == 0x40, "");
 
-// Layout evidence: CollionArray::CollionArray (0x710097bb08) reads three pointer/count pairs from this object:
-// spheres at 0x0/0x8, capsules at 0x10/0x18 and planes at 0x20/0x28. The arrays are indexed with the element sizes
-// (sphere 0x50 at 0x710097bc94, capsule 0x50 at 0x710097bfb4, plane 0x40 at 0x710097c344). No field beyond +0x28 is
-// evidenced; 0x30 is the aligned extent of the declared prefix.
+// Layout evidence: CollionArray::CollionArray (0x710097bb08) reads three anm::Array members from this object through
+// the array asserts: spheres at 0x0, capsules at 0x10 and planes at 0x20 (element sizes sphere 0x50 at 0x710097bc94,
+// capsule 0x50 at 0x710097bfb4, plane 0x40 at 0x710097c344). DynamicsImporter::importXML allocates 0x50 bytes for it
+// (0x7100976920); nothing reads or writes past +0x2f.
 struct ResCollisionArray {
-  const ResCollisionShpere *unknown00;  // Inferred role: sphere array; original member name unknown.
-  u32 unknown08;                        // Inferred role: sphere count; original member name unknown.
-  const ResCollisionCapsule *unknown10; // Inferred role: capsule array; original member name unknown.
-  u32 unknown18;                        // Inferred role: capsule count; original member name unknown.
-  const ResCollisionPlane *unknown20;   // Inferred role: plane array; original member name unknown.
-  u32 unknown28;                        // Inferred role: plane count; original member name unknown.
+  anm::Array<ResCollisionShpere> unknown00;  // Inferred role: spheres; original member name unknown.
+  anm::Array<ResCollisionCapsule> unknown10; // Inferred role: capsules; original member name unknown.
+  anm::Array<ResCollisionPlane> unknown20;   // Inferred role: planes; original member name unknown.
+  u8 _30[0x20];
 };
 
-static_assert(offsetof(ResCollisionArray, unknown08) == 0x08, "");
 static_assert(offsetof(ResCollisionArray, unknown10) == 0x10, "");
-static_assert(offsetof(ResCollisionArray, unknown18) == 0x18, "");
 static_assert(offsetof(ResCollisionArray, unknown20) == 0x20, "");
-static_assert(offsetof(ResCollisionArray, unknown28) == 0x28, "");
-static_assert(sizeof(ResCollisionArray) == 0x30, "");
+static_assert(sizeof(ResCollisionArray) == 0x50, "");
 
 struct ResNode {
   const char *unknown00; // Inferred role: name; original member name unknown.
@@ -157,8 +152,10 @@ static_assert(sizeof(ResConstraint) == 0x10, "");
 // applyStickConstraints calls with the member at 0x10 of each ResStickConstraint. The 8-byte copy at 0x20 in
 // Vector<ResHingeConstraint>::push_back shows the hinge constraint holds one too.
 struct ResConeLimit {
-  f32 unknown00;  // Inferred role: limit angle in radians ("angle"); original member name unknown.
-  bool unknown04; // Inferred role: limit enabled ("use_limit"); original member name unknown.
+  f32 unknown00; // Inferred role: limit angle in radians ("angle"); original member name unknown.
+  // Inferred role: flag word, bit 0 is limit enabled ("use_limit"); original member name unknown. The game tests the bit with tbz, where a bool gives cbz, and
+  // DynamicsImporter::importXML stores the whole word (0x7100977a8c).
+  u32 unknown04;
 };
 
 static_assert(offsetof(ResConeLimit, unknown04) == 0x04, "");
@@ -234,7 +231,7 @@ static_assert(sizeof(NodeArray) == 0x38, "");
 class DynamicsSolver {
 public:
   DynamicsSolver(mm::mtl::IAllocator *allocator, const ResSolver &resSolver, u32 index);
-  // Inline default; D2 and D0 match in a scratch instantiation.
+  // Inline default; the vtable, D2 and D0 are emitted in skd_solver.cpp with solve (the first out-of-line virtual).
   virtual ~DynamicsSolver() = default;
   virtual void solve(f32 deltaTime, const CollionArray &collisions, const Packet &packet);
   virtual void solveMT(f32 deltaTime, const CollionArray &collisions, const Packet &packet, anm::ThreadPool &threadPool);
@@ -261,6 +258,7 @@ static_assert(offsetof(DynamicsSolver, m_solverBlendWeight) == 0x7c, "");
 static_assert(offsetof(DynamicsSolver, unknown80) == 0x80, "");
 static_assert(sizeof(DynamicsSolver) == 0x88, "");
 
+// The hit list is a FixedVector of 32 pointers: the destructor of a local job clears its size (addApplyDetectJobs, 0x710097def4).
 class ApplyDetectJob : public anm::Job {
 public:
   static const char *_TYPE_NAME;
@@ -269,14 +267,12 @@ public:
 
   u16 unknown10; // Inferred role: node index; original member name unknown.
   u8 _12[0x06];
-  DetectInfo *unknown18[0x20]; // Inferred role: hits of the node; original member name unknown.
-  size_t unknown118;           // Inferred role: hit count; original member name unknown.
-  NodeArray *unknown120;       // Inferred role: simulated nodes; original member name unknown.
+  mm::mtl::FixedVector<DetectInfo *, 0x20> unknown18; // Inferred role: hits of the node; original member name unknown.
+  NodeArray *unknown120;                              // Inferred role: simulated nodes; original member name unknown.
 };
 
 static_assert(offsetof(ApplyDetectJob, unknown10) == 0x10, "");
 static_assert(offsetof(ApplyDetectJob, unknown18) == 0x18, "");
-static_assert(offsetof(ApplyDetectJob, unknown118) == 0x118, "");
 static_assert(offsetof(ApplyDetectJob, unknown120) == 0x120, "");
 static_assert(sizeof(ApplyDetectJob) == 0x128, "");
 
@@ -337,34 +333,63 @@ static_assert(offsetof(DetectPlaneJob, unknown30) == 0x30, "");
 static_assert(offsetof(DetectPlaneJob, unknown38) == 0x38, "");
 static_assert(sizeof(DetectPlaneJob) == 0x40, "");
 
-// Layout evidence: import (0x71009756a4) placement-constructs the object at header+8, whose constructor only sets the
-// vptr (the serialized data keeps its members); the game's DynamicResDynamics destructor reads the allocator at 0x10
-// and the collisions and solvers at 0x18 and 0x20.
-struct ResDynamics {
-  // Inline default; D0 matches in a scratch instantiation.
-  virtual ~ResDynamics() = default;
+// Layout evidence: import (0x71009756a4) placement-constructs the object the header points to, whose constructor only
+// sets the vptr (the serialized data keeps its members); the game's DynamicResDynamics destructor reads the allocator
+// at 0x10 (ReferenceObject::m_pAllocator) and CollionArray reads the collisions and solvers at 0x18 and 0x20. The
+// destructor is trivial, so clang aliases its D2 to ReferenceObject's, as the game's vtable does.
+class ResDynamics : public anm::ReferenceObject {
+public:
+  explicit ResDynamics(const anm::SerialiseArg &arg) : ReferenceObject(arg) {}
+  explicit ResDynamics(mm::mtl::IAllocator *allocator) : ReferenceObject(allocator) {}
+  ~ResDynamics() override {}
 
-  u8 _08[0x08];
-  mm::mtl::IAllocator *unknown10;         // Inferred role: allocator of owned resources; original member name unknown.
-  const ResCollisionArray *unknown18;     // Inferred role: collisions; original member name unknown.
-  const anm::Array<ResSolver> *unknown20; // Inferred role: solvers; original member name unknown.
+  ResCollisionArray *unknown18;     // Inferred role: collisions; original member name unknown.
+  anm::Array<ResSolver> *unknown20; // Inferred role: solvers; original member name unknown.
 };
 
-static_assert(offsetof(ResDynamics, unknown10) == 0x10, "");
 static_assert(offsetof(ResDynamics, unknown18) == 0x18, "");
 static_assert(offsetof(ResDynamics, unknown20) == 0x20, "");
 static_assert(sizeof(ResDynamics) == 0x28, "");
 
-// DynamicResDynamics is forward-declared only: the game has D2 at 0x7100978d54 and D0 at 0x7100978e80, but no
-// compiled caller in this tree instantiates the subtype, so its full layout, sizeof and cleanup stay deferred until
-// a verified instantiating caller exists.
+// Resource built from the dynamics xml, which owns the blocks its resource structs point to. Layout evidence: DynamicsImporter::importXML (0x7100976704) allocates 0x50 bytes and constructs the vector
+// at 0x28, and the destructor (0x7100978d54) frees each of its entries.
+class DynamicResDynamics : public ResDynamics {
+public:
+  explicit DynamicResDynamics(mm::mtl::IAllocator *allocator) : ResDynamics(allocator), unknown28(allocator) {
+    unknown28.reserve(1);
+    addRef();
+  }
+  ~DynamicResDynamics() override {
+    mm::mtl::IAllocator *allocator = m_pAllocator;
+    for (u32 i = 0; i < unknown28.size(); ++i) {
+      allocator->deallocate(unknown28[i]);
+    }
+  }
+
+  mm::mtl::Vector<void *> unknown28; // Inferred role: allocated blocks; original member name unknown.
+};
+
+static_assert(offsetof(DynamicResDynamics, unknown28) == 0x28, "");
+static_assert(sizeof(DynamicResDynamics) == 0x50, "");
 
 class DynamicsImporter {
 public:
+  // Inferred role: header of a resolved dynamics binary; original type name unknown.
+  struct unknown001 {
+    u32 unknown00;          // Inferred role: version; original member name unknown.
+    char unknown04[4];      // Inferred role: magic "SKDY"; original member name unknown.
+    ResDynamics *unknown08; // Inferred role: resolved resource; original member name unknown.
+  };
+
   static ResDynamics *import(void *data);
   static bool restore(void *data);
-  static class DynamicResDynamics *importXML(const char *path, anm::XmlInterface &xml, mm::mtl::IAllocator *allocator);
+  static DynamicResDynamics *importXML(const char *path, anm::XmlInterface &xml, mm::mtl::IAllocator *allocator);
 };
+
+static_assert(offsetof(DynamicsImporter::unknown001, unknown04) == 0x04, "");
+static_assert(offsetof(DynamicsImporter::unknown001, unknown08) == 0x08, "");
+// The game reads the version word at +0x0, the magic at +0x4 and the whole pointer at +0x8, so the size is fixed by those reads.
+static_assert(sizeof(DynamicsImporter::unknown001) == 0x10, "");
 
 class Dynamics : public anm::ReferenceObject {
 public:
@@ -404,7 +429,7 @@ public:
   static void addForceTransform(const NodeArray &nodes, mm::mtl::Vector<mm::Vec3> *forces);
   static void addForceSpring(const NodeArray &nodes, const anm::Array<ResSpringConstraint> &constraints, mm::mtl::Vector<mm::Vec3> *forces);
   static void applyAccel(mm::mtl::Vector<mm::Vec3> &forces, NodeArray *nodes);
-  static void integrate(f32 deltaTime, f32 step, NodeArray *nodes);
+  static void integrate(f32 prevDeltaTime, f32 deltaTime, NodeArray *nodes);
   static void applyStickConstraints(const anm::Array<ResStickConstraint> &constraints, NodeArray *nodes);
   static void applySpringConstraints(const anm::Array<ResSpringConstraint> &constraints, NodeArray *nodes);
   static void applyHingeConstraints(const anm::Array<ResHingeConstraint> &constraints, NodeArray *nodes);
@@ -422,6 +447,10 @@ void limitHinge(const ResHingeConstraint &constraint, NodeArray *nodes);
 void detectCollisionSpheres(const ResNodeCollision &nodeCollision, const CollionArray &collisions, u32 mask, NodeArray *nodes);
 void detectCollisionCapsules(const ResNodeCollision &nodeCollision, const CollionArray &collisions, u32 mask, NodeArray *nodes);
 void detectCollisionPlanes(const ResNodeCollision &nodeCollision, const CollionArray &collisions, u32 mask, NodeArray *nodes);
+
+void setResCollision(anm::ElementHandle element, anm::XmlInterface &xml, mm::mtl::IAllocator *allocator, DynamicResDynamics *dynamics, ResCollision *collision);
+void setResConstraint(anm::ElementHandle element, anm::XmlInterface &xml, mm::mtl::IAllocator *allocator, DynamicResDynamics *dynamics, const ResSolver &resSolver, ResConstraint *constraint,
+                      mm::mtl::Vector<ResNodeCollision> *nodeCollisions);
 
 void executeApplyDetectJob(anm::Job &job);
 void executeDetectSphereJob(anm::Job &job);

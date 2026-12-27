@@ -196,7 +196,7 @@ GfFieldMapSe::SECOND GfFieldMapSe::getSeObjCond(int matrix, int object, ml::ScnO
   cond.unknown04 = 1000000.0f;
   if (parts.isDisp(matrix) && scene != nullptr) {
     mm::Vec3 diff = scene->unknown280 - parts.getMatrix(matrix)->unknown004();
-    cond.unknown04 = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+    cond.unknown04 = diff.unknown005(diff);
   }
   return cond;
 }

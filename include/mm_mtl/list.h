@@ -132,6 +132,21 @@ public:
     }
   }
 
+  // Links the new node before position. fw::ColiManager::Impl::addContactList (0x710015b234) stores the next link from end() and reads the
+  // previous one through the argument, which push_back does not give.
+  void insert(const iterator &position, const T &value) {
+    Node *node = static_cast<Node *>(m_allocator->allocate(sizeof(Node), m_alignment));
+    new (&node->m_value) T(value);
+    node->m_next = position.m_node;
+    node->m_prev = position.m_node->m_prev;
+    position.m_node->m_prev->m_next = node;
+    position.m_node->m_prev = node;
+    m_size++;
+    if (m_capacity < m_size) {
+      m_capacity = m_size;
+    }
+  }
+
   // The iterator to the next element is taken from a copy of the position before the node is unlinked, as IntrusiveList::erase does:
   // fw::SoundSsdBank::removeSource (1.0.0: 0x71001a3c88) loads the next node through that copy and the previous one through the node.
   iterator erase(const iterator &it) {

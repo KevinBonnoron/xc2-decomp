@@ -187,12 +187,12 @@ void GfGameTarget::Param::createReflection(fw::Reflection *reflection, const cha
   reflection->setReflectionStruct(index, value);
 }
 
-fw::Reflection *GfGameTarget::createReflection() {
+fw::Reflection &GfGameTarget::createReflection() {
 #line 61
   fw::Reflection *reflection = new (fw::Allocator::getDebAllocator(), 16, __FILE__, __LINE__) fw::Reflection();
   reflection->unknown10.resize(1, nullptr);
   Param::createReflection(reflection, "target", 0);
-  return reflection;
+  return *reflection;
 }
 
 bool GfGameTarget::testLockTarget() {

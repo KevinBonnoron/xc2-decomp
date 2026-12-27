@@ -24,7 +24,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_color.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -55,39 +54,23 @@ void GfMenuObjHanaPartsCrystal::initialize() {
 // __LINE__ must be 128 as in the original file: it is the line argument of operator new.
 #line 128
   MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-  mainListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(main, mainListener);
-  if (mainListener != nullptr) {
-    mainListener->release();
-  }
+  unknown173(main, mainListener);
   attachExternalCall(CALL_UNKNOWN_116, main);
   u32 partsWindow = acc.searchChild("LAY_partsmake_window");
 // __LINE__ must be 134 as in the original file: it is the line argument of operator new.
 #line 134
   PartsListListener *partsListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PartsListListener(this);
-  partsListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(partsWindow, partsListListener);
-  if (partsListListener != nullptr) {
-    partsListListener->release();
-  }
+  unknown173(partsWindow, partsListListener);
   u32 itemWindow = acc.searchChild("LAY_recry_window");
 // __LINE__ must be 138 as in the original file: it is the line argument of operator new.
 #line 138
   ItemListListener *itemListListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ItemListListener(this);
-  itemListListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(itemWindow, itemListListener);
-  if (itemListListener != nullptr) {
-    itemListListener->release();
-  }
+  unknown173(itemWindow, itemListListener);
   u32 dialog = acc.searchChild("LAY_recrys_diarog");
 // __LINE__ must be 142 as in the original file: it is the line argument of operator new.
 #line 142
   NumSelectListener *numSelectListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) NumSelectListener(this);
-  numSelectListener->addRef();
-  ui::UIEventManager::get()->registObjectListener(dialog, numSelectListener);
-  if (numSelectListener != nullptr) {
-    numSelectListener->release();
-  }
+  unknown173(dialog, numSelectListener);
   m_menuItemList = GfMenuItemList::create();
   ui::UISelectObjList::CreateParam createParam;
   createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
@@ -258,6 +241,127 @@ void GfMenuObjHanaPartsCrystal::MainListener::reciveEvent(const ui::EventData &e
     break;
   case GfMenuTypes::unknown003_34:
     setFadeOut(handle);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+void GfMenuObjHanaPartsCrystal::PartsListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjHanaPartsCrystal->unknown18);
+  ui::UIObjectAcc acc(handle);
+  GfMenuReference::getReferenceBladeID(0);
+  switch (event.unknown00) {
+  case 1: {
+    setupPartsList(acc, m_menuObjHanaPartsCrystal->m_menuIDList, m_menuObjHanaPartsCrystal->unknown30);
+    ui::UICtrlCursorColor::CursorSetting setting;
+    setting.unknown00 = "IMG_mplist_sltag@%02d";
+    setting.unknown08 = "TXT_partsname@%02d";
+    m_menuObjHanaPartsCrystal->unknown38 = ui::UICtrlCursorColor::create(handle, setting, m_menuObjHanaPartsCrystal->unknown30);
+    m_menuObjHanaPartsCrystal->unknown38->open(0);
+    updatePartsList(acc, m_menuObjHanaPartsCrystal->m_menuIDList, m_menuObjHanaPartsCrystal->unknown30);
+    GfMenuObject::setupInputSelection(handle, 0, m_menuObjHanaPartsCrystal->m_menuIDList->getSize());
+    GfMenuObject::enableInput(handle);
+    break;
+  }
+  case 6: {
+    u32 index = event.unknown08;
+    m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(true);
+    m_menuObjHanaPartsCrystal->m_menuIDList->setIndex(index);
+    u32 cursor = m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(true);
+    if (m_menuObjHanaPartsCrystal->unknown38->inputChange(cursor)) {
+      makeCategoryItemList(m_menuObjHanaPartsCrystal->m_menuIDList, m_menuObjHanaPartsCrystal->m_menuItemList);
+      m_menuObjHanaPartsCrystal->unknown50->setDisp(false);
+      u32 category = m_menuObjHanaPartsCrystal->m_menuIDList->getContents(m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false)).unknown00;
+      GfMenuObjHanaCustom::refreshItemInfo(owner, m_menuObjHanaPartsCrystal->m_menuItemList, category, 1);
+    }
+    break;
+  }
+  case 8:
+    if (event.unknown0c == 1) {
+      if (m_menuObjHanaPartsCrystal->m_menuItemList->getSize() != 0) {
+        unknown164(handle, GfMenuTypes::unknown003_258);
+        unknown163(owner.searchChild("LAY_recry_window"), GfMenuTypes::unknown003_257, 0);
+      }
+    } else if (event.unknown0c == 2) {
+      unknown164(handle, GfMenuTypes::unknown003_258);
+      unknown163(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34, 0);
+    }
+    break;
+  case GfMenuTypes::unknown003_257:
+    GfMenuObject::enableInput(handle);
+    break;
+  case GfMenuTypes::unknown003_258:
+    GfMenuObject::disableInput(handle);
+    break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The game loads the event word before the item list (0x7100470d48): written in the case, the list is loaded first (1 differing line).
+// User: GfMenuObjHanaPartsCrystal::ItemListListener::reciveEvent 0x7100470c4c.
+static void changeItemCursor(GfMenuObjHanaPartsCrystal::ItemListListener &listener, ui::UIObjectAcc &acc, u32 index) {
+  listener.m_menuObjHanaPartsCrystal->m_menuItemList->setIndex(index);
+  u32 cursor = listener.m_menuObjHanaPartsCrystal->m_menuItemList->getIndex(true);
+  if (listener.m_menuObjHanaPartsCrystal->unknown50->inputChange(cursor)) {
+    u32 category = listener.m_menuObjHanaPartsCrystal->m_menuIDList->getContents(listener.m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false)).unknown00;
+    GfMenuObjHanaCustom::refreshItemInfo(acc, listener.m_menuObjHanaPartsCrystal->m_menuItemList, category, 1);
+  }
+}
+
+void GfMenuObjHanaPartsCrystal::ItemListListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjHanaPartsCrystal->unknown18);
+  ui::UIObjectAcc acc(handle);
+  GfMenuReference::getReferenceBladeID(0);
+  switch (event.unknown00) {
+  case 1: {
+    m_menuObjHanaPartsCrystal->unknown48->clear();
+    m_menuObjHanaPartsCrystal->unknown48->pickupObject(acc.unknown10, "LAY_reclist_tag@%02d", 1);
+    setupItemList(acc, m_menuObjHanaPartsCrystal->m_menuItemList, m_menuObjHanaPartsCrystal->unknown48);
+    ui::UICtrlCursorColor::CursorSetting setting;
+    setting.unknown00 = "IMG_reclist_sltag@%02d";
+    setting.unknown08 = "TXT_recpartsname@%02d";
+    m_menuObjHanaPartsCrystal->unknown50 = ui::UICtrlCursorColor::create(handle, setting, m_menuObjHanaPartsCrystal->unknown48);
+    m_menuObjHanaPartsCrystal->unknown50->setDisp(false);
+    GfMenuObjUtil::createVScrollBarPlugin(acc.searchChild("IMG_melist_scr_point"), m_menuObjHanaPartsCrystal->m_menuItemList, "IMG_melist_scr_line", false);
+    makeCategoryItemList(m_menuObjHanaPartsCrystal->m_menuIDList, m_menuObjHanaPartsCrystal->m_menuItemList);
+    u32 category = m_menuObjHanaPartsCrystal->m_menuIDList->getContents(m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false)).unknown00;
+    GfMenuObjHanaCustom::refreshItemInfo(acc, m_menuObjHanaPartsCrystal->m_menuItemList, category, 1);
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  case 6:
+    changeItemCursor(*this, acc, event.unknown08);
+    break;
+  case 8:
+    switch (event.unknown0c) {
+    case 1:
+      unknown164(handle, GfMenuTypes::unknown003_258);
+      unknown163(owner.searchChild("LAY_recrys_diarog"), GfMenuTypes::unknown003_257, 0);
+      break;
+    case 2:
+      unknown164(handle, GfMenuTypes::unknown003_258);
+      unknown163(owner.searchChild("LAY_partsmake_window"), GfMenuTypes::unknown003_257, 0);
+      break;
+    }
+    break;
+  case GfMenuTypes::unknown003_257: {
+    makeCategoryItemList(m_menuObjHanaPartsCrystal->m_menuIDList, m_menuObjHanaPartsCrystal->m_menuItemList);
+    u32 category = m_menuObjHanaPartsCrystal->m_menuIDList->getContents(m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false)).unknown00;
+    GfMenuObjHanaCustom::refreshItemInfo(acc, m_menuObjHanaPartsCrystal->m_menuItemList, category, 1);
+    u32 index = m_menuObjHanaPartsCrystal->m_menuItemList->getIndex(false);
+    GfMenuObject::setupInputSelection(handle, index, m_menuObjHanaPartsCrystal->m_menuItemList->getSize());
+    GfMenuObject::enableInput(handle);
+    break;
+  }
+  case GfMenuTypes::unknown003_258:
+    m_menuObjHanaPartsCrystal->unknown50->setDisp(false);
+    m_menuObjHanaPartsCrystal->m_menuIDList->getContents(m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false));
+    GfMenuObject::disableInput(handle);
     break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);

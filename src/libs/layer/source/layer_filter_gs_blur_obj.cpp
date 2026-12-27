@@ -4,6 +4,8 @@
 #include "grlib/cglib_texture_buffer.h"
 #include "layer/layer_manager.h"
 #include "layer/layer_obj_util.h"
+#include "layer/layer_render_view.h"
+#include "layer/layer_res_view_port_info.h"
 #include "layer/layer_shd_manager.h"
 
 namespace layer {
@@ -26,6 +28,32 @@ void LayerFilterGsBlurObj::resourceInit() {
   unknown18.setTextureInfo(static_cast<f32>(unknown7e0), static_cast<f32>(unknown7e4), GRL_SURFACE_FORMAT_RGBA16F, false, 0);
   unknown3e0.setTextureInfo(static_cast<f32>(unknown7e0), static_cast<f32>(unknown7e4), GRL_SURFACE_FORMAT_RGBA16F, false, 0);
   m_cGLibDblUniformBlock.setup(LayerObjUtil::getUniformBlockSizeAlOff(LAYER_UNI_TYPE_UNKNOWN_9));
+}
+
+// 0x7100916450. The uniform is the position block, the view port block and three sample blocks of five samples (LayerFilterObj::
+// getSampleOffsets_GaussBlur_Horizontally and Verticaly, inlined with count 2, scale and rho 1.0): the first blur is along the screen rotation of the
+// matrix (calcMatRotParam) at the size of the source target (the view port target, else the default one), the second and the third along the axes at the
+// size of the own target.
+void LayerFilterGsBlurObj::update(const LayerResMatrix &matrix, const LayerResColor &color, const LayerRenderView *view, f32 time) {
+  LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+  u8 *uniform = static_cast<u8 *>(m_cGLibDblUniformBlock.getBuff());
+  calcMatDef(static_cast<f32 *>(static_cast<void *>(uniform)), matrix);
+  uniform += LayerObjUtil::LAYER_UNIFORM_POS;
+  calcFilterUvParam(static_cast<f32 *>(static_cast<void *>(uniform)), view);
+  uniform += LayerObjUtil::LAYER_UNIFORM_COL;
+  grlib::CGLibRenderTarget *target = shader->getDefRenderTarget();
+  if (view->m_layerResViewPortInfo != nullptr && view->m_layerResViewPortInfo->unknown10 != nullptr) {
+    target = view->m_layerResViewPortInfo->unknown10;
+  }
+  f32 rotation[4];
+  calcMatRotParam(rotation, matrix);
+  getSampleOffsets_GaussBlur_Horizontally(target->unknownbc * unknown7e8, target->unknownc0 * unknown7ec, 2, rotation, static_cast<f32 *>(static_cast<void *>(uniform)), 1.0f, 1.0f);
+  const f32 axis[4] = {1.0f, 0.0f, 0.0f, 1.0f};
+  uniform += LayerObjUtil::LAYER_UNIFORM_COL * 5;
+  getSampleOffsets_GaussBlur_Verticaly(unknown18.unknownbc * unknown7e8, unknown18.unknownc0 * unknown7ec, 2, axis, static_cast<f32 *>(static_cast<void *>(uniform)), 1.0f, 1.0f);
+  uniform += LayerObjUtil::LAYER_UNIFORM_COL * 5;
+  getSampleOffsets_GaussBlur_Horizontally(unknown18.unknownbc * unknown7e8, unknown18.unknownc0 * unknown7ec, 2, axis, static_cast<f32 *>(static_cast<void *>(uniform)), 1.0f, 1.0f);
+  m_cGLibDblUniformBlock.updateData();
 }
 
 void LayerFilterGsBlurObj::render() {

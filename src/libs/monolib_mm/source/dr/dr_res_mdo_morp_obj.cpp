@@ -35,6 +35,34 @@ u32 DrResMdoMorpObj::calcWorkSize(const u8 *resource) {
   return table->unknown04 * 0x20 + sizeof(DrResMdoMorpObj);
 }
 
+int DrResMdoMorpObj::setup(const u8 *resource, u8 *work) {
+  const unknown001 *header = reinterpret_cast<const unknown001 *>(resource);
+  const u8 *table = resource + header->unknown80;
+  const unknown002 *info = reinterpret_cast<const unknown002 *>(table);
+  const unknown003 *entry = reinterpret_cast<const unknown003 *>(table + info->unknown00);
+  unknown02 = info->unknown08 & 1;
+  unknown00 = 0;
+  unknown01 = 0;
+  // The work block carves the entry array after the object (calcWorkSize: count * 0x20 + sizeof); same carved-array cast as DrMdoCtlNom::setupWorkMdl (decision 40).
+  unknown08 = static_cast<unknown004 *>(static_cast<void *>(work));
+  unknown10 = info->unknown04;
+  for (int i = 0; i < info->unknown04; i++, entry++) {
+    unknown004 &morph = unknown08[i];
+    morph.unknown00 = 0.0f;
+    morph.unknown04 = 0.0f;
+    unknown08[i].setFirstBlock(table + entry->unknown00);
+    unknown08[i].setSecondBlock(table + entry->unknown04);
+    unknown08[i].unknown18 = entry;
+  }
+  return info->unknown04 * 0x20 + sizeof(DrResMdoMorpObj);
+}
+
+int DrResMdoMorpObj::create(u8 *work, const u8 *resource) {
+  // Carved from the work block of DrMdoCtlNom (decision 40); the game builds no constructor call here (43 instructions, `new (work)` gives 47).
+  DrResMdoMorpObj *object = static_cast<DrResMdoMorpObj *>(static_cast<void *>(work));
+  return object->setup(resource, work + sizeof(DrResMdoMorpObj));
+}
+
 void DrResMdoMorpObj::release(DrResMdoMorpObj *&morpObj) {
   if (morpObj != nullptr) {
     morpObj = nullptr;

@@ -6,7 +6,9 @@ namespace mtl {
 
 template <typename T, size_t N> class FixedArray {
 public:
-  ~FixedArray() {}
+  // Declared inline like the element loops of construct.h: the game inlines it into ml::DevFileTh::Impl::~Impl (0x7100730bbc, 531 instructions; 463 without the keyword, in the class or after it).
+  // An implicit destructor gives the same code there, but the units that emit it with an explicit instantiation cannot name it.
+  inline ~FixedArray() {}
 
   T &operator[](size_t index) { return mData[index]; }
   T *begin() { return mData; }

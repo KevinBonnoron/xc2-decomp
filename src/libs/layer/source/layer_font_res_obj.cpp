@@ -2,6 +2,7 @@
 
 #include "grlib/cglib_texture.h"
 #include "grlib/cglib_texture_buffer.h"
+#include "layer/layer_base.h"
 #include "layer/layer_manager.h"
 #include "mtl/alloc_handle.h"
 
@@ -65,6 +66,15 @@ void LayerFontResObj::getFontUvParms(f32 &u, f32 &v, f32 &w, f32 &h, u16 index) 
   u = (column + unknown58->unknown08 * column + 1) / static_cast<f32>(unknown58->unknown00);
   v = (row + unknown58->unknown0c * row + 1) / static_cast<f32>(unknown58->unknown04);
   w = unknown68;
+  h = unknown6c;
+}
+
+void LayerFontResObj::getFontUvParms(f32 &u, f32 &v, f32 &w, f32 &h, const LyrFontInfoData *info, u16 index) const {
+  u32 row = index / unknown58->unknown10;
+  u32 column = index % unknown58->unknown10;
+  u = (column + 1 + unknown58->unknown08 * column + info->unknown02) / static_cast<f32>(unknown58->unknown00);
+  v = (row + unknown58->unknown0c * row + 1) / static_cast<f32>(unknown58->unknown04);
+  w = info->unknown03 / static_cast<f32>(unknown58->unknown00);
   h = unknown6c;
 }
 

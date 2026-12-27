@@ -36,6 +36,10 @@ public:
   // another register allocation (checked on the compiled output against the game).
   bool isGroupMode() const { return m_groupMode; }
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Forms tried without the helper in GfMenuObjZoneMap::ZoneMapListener::reciveEvent (0x71004ef5d0): the plain member assignment loads the value before the list (two instructions swapped).
+  void setGroupMode(bool isGroupMode) { m_groupMode = isGroupMode; }
+
   bool m_groupMode; // Inferred role: group mode; named after the game accessor gf::GfMenuZoneMapAdapter::ListConverter::isGroupMode.
 };
 

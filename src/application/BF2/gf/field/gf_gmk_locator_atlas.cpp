@@ -1,8 +1,10 @@
 #include "gf/field/gf_gmk_locator_atlas.h"
 
+#include <array>
 #include <string.h>
 
 #include "bdat.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_map.h"
@@ -10,8 +12,15 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_map_info.h"
+#include "gmk/gmk_base.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list.h"
 #include "gmk/gmk_manager.h"
+#include "mm_math/mm_aabb.h"
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec2.h"
 #include "mtl/alloc_handle.h"
 
 namespace gf {
@@ -51,8 +60,8 @@ void GfGmkLocatorAtlas::dispose() {
   // `m_createInfo = CreateInfo();` builds the object in a stack copy first and compiles to 84 instructions against the game's 81.
   m_createInfo.unknown00 = 0;
   m_createInfo.unknown04 = 0;
-  m_createInfo.unknown10 = mm::Vec3(1.0e12f, 1.0e12f, 1.0e12f);
-  m_createInfo.unknown20 = mm::Vec3(-1.0e12f, -1.0e12f, -1.0e12f);
+  m_createInfo.unknown10.min = mm::Vec3(1.0e12f, 1.0e12f, 1.0e12f);
+  m_createInfo.unknown10.max = mm::Vec3(-1.0e12f, -1.0e12f, -1.0e12f);
 }
 
 const GfGmkLocatorAtlas::BdatInfo *GfGmkLocatorAtlas::getBdatInfo(int id) const {
@@ -150,11 +159,148 @@ bool GfGmkLocatorAtlas::isBelongToCurMap(const mm::Vec3 &position) const {
   return true;
 }
 
+namespace {
+
+// Inferred role: gimmick type of a locator group and whether its instances need a bound field skip id; original name unknown.
+struct unknown001 {
+  u32 unknown00;  // Inferred role: gimmick type; original member name unknown.
+  bool unknown04; // Inferred role: needs a bound field skip id; original member name unknown.
+};
+
+const std::array<unknown001, 13> unknown002 = {{
+    {gmk::GMK_TYPE_LANDMARK, false},
+    {gmk::GMK_TYPE_ENEMY, false},
+    {gmk::GMK_TYPE_ROUTED_ENEMY, false},
+    {gmk::GMK_TYPE_COLLECTION, false},
+    {gmk::GMK_TYPE_KIZUNA_TALK, false},
+    {gmk::GMK_TYPE_NPC, false},
+    {gmk::GMK_TYPE_ROUTED_NPC, false},
+    {gmk::GMK_TYPE_SALVAGE, false},
+    {gmk::GMK_TYPE_MAP_JUMP, false},
+    {gmk::GMK_TYPE_TBOX, true},
+    {gmk::GMK_TYPE_JUMP, true},
+    {gmk::GMK_TYPE_WARP, true},
+    {gmk::GMK_TYPE_MAP_GIMMICK, true},
+}};
+
+} // namespace
+
+void GfGmkLocatorAtlas::seqWaitToCreateGmkSet(f32) {
+  if (!unknown60->isValid() || !unknown60->isGmkListsCreated()) {
+    return;
+  }
+  if (unknown70.isValid() && !unknown70.updateImmediate()) {
+    return;
+  }
+  unknown410.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+  unknown410.reserve(13);
+  bool isOtherMap = !unknown70.isValid();
+  for (u32 i = 0; i < unknown002.size(); i++) {
+    gmk::GmkType type = static_cast<gmk::GmkType>(unknown002[i].unknown00);
+    const gmk::IGmkList *list = unknown60->getGmkList(type);
+    if (list == nullptr || !list->isValid()) {
+      continue;
+    }
+    {
+      GfGmkLocators group;
+      group.unknown28 = type;
+      unknown410.push_back(group);
+    }
+    GfGmkLocators &locators = unknown410.back();
+    u32 count = list->getInstNum();
+    locators.unknown00.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+    locators.unknown00.reserve(count);
+    if (count == 0) {
+      continue;
+    }
+    bool needsFsId = unknown002[i].unknown04;
+    for (u32 j = 0; j < count; j++) {
+      const gmk::AGmkBase *gmk = list->getInst(j);
+      if (gmk == nullptr || !gmk->isValid()) {
+        continue;
+      }
+      if (needsFsId && static_cast<u16>(gmk::getBindedFsId(*gmk)) == 0) {
+        continue;
+      }
+      {
+        GfGmkLocator empty(nullptr);
+        locators.unknown00.push_back(empty);
+      }
+      GfGmkLocator &locator = locators.unknown00.back();
+      GfGmkLocator::CreateInfo info;
+      info.unknown08 = isOtherMap;
+      info.unknown00 = gmk;
+      locator.create(info);
+      if (m_createInfo.unknown10.min.x < m_createInfo.unknown10.max.x && m_createInfo.unknown10.min.y < m_createInfo.unknown10.max.y && m_createInfo.unknown10.min.z < m_createInfo.unknown10.max.z) {
+        u32 positionNum = locator.getPosNum();
+        if (positionNum != 0) {
+          bool isInside = true;
+          for (u32 k = 0; k < positionNum; k++) {
+            const mm::Vec3 *position = locator.getPos(k);
+            if (!m_createInfo.unknown10.unknown011(*position)) {
+              isInside = false;
+              break;
+            }
+            if (type != gmk::GMK_TYPE_LANDMARK && m_createInfo.unknown04 > 0 && !isBelongToCurMap(*position)) {
+              isInside = false;
+              break;
+            }
+          }
+          if (!isInside) {
+            locators.unknown00.pop_back();
+          }
+        }
+      }
+    }
+  }
+  unknown438 = nullptr;
+}
+
 void GfGmkLocatorAtlas::seqWaitToCreateCurMapGmkSet(f32) {
   gmk::GmkManager *manager = gmk::GmkManager::get();
   if (!manager->unknownf358.empty()) {
     unknown60 = manager->unknownf358[0];
     unknown438 = &GfGmkLocatorAtlas::seqWaitToCreateGmkSet;
+  }
+}
+
+void GfGmkLocatorAtlas::debugDraw() const {
+  if (m_createInfo.unknown10.min.x < m_createInfo.unknown10.max.x && m_createInfo.unknown10.min.y < m_createInfo.unknown10.max.y && m_createInfo.unknown10.min.z < m_createInfo.unknown10.max.z) {
+    mm::Mat44 matrix;
+    // The scope ends the life of the center before the size is built: the game shares their stack slot (0x71002e01f0: both at sp+48).
+    {
+      mm::Vec3 center;
+      m_createInfo.unknown10.getCenter(center);
+      matrix.unknown007(center);
+    }
+    mm::Vec3 size = m_createInfo.unknown10.max - m_createInfo.unknown10.min;
+    mm::Col4 color(mm::Col3::cyan.r, mm::Col3::cyan.g, mm::Col3::cyan.b, 0.4f);
+    fw::debug::drawBox(matrix, size, color);
+    fw::debug::drawBoxLine(matrix, size, mm::Col4::green);
+  }
+  u32 count = unknown410.size();
+  for (u32 i = 0; i < count; i++) {
+    const GfGmkLocators &locators = unknown410[i];
+    for (const GfGmkLocator &locator : locators.unknown00) {
+      u32 positionNum = locator.getPosNum();
+      for (u32 index = 0; index < positionNum; index++) {
+        const mm::Vec3 *position = locator.getPos(index);
+        mm::Mat44 matrix;
+        matrix.unknown007(*position);
+        fw::debug::drawAxis(matrix, 1.0f);
+        const gmk::AGmkBase *gmk = locator.getBindedGmk();
+        mm::Vec2 screen;
+        if (gmk != nullptr && gmk::toScreenPos(screen, *position)) {
+          mm::Col4 color = mm::Col4::white;
+          const char *name = gmk::debugGetGmkTypeName(gmk->getGmkType());
+          if (GfGmkLocator::isShop(*gmk)) {
+            color = mm::Col4::yellow;
+            name = "Shop";
+          }
+          fw::debug::drawFont(static_cast<int>(screen.x), static_cast<int>(screen.y), color, name);
+        }
+      }
+    }
   }
 }
 

@@ -35,11 +35,11 @@ public:
   // Name from the symbol of getLocatorData; the members were read from GfMenuObjCompass::update (0x71004414c8).
   struct LocatorData {
     mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
-    u8 _10[0x14 - 0x10];
-    int unknown14;  // Inferred role: icon id; original member name unknown.
-    bool unknown18; // Inferred role: locator is on another map; original member name unknown.
-    int unknown1c;  // Inferred role: map id; original member name unknown.
-    int unknown20;  // Inferred role: distance; original member name unknown.
+    int unknown10;      // Inferred role: quest task id; original member name unknown.
+    int unknown14;      // Inferred role: icon id; original member name unknown.
+    bool unknown18;     // Inferred role: locator is on another map; original member name unknown.
+    int unknown1c;      // Inferred role: map id; original member name unknown.
+    int unknown20;      // Inferred role: distance; original member name unknown.
   };
 
   // Inferred role: locator group; original type name unknown.
@@ -70,6 +70,7 @@ public:
 };
 
 static_assert(sizeof(GfMenuLocation::OrderInfo) == 0x8, "");
+static_assert(offsetof(GfMenuLocation::LocatorData, unknown10) == 0x10, "");
 static_assert(offsetof(GfMenuLocation::LocatorData, unknown14) == 0x14, "");
 static_assert(offsetof(GfMenuLocation::LocatorData, unknown18) == 0x18, "");
 static_assert(offsetof(GfMenuLocation::LocatorData, unknown1c) == 0x1c, "");

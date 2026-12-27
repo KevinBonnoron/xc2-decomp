@@ -18,6 +18,8 @@ class CharaDysUpdater;
 class CharaIKUpdater;
 
 class CharaPlayMotion : public ICmd {
+  friend class CharaObj;
+
 public:
   CharaPlayMotion();
   virtual RESULT update(const Param &param);

@@ -215,10 +215,7 @@ void GmkDmgEffect::applyEffectParam() const {
   }
   effect::SendParam param;
   param.unknown00.unknown011(m_createBaseInfo.m_xform->unknown10);
-  mm::Vec3 position = m_createBaseInfo.m_xform->unknown00;
-  param.unknown00.rows[3][0] += position.x;
-  param.unknown00.rows[3][1] += position.y;
-  param.unknown00.rows[3][2] += position.z;
+  param.unknown00.unknown025(m_createBaseInfo.m_xform->unknown00);
   param.unknown60 = m_createBaseInfo.m_xform->unknown20;
   param.unknowna3 = unknown48 && debugIsDispGmkType(getGmkType());
   fw::EffectManager::get()->setParam(unknown4c, &param);
@@ -480,6 +477,24 @@ void GmkDmgPhantomManager::gevPartyMover(gf::GF_OBJ_HANDLE *handle, bool isJoin)
   }
 }
 
+// 0x710061f398: the game tests the remaining time (cmp #1; b.lt) before the handle. A range-for or a `&&` chain gives an `and` of the two compares that
+// Reassociate orders by rank (handle first, 46 instructions, 4 differing lines); skipping with `it++; continue;` keeps the game's order.
+bool GmkDmgPhantomManager::isGobInstInsideDmgPhantom(gf::GF_OBJ_HANDLE *handle) const {
+  const GmkDmgPhantomTargetInfo *it = unknown10.begin();
+  const GmkDmgPhantomTargetInfo *last = unknown10.end();
+  while (it != last) {
+    if (it->unknown00 == gf::unknown020 || it->unknown08 < 1) {
+      it++;
+      continue;
+    }
+    if (it->unknown00 == handle) {
+      return true;
+    }
+    it++;
+  }
+  return false;
+}
+
 void GmkDmgPhantomManager::update(f32 deltaTime) {
   unknown38 = false;
   if (unknown10.capacity() == 0) {
@@ -487,9 +502,6 @@ void GmkDmgPhantomManager::update(f32 deltaTime) {
   }
   fw::ColiCheckConfig config;
   config.unknown14 = true;
-  config.unknown08 = 0.0f;
-  config.unknown0c = 0.0f;
-  config.unknown15 = false;
   config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_2;
   config.unknown04 = 0x100000;
   config.unknown10 = 0;

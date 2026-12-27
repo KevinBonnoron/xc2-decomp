@@ -26,7 +26,11 @@ struct GF_OBJ_HANDLE;
 namespace gmk {
 
 class AGmkBase;
-class IGmkGameObjTraverser;
+
+class IGmkGameObjTraverser {
+public:
+  virtual void unknown001(gf::GF_OBJ_HANDLE *handle) = 0; // Inferred role: called for the game object of a gimmick instance; original name unknown.
+};
 
 class GmkSet {
 public:
@@ -100,7 +104,7 @@ template <typename T> bool GmkManager::traverseGmkInst(GmkType type, T &traverse
     for (u32 index = 0; index < num; index++) {
       const AGmkBase *gmk = list->getInst(index);
       if (gmk != nullptr) {
-        traverser.onTraverse(*gmk);
+        traverser(*gmk);
       }
     }
   }

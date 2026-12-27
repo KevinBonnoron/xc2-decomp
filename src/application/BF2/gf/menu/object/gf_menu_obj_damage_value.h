@@ -38,6 +38,10 @@ public:
   void update() override;
   // Layout from open (0x7100445578): the three words and the flags are read there; original member names unknown.
   struct OpenParam {
+    // Evidence: GfComProperty::procMsgObjectHealHp (0x710057e058) clears the words and the three flag bytes (stp xzr, xzr; strh wzr; strb wzr) before it sets them and leaves the rest of the struct as
+    // it is.
+    OpenParam() : unknown00(0), unknown04(0), unknown08(0), unknown0c(0), unknown10(0), unknown11(0), unknown12(0) {}
+
     u32 unknown00; // Inferred role: kind of damage text; original member name unknown.
     u32 unknown04; // Inferred role: amount, formatted with "%d"; original member name unknown.
     u32 unknown08; // Inferred role: target, narrowed to 16 bits in the event; original member name unknown.

@@ -74,6 +74,7 @@ public:
   void setScaleMount(f32 scale);
   void attach(OPTMNT type, GF_OBJ_HANDLE *handle);
   void detach();
+  bool isEnableOption() const;
 
   GF_OBJ_HANDLE *unknown10; // Inferred role: owner handle; original member name unknown.
   GfWeapon *m_weapon;       // Inferred role: mounted handles; original member name unknown.

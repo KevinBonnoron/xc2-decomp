@@ -1,14 +1,70 @@
 #include "framework/effect/effect_point.h"
+
+#include "csvb/csvb_data.h"
+#include "framework/framework.h"
+#include "fw/fw_model_object.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/hash.h"
 #include "mm_mtl/vector.h"
+#include "scn/scn_obj_acc.h"
 #include "types.h"
 
 namespace fw {
 struct UpdateInfo;
+
+EffectPoint::EffectPoint(const EfpInitData &init) : m_RefCount(0), unknown60(nullptr) {
+  unknown60 = init.unknown20;
+  unknown68 = init.unknown28;
+  unknown88 = init.unknown48;
+  csvb::CCsvbData csv;
+  if (init.unknown10 != nullptr) {
+    csv.Load(init.unknown18, init.unknown10, init.unknown08);
+  }
+  unknown10.setAllocator(Framework::getAllocator());
+  unknown38.setAllocator(Framework::getAllocator());
+  u32 rows = 0;
+  if (init.unknown10 != nullptr) {
+    rows = csv.GetRowCount();
+    if (rows != 0) {
+      unknown10.reserve(rows, 16);
+      unknown38.reserve(rows, 16);
+    }
+  }
+  if (init.unknown10 != nullptr) {
+    for (u32 row = 0; row < rows; row++) {
+      if (csv.GetColumCount(row) != 8) {
+        continue;
+      }
+      Param param;
+      param.unknown58 = csv.GetString(row, 0);
+      param.unknown7c = mm::mtl::hashStrCrc(param.unknown58.c_str());
+      param.unknown80 = csv.GetString(row, 1);
+      param.unknowna8 = false;
+      mm::Vec3 position(csv.GetFloat(row, 2), csv.GetFloat(row, 3), csv.GetFloat(row, 4));
+      if (init.unknown04 != 1.0f) {
+        position *= init.unknown04;
+      }
+      mm::Vec3 rotation(csv.GetFloat(row, 5) * mm::DEG_TO_RAD, csv.GetFloat(row, 6) * mm::DEG_TO_RAD, csv.GetFloat(row, 7) * mm::DEG_TO_RAD);
+      mm::Mat44 &matrix = param.unknown00;
+      matrix.unknown011(rotation);
+      matrix.setTrans(position);
+      param.unknown50 = unknown68(param.unknown80.c_str());
+      param.unknown40 = mm::Vec3::zero;
+      if (unknown60 != nullptr) {
+        ml::ScnObjAccResNode nodes(unknown60->getInterface());
+        param.unknowna4 = nodes.getBoneIndex(param.unknown80.c_str());
+      } else {
+        param.unknowna4 = -1;
+      }
+      unknown10.push_back(param);
+      unknown38.push_back(matrix);
+    }
+  }
+}
 
 EffectPoint::~EffectPoint() {
   for (u32 i = 0; i < unknown10.size(); i++) {

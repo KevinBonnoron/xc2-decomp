@@ -59,6 +59,8 @@ bool drawCircle2D(const mm::Pnt<int> &center, f32 radius, const mm::Col4 &color,
 bool drawPoint2D(const mm::Pnt<int> &position, f32 size, const mm::Col4 &color);
 bool drawOvalLine(const mm::Mat44 &matrix, f32 width, f32 height, const mm::Col4 &color);
 bool drawAxis(const mm::Mat44 &matrix, f32 length);
+bool drawBox(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color);
+bool drawBoxLine(const mm::Mat44 &matrix, const mm::Vec3 &size, const mm::Col4 &color);
 bool drawArrow(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Col4 &color);
 bool drawCamera(const mm::Mat44 &matrix, const mm::Col4 &color);
 bool drawTriangle2D(const mm::Pnt<int> &first, const mm::Pnt<int> &second, const mm::Pnt<int> &third, const mm::Col4 &color);

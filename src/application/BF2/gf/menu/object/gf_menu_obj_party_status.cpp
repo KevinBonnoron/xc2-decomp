@@ -18,7 +18,6 @@
 #include "mm_mtl/fixstr.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
@@ -53,11 +52,7 @@ void GfMenuObjPartyStatus::initialize() {
 // __LINE__ must be 103 as in the original file: it is the line argument of operator new.
 #line 103
     MainListener *mainListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this);
-    mainListener->addRef();
-    ui::UIEventManager::get()->registObjectListener(acc.unknown10, mainListener);
-    if (mainListener != nullptr) {
-      mainListener->release();
-    }
+    unknown172(acc, mainListener);
     attachExternalCall(unknown001, acc.unknown10);
     {
       ui::UIObjectAcc comboReq(unknown18, "LAY_combo_req2");
@@ -66,11 +61,7 @@ void GfMenuObjPartyStatus::initialize() {
 // __LINE__ must be 117 as in the original file: it is the line argument of operator new.
 #line 117
         ComboReqListener *comboReqListener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ComboReqListener(this);
-        comboReqListener->addRef();
-        ui::UIEventManager::get()->registObjectListener(comboReq.unknown10, comboReqListener);
-        if (comboReqListener != nullptr) {
-          comboReqListener->release();
-        }
+        unknown172(comboReq, comboReqListener);
       }
       GfMenuObjUtil::createDockPlugin(comboReq.searchChild("IMG_combo_req2_name_top@01"), comboReq.searchChild("IMG_combo_req2_name_base@01"), 1, mm::Pnt<s16>(0, 0), 0);
       GfMenuObjUtil::createDockPlugin(comboReq.searchChild("IMG_combo_req2_name_top@02"), comboReq.searchChild("IMG_combo_req2_name_base@02"), 1, mm::Pnt<s16>(0, 0), 0);

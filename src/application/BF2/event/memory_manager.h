@@ -41,6 +41,8 @@ public:
   const mtl::ALLOC_HANDLE &getStaticHandle() const { return unknown1c; }
   const mtl::ALLOC_HANDLE &getSysHandle() const { return unknown20; }
   const mtl::ALLOC_HANDLE &getResHandle() const { return unknown24; }
+  // Inferred role: handle of the motion stream heap; original name unknown.
+  const mtl::ALLOC_HANDLE &getMotstmHandle() const { return unknown28; }
 
 private:
   u32 unknown10;               // Inferred role: flags; original member name unknown.
@@ -57,7 +59,7 @@ private:
   mm::mtl::FixedVector<char *, TXTBUF_UNKNOWN_512> unknown40; // Inferred role: txtbufs; original member name unknown.
   u64 unknown1048;                                            // Inferred role: highest sys heap; original member name unknown.
   u64 unknown1050;                                            // Inferred role: highest res heap; original member name unknown.
-  u32 unknown1058;                                            // Inferred role: txtbuf total size; original member name unknown.
+  int unknown1058; // Inferred role: frame counter of the debug display blink (bit 4, wraps after 30; MemoryManager::render signed compare); original member name unknown.
 };
 
 static_assert(sizeof(MemoryManager) == 0x1060, "");

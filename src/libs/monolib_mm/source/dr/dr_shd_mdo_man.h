@@ -1,6 +1,5 @@
 #pragma once
-#include <stddef.h>
-
+#include "dr/dr_res_list_head.h"
 #include "types.h"
 
 namespace ml {
@@ -18,10 +17,7 @@ public:
   DrShdMdoDecShdObj *createShaderObj(DrCalcStmListObj *list, const u8 *vertexData, const MdsMatTechnique *technique);
   void releaseShaderObj(DrShdMdoDecShdObj *obj);
 
-  DrShdMdoDecShdObj *unknown00; // Inferred role: first shader object; original member name unknown.
-  DrShdMdoDecShdObj *unknown08; // Inferred role: last shader object; original member name unknown.
+  unknown198<DrShdMdoDecShdObj> unknown00; // Inferred role: shader objects; original member name unknown.
 };
-
-static_assert(offsetof(DrShdMdoMan, unknown08) == 0x08, "");
 
 } // namespace ml

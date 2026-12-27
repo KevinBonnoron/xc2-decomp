@@ -12,16 +12,13 @@
 #include "gf/object/component/pc/gf_pc_state_util_field.h"
 #include "gf/object/gf_obj.h"
 #include "gf/request/gf_req_scom.h"
-#include "mm_math/mm_vec3.h"
 
 namespace gf {
 namespace pc {
 
 void StateFieldLandBig::enter(GfComBehaviorPc *behavior, ai::State *previous) {
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
-  property->unknown80 = mm::Vec3::zero;
-  property->unknown90 = 0.0f;
-  property->unknown94 = 0.0f;
+  property->unknown012();
   StateUtilField::setAirStatus(*behavior, true);
   StateUtil::setEnableDownIK(*behavior, true);
   ParamObj object = {static_cast<GfObj *>(behavior->unknown08)->unknownf8, 0, 0};

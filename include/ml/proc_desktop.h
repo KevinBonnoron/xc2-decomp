@@ -104,12 +104,23 @@ public:
   u32 unknown218;               // Inferred role: icon num; original member name unknown.
   u32 unknown21c;               // Inferred role: icon max; original member name unknown.
   mtl::ALLOC_HANDLE unknown220; // Inferred role: memory of the icons; original member name unknown.
-  u8 _224[0x248 - 0x224];
+  u8 _224[0x228 - 0x224];
+  u64 unknown228; // Inferred role: cleared by the constructor, read by no function of the class; original member name unknown.
+  u32 unknown230; // Inferred role: cleared by the constructor, read by no function of the class; original member name unknown.
+  u8 _234[0x238 - 0x234];
+  u64 unknown238; // Inferred role: cleared by the constructor, read by no function of the class; original member name unknown.
+  u32 unknown240; // Inferred role: cleared by the constructor, read by no function of the class; original member name unknown.
+  u8 _244[0x248 - 0x244];
   WinView *m_selectedView;
-  u8 _250[0x25c - 0x250];
-  f32 unknown25c; // Inferred role: update ratio; original member name unknown.
-  f32 unknown260; // Inferred role: request update ratio; original member name unknown.
-  u8 _264[0x270 - 0x264];
+  s32 unknown250;  // Inferred role: -1 by the constructor, read by no function of the class; original member name unknown.
+  u32 unknown254;  // Inferred role: cleared by the constructor, read by no function of the class; original member name unknown.
+  u32 unknown258;  // Inferred role: cleared by the constructor, read by no function of the class; original member name unknown.
+  f32 unknown25c;  // Inferred role: update ratio; original member name unknown.
+  f32 unknown260;  // Inferred role: request update ratio; original member name unknown.
+  u32 unknown264;  // Inferred role: cleared by the constructor (one 64-bit store with unknown268), read by no function of the class; original member name unknown.
+  u32 unknown268;  // Inferred role: cleared by the constructor, read by no function of the class; original member name unknown.
+  bool unknown26c; // Inferred role: cleared by the constructor, read by no function of the class; original member name unknown.
+  u8 _26d[0x270 - 0x26d];
   s32 unknown270;  // Inferred role: login step counter; original member name unknown.
   bool unknown274; // Inferred role: delete app; original member name unknown.
 };

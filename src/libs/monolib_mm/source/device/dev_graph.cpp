@@ -1,4 +1,5 @@
 #include "ml/dev_graph.h"
+#include "mtl/mem_release.h"
 
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_depth_ctl.h"
@@ -99,6 +100,28 @@ void DevGraph::grSetScissor(const mm::Rect<int> &scissor) {
   }
 }
 
+// 1.0.0: 0x7100712a18, 62 instructions. Like DevGraphQue::flushViewport, the condition and the rect go through the DevGraph getters (with the members the loads of the viewport width and height are
+// widened and the branches merge); the first call has no null check.
+void DevGraph::setViewport(const mm::Rect<int> *viewport, const mm::Rect<int> *scissor, const mm::Rect<int> *renderRect) {
+  DevGraph *graph = get();
+  if (viewport != nullptr) {
+    graph->m_viewport = *viewport;
+  }
+  if (renderRect != nullptr) {
+    graph->m_renderPort = *renderRect;
+  }
+  if (scissor == nullptr) {
+    scissor = &graph->m_viewport;
+  }
+  graph->unknown228.width = graph->m_renderPort.width;
+  graph->unknown228.height = graph->m_renderPort.height;
+  if (getViewport().width > 0 && getViewport().height > 0 && getRenderW() > 0 && getRenderH() > 0 && scissor->width > 0 && scissor->height > 0) {
+    mm::Rect<int> rect(getViewport().x - graph->m_renderPort.x, getViewport().y - getRenderPort().y, getRenderW(), getRenderH());
+    graph->grSetViewportSys(rect, 0);
+    grSetScissor(*scissor);
+  }
+}
+
 void DevGraph::grClearScreen() {
   DevGraph *graph = get();
   if (graph != nullptr) {
@@ -142,6 +165,14 @@ void DevGraph::grSetAlphaBlend(bool isBlend) {
       grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
     }
   }
+}
+
+void DevGraph::grInitContextSys() {
+  mm::Rect<int> rect(0, 0, getRootWidth(), getRootHeight());
+  setViewport(&rect, &rect, &rect);
+  grSetDoubleSide(true);
+  grSetZMode(true, true);
+  grSetAlphaBlend(false);
 }
 
 void DevGraph::grInitContext() {
@@ -374,7 +405,7 @@ DevGraphQue::DevGraphQue() {
   unknown4c = 100.0f;
   unknown50 = 0.1f;
   unknown54 = 30.0f;
-  pushWholeRect(mm::Rect<int>(0, 0, static_cast<s16>(DevGraph::getRootWidth()), static_cast<s16>(DevGraph::getRootHeight())), false);
+  unknown001(mm::Rect<int>(0, 0, static_cast<s16>(DevGraph::getRootWidth()), static_cast<s16>(DevGraph::getRootHeight())), false);
   unknown08.create(0x100, WorkUtil::getWorkMem());
 }
 
@@ -402,6 +433,81 @@ bool DevGraphQue::removeQue(GraphQue *que) {
   }
 
   return true;
+}
+
+// 1.0.0: 0x7100712e30, 101 instructions. The game's loads of the viewport rect go through the DevGraph getters and the render port x through the member: with all getters
+// or all members the render port x lands in w11 instead of the game's w12 (2 differing lines, measured); the first viewport call is the virtual member, which has no null check.
+void DevGraphQue::flushViewport() {
+  if (!unknown58.empty()) {
+    mm::Rect<int> &viewport = unknown58.back();
+    mm::Rect<int> &scissor = unknown268.back();
+    mm::Rect<int> &renderRect = unknown478.back();
+    DevGraph *graph = DevGraph::get();
+    graph->m_viewport = viewport;
+    graph->m_renderPort = renderRect;
+    graph->unknown228.width = graph->m_renderPort.width;
+    graph->unknown228.height = graph->m_renderPort.height;
+    if (DevGraph::getViewport().width > 0 && DevGraph::getRenderH() > 0 && DevGraph::getRenderW() > 0 && DevGraph::getViewport().height > 0 && scissor.width > 0 && scissor.height > 0) {
+      mm::Rect<int> rect(DevGraph::getViewport().x - graph->m_renderPort.x, DevGraph::getViewport().y - DevGraph::getRenderPort().y, DevGraph::getRenderW(), DevGraph::getRenderH());
+      graph->grSetViewportSys(rect, 0);
+      DevGraph::grSetScissor(scissor);
+    }
+  }
+}
+
+// Inferred role: pops the top entry of each of the three rect stacks; original name unknown.
+static inline void unknown003(mm::mtl::FixedQueue<mm::Rect<int>, 32> &viewports, mm::mtl::FixedQueue<mm::Rect<int>, 32> &renderRects, mm::mtl::FixedQueue<mm::Rect<int>, 32> &scissors) {
+  if (!viewports.empty()) {
+    viewports.pop_back();
+  }
+  if (!renderRects.empty()) {
+    renderRects.pop_back();
+  }
+  if (!scissors.empty()) {
+    scissors.pop_back();
+  }
+}
+
+// 1.0.0: 0x71007133e0. The last block is the body of flushViewport: as a helper shared by the two it stays out of line (61 instructions against 158 here, 4 against 101 there).
+void DevGraphQue::popRect() {
+  unknown003(unknown58, unknown478, unknown268);
+  if (!unknown58.empty() && !unknown268.empty() && !unknown478.empty()) {
+    if (unknown58.size() == 1) {
+      unknown003(unknown58, unknown478, unknown268);
+      unknown001(mm::Rect<int>(0, 0, static_cast<s16>(DevGraph::getRootWidth()), static_cast<s16>(DevGraph::getRootHeight())), true);
+    }
+    mm::Rect<int> &viewport = unknown58.back();
+    mm::Rect<int> &scissor = unknown268.back();
+    mm::Rect<int> &renderRect = unknown478.back();
+    DevGraph *graph = DevGraph::get();
+    graph->m_viewport = viewport;
+    graph->m_renderPort = renderRect;
+    graph->unknown228.width = graph->m_renderPort.width;
+    graph->unknown228.height = graph->m_renderPort.height;
+    if (DevGraph::getViewport().width > 0 && DevGraph::getRenderH() > 0 && DevGraph::getRenderW() > 0 && DevGraph::getViewport().height > 0 && scissor.width > 0 && scissor.height > 0) {
+      mm::Rect<int> rect(DevGraph::getViewport().x - graph->m_renderPort.x, DevGraph::getViewport().y - DevGraph::getRenderPort().y, DevGraph::getRenderW(), DevGraph::getRenderH());
+      graph->grSetViewportSys(rect, 0);
+      DevGraph::grSetScissor(scissor);
+    }
+  }
+}
+
+void DevGraphQue::pushRect(const mm::Rect<int> &viewport, const mm::Rect<int> &scissor, const mm::Rect<int> &renderRect, bool isFlush) {
+  unknown58.push(viewport);
+  unknown268.push(scissor);
+  unknown478.push(renderRect);
+  if (isFlush) {
+    DevGraph *graph = DevGraph::get();
+    graph->m_viewport = viewport;
+    graph->m_renderPort = renderRect;
+    graph->unknown228.width = graph->m_renderPort.width;
+    graph->unknown228.height = graph->m_renderPort.height;
+    if (DevGraph::getViewport().width > 0 && scissor.height > 0 && scissor.width > 0 && DevGraph::getRenderH() > 0 && DevGraph::getRenderW() > 0 && DevGraph::getViewport().height > 0) {
+      mm::Rect<int> rect(DevGraph::getViewport().x - graph->m_renderPort.x, DevGraph::getViewport().y - DevGraph::getRenderPort().y, DevGraph::getRenderW(), DevGraph::getRenderH());
+      graph->grSetViewportSys(rect, 0);
+      DevGraph::grSetScissor(scissor);
+    }
+  }
 }
 
 void DevGraphQue::swap() {
@@ -467,10 +573,7 @@ bool DevGraph::wkStandbyLogout() {
   m_graphQue->removeQue(unknown338);
   unknown338 = nullptr;
   unknown340 = nullptr;
-  if (m_graphQue != nullptr) {
-    delete m_graphQue;
-    m_graphQue = nullptr;
-  }
+  MTL_SAFE_DELETE(m_graphQue);
   if (!grlib::CGLibManager::isReleaseOk()) {
     return true;
   }

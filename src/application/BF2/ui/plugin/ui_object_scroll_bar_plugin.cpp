@@ -1,6 +1,8 @@
 #include "ui/plugin/ui_object_scroll_bar_plugin.h"
 
 #include "framework/memory/framework_memory.h"
+#include "mm_math/mm_rect.h"
+#include "ui/list/ui_list_info.h"
 #include "ui/plugin/ui_object_plugin_util.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_util.h"
@@ -34,6 +36,47 @@ UIObjectScrollBarPlugin *UIObjectScrollBarPlugin::create(u32 handle, u32 directi
 }
 
 void UIObjectScrollBarPlugin::setScaleEnable(bool enable) { unknown50 = enable; }
+
+void UIObjectScrollBarPlugin::execute(UIObjectAcc &acc) {
+  UIObjectAcc bar(unknown28);
+  if (unknown2c == 0) {
+    if (unknown20->getRowSize() <= unknown20->getPageRowSize()) {
+      acc.setDisp(false);
+      bar.setDisp(false);
+    } else {
+      acc.setDisp(true);
+      bar.setDisp(true);
+      if (unknown50) {
+        acc.setScale(mm::Vec2(1.0f, (static_cast<f32>(unknown20->getPageRowSize()) / static_cast<f32>(unknown20->getRowSize())) * unknown40.y));
+        mm::Rect<s16> rect;
+        acc.getRect(rect, UIObjectAcc::RECT_SCALED);
+        if (rect.height <= 1) {
+          acc.getRect(rect, 0);
+          acc.setScale(mm::Vec2(1.0f, (2.0f / static_cast<f32>(rect.height)) * unknown40.y));
+        }
+      }
+      s16 width;
+      s16 height;
+      acc.getSize(true, width, height);
+      s16 barWidth;
+      s16 barHeight;
+      bar.getSize(true, barWidth, barHeight);
+      s32 offset = barHeight - height;
+      if (!unknown50) {
+        mm::Pnt<s16> barPos;
+        bar.getPos(barPos);
+        offset = barPos.y + offset - unknown30.y;
+      }
+      f32 rate = static_cast<f32>(offset) / static_cast<f32>(unknown20->getRowSize() - unknown20->getPageRowSize());
+      mm::Pnt<s16> pos;
+      s16 posY = unknown30.y + static_cast<u32>(rate * static_cast<f32>(unknown20->getRowOffset()));
+      pos.x = unknown30.x;
+      pos.y = posY;
+      acc.setPos(pos);
+    }
+  }
+  UIObjectPlugin::execute(acc);
+}
 
 const mm::mtl::RTTI *UIObjectScrollBarPlugin::getRTTI() const { return &m_rtti; }
 

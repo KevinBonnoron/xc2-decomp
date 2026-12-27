@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "dr/dr_res_mdo_seam_res.h"
-#include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -21,10 +21,7 @@ void DrResMdoSeamMemMan::releaseMem() {
     unknown38[i].~DrResMdoSeamMemObj();
   }
   unknown30 = 0;
-  if (unknown38 != nullptr) {
-    mtl::MemManager::deallocate(unknown38, 0, false);
-    unknown38 = nullptr;
-  }
+  MTL_SAFE_FREE(unknown38);
   unknown2c = 0;
   unknown10.unknown00 = nullptr;
   unknown10.unknown08 = nullptr;
@@ -63,6 +60,25 @@ bool DrResMdoSeamMemMan::memTempCopy() {
     }
   }
   return isEmpty;
+}
+
+// 1.0.0: 0x7100877514 (77 instructions); the same merge of free neighbours as DrCalcTexStreamMan::clearMemObj, unlinking from the given list.
+void DrResMdoSeamMemMan::clearMemObj(DrResMdoSeamMemObj *obj, DrResChankList<DrResMdoSeamMemObj> &list) {
+  DrResMdoSeamMemObj *prev = obj->unknown08;
+  obj->unknown24 = 0;
+  if (prev != nullptr && (prev->unknown24 & 1) == 0) {
+    prev->m_size = prev->m_size + obj->m_size;
+    list.unknown001(obj);
+    unknown10.unknown004(obj);
+    obj = prev;
+  }
+  DrResMdoSeamMemObj *next = obj->unknown10;
+  if (next != nullptr && (next->unknown24 & 1) == 0) {
+    obj->m_size = next->m_size + obj->m_size;
+    list.unknown001(next);
+    next->unknown24 = 0;
+    unknown10.unknown004(next);
+  }
 }
 
 DrResMdoSeamMemObj *DrResMdoSeamMemMan::copyMemObj(DrResMdoSeamMemObj *obj, DrResChankList<DrResMdoSeamMemObj> &list) {
@@ -307,6 +323,30 @@ bool DrResMdoSeamMemMan::memDefOptimization(u32 limit) {
     }
   }
   return isFound;
+}
+
+bool DrResMdoSeamMemMan::calcMemOptimization(u32, bool isFull) {
+  if (unknown2c & 2) {
+    cntMemUpdate();
+  }
+  if (!(unknown2c & 2)) {
+    int freeCount;
+    int separatedCount;
+    getFreeSize(freeCount, separatedCount);
+    if (separatedCount > 1) {
+      u32 limit = isFull ? unknown28 : unknown24;
+      unknown440 = 0;
+      unknown444 = 0;
+      if (memDefOptimization(limit) && !memTempCopy()) {
+        return false;
+      }
+    }
+    unknown2c = 0;
+    unknown440 = 0;
+    unknown444 = 0;
+    return true;
+  }
+  return false;
 }
 
 } // namespace ml

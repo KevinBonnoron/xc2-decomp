@@ -100,8 +100,10 @@ public:
   bool isEnablePlayBgmData(const BGMCOND &cond) const;
   bool streamIsPlay(const BGMCOND &cond) const;
   void streamVolume(const BGMCOND &cond);
+  void streamPlay(BGMCOND &cond);
+  u32 getBgmConditionConditionID(u32 id, u32 index) const;
   u32 getBgmConditionBgmID(u32 id, u32 index) const;
-  void makePlayFileName(mm::mtl::FixStr<64> &name) const;
+  bool makePlayFileName(mm::mtl::FixStr<64> &name) const;
 
   // Inferred role: first bgm condition with a valid sound handle; original name unknown.
   BGMCOND *unknown003() {

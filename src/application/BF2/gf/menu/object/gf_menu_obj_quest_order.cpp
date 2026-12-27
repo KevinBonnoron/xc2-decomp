@@ -12,7 +12,6 @@
 #include "mm_mtl/reference_object.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/event/ui_event_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -62,11 +61,7 @@ void GfMenuObjQuestOrder::initialize() {
 // __LINE__ must be 121 as in the original file: it is the line argument of operator new.
 #line 121
     ListListener *listener = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ListListener(this);
-    listener->addRef();
-    ui::UIEventManager::get()->registObjectListener(main, listener);
-    if (listener != nullptr) {
-      listener->release();
-    }
+    unknown173(main, listener);
     attachExternalCall(unknown001, main);
   }
   GfMenuObject::initialize();
@@ -91,7 +86,7 @@ void GfMenuObjQuestOrder::open(GfMenuCallContext *context, QuestID quest) {
 }
 
 void GfMenuObjQuestOrder::setupScreen(u32 handle, QuestID quest) {
-  for (u32 i = 0; i < sizeof(unknown003) / sizeof(unknown003[0]); i++) {
+  for (u32 i = 0; i < ARRAY_COUNT(unknown003); i++) {
     createAdapter(handle, unknown003[i].unknown00, quest, unknown003[i].unknown08);
   }
   GfMenuObjUtil::setChildDisp(handle, "IMG_chkbtn02", false);

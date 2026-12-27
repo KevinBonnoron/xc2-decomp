@@ -55,7 +55,7 @@ public:
   void createAsset(int bdatId);
   void disposeAsset();
   void disposeInst(bool isDead);
-  void createInst(GfFieldLodState state, ml::ScnObjAccPartsPos &partsPos, bool isLoopOnly); // Declaration only: 0x71002e1f50 is not matched yet.
+  void createInst(GfFieldLodState state, ml::ScnObjAccPartsPos &partsPos, bool isLoopOnly);
   void update(const ml::ScnObjAccPartsPos &partsPos);
 
   // Inferred role: effect data per lod state ("effect_anime_normal", "effect_anime_reverse", "effect_visibleON",
@@ -94,7 +94,7 @@ public:
   // PosInfo methods (0x71002e2120 to 0x71002e2728) read the other members.
   struct PosInfo {
     void update(const fw::UpdateInfo &info);
-    void updateFade(ml::ScnObjAccPartsPos &partsPos, f32 delta); // Declaration only: 0x71002e23f4 is not matched yet.
+    void updateFade(ml::ScnObjAccPartsPos &partsPos, f32 delta);
     void updatePopDepopEffect(ml::ScnObjAccPartsPos &partsPos);
     void updateColiOff(ml::ScnObjAccPartsPos &partsPos);
     void updateAnim(ml::ScnObjAccPartsPos &partsPos, f32 delta);
@@ -187,6 +187,8 @@ public:
       gmk::QuestFlagCond m_questFlagCond;       // Inferred role: quest flag; original member name unknown.
       u16 unknown08;                            // Inferred role: condition; original member name unknown.
       bool unknown0a;                           // Inferred role: condition matched on the last update; original member name unknown.
+
+      bool isCondMatched() const;
     };
 
     BdatInfo(u16 bdatId);

@@ -8,6 +8,8 @@ namespace event {
 class IManiCallback {
 public:
   struct StartParam {
+    StartParam() : unknown00(mm::Mat44::identity), unknown40(mm::Mat44::identity) {}
+
     mm::Mat44 unknown00; // Inferred role: start transform with position; original member name unknown.
     mm::Mat44 unknown40; // Inferred role: start rotation; original member name unknown.
   };
