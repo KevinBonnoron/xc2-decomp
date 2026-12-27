@@ -60,9 +60,11 @@ template <typename T> static inline void unknown005(anm::Array<T> &array, mm::mt
   }
 }
 
-// Inferred role: reads one row of four elements of the matrix from the parsed array; original name unknown.
-// A template: each row is then a function of its own with one caller, which is inlined; a shared function is not.
-template <u32 row> static inline void unknown006(mm::Mat44 &matrix, const mm::mtl::Vector<mm::mtl::FixStr<32>> &array) {
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: reads one row of the matrix from the parsed array, user setResCollision (1.0.0: 0x710097570c). Forms tried: nested loops (474 instructions against
+// 610), one loop per row (633), a function taking the row as a parameter (393); the twelve lines written out match, but ruling 8 refuses the repetition while a helper
+// matches. A template: each row is then a function of its own with one caller, which is inlined; a shared function is not.
+template <u32 row> static inline void readMatrixRow(mm::Mat44 &matrix, const mm::mtl::Vector<mm::mtl::FixStr<32>> &array) {
   matrix.rows[row][0] = atof(array[row * 4].c_str());
   matrix.rows[row][1] = atof(array[row * 4 + 1].c_str());
   matrix.rows[row][2] = atof(array[row * 4 + 2].c_str());
@@ -84,6 +86,8 @@ DynamicResDynamics *DynamicsImporter::importXML(const char *path, anm::XmlInterf
   if (hCollisionGroup.pImpl != nullptr) {
     dynamics->unknown18 = static_cast<ResCollisionArray *>(allocator->allocate(sizeof(ResCollisionArray), alignof(ResCollisionArray)));
     dynamics->unknown28.push_back(dynamics->unknown18);
+    // The sphere, capsule, plane and solver blocks repeat the body of unknown005 (ruling 8): calling it gives 2186 instructions instead of 2188 for any one of them,
+    // 2180 for all four.
     {
       mm::mtl::Vector<ResCollisionShpere> spheres(allocator);
       for (anm::ElementHandle hCollision = xml.getFirstChildElement(hCollisionGroup, "col_sphere"); hCollision.pImpl != nullptr; hCollision = xml.getNextSiblingElement(hCollision, "col_sphere")) {
@@ -145,6 +149,8 @@ DynamicResDynamics *DynamicsImporter::importXML(const char *path, anm::XmlInterf
     dynamics->unknown18 = nullptr;
   }
 
+  // Without a solver_group, unknown20 stays unset as in the game (decision 62): the cbz at 0x7100977268 returns without the only store, 0x7100977288. Setting it to
+  // nullptr gives 2190 instructions instead of 2188.
   anm::ElementHandle hSolverGroup = xml.getFirstChildElement(hRoot, "solver_group");
   if (hSolverGroup.pImpl != nullptr) {
     dynamics->unknown20 = static_cast<anm::Array<ResSolver> *>(allocator->allocate(sizeof(anm::Array<ResSolver>), alignof(anm::Array<ResSolver>)));
@@ -262,10 +268,9 @@ void setResCollision(anm::ElementHandle element, anm::XmlInterface &xml, mm::mtl
   array.resize(16);
   anm::parseArrayStr(text, &array);
   mm::Mat44 matrix;
-  // Loops, nested or one per row, do not unroll here (474 and 633 instructions against 610).
-  unknown006<0>(matrix, array);
-  unknown006<1>(matrix, array);
-  unknown006<2>(matrix, array);
+  readMatrixRow<0>(matrix, array);
+  readMatrixRow<1>(matrix, array);
+  readMatrixRow<2>(matrix, array);
   collision->unknown20 = mm::Vec4(atof(array[12].c_str()), atof(array[13].c_str()), atof(array[14].c_str()), atof(array[15].c_str()));
   collision->unknown20.w = 1.0f;
   mm::Quat rotation = unknown003(matrix);
@@ -276,6 +281,7 @@ void setResConstraint(anm::ElementHandle element, anm::XmlInterface &xml, mm::mt
                       mm::mtl::Vector<ResNodeCollision> *nodeCollisions) {
   unknown002(constraint->unknown00, xml.getAttribute("name", element), allocator, dynamics);
   constraint->unknown08 = atof(xml.getAttribute("distance", element));
+  // The node search is written twice: a shared helper (returning the index, or writing the member) gives 411 instructions instead of 412.
   const char *node0 = xml.getAttribute("bind_node0", element);
   auto it0 = std::find_if(resSolver.unknown08.begin(), resSolver.unknown08.end(), [node0](const ResNode &node) { return strcmp(node0, node.unknown00) == 0; });
   if (it0 != resSolver.unknown08.end()) {
