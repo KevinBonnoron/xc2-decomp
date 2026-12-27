@@ -339,12 +339,18 @@ void GfMenuObjCmnStatus::setBlPageParam(u32 handle) {
   GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("IMG_status_bl_param_rarity"), 0x55, 0, true);
   GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_name_owner"), 0x3d, 0, true);
   GfMenuWeaponAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_name_wpn"), 0, 0, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_txt_kzn_l"), 0x4e, 0, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_txt_kzn_r"), 0x4f, 0, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_ct"), 0x46, 0, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_name_aff"), 0x4d, 0, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_idx_buff"), 0x50, 0, true);
-  GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild("TXT_status_bl_param_buff"), 0x51, 0, true);
+  static const struct {
+    const char *name;
+    u32 type;
+  } rows[] = {{"TXT_status_bl_param_txt_kzn_l", 0x4e},
+              {"TXT_status_bl_param_txt_kzn_r", 0x4f},
+              {"TXT_status_bl_param_ct", 0x46},
+              {"TXT_status_bl_param_name_aff", 0x4d},
+              {"TXT_status_bl_param_idx_buff", 0x50},
+              {"TXT_status_bl_param_buff", 0x51}};
+  for (u32 i = 0; i != 6; i++) {
+    GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(rows[i].name), rows[i].type, 0, true);
+  }
   for (u32 i = 0; i != 4; i++) {
     name.format("TXT_status_bl_param_sp_name@%02d", i + 1);
     GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2b, 0, true);
