@@ -1,12 +1,23 @@
 #include "gf/object/component/pc/battle/gf_pc_state_battle_base.h"
 
+#include <float.h>
+#include <math.h>
+
 #include "battle/battle_global.h"
+#include "battle/blade_change_manager.h"
+#include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
 #include "framework/message/message_object.h"
 #include "framework/object/updatable_object.h"
+#include "framework/reference_frame.h"
+#include "fw/fw_transform.h"
+#include "fw/fw_update_info.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/object/component/animation/gf_com_asm.h"
+#include "gf/object/component/env_sensor/gf_com_env_sensor.h"
+#include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/pc/gf_com_behavior_pc.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/component/pc/gf_pc_property_battle.h"
@@ -14,6 +25,9 @@
 #include "gf/object/component/pc/gf_pc_state_util_battle.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj_handle.h"
+#include "mm_math/mm_vec3.h"
+#include "mm_mtl/intrusive_ptr.h"
+#include "types.h"
 
 namespace gf {
 namespace pc {
@@ -161,6 +175,96 @@ void StateBattleActionBase::BeforeUpdate(btl::BattleCharacter *character, GfComB
   character->BeforeUpdate(info);
   GfComPropertyPc *property = GetProperty();
   property->unknown007();
+}
+
+void StateBattleActionBase::Update(btl::BattleCharacter *character, GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {
+  character->Update();
+  if (info.unknown04 <= 0.000001f) {
+    return;
+  }
+
+  if (!character->unknownf8e_4 && !(character->unknownf8e_5 && character->unknownf8e_6) && m_state != STATE_ID_UNKNOWN_63) {
+    if (GfGameManager::isPlayEvent()) {
+      character->SetExitBattle(true, true);
+    } else if (character->unknownd0.y <= 0.0f) {
+      int isExit = 0;
+      if (!character->IsBlade() || (!btl::BladeChangeManager::get()->IsRegister(character->unknown118) && !btl::ChainAttackManager::get()->IsProc(false))) {
+        if (behavior->getProperty()->unknown114 == 3) {
+          isExit = !character->unknownf90_3;
+        }
+      }
+
+      GfComPropertyPc *property = GetProperty();
+      // `== 1` here and the plain test below: with the plain test twice the game's second test (0x710053d288) is folded away (337 of 339 instructions).
+      if (isExit == 1) {
+        property->m_battleProperty.unknown18 = false;
+      } else {
+        bool isFall = property->m_battleProperty.unknown18;
+        GfComEnvSensor *envSensor = behavior->unknown08->getComponent<GfComEnvSensor>();
+        if (envSensor->m_envSensor.unknown24_2) {
+          GfComTransform *transform = behavior->unknown08->getComponent<GfComTransform>();
+          f32 height = transform->unknown001()->getSyncedWorldTransform().unknown00.y;
+          if (!character->unknownf90_1 && character->unknownd0.y < 0.0f) {
+            height += fminf(character->unknownd0.y * 0.25f, -2.0f);
+          }
+          isFall = height <= envSensor->m_envSensor.getDeadHeight();
+        }
+        property->m_battleProperty.unknown18 = isFall;
+
+        if (isFall) {
+          if (character->IsControlCharacter()) {
+            character->SetFallDead();
+          } else if (character->IsBlade()) {
+            const btl::CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+            if (parameter != nullptr) {
+              btl::BattleCharacter *buddy = btl::CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+              if (buddy != nullptr) {
+                mm::Vec3 position(buddy->unknown10.x, buddy->unknown10.y, buddy->unknown10.z);
+                f32 height = position.y;
+                position.y = buddy->GetLandHeight();
+                const f32 limit = parameter->unknown30 * 2.5f;
+                if (buddy->unknownf90_1 || (!(height - position.y >= 5.0f) && !(buddy->unknown10c > -FLT_MAX && buddy->unknown10c - height >= limit))) {
+                  if (character->SetWarp(position, buddy->IsControlCharacter(), 2.0f)) {
+                    GetProperty()->m_battleProperty.unknown18 = false;
+                  }
+                }
+              }
+            }
+          } else {
+            btl::BattleCharacter *control = btl::CharacterManager::get()->GetControlCharacter();
+            if ((control != nullptr && control->IsBattle()) || character->IsDead(0)) {
+              bool isHigh = false;
+              if (!control->unknownf90_1) {
+                f32 land = control->GetLandHeight();
+                isHigh = control->unknown10.y - land >= 5.0f;
+              }
+              if (!isHigh) {
+                if (character->SetFallDead()) {
+                  GetProperty()->m_battleProperty.unknown18 = false;
+                }
+              }
+            } else {
+              isExit = 1;
+            }
+          }
+        }
+      }
+
+      if (isExit) {
+        character->SetExitBattle(true, true);
+      }
+    }
+  }
+
+  if (!character->unknownf8e_4) {
+    if (character->unknown10c9_0) {
+      ChangeState(StateUtilBattle::ConversionActionToState(static_cast<btl::BattleCharacter::ACTION_ID>(character->unknown107c)), 0);
+      GetBattleProperty();
+      character->unknown10c9_0 = false;
+    }
+  } else {
+    ChangeState(STATE_ID_UNKNOWN_2, 0);
+  }
 }
 
 bool StateBattleActionBase::recieveMessage(void *owner, fw::MessageObject *sender, fw::Message &message) {
