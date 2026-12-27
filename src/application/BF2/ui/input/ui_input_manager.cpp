@@ -21,18 +21,12 @@ void UIInputManager::sendEvent(InputLayerInfo &info) {
   if (info.unknown1c != 0 && UIUtil::isValid(info.unknown1c)) {
     event.unknown00 = info.unknown1c;
   }
-  if (info.unknown10->unknown10.unknown00 != 0 || info.unknown10->unknown28.unknown00 != 0 || info.unknown10->hasEventExt()) {
+  if (info.unknown10->unknown10.unknown00 != 0 || info.unknown10->hasActionEvent() || info.unknown10->hasEventExt()) {
     event.unknown08 = info.unknown10->unknown10;
     UIEventManager::get()->pushObjectEvent(event);
   }
-  if (info.unknown10->unknown28.unknown00 != 0) {
-    // Measured forms: written as event.unknown08 = info.unknown10->unknown28, clang folds the test and the copy
-    // onto one base and the test becomes a pre-indexed ldrh w9, [x8, #0x28]! (81 instructions); the game reads
-    // ldrh w8, [x0, #0x28] at 0x71006d8354 and copies from x0, which is the 80. A local read before the test gives
-    // 87, and a reference, a pointer, a u16 local, a reinterpret_cast, __builtin_memcpy and a whole-function
-    // layer local all give 81. The local is elided from the machine code.
-    const EventData data = info.unknown10->unknown28;
-    event.unknown08 = data;
+  if (info.unknown10->hasActionEvent()) {
+    event.unknown08 = info.unknown10->unknown28;
     UIEventManager::get()->pushObjectEvent(event);
   }
   if (info.unknown10->hasEventExt()) {
