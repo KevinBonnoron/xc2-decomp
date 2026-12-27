@@ -1,3 +1,4 @@
+#include <math.h>
 #include <string.h>
 
 #include "nn/audio.h"
@@ -6,6 +7,7 @@
 #include "ssd/ssd_debug.h"
 #include "ssd/ssd_sound.h"
 #include "ssd/ssd_sound_core.h"
+#include "ssd/ssd_sound_param.h"
 #include "ssd/ssd_stream_controller.h"
 #include "ssd/ssd_voice_handle.h"
 #include "ssd/ssd_wave_info.h"
@@ -19,6 +21,8 @@ namespace audio {
 bool AcquireVoiceSlot(AudioRendererConfig *config, VoiceType *voice, int sampleRate, int channelCount, SampleFormat format, int priority, const void *parameter, size_t parameterSize);
 void SetVoiceDestination(AudioRendererConfig *config, VoiceType *voice, FinalMixType *mix);
 bool AppendWaveBuffer(VoiceType *voice, const WaveBuffer *buffer);
+void SetVoicePitch(VoiceType *voice, float pitch);
+void SetVoiceMixVolume(VoiceType *voice, FinalMixType *mix, float volume, int sourceIndex, int destinationIndex);
 
 } // namespace audio
 } // namespace nn
@@ -337,6 +341,96 @@ Result VoiceHandle::AcquireBuffer() {
     state_ = 4;
   }
   return static_cast<Result>(0);
+}
+
+// Inferred role: value limited to a range; original name unknown.
+static inline f32 unknown004(f32 value, f32 low, f32 high) { return value <= low ? low : (value > high ? high : value); }
+
+// Inferred role: linear interpolation; original name unknown.
+static inline f32 unknown005(f32 from, f32 to, f32 rate) { return (to - from) * rate + from; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: final mix channels of the sources for a source count. User: ssd::VoiceHandle::UpdateOutputParam (1.0.0: 0x710099a600). Tried without it (333 instructions in the game):
+// the table in the user with a row pointer (335), a row reference (333, 24 register rows) or `unknown006[numSource_]` at each use (334 and 327): the address of the table is
+// then formed after the test of the source count.
+static inline const int *getSourceMixChannels(int numSource) {
+  // Inferred role: final mix channels by source count; original name unknown.
+  static const int unknown006[6][6] = {{0, 1}, {0, 1}, {0, 1, 2}, {0, 1, 4, 5}, {0, 1, 4, 5, 2}, {0, 1, 4, 5, 2, 3}};
+  return unknown006[numSource];
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: sets the clamped volumes of the pan on two final mix channels. User: ssd::VoiceHandle::UpdateOutputParam (1.0.0: 0x710099a600), twice. With the pan gains computed by
+// the user and passed in, the effect volume is the second operand of the products in the effect loops (8 rows left, over 576 orders of the arms) instead of the first.
+static inline void setPanVolume(nn::audio::VoiceType *voice, SystemCore *const &core, f32 volume, f32 pan, int isStereo, const int *channels) {
+  f32 right;
+  f32 left;
+  if (pan >= 0.0f) {
+    left = unknown005(0.0f, 0.707945f, 1.0f - pan);
+    right = unknown005(0.707945f, 1.0f, pan);
+  } else {
+    left = unknown005(0.707945f, 1.0f, -pan);
+    right = unknown005(0.0f, 0.707945f, 1.0f + pan);
+  }
+  f32 rightVolume = volume * right;
+  f32 leftVolume = unknown004(volume * left, 0.0f, 128.0f);
+  rightVolume = unknown004(rightVolume, 0.0f, 128.0f);
+  nn::audio::SetVoiceMixVolume(voice, &core->unknown260, leftVolume, 0, channels[0]);
+  nn::audio::SetVoiceMixVolume(voice, &core->unknown260, rightVolume, isStereo, channels[1]);
+}
+
+void VoiceHandle::UpdateOutputParam(f32 deltaTime) {
+  SoundHandle *handle = soundHandle_;
+  if (handle == nullptr) {
+    return;
+  }
+  SystemCore *core = static_cast<SystemCore *>(SoundCore::instance_);
+  const SoundEntry *entry = handle->m_soundEntry;
+  unknown6b4 = unknown6e8 * handle->unknown6c.unknown00;
+  unknown6b8 = unknown6ec * handle->unknown84.unknown00 * handle->m_soundCategory.unknown08.unknown04 * unknown6d0.unknown00;
+  unknown6bc = entry->m_soundParam.m_base.unknown14 + handle->unknown9c.unknown00;
+  handle->unknownb4 = unknown6d0.unknown00;
+  SoundActor *actor = soundHandle_->m_soundActor;
+  if (actor != nullptr) {
+    unknown6b4 *= actor->m_pitch;
+    unknown6b8 *= actor->m_volume;
+    unknown6bc += actor->unknown40;
+  }
+  unknown6b4 *= unknown6c4;
+  unknown6b8 = unknown6f0 * unknown6b8;
+  unknown6b8 *= unknown6b8;
+  soundHandle_->unknownb8 = unknown6b8;
+  soundHandle_->unknownbc = unknown6bc;
+  if (nn::audio::IsVoiceValid(&unknown90[0].unknown00)) {
+    f32 pitch = unknown6b4 * core->GetMasterPitch();
+    f32 volume = unknown6b8 * core->GetMasterVolume();
+    pitch = unknown004(pitch, 0.0625f, 16.0f);
+    f32 angle = unknown6f4 * 3.1415927f / 180.0f;
+    unknown6f8 = -cosf(angle);
+    unknown6fc = 0.0f;
+    unknown700 = sinf(angle);
+    f32 pan = unknown004(unknown6f8 + unknown6bc, -1.0f, 1.0f);
+    const int *channels = getSourceMixChannels(numSource_);
+    if (numSource_ == 1) {
+      nn::audio::SetVoicePitch(&unknown90[0].unknown00, pitch);
+      int isStereo = numChannel_ != 1;
+      setPanVolume(&unknown90[0].unknown00, m_systemCore, volume, pan, isStereo, channels);
+      // Inferred role: final mix channels of each effect bus; original name unknown.
+      static const int unknown007[2][2] = {{6, 7}, {8, 9}};
+      for (int i = 0; i < 2; i++) {
+        if (soundHandle_->m_effect[i].unknown00 && core->m_effectBusInfo[i].m_soundEffecter != nullptr && core->m_effectBusInfo[i].unknown00) {
+          f32 effectVolume = soundHandle_->m_effect[i].unknown04.unknown00;
+          setPanVolume(&unknown90[0].unknown00, m_systemCore, effectVolume, pan, isStereo, unknown007[i]);
+        }
+      }
+    } else {
+      for (int i = 0; i < numSource_; i++) {
+        nn::audio::SetVoicePitch(&unknown90[i].unknown00, pitch);
+        nn::audio::SetVoiceMixVolume(&unknown90[i].unknown00, &m_systemCore->unknown260, volume, 0, channels[i]);
+      }
+    }
+  }
+  unknown6d0.unknown004(deltaTime);
 }
 
 Result VoiceHandle::ReleaseBuffer() {

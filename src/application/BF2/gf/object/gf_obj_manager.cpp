@@ -878,6 +878,33 @@ void GfObjManager::checkDeleteFollowObj(GF_OBJ_HANDLE *handle) {
   }
 }
 
+void GfObjManager::updateLayerPauseObjects(const fw::UpdateInfo &) {
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 4096>::iterator it = unknown45f2c0.begin(); it != unknown45f2c0.end();) {
+    GfObjAcc acc(*it);
+    if (!acc.isValid()) {
+      it = unknown45f2c0.erase(it);
+    } else if (acc.hasParent()) {
+      ++it;
+    } else if (acc.isLayerPause()) {
+      ++it;
+    } else {
+      acc.setDisp(OBJDISP_UNKNOWN_2, true);
+      acc.applyDisp();
+      it = unknown45f2c0.erase(it);
+    }
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 4096>::iterator it = unknown45f2c0.begin(); it != unknown45f2c0.end();) {
+    GfObjAcc acc(*it);
+    if (acc.hasParent() && !acc.isLayerPause()) {
+      acc.setDisp(OBJDISP_UNKNOWN_2, true);
+      acc.applyDisp();
+      it = unknown45f2c0.erase(it);
+      continue;
+    }
+    ++it;
+  }
+}
+
 } // namespace gf
 
 template class ml::fixed_size_alloc_inside<gf::GFOBJ_INFO, 4096>;

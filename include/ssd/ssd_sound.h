@@ -62,7 +62,7 @@ public:
 class SoundActor : public Object, public List<SoundActor>::Node {
 public:
   SoundActor();
-  SoundActor(ObjectType::Id type) : Object(type), unknown30(false), unknown31(false), unknown32(false), unknown33(false), unknown34(false), m_pitch(1.0f), m_volume(1.0f), unknown40(0) {}
+  SoundActor(ObjectType::Id type);
   virtual ~SoundActor();
   virtual Result Init();
   virtual Result Quit();
@@ -87,7 +87,7 @@ public:
   u8 _35[0x38 - 0x35];
   f32 m_pitch;
   f32 m_volume;
-  u32 unknown40; // Inferred role: cleared by the constructor; original member name unknown.
+  f32 unknown40; // Inferred role: pan; original member name unknown.
 };
 
 static_assert(offsetof(SoundActor, unknown30) == 0x30, "");
@@ -240,14 +240,13 @@ public:
 
     // Inferred role: advance the fade by a frame; original name unknown.
     void unknown004(f32 deltaTime) {
-      f32 time = unknown08;
-      if (unknown04 < time) {
+      if (unknown04 < unknown08) {
         f32 elapsed = unknown04 + deltaTime;
-        if (elapsed >= time) {
-          elapsed = time;
+        if (elapsed >= unknown08) {
+          elapsed = unknown08;
         }
-        unknown00 = unknown10 + (elapsed * unknown0c) / time;
         unknown04 = elapsed;
+        unknown00 = unknown10 + (elapsed * unknown0c) / unknown08;
       }
     }
 

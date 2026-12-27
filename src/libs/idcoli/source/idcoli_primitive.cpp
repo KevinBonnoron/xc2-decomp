@@ -443,6 +443,111 @@ bool IDColiUtilMath::isTriangleBoxHitCheck(const mm::Vec3 &boxMax, const mm::Vec
   return false;
 }
 
+// Inferred role: the point at rate along direction from start; original name unknown.
+static inline void unknown100(mm::Vec3 &point, const mm::Vec3 &start, const mm::Vec3 &direction, f32 rate) {
+  f32 x = direction.x * rate;
+  f32 y = direction.y * rate;
+  f32 z = direction.z * rate;
+  point.x = x + start.x;
+  point.y = y + start.y;
+  point.z = z + start.z;
+}
+
+void IDColiUtilMath::getNearLineToLine(mm::Vec3 &near1, mm::Vec3 &near2, const mm::Vec3 &start1, const mm::Vec3 &end1, const mm::Vec3 &start2, const mm::Vec3 &end2) {
+  mm::Vec3 dir1 = end1 - start1;
+  mm::Vec3 dir2 = end2 - start2;
+  f32 length1 = dir1.unknown005(dir1);
+  f32 length2 = dir2.unknown005(dir2);
+  mm::Vec3 offset = start2 - start1;
+  f32 dot12 = dir1.unknown005(-dir2);
+  f32 det = length1 * length2 - dot12 * dot12;
+  if (!(fabsf(det) <= 0.0001f)) {
+    f32 c = dir1.x * offset.x + dir1.y * offset.y + dir1.z * offset.z;
+    f32 f = offset.unknown005(-dir2);
+    f32 t = (length1 * f - c * dot12) / det;
+    f32 s = (c - dot12 * t) / length1;
+    bool isOut2 = t < 0.0f || t > 1.0f;
+    bool isOut1 = s < 0.0f || s > 1.0f;
+    if (isOut1) {
+      unknown100(near1, start1, dir1, mm::unknown033(s));
+      f32 rate2 = dir2.unknown005(near1 - start2) / length2;
+      if (isOut2) {
+        if (rate2 < 0.0f || rate2 > 1.0f) {
+          unknown100(near2, start2, dir2, mm::unknown033(rate2));
+          f32 rate1 = dir1.unknown005(near2 - start1) / length1;
+          unknown100(near1, start1, dir1, mm::unknown033(rate1));
+          rate2 = dir2.unknown005(near1 - start2) / length2;
+          unknown100(near2, start2, dir2, mm::unknown033(rate2));
+        } else {
+          unknown100(near2, start2, dir2, rate2);
+        }
+      } else {
+        unknown100(near2, start2, dir2, mm::unknown033(rate2));
+      }
+    }
+    // A separate test, not an else: the game's operand order in the first point of both cases needs this join (0x71008d9e88, 0x71008d9ff8).
+    if (!isOut1) {
+      if (isOut2) {
+        unknown100(near2, start2, dir2, mm::unknown033(t));
+        f32 rate1 = dir1.unknown005(near2 - start1) / length1;
+        unknown100(near1, start1, dir1, mm::unknown033(rate1));
+      } else {
+        unknown100(near1, start1, dir1, s);
+        unknown100(near2, start2, dir2, t);
+      }
+    }
+  } else {
+    f32 inverse1 = 1.0f / length1;
+    f32 inverse2 = 1.0f / length2;
+    f32 rate1 = dir1.unknown005(offset) * inverse1;
+    f32 limit1 = 0.0f;
+    if (!(rate1 < 0.0f)) {
+      limit1 = 1.0f;
+      if (!(rate1 > 1.0f)) {
+        unknown100(near1, start1, dir1, rate1);
+        near2 = start2;
+        return;
+      }
+    }
+    f32 rate2 = (-offset).unknown005(dir2) * inverse2;
+    f32 limit2 = 0.0f;
+    if (!(rate2 < 0.0f)) {
+      limit2 = 1.0f;
+      if (!(rate2 > 1.0f)) {
+        unknown100(near2, start2, dir2, rate2);
+        near1 = start1;
+        return;
+      }
+    }
+    mm::Vec3 offset3 = end2 - start1;
+    mm::Vec3 offset4 = end1 - start2;
+    f32 rate3 = dir1.unknown005(offset3) * inverse1;
+    f32 rate4 = dir2.unknown005(offset4) * inverse2;
+    if (!(rate3 < 0.0f)) {
+      if (!(rate3 > 1.0f)) {
+        unknown100(near1, start1, dir1, rate3);
+        near2 = end2;
+        return;
+      }
+    }
+    if (!(rate4 < 0.0f)) {
+      if (!(rate4 > 1.0f)) {
+        unknown100(near2, start2, dir2, rate4);
+        near1 = end1;
+        return;
+      }
+    }
+    mm::Vec3 offset1 = dir1 * limit1;
+    mm::Vec3 offset2 = dir2 * limit2;
+    near1.x = offset1.x + start1.x;
+    near1.y = offset1.y + start1.y;
+    near1.z = offset1.z + start1.z;
+    near2.x = offset2.x + start2.x;
+    near2.y = offset2.y + start2.y;
+    near2.z = offset2.z + start2.z;
+  }
+}
+
 void IDColiPrimitive::calcBoxAaBb(CLBoxWork *box) {
   const mm::Vec3 &size = box->unknown70;
   mm::Vec3 corners[8] = {

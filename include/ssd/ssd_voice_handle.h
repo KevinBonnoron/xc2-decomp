@@ -153,8 +153,8 @@ public:
   f32 unknown6f4;                     // Inferred role: pan angle in degrees; original member name unknown.
   f32 unknown6f8;                     // Inferred role: cleared by Prepare together with unknown6fc; original member name unknown.
   f32 unknown6fc;                     // Inferred role: cleared by Prepare together with unknown6f8; original member name unknown.
-  u8 _700[0x704 - 0x700];
-  Vec3 m_vec3; // Inferred role: position in listener space; original member name unknown.
+  f32 unknown700;                     // Inferred role: z of the listener direction of the pan angle; original member name unknown.
+  Vec3 m_vec3;                        // Inferred role: position in listener space; original member name unknown.
 };
 
 static_assert(offsetof(VoiceHandle, isActive_) == 0x30, "");
