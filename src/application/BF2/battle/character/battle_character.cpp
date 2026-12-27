@@ -6612,6 +6612,140 @@ void BattleCharacter::SetAiMoveTarget(const AI_MOVE_TARGET_PARAM &param) {
   unknown1150 = param.unknown20;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the leader is the blade itself or its driver. User: BattleCharacter::IsEnableArts (0x7100049be4). Forms tried without it: 25 of the two compares in place
+// (`|`, `||`, `|=`, if, locals for both handles); each keeps the operands of one orr exchanged or adds a branch.
+static inline bool isSelfOrDriver(gf::GF_OBJ_HANDLE *handle, gf::GF_OBJ_HANDLE *self, gf::GF_OBJ_HANDLE *driver) { return handle == self || handle == driver; }
+
+int BattleCharacter::IsEnableArts(int index, int slot, int type, gf::GF_OBJ_HANDLE *target) const {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+
+  bool isFree = true;
+  bool isPermit = false;
+  if ((type == 0 || type == 2) && m_player && IsBlade()) {
+    DataManager *manager = DataManager::get();
+    const GROUP_DATA &group = manager->unknown10758[parameter->unknown1c];
+    if (group.unknown104_1) {
+      gf::GF_OBJ_HANDLE *leader = Utility::GetLeader();
+      isFree = false;
+      bool isLeader = isSelfOrDriver(leader, unknown118, parameter->unknown10);
+      isPermit = (group.unknown104_2 & 1) ? !isLeader : isLeader;
+    }
+  }
+
+  int result = 0;
+  if (unknown10c6_0 != 0) {
+    result |= 4;
+  }
+  if (parameter->IsBuff(IsBlade() ? 14 : 13)) {
+    result |= 0x800;
+  }
+
+  bool isEnable = false;
+  int action = unknown107c;
+  if (((1 << action) & 0x1832) != 0) {
+    isEnable = true;
+  } else {
+    switch (action) {
+    case ACTION_ID_UNKNOWN_2:
+      if (m_player) {
+        isEnable = unknown11e3_1;
+      }
+      break;
+    case ACTION_ID_ATTACK:
+      isEnable = unknown11e3_1 || IsControlCharacter() || !m_player;
+      break;
+    case ACTION_ID_ARTS:
+      if (!unknown10c9_1) {
+        isEnable = type == 1 || (isPermit && !IsControlCharacter()) || (unknown11e3_1 && unknown1107_0);
+        if (!isEnable) {
+          result |= 2;
+        }
+      }
+      break;
+    case ACTION_ID_BLADE_CHANGE:
+      if (IsBlade()) {
+        if (!parameter->unknown5df_6) {
+          gf::GF_OBJ_HANDLE *handle = parameter->unknown10;
+          const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(handle);
+          if (driver != nullptr) {
+            if (driver->unknown107c == ACTION_ID_BLADE_CHANGE) {
+              isEnable = driver->unknown11e3_1;
+            } else {
+              isEnable = driver->unknown10c6_5 != 2;
+            }
+          }
+        }
+      } else {
+        isEnable = unknown11e3_1;
+      }
+      break;
+    }
+  }
+  if (!isEnable) {
+    result |= 1;
+  }
+  if (type == 2 || !isEnable) {
+    return result;
+  }
+
+  const ARTS_SLOT_DATA &slotData = GetArtsSlotData(slot, false, index);
+  if (slotData.unknown00_0 == 0) {
+    return 8;
+  }
+  ARTS_DATA data;
+  slotData.GetArtsData(data);
+  if (action == ACTION_ID_UNKNOWN_2 && !data.unknown2d_0) {
+    return result | 1;
+  }
+
+  if (target == gf::unknown020) {
+    if (data.unknown03_0 == 12) {
+      target = Utility::AI_GetCharacterHandle(Utility::AI_GetEatTargetCharacterID(unknown118, GetArtsAttackDistance(data)));
+    } else {
+      target = unknown120;
+    }
+    if (target == gf::unknown020) {
+      return 0x10;
+    }
+  }
+  if (unknown128 != gf::unknown020 && target != unknown128) {
+    return 0x20;
+  }
+  const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(target);
+  if (character == nullptr) {
+    return 0x10;
+  }
+  if (character->IsDead(0)) {
+    return 0x40;
+  }
+
+  if (type == 0 && !isFree && !isPermit) {
+    result |= 0x200;
+  }
+  if (slotData.unknown04 < 1.0f) {
+    result |= 0x100;
+  }
+
+  if (data.unknown03_5 != 1 && !data.unknown2d_5 && !ChainAttackManager::get()->IsProc(true)) {
+    f32 range = GetArtsAttackDistance(data);
+    if (!data.unknown2d_3) {
+      range *= parameter->unknown28;
+    }
+    mm::Vec3 position;
+    if (!(IsBlade() && Misc::GetObjectTransform(parameter->unknown10, position, Misc::TRANS_TYPE_POSITION))) {
+      position = unknown10;
+    }
+    if (!Misc::CheckInRange(position, target, range, IsOverlapVert(character))) {
+      result |= 0x80;
+    }
+  }
+  if (!IsEnableArtsHeight(data.unknown02_6 == 3)) {
+    result |= 0x1000;
+  }
+  return result;
+}
+
 bool BattleCharacter::IsEnableArtsHeight(bool isBuddy) const {
   const BattleCharacter *characters[2] = {this, nullptr};
   int count = 1;
