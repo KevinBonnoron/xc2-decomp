@@ -1402,6 +1402,8 @@ which has the size of the game and only a few different rows.
   `type == 2 || type > 3` no mask appears. A mask of 7 or 0x1f comes from a table of 8 or 32 bits in the same way. Three weeks and about fifteen attempts at `gf::GfObjFactory::createEnemy` (867) looked for the mask in the type of the value.
 - **`tbz wN, #0` against `cbz wN` on a `bool`:** clang inverts the condition when the block of the true branch comes directly behind the test, and that gives `cbz`. `tbz` says that another small block stands between: `if (!flag) f(); if (flag) { ... } else { ... }`
   instead of a call at the top of the `else` (same function). The order of the stack slots still tells which arm was written first.
+  Within an hour the same clue closed two functions which had been one instruction away for weeks: `if (!isBlade) { ... } else { ... }` with the short case first in `btl::BattleCharacter::ActionSpAttack` (2877), and one test placed after the join,
+  `if (!isSlow) { DeleteSlow(...); } else { ... }`, in `btl::BattleCharacter::ActionDown` (981).
 - **On a `u8` or `u16`, `if (x)` keeps the narrow test,** `x != 0` can merge two of them (`btl::TalkManager::RegisterSpecialWin`, 720).
 - **Bind a reference before the statement that branches,** or after it: `const T &info = list.front(); other.clear();` decides whether the address stays in a register (`gf::GfMenuFieldSkill::StateDispInfo::enter`, 107).
 - **The order of the operands of a float `fadd` or `fmul`** is changed by the Reassociate pass even without fast-math: the operand of the lower rank comes first. Loads, calls, phis and divisions are ranked by their position in the block, every other

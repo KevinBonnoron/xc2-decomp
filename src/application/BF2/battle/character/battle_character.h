@@ -1007,9 +1007,9 @@ public:
   s16 unknownf6a;                                      // Inferred role: parameter id; original member name unknown.
   s16 unknownf6c;                                      // Inferred role: saved collision priority; original member name unknown.
   s16 unknownf6e;                                      // Inferred role: saved object collision priority; original member name unknown.
-  u8 _f70[0xf72 - 0xf70];
-  u16 unknownf72; // Inferred role: effect scale rate; original member name unknown.
-  u16 unknownf74; // Inferred role: landing sound cooldown; original member name unknown.
+  u16 unknownf70;                                      // Inferred role: bone of the blow rotation; original member name unknown.
+  u16 unknownf72;                                      // Inferred role: effect scale rate; original member name unknown.
+  u16 unknownf74;                                      // Inferred role: landing sound cooldown; original member name unknown.
   u16 m_driverType : 3;
   u16 unknownf76_3 : 3;  // Inferred role: turn animation type; original member name unknown.
   u16 unknownf76_6 : 3;  // Inferred role: weapon mount type; original member name unknown.
@@ -1030,7 +1030,8 @@ public:
   u8 unknownf84;         // Inferred role: fight combo flags of the driver; original member name unknown.
   u8 unknownf85;         // Inferred role: flags, bit 0 set by an arts which is done last; original member name unknown.
   u8 unknownf86;         // Role and original member name unknown.
-  u8 _f87[0xf89 - 0xf87];
+  u8 unknownf87;         // Role and original member name unknown.
+  u8 _f88[0xf89 - 0xf88];
   u8 unknownf89; // Role and original member name unknown.
   u8 _f8a;
   u64 unknownf8b_0 : 3;         // Inferred role: voice type; original member name unknown.
@@ -1133,7 +1134,10 @@ public:
     f32 unknown1090;     // Inferred role: frame of the support animation where the support applies; original member name unknown.
     int unknown1090_s32; // Inferred role: elemental combo of the blade arts; original member name unknown.
   };
-  u32 unknown1094; // Inferred role: elemental combo direction UI; original member name unknown.
+  union {
+    u32 unknown1094;     // Inferred role: elemental combo direction UI; original member name unknown.
+    f32 unknown1094_f32; // Inferred role: time of the slow of the launched state; original member name unknown.
+  };
   f32 unknown1098; // Inferred role: time in the down action of the dead action; original member name unknown.
   f32 unknown109c; // Inferred role: time passed to SetAction; original member name unknown.
   int unknown10a0; // Inferred role: send power state; original member name unknown.
@@ -1144,7 +1148,8 @@ public:
   u8 _10af[0x10b0 - 0x10af];
   f32 unknown10b0;        // Inferred role: full burst time; original member name unknown.
   f32 unknown10b4;        // Role and original member name unknown.
-  u64 unknown10b8;        // Role and original member name unknown.
+  f32 unknown10b8;        // Inferred role: angle of the blow rotation; original member name unknown.
+  f32 unknown10bc;        // Inferred role: time of the blow rotation; original member name unknown.
   u32 unknown10c0;        // Inferred role: button challenge id; original member name unknown.
   u32 unknown10c4_0 : 11; // Inferred role: change action stop SE; original member name unknown.
   u32 unknown10c5_3 : 5;  // Inferred role: number of the change action stop SE; original member name unknown.

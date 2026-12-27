@@ -252,7 +252,7 @@ public:
       return position;
     }
 
-    *end() = T();
+    element(end()._index % N) = T();
     if (!empty()) {
       for (iterator it = end(); it != position; --it) {
         int index = it._index;
@@ -260,8 +260,8 @@ public:
         if (index - 1 < 0) {
           previous += N;
         }
-        T &source = element(static_cast<int>(previous) % N);
-        element(index % N) = source;
+        size_t source = static_cast<int>(previous) % N;
+        element(index % N) = element(source);
       }
     }
     *position = value;

@@ -265,21 +265,6 @@ bool EffectObject::IsEnd() const {
   return unknown24c <= 0.0f;
 }
 
-static mm::Quat unknown001(const mm::Vec3 &axis, f32 angle) {
-  f32 length = axis.unknown007();
-  mm::Vec3 unit;
-  if (length <= 0.000001f) {
-    unit = mm::Vec3::zero;
-  } else {
-    unit.x = axis.x * (1.0f / length);
-    unit.y = axis.y * (1.0f / length);
-    unit.z = axis.z * (1.0f / length);
-  }
-  f32 sine = sinf(angle * 0.5f);
-  f32 cosine = cosf(angle * 0.5f);
-  return mm::Quat(unit.x * sine, unit.y * sine, unit.z * sine, cosine);
-}
-
 void EffectObject::Update(const fw::UpdateInfo &updateInfo) {
   if (IsEnd()) {
     return;
@@ -318,7 +303,7 @@ void EffectObject::Update(const fw::UpdateInfo &updateInfo) {
           transform->setPosition(position);
           f32 angle = unknown190.unknown006() == EffectMoveComponent::MOVE_TYPE_LINK_OBJ ? 25.0f * mm::DEG_TO_RAD : 70.0f * mm::DEG_TO_RAD;
           mm::Quat rotation = transform->getRotation();
-          rotation.unknown007(unknown001(mm::Vec3::unitX, angle * (updateInfo.unknown04 * FRAME_RATE)));
+          rotation.unknown007(mm::unknown025(mm::Vec3::unitX, angle * (updateInfo.unknown04 * FRAME_RATE)));
           transform->setRotation(rotation);
         }
       }

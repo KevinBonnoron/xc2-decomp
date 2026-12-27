@@ -82,6 +82,28 @@ struct alignas(16) Quat {
   f32 w;
 };
 
+// Inferred helper: quaternion of the rotation about the axis, which is normalized first (zero when shorter than 1e-6); original name unknown.
+// Users: EffectObject::Update and btl::BattleCharacter::ActionDown.
+// Internal linkage: like slerp.
+static inline Quat unknown025(const Vec3 &axis, f32 angle) {
+  f32 length = axis.unknown007();
+  Vec3 unit;
+  if (length <= 0.000001f) {
+    unit = Vec3::zero;
+  } else {
+    unit.x = axis.x * (1.0f / length);
+    unit.y = axis.y * (1.0f / length);
+    unit.z = axis.z * (1.0f / length);
+  }
+  f32 sine = sinf(angle * 0.5f);
+  Quat result;
+  result.w = cosf(angle * 0.5f);
+  result.x = unit.x * sine;
+  result.y = unit.y * sine;
+  result.z = unit.z * sine;
+  return result;
+}
+
 inline bool Quat::isError() const { return !isValidFloat(x) || !isValidFloat(y) || !isValidFloat(z) || !isValidFloat(w); }
 
 inline bool Quat::isZero() const { return fabsf(zero.x - x) <= 0.000001f && fabsf(zero.y - y) <= 0.000001f && fabsf(zero.z - z) <= 0.000001f && fabsf(zero.w - w) <= 0.000001f; }

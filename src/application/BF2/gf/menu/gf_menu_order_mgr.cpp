@@ -4,10 +4,6 @@
 #include "gf/gf_allocator.h"
 #include "ui/ui_manager.h"
 
-// pushLogOrder calls FixedQueue<sLog, 20>::insert out of line; its instantiation is not defined here.
-extern template mm::mtl::FixedQueue<gf::GfMenuOrderMgr::sLog, 20>::iterator mm::mtl::FixedQueue<gf::GfMenuOrderMgr::sLog, 20>::insert(mm::mtl::FixedQueue<gf::GfMenuOrderMgr::sLog, 20>::iterator,
-                                                                                                                                      const gf::GfMenuOrderMgr::sLog &);
-
 namespace gf {
 
 // Inferred role: order and its priority; original type name unknown.
