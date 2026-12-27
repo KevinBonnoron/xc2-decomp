@@ -363,6 +363,7 @@ void GfComEffectCaster::procMsgFxFootPrintEv(fw::MessageObject *object, MsgFxFoo
   int foot = message.unknown08 == 1 ? 0 : message.unknown08 == 0 ? 1 : -1;
   mm::mtl::FixStr<128> name("cmn_100_000");
   mm::Mat44 matrix;
+  // The game does not check foot either: with -1 it reads the word before the table (0x7100505118).
   if (!getEfpMatrix(unknown010[foot], matrix)) {
     return;
   }
