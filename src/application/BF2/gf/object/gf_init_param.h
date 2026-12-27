@@ -269,11 +269,10 @@ public:
   // default constructor and `param.setupForUi(id, ...)` load it after them (19 rows differ; the camera from an accessor: 19). addEnemyObject is the only caller of setupForUi.
   GfInitParamEnemy(u32 enArrange, VIEWCAM camera) : GfInitParamEnemy() { setupForUi(enArrange, camera); }
   GfInitParamEnemy()
-      : GfInitParam(OBJECT_TYPE_ENEMY, 4), unknown90(nullptr), unknown98(0), m_enArrangeID(0), m_bladeID(0), unknowna4(0), unknowna8(0), unknownac(1), unknownae(0), unknownaf(0),
-        unknownb0(GFATTACH_UNKNOWN_0) {
+      : GfInitParam(OBJECT_TYPE_ENEMY, 4), m_assetSetup(nullptr), unknown90(nullptr), unknown98(0), m_enArrangeID(0), m_bladeID(0), unknowna4(0), unknowna8(0), unknownac(1), unknownae(0),
+        unknownaf(0), unknownb0(GFATTACH_UNKNOWN_0) {
     unknown08 = unknown030_4;
     unknown82 = true;
-    m_assetSetup = nullptr;
   }
 
   GfAssetSetup *m_assetSetup; // Inferred role: asset setup overriding the default one; original member name unknown.
@@ -484,10 +483,15 @@ static_assert(sizeof(GfInitParamWeapon) == 0x1f0, "");
 
 class GfInitParamEnWeapon : public GfInitParam {
 public:
+  GfInitParamEnWeapon()
+      : GfInitParam(OBJECT_TYPE_EN_WEAPON, 6), m_assetSetup(nullptr), unknown90(false), unknown91(false), m_enArrangeID(0), m_GF_OBJ_HANDLE(unknown020), unknown130(GFATTACH_UNKNOWN_0) {}
+
   u32 getEnArrangeID() const override;
 
   GfAssetSetup *m_assetSetup; // Inferred role: asset setup overriding the default one; original member name unknown.
-  u8 _90[0x98 - 0x90];
+  bool unknown90;             // Role and original member name unknown; cleared by the constructor.
+  bool unknown91;             // Role and original member name unknown; cleared by the constructor.
+  u8 _92[0x98 - 0x92];
   GfAppend m_append; // Inferred role: append; original member name unknown.
   u32 m_enArrangeID;
   u8 _124[0x128 - 0x124];

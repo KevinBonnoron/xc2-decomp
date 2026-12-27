@@ -386,6 +386,31 @@ void GfMenuFieldSkill::StateDispInfo::update(GfMenuFieldSkill *skill, const fw::
   }
 }
 
+void GfMenuFieldSkill::StateDispInfo::enter(GfMenuFieldSkill *skill, ai::State *previous) {
+  if (!skill->unknown218) {
+    GfMenuCallContext *context = GfMenuCallContext::create();
+    const BladeSkillInfo &info = skill->m_startParam.unknown08.front();
+    skill->unknown1c0.clear();
+    GfMenuObjFieldSkill::OpenSkillInfoParam param;
+    param.unknown00 = info.unknown04;
+    param.unknown02 = info.unknown06;
+    param.unknown0c = info.unknown00;
+    GfMenuObjFieldSkill::openSkillInfo(context, 0, param);
+    unknown001 entry;
+    entry.unknown01 = info.unknown06;
+    if (skill->m_startParam.unknown00 == 1) {
+      entry.unknown00 = getTotalSkillIndex(skill, info.unknown04);
+      skill->unknown1b8 = entry.unknown00;
+    } else {
+      entry.unknown00 = -1;
+    }
+    entry.unknown08 = context;
+    skill->unknown1c0.push_back(entry);
+    skill->m_startParam.unknown08.erase(&skill->m_startParam.unknown08.front());
+  }
+  unknown18 = skill->unknown218;
+}
+
 } // namespace gf
 
 template mm::mtl::PtrSingleton<gf::GfMenuFieldSkill>::~PtrSingleton();

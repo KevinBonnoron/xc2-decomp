@@ -117,8 +117,8 @@ public:
 
   // Inferred role: a waiting talk; original type name unknown.
   struct unknown001 {
-    u8 _00[0x2 - 0x0];
-    s8 unknown02; // Inferred role: rest count; original member name unknown.
+    u16 unknown00; // Inferred role: voice id; original member name unknown.
+    s8 unknown02;  // Inferred role: rest count; original member name unknown.
     u8 _03[0x4 - 0x3];
   };
 
@@ -189,6 +189,7 @@ public:
   }
 
   void RegisterNextVoice(const CHR_VOICE_DATA &data);
+  bool RegisterSpecialWin();
   bool RegisterTalk(int id, int voice, int type, int lot, int, int, bool);
   bool IsBladeChangeCondition(int condition, int bdatId, BattleCharacter *character) const;
 

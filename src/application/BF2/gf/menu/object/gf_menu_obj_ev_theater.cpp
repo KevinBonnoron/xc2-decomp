@@ -3,6 +3,7 @@
 #include "bdat.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/adapter/gf_menu_ev_theater_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
@@ -157,6 +158,41 @@ void GfMenuObjEvTheater::updateSubMsgList() {
     }
     }
     m_menuMsgList->setIndex(0);
+  }
+}
+
+void GfMenuObjEvTheater::updateEvthIDList() {
+  u8 *bdat = GfDataBdat::getFP(BDAT_MNU_EVENT_THEATER);
+  if (bdat == nullptr) {
+    return;
+  }
+  int top = Bdat::getIdTop(bdat);
+  m_menuIDList->clear();
+  for (int i = 0; i < Bdat::getIdCount(bdat); i++) {
+    int id = top + i;
+    if (Bdat::getVal(bdat, "category", id).valueU8 != unknown24) {
+      continue;
+    }
+    if (u16 condition = Bdat::getVal(bdat, "condition", id).valueU16) {
+      if (!GfGameCond::isGameCond(condition)) {
+        continue;
+      }
+    }
+    switch (unknown24) {
+    case 1: {
+      u8 chapter = Bdat::getVal(bdat, "chapter", id).valueU8;
+      if (chapter != m_menuMsgList->getContents(m_menuMsgList->getIndex(false)).unknown00) {
+        continue;
+      }
+    } break;
+    case 2: {
+      u8 maincast = Bdat::getVal(bdat, "maincast", id).valueU8;
+      if (maincast != m_menuMsgList->getContents(m_menuMsgList->getIndex(false)).unknown00) {
+        continue;
+      }
+    } break;
+    }
+    m_menuIDList->addContents({static_cast<u32>(id)});
   }
 }
 

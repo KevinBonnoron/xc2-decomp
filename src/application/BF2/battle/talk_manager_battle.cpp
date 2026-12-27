@@ -12,6 +12,7 @@
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
+#include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_param_acc.h"
@@ -24,6 +25,14 @@
 #include "mm_mtl/fixstr.h"
 
 namespace btl {
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match
+// proves; rename if a sibling build gives a symbol.
+// Inferred role: the member of this place of the victory talk is the one who speaks. User: btl::TalkManager::RegisterSpecialWin
+// (0x710008c26c), in both party loops. Without it `cmn x28, #1` of the blade loop stays behind `cbz w19` (721 instructions, 1
+// wrong target): tried `slot == 0` in place with 9 forms of the update (if, ternary, local bool, before or after isFound), 6 null
+// test and loop forms and helpers in one loop only.
+static bool isSpeakerSlot(int slot) { return slot == 0; }
 
 static const int s_bdatDefs[TalkManager::VOICE_TYPE_COUNT] = {-1, gf::BDAT_VO_BATTLE_DRIVER, gf::BDAT_VO_BATTLE_BLADE, gf::BDAT_VO_BATTLE_ENEMY, gf::BDAT_VO_WIN_SP};
 
@@ -828,6 +837,144 @@ gf::GAME_VOICE_HANDLE *TalkManager::PlayVoice(int id, const char *name) {
     }
   }
   return voice;
+}
+
+bool TalkManager::RegisterSpecialWin() {
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_VO_WIN_SP);
+  bool isHomuri = BattleGlobal::get()->unknown65df_6;
+  int id = Bdat::getIdTop(bdat);
+  int count = Bdat::getIdCount(bdat);
+  int num = 0;
+  gf::GF_OBJ_HANDLE *handles[30];
+  u16 ids[30];
+  for (int end = id + count; id < end; id++) {
+    u16 condition = Bdat::getValCheck(bdat, "FLD_CondID", id, 2);
+    if (condition && !Utility::IsSatisfyConditionFld(condition)) {
+      continue;
+    }
+
+    bool isAll = true;
+    gf::GF_OBJ_HANDLE *speaker = gf::unknown020;
+    for (int i = 0; i < 4; i++) {
+      int slot;
+      u32 value;
+      if (i == 0) {
+        slot = -1;
+        value = Bdat::getValCheck(bdat, "NeedChrID", id, 2);
+        if (!static_cast<u16>(value)) {
+          continue;
+        }
+      } else {
+        slot = i - 1;
+        value = Bdat::getArrayValCheck(bdat, "ChrID", id, slot, 2).valueU32;
+        if (!static_cast<u16>(value)) {
+          isAll &= slot != 0;
+          break;
+        }
+      }
+      int chr = static_cast<u16>(value);
+
+      bool isFound = false;
+      if (chr < 10) {
+        for (int party = 0; party < 3; party++) {
+          gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(party);
+          if (driver != gf::unknown020) {
+            gf::DataParamAcc acc(driver);
+            int driverId = acc.isValid() && acc.getObjType() == gf::OBJECT_TYPE_PC ? acc.getBdatId() : 0;
+            if (driverId == chr) {
+              isFound = true;
+              if (isSpeakerSlot(slot)) {
+                speaker = driver;
+              }
+              break;
+            }
+          }
+        }
+        if (slot >= 0 && chr == gf::DRIVER_UNKNOWN_1 && isFound) {
+          int voice = Bdat::getArrayValCheck(bdat, "Voice", id, slot, 3).valueU32;
+          if (voice >= 10000000 && voice <= 10999999 && !Utility::IsSatisfyCondition(8)) {
+            isFound = false;
+          }
+        }
+      } else {
+        for (int party = 0; party < 3; party++) {
+          gf::GF_OBJ_HANDLE *blade = gf::GfGameParty::getHandleBlade(party, -1);
+          if (blade != gf::unknown020) {
+            gf::DataParamAcc acc(blade);
+            int bladeId = acc.isValid() ? acc.getBdatId() : 0;
+            if (isHomuri && (bladeId == gf::BLADE_HOMURA || bladeId == gf::BLADE_HIKARI)) {
+              bladeId = gf::BLADE_HOMURI;
+            }
+            if (bladeId == chr) {
+              isFound = true;
+              if (isSpeakerSlot(slot)) {
+                speaker = blade;
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      isAll &= isFound;
+      if (!isFound) {
+        break;
+      }
+    }
+
+    if (!isAll) {
+      continue;
+    }
+
+    bool isWaiting = false;
+    for (const unknown001 &data : unknown880) {
+      bool isSame = data.unknown00 == id;
+      isWaiting |= isSame;
+      if (isSame) {
+        break;
+      }
+    }
+    bool isAdd = num < 30 && !isWaiting;
+    if (isAdd) {
+      handles[num] = speaker;
+      ids[num] = id;
+      num++;
+    }
+  }
+
+  if (num <= 0) {
+    return false;
+  }
+
+  int index = num == 1 ? 0 : ml::mtRand(num);
+  gf::GF_OBJ_HANDLE *handle = handles[index];
+  u16 voiceId = ids[index];
+  if (!CheckPriority(handle, 15, false)) {
+    return false;
+  }
+
+  Bdat::uVal number = Bdat::getArrayValCheck(bdat, "Voice", voiceId, 0, 3);
+  mm::mtl::FixStr<16> name;
+  name.format("%08u", number);
+  gf::GAME_VOICE_HANDLE *voice = gf::GfGameVoice::playVoice(handle, name.c_str(), gf::CV_PRIO_UNKNOWN_2);
+  if (voice == nullptr) {
+    return false;
+  }
+
+  CHR_VOICE_DATA next = {handle, voice, VOICE_TYPE_WIN_SP, voiceId, 0, 15, 0, 0, 0, {CHARACTER_COUNT, CHARACTER_COUNT, CHARACTER_COUNT, CHARACTER_COUNT}};
+  CHR_VOICE_DATA *registered = unknown008(handle);
+  if (registered != nullptr) {
+    *registered = next;
+  } else {
+    unknown08.push_back(next);
+  }
+
+  if (unknown880.size() >= 4) {
+    unknown880.erase(unknown880.begin());
+  }
+  unknown001 data = {voiceId, 3};
+  unknown880.push_back(data);
+  return true;
 }
 
 } // namespace btl

@@ -28,6 +28,7 @@
 #include "gf/asset/gf_asset_def.h"
 #include "gf/asset/gf_asset_factory.h"
 #include "gf/asset/gf_asset_manager.h"
+#include "gf/asset/gf_asset_name.h"
 #include "gf/asset/gf_asset_pack.h"
 #include "gf/asset/gf_asset_pack_info.h"
 #include "gf/asset/gf_asset_path.h"
@@ -37,6 +38,7 @@
 #include "gf/data/gf_bdat_chrbl.h"
 #include "gf/data/gf_bdat_chrdr.h"
 #include "gf/data/gf_bdat_chrenarrange.h"
+#include "gf/data/gf_bdat_chrenparam.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_item.h"
 #include "gf/data/gf_bdat_rsc.h"
@@ -2787,6 +2789,200 @@ void GfObjFactory::rebuildAssetHandle(GF_OBJ_HANDLE *handle) {
     break;
   }
   }
+}
+
+// Inferred role: whether the driver type of an enemy resource is a driver; original name unknown. A switch: clang makes a table of four bits from it, which gives the `and #0xf; cmp #2` of the
+// game (0x7100588578); `type == 2 || type > 3` written as a test has no such mask.
+static inline bool unknown977(u8 type) {
+  switch (type) {
+  case 0:
+  case 1:
+  case 3:
+    return false;
+  default:
+    return true;
+  }
+}
+
+static u32 getEnemyRace(u32 resource) { return GfBdatRsc::get()->getRscEnRace(resource); }
+
+static GF_OBJ_HANDLE *createEnemyBlade(GfInitParamEnemy &param, GF_OBJ_HANDLE *handle, bool hasEquipBlade, bool isDriver) {
+  if (GfDataEnemy::getEquipBlade(param.getEnArrangeID()) == 0) {
+    return unknown020;
+  }
+  GfInitParamEnemy bladeParam;
+  bladeParam.setupBlade(param);
+  CBdatWrapper wrapper(GfDataBdat::getFP(144));
+  bladeParam.m_cBdatWrapper = &wrapper;
+  bladeParam.unknown44 = 1;
+  bladeParam.unknownac = 1;
+  bladeParam.unknown38 = handle;
+  GF_OBJ_HANDLE *blade = GfObjFactory::createEnemy(bladeParam);
+  if (blade != unknown020) {
+    GF_MOUNT_HANDLE *mount = GfObjUtil::getMountHandle(blade, GFATTACH_UNKNOWN_0);
+    GfAssetName name(GfDataEnemy::getResourceNameModel(param.getEnArrangeID()));
+    if (mount == unknown011) {
+      OPTMNT option = isDriver ? (hasEquipBlade ? OPTMNT_UNKNOWN_3 : OPTMNT_UNKNOWN_1) : OPTMNT_UNKNOWN_2;
+      mount = GfMountManager::createMount(handle, blade, GFATTACH_UNKNOWN_0, option);
+      GfMountManager::addMountHandle(mount, blade);
+    }
+    // Two tests: the game branches on the bit itself (`tbz w28, #0` at 0x71005886ec); with the call at the top of the else arm it is `cbz`.
+    if (!hasEquipBlade) {
+      GfMountManager::addMountHandle(mount, handle);
+    }
+    if (hasEquipBlade) {
+      DataParamAcc acc(blade);
+      GfInitParamWeapon weaponParam;
+      u32 weapon = acc.getEquipWeapon(-1, false);
+      weaponParam.unknown4c = bladeParam.unknown4c;
+      weaponParam.unknown08 = unknown030_5;
+      weaponParam.m_bladeID = weapon;
+      weaponParam.m_GF_OBJ_HANDLE = blade;
+      weaponParam.unknown30 = blade;
+      weaponParam.unknown38 = blade;
+      weaponParam.unknown50 = 0.0f;
+      weaponParam.unknown12c = bladeParam.m_bladeID;
+      weaponParam.unknown1e8 = true;
+      GfObjFactory::createEnemyBladeWeapon(weaponParam, param.getEnArrangeID(), unknown020, blade);
+    } else {
+      DataParamAcc acc(handle);
+      bool isDraw = acc.isWeaponDrawDisp();
+      DataParamAcc bladeAcc(blade);
+      GfInitParamWeapon weaponParam;
+      u32 weapon = bladeAcc.getEquipWeapon(-1, false);
+      weaponParam.unknown08 = unknown030_5;
+      weaponParam.m_bladeID = weapon;
+      weaponParam.unknown50 = isDraw ? 0.0f : 1.0f;
+      weaponParam.m_GF_OBJ_HANDLE = handle;
+      weaponParam.unknown30 = handle;
+      weaponParam.unknown38 = blade;
+      weaponParam.unknown4c = bladeParam.unknown4c;
+      weaponParam.unknown12c = bladeParam.m_bladeID;
+      GfObjFactory::createEnemyBladeWeapon(weaponParam, param.getEnArrangeID(), handle, blade);
+    }
+  }
+  return blade;
+}
+
+// Ruling 8: the weapons of the event enemy and of the field enemy are written out twice. As one static function (with or without the append info inside) clang does not inline it: 548 and 530
+// instructions against 867.
+GF_OBJ_HANDLE *GfObjFactory::createEnemy(GfInitParamEnemy &param) {
+  GfObjManager *manager = GfObjManager::get();
+  if (manager == nullptr) {
+    return unknown020;
+  }
+  if (param.m_enArrangeID == 0) {
+    param.unknowna4 = 1;
+    param.GfInitParam::m_bladeID = 1;
+    param.unknown98 = 1;
+    param.m_enArrangeID = 1;
+  }
+  if (param.unknown98 == 0) {
+    param.unknown98 = GfBdatChrEnArrange::get()->getChrEnArrangeParamID(param.m_enArrangeID);
+  }
+  if (param.unknowna4 == 0) {
+    param.unknowna4 = GfBdatChrEnParam::get()->getChrEnParamResourceID(param.unknown98);
+  }
+  param.unknownaf = GfBdatRsc::get()->getRscEnDrType(param.unknowna4);
+  u32 scale = GfBdatChrEnArrange::get()->getChrEnArrangeScale(param.getEnArrangeID());
+  param.unknown4c *= ((scale == 0 ? 100.0f : scale) + param.unknownae * 0.1f) * 0.01f;
+  if (param.m_bladeID == 0) {
+    param.m_bladeID = GfDataEnemy::getEquipBlade(param.m_enArrangeID);
+  }
+  switch (param.m_enArrangeID) {
+  case 247:
+  case 265:
+  case 275:
+  case 1342:
+    param.unknown82 = false;
+    break;
+  }
+  GF_OBJ_HANDLE *handle = manager->createGfObj(OBJECT_TYPE_ENEMY, param);
+  if (handle == unknown020) {
+    return unknown020;
+  }
+  GF_ASSET_HANDLE *asset = GfAssetFactory::createAssetPackEnemy(param);
+  unknown001(handle, asset, param);
+  manager->addHandle(handle);
+  GfObjSetupEnemy *setup = GfObjSetup::createSetupParam(handle, param);
+  setSkelType(getEnemyRace(param.GfInitParam::m_bladeID), setup);
+  mm::mtl::FixStr<128> model(GfAssetManager::getModelInfo(asset));
+  if (strcmp(model.c_str(), "en070301") == 0) {
+    setup->unknown68 = 2;
+  }
+  GfObjUtil::addDebugName(handle);
+  GF_OBJ_HANDLE *blade = unknown020;
+  if (param.unknown08 == unknown030_4) {
+    bool hasEquipBlade = param.unknownaf == 2 && GfDataEnemy::getEquipBlade(param.m_enArrangeID) != 0;
+    blade = createEnemyBlade(param, handle, hasEquipBlade, unknown977(param.unknownaf));
+  }
+  if (param.isEvent() || (unknown977(param.unknownaf) && (param.unknown08 != unknown030_5 || (param.unknownaf == 2 && GfDataEnemy::getEquipBlade(param.m_enArrangeID) != 0))) ||
+      (param.unknown08 >= unknown030_10 && param.unknown08 <= unknown030_13)) {
+    if (param.isEvent() || (param.unknown08 >= unknown030_10 && param.unknown08 <= unknown030_13)) {
+      GfAppendUtil::setupEventActEnemy(param.unknownb0, handle, param.getEnArrangeID());
+      GfAppendInfo *info = GfObjUtil::getAppendInfo(handle, param.unknownb0);
+      if (info->unknown00[info->unknownb0].size() != 0) {
+        GF_MOUNT_HANDLE *mount = GfMountManager::createMount(handle, unknown020, param.unknownb0, OPTMNT_UNKNOWN_2);
+        GfMountManager::addMountHandle(mount, handle);
+        DataParamAcc acc(handle);
+        bool isDraw = acc.isWeaponDrawDisp();
+        GfWeapon *weapon = GfMountManager::getAppendHandles(handle, param.unknownb0);
+        GfInitParamEnWeapon weaponParam;
+        weaponParam.unknown38 = handle;
+        weaponParam.m_enArrangeID = param.getEnArrangeID();
+        weaponParam.unknown24 = param.unknown24;
+        weaponParam.m_GF_OBJ_HANDLE = unknown020;
+        weaponParam.unknown81 = true;
+        weaponParam.unknown4c = param.unknown4c;
+        weaponParam.unknown40 = param.unknown40 + 1;
+        weaponParam.unknown50 = isDraw ? 0.0f : 1.0f;
+        weaponParam.unknown08 = param.unknown08;
+        for (u32 i = 0; i < static_cast<u32>(info->unknown00[info->unknownb0].size()); i++) {
+          weaponParam.m_bladeID = info->unknown00[info->unknownb0][i]->getRscID();
+          weaponParam.m_append = *info->unknown00[info->unknownb0][i];
+          GF_OBJ_HANDLE *created = createEnWeapon(weaponParam);
+          weapon->getCurrentHandles()[i] = created;
+          GfMountManager::addMountHandle(mount, created);
+          GfObjUtil::setOwner(created, handle);
+        }
+      }
+    } else {
+      GfAppendUtil::setupEnemy(param.unknownb0, handle, param.getEnArrangeID(), blade);
+      GfAppendInfo *info = GfObjUtil::getAppendInfo(handle, param.unknownb0);
+      if (info->unknown00[info->unknownb0].size() != 0) {
+        GF_MOUNT_HANDLE *mount = GfMountManager::createMount(handle, blade, param.unknownb0, OPTMNT_UNKNOWN_2);
+        GfMountManager::addMountHandle(mount, handle);
+        DataParamAcc acc(handle);
+        bool isDraw = acc.isWeaponDrawDisp();
+        GfWeapon *weapon = GfMountManager::getAppendHandles(handle, param.unknownb0);
+        GfInitParamEnWeapon weaponParam;
+        weaponParam.unknown38 = handle;
+        weaponParam.m_enArrangeID = param.getEnArrangeID();
+        weaponParam.unknown24 = param.unknown24;
+        weaponParam.m_GF_OBJ_HANDLE = blade;
+        weaponParam.unknown81 = true;
+        weaponParam.unknown4c = param.unknown4c;
+        weaponParam.unknown40 = param.unknown40 + 1;
+        weaponParam.unknown50 = isDraw ? 0.0f : 1.0f;
+        weaponParam.unknown08 = param.unknown08;
+        for (u32 i = 0; i < static_cast<u32>(info->unknown00[info->unknownb0].size()); i++) {
+          weaponParam.m_bladeID = info->unknown00[info->unknownb0][i]->getRscID();
+          weaponParam.m_append = *info->unknown00[info->unknownb0][i];
+          GF_OBJ_HANDLE *created = createEnWeapon(weaponParam);
+          weapon->getCurrentHandles()[i] = created;
+          GfMountManager::addMountHandle(mount, created);
+          GfObjUtil::setOwner(created, handle);
+        }
+      } else {
+        GF_MOUNT_HANDLE *mount = GfObjUtil::getMountHandle(blade, GFATTACH_UNKNOWN_0);
+        if (mount != unknown011) {
+          GfMountManager::addMountHandle(mount, handle);
+        }
+      }
+    }
+  }
+  manager->callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_1, handle);
+  return handle;
 }
 
 GF_OBJ_HANDLE *GfObjFactory::createExtraModel(GfInitParamExtra &param) {

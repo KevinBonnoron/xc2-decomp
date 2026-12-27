@@ -327,7 +327,7 @@ public:
   u64 unknown65df_3 : 1; // Inferred role: kakusei order; original member name unknown.
   u64 unknown65df_4 : 1; // Inferred role: kakusei; original member name unknown.
   u64 unknown65df_5 : 1; // Inferred role: kakusei finished; original member name unknown.
-  u64 : 1;
+  u64 unknown65df_6 : 1; // Role and original member name unknown.
   u64 unknown65df_7 : 1; // Role and original member name unknown.
   u64 unknown65e0_0 : 1; // Inferred role: game over; original member name unknown.
   u64 unknown65e0_1 : 1; // Role and original member name unknown.
