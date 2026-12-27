@@ -42,6 +42,8 @@ public:
       u32 unknown04; // Inferred role: text index; original member name unknown.
     };
 
+    InputObj() : unknown04(0) {}
+
     u32 unknown00;                                 // Inferred role: input layer object; original member name unknown.
     u32 unknown04;                                 // Role unknown, copied with the object; original member name unknown.
     mm::mtl::FixedVector<unknown001, 8> unknown08; // Inferred role: text overrides; original member name unknown.

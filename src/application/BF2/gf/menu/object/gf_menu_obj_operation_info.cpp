@@ -1,5 +1,6 @@
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 
+#include <algorithm>
 #include <string.h>
 
 #include "bdat.h"
@@ -7,8 +8,12 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_types.h"
+#include "gf/menu/object/gf_menu_obj_mainmenu2.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "mm_math/mm_pnt.h"
+#include "mm_math/mm_rect.h"
 #include "types.h"
+#include "ui/event/ui_event_data.h"
 #include "ui/input/ui_input_layer.h"
 #include "ui/input/ui_input_manager.h"
 #include "ui/input/ui_input_pad.h"
@@ -285,14 +290,157 @@ bool GfMenuObjOperationInfo::exchangeTextRemove(u32 layer, mm::mtl::FixedVector<
   return false;
 }
 
-// Inferred helper: tests whether an input layer object is already listed; original name unknown.
-static bool unknown004(mm::mtl::FixedVector<GfMenuObjOperationInfo::InputObj, 16> &inputs, u32 object) {
-  for (GfMenuObjOperationInfo::InputObj &input : inputs) {
-    if (input.unknown00 == object) {
-      return true;
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the entry holds a layer object and the list has room. Used by MainListener::reciveEvent (0x71004a0820). Forms tried without it: the test in place with `for` and `while` loops and
+// with `continue` (6), the assignment inside the condition, a helper with reference parameters or a member taking a reference (10): none matches.
+static bool canAddInput(const GfMenuObjOperationInfo::InputObj *input, const mm::mtl::FixedVector<GfMenuObjOperationInfo::InputObj, 16> *inputs) {
+  return input->unknown00 != 0 && inputs->size() != inputs->capacity();
+}
+
+void GfMenuObjOperationInfo::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    acc.setDisp(false);
+    createIconTable(acc, m_menuObjOperationInfo->unknown28);
+    return;
+  case 0x21:
+    GfMenuObjUtil::setChildDisp(handle, "LAY_guide", true);
+    m_menuObjOperationInfo->unknown130.clear();
+    acc.setDisp(true);
+    [[clang::fallthrough]];
+  case 0x102: {
+    mm::mtl::FixedVector<InputObj, 16> &inputs = m_menuObjOperationInfo->unknown130;
+    if (inputs.size() != inputs.capacity()) {
+      for (u32 i = 0; i < 4; i++) {
+        InputObj input;
+        input.unknown00 = event.unknown08_params[i];
+        if (canAddInput(&input, &inputs)) {
+          if (!std::any_of(inputs.begin(), inputs.end(), [&input](const InputObj &other) { return other.unknown00 == input.unknown00; })) {
+            inputs.push_back(input);
+          }
+        }
+      }
+      setupList(handle, inputs, m_menuObjOperationInfo->unknown28);
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown004("fade_in_l");
+      param.unknown11 = true;
+      param.unknown14 = 8;
+      param.unknown00 = 0.4f;
+      GfMenuObjUtil::startCtrl(acc.searchChild("LAY_move"), param, nullptr);
     }
+    return;
   }
-  return false;
+  case 0x103: {
+    mm::mtl::FixedVector<InputObj, 16> &inputs = m_menuObjOperationInfo->unknown130;
+    if (inputs.size() != 0) {
+      for (u32 i = 0; i < 4; i++) {
+        if (event.unknown08_params[i] != 0) {
+          for (InputObj *it = inputs.begin(); it != inputs.end(); it++) {
+            if (it->unknown00 == event.unknown08_params[i]) {
+              inputs.erase(it);
+              break;
+            }
+          }
+        }
+      }
+      setupList(handle, inputs, m_menuObjOperationInfo->unknown28);
+    }
+    return;
+  }
+  case 0x104:
+    if (event.unknown08 != 0) {
+      exchangeTextAdd(event.unknown08, m_menuObjOperationInfo->unknown130, m_menuObjOperationInfo->unknown28, handle, event.unknown0c, event.unknown10);
+    }
+    return;
+  case 0x105: {
+    const u32 layer = event.unknown08;
+    if (layer != 0) {
+      u32 action = event.unknown0c;
+      bool enable = event.unknown10 != 0;
+      GfMenuObject::setInputActionEnable(layer, action, enable);
+      bool changed = enable ? exchangeTextAdd(layer, m_menuObjOperationInfo->unknown130, m_menuObjOperationInfo->unknown28, handle, action, 0)
+                            : exchangeTextRemove(layer, m_menuObjOperationInfo->unknown130, m_menuObjOperationInfo->unknown28, handle, action);
+      if (!changed) {
+        setupList(handle, m_menuObjOperationInfo->unknown130, m_menuObjOperationInfo->unknown28);
+      }
+    }
+    return;
+  }
+  case 0x101: {
+    u32 type = event.unknown0c;
+    const bool isDown = type == 1;
+    const bool isUp = !isDown;
+    if (type == 0) {
+      GfMenuObjUtil::setChildDisp(handle, "LAY_guide_up", false);
+      GfMenuObjUtil::setChildDisp(handle, "LAY_guide_down", false);
+      GfMenuObjMainMenu2::setGuideText(event.unknown08);
+    } else {
+      ui::UIStr text;
+      if (event.unknown08 == 0) {
+        text.copy(ui::UIStr(" ", false));
+      } else {
+        u32 id = Bdat::getVal(GfDataBdat::getFP(BDAT_MNU_MSG_OPERATION_GUIDE), "name", event.unknown08).valueU16;
+        text.copy(ui::UIStr(GfDataBdat::getFP(BDAT_MENU_OPERATION_GUIDE), id));
+      }
+      GfMenuObjUtil::setChildDisp(handle, "LAY_guide_up", isUp);
+      GfMenuObjUtil::setChildDisp(handle, "LAY_guide_down", isDown);
+      ui::UIObjectAcc guide(acc.searchChild(isDown ? "TXT_guide" : "TXT_guide_up"));
+      guide.setText(text);
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown004("fade_in_l");
+      param.unknown11 = true;
+      param.unknown14 = 8;
+      param.unknown00 = 0.2f;
+      GfMenuObjUtil::startCtrl(guide.unknown10, param, nullptr);
+    }
+    break;
+  }
+  case 0x106:
+    GfMenuObjUtil::setChildDisp(handle, "LAY_guide", event.unknown08 == 1);
+    break;
+  case 0x107: {
+    const u64 guideParam = event.unknown08_u64;
+    ui::UIObjectAcc guide(acc.searchChild("LAY_guide_up"));
+    GfMenuObjUtil::CtrlParam param;
+    param.unknown0c = 1;
+    param.unknown00 = 0.35f;
+    param.unknown20 = 372;
+    mm::Rect<s16> rect;
+    acc.getLayoutRect("guide_text_bg_up", rect);
+    mm::Pnt<s16> pos;
+    pos.x = rect.x;
+    pos.y = rect.y;
+    const bool isSide = static_cast<u32>(guideParam >> 32) == 1;
+    switch (static_cast<u32>(guideParam)) {
+    case 0: {
+      pos.y -= 72;
+      guide.setPos(pos);
+      param.unknown08 = isSide ? 0x41 : 0x40;
+      break;
+    }
+    case 1: {
+      pos.y += 300;
+      guide.setPos(pos);
+      param.unknown08 = isSide ? 0x22 : 0x20;
+      break;
+    }
+    case 2:
+      pos.y += 300;
+      [[clang::fallthrough]];
+    case 3:
+      guide.setPos(pos);
+      param.unknown08 = 1;
+      break;
+    }
+    GfMenuObjUtil::startCtrl(guide.unknown10, param, nullptr);
+    break;
+  }
+  case 0x22:
+    acc.setDisp(false);
+    break;
+  }
+  ui::UIObjectListener::reciveEvent(event, handle);
 }
 
 } // namespace gf
