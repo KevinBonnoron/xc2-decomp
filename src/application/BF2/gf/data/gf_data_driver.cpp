@@ -654,6 +654,45 @@ u32 GfDataDriver::getExpUsed(const SDataDriver &dataDriver) {
   return GfBdatBtl::get()->getGrowLevelExp(level);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Whether the growth table allows a level above level; user: getEnableLevel (0x71002a97fc). The test written in the loop, with the locals growEnd and next or without any (3 forms), does not match.
+static bool canLevelUp(u32 level, const GfBdatBtl *bdatBattle) {
+  u32 growEnd = bdatBattle->getGrowEnd();
+  u32 next = level + 1;
+  return next <= DRIVER_UNKNOWN_99 && growEnd > next;
+}
+
+bool GfDataDriver::getEnableLevel(u32 &level, u32 &exp, u32 driver) { return getEnableLevel(level, exp, getSDataDriver(driver)); }
+
+bool GfDataDriver::getEnableLevel(u32 &level, u32 &exp, const SDataDriver &dataDriver) {
+  exp = 0;
+  u32 driverLevel = dataDriver.m_level;
+  level = driverLevel;
+  if (driverLevel >= DRIVER_UNKNOWN_99) {
+    return false;
+  }
+
+  u32 totalExp = dataDriver.m_battleExp + dataDriver.m_exp;
+  GfBdatBtl *bdatBattle = GfBdatBtl::get();
+  for (u32 current = driverLevel;; current++) {
+    if (!canLevelUp(current, bdatBattle)) {
+      if (current == driverLevel) {
+        return false;
+      }
+      level = current;
+      exp = totalExp;
+      return true;
+    }
+    u32 needExp = bdatBattle->getGrowLevelExp(current + 1);
+    if (totalExp < needExp) {
+      level = current;
+      exp = totalExp;
+      return true;
+    }
+    totalExp -= needExp;
+  }
+}
+
 bool GfDataDriver::isDummyDriver(u32) { return false; }
 
 bool GfDataDriver::isScenarioMask(u32 driver) {

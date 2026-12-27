@@ -1363,3 +1363,9 @@ which has the size of the game and only a few different rows.
   with the game before any work on registers (`3.0f / 30.0f` is not `3.0f * (1.0f / 30.0f)`).
 - **A helper used at many places may be written out at some of them:** in `gf::GfMenuObjButtonChallenge::MainListener::reciveEvent` (530) only two of the ten starts of a control go through it.
 - **An object such as `gf::GfObjAcc` in a block of its own** lets the loops behind it branch straight to the return (`gmk::GmkSquad::updatePosRotY`, 627).
+- **`and #~7` on a byte offset is a division of addresses, not of pointers.** The difference of two `T *` is exact, so multiplying the index again gives the offset back without any instruction. `(reinterpret_cast<size_t>(it) - reinterpret_cast<size_t>(m_buffer)) / sizeof(T)`
+  is an ordinary unsigned division and leaves the mask. It closed the four instances of `mm::mtl::Vector::insert` (514 instructions), where the game uses both forms in the same function.
+- **A list walk which is two instructions too long:** give each rejected test its own `++it` (`gf::GfAssetManager::updateCheckCacheReload`, 248).
+- **Where an outer `if` ends:** when two nested tests are folded into one `and` too early, something follows the inner `if` in the original (`gf::GfMenuItemList::setupFromShop`, 230).
+- **A struct filled in two steps:** a constructor which takes only the start, then one statement per end, stores all the starts before any end (`gf::CameraUtilities::updateCollision`, 448).
+- **Compile the real unit root** when a `.cpp` is included by another one: some drafts looked far off only because the included file had been compiled alone.
