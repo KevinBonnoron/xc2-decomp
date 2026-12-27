@@ -1,7 +1,7 @@
 #include "event/chara_weight_item.h"
 
 #include "event/chara_util.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 
 namespace event {
 

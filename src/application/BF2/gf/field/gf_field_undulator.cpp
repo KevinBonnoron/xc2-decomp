@@ -1,14 +1,15 @@
-#include "gf/field/gf_field_undulator.h"
-
 #include <math.h>
 
 #include "bdat.h"
 #include "framework/reference_frame.h"
+#include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/field/gf_field_undulator.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
+#include "mm_math/mm_quat_impl_nx.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h"
 
@@ -100,6 +101,82 @@ void GfFieldUndulator::apply(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame) {
   mm::Quat rotation;
   mm::unknown005(rotation, mm::Vec3(pitch, 0.0f, roll));
   world.unknown10 = mm::Quat::mul(rotation, world.unknown10);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol. Role: turns the ground
+// normal back to the largest angle from the up vector. User: gf::GfFieldUndulator::castRay (0x7100340258). Tried without it, all 543 of 543 instructions with 16 to 35 register rows: the statements in
+// the body, in a bare block, the quaternion stores y first, a Quat constructor, a helper for the four components only; a helper taking the largest angle by value gives 542.
+static inline void limitNormalTilt(mm::Vec3 &normal, const mm::Vec3 &up, f32 angle, const GfFieldUndulator::BdatInfo &info) {
+  if (info.unknown04[4] < fabsf(angle)) {
+    mm::Vec3 axis;
+    axis.unknown004(up, normal);
+    if (!axis.unknown003()) {
+      axis.unknown001();
+      f32 limit = angle > 0.0f ? info.unknown04[4] : -info.unknown04[4];
+      axis.unknown001();
+      mm::Quat rotation;
+      f32 half = limit * 0.5f;
+      f32 sine = sinf(half);
+      f32 cosine = cosf(half);
+      rotation.x = axis.x * sine;
+      rotation.y = axis.y * sine;
+      rotation.z = axis.z * sine;
+      rotation.w = cosine;
+      normal = rotation.rotate(up);
+    }
+  }
+}
+
+void GfFieldUndulator::castRay(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame, bool param2) {
+  unknown20 = mm::Vec3::unitY;
+  unknown30 = mm::Vec3::unitY;
+  if (m_bdatInfo.isEnable()) {
+    if (!m_bdatInfo.unknown00 && !m_bdatInfo.unknown01) {
+      return;
+    }
+    const fw::Transform &world = frame->unknown40;
+    mm::Vec3 up = world.unknown10.rotate(mm::Vec3::unitY);
+    mm::Vec3 start = world.unknown00 + up;
+    fw::TColiCheckResult<256> result;
+    result.clear();
+    fw::ColiCheckConfig config;
+    config.unknown14 = true;
+    config.unknown10 = 2;
+    config.unknown04 = 0x80000020;
+    config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0;
+    config.unknown08 = m_createInfo.unknown04;
+    mm::Vec3 end = start - (up + up);
+    fw::ColiCheck::testLineChara(result, start, end, config);
+    if (!result.isHit) {
+      return;
+    }
+    mm::Vec3 normal = mm::Vec3::unitY;
+    f32 angle = 0.0f;
+    f32 nearest = 1.0e12f;
+    u32 count = result.getCount();
+    for (u32 i = 0; i < count; i++) {
+      const mm::Vec3 &hitNormal = result.getNormal(i);
+      f32 hitAngle = mm::acos(up.unknown005(hitNormal));
+      if (hitAngle >= 1.5707964f) {
+        continue;
+      }
+      const mm::Vec3 &position = result.getPosition(i);
+      mm::Vec3 diff = start - position;
+      f32 distance = diff.unknown005(diff);
+      if (nearest < distance) {
+        continue;
+      }
+      normal = hitNormal;
+      nearest = distance;
+      angle = hitAngle;
+    }
+    if (param2) {
+      limitNormalTilt(normal, up, angle, m_bdatInfo);
+    }
+    mm::Quat inverse = mm::Quat::unknown002(world.unknown10);
+    unknown20 = inverse.rotate(normal);
+    unknown30 = inverse.rotate(mm::Vec3::unitY);
+  }
 }
 
 } // namespace gf

@@ -5,7 +5,7 @@
 #include "event/extend.h"
 #include "event/frame_manager.h"
 #include "event/skip_manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/game/event/gf_event_bgm_setup.h"
 #include "gf/game/event/gf_game_event.h"
 #include "ml/rand.h"

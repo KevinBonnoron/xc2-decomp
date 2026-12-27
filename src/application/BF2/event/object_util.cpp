@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 #include "event/manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/animation/gf_com_evt_anim.h"
 #include "gf/object/gf_obj.h"
@@ -320,6 +320,48 @@ void ObjectUtil::drawCamera(const mm::Vec3 &position, const mm::Vec3 &rotation, 
     mm::Pnt<int> bottom(x, y + 10);
     fw::debug::drawLine2D(left, right, color);
     fw::debug::drawLine2D(top, bottom, color);
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: turns the matrix about Y and moves it; user ObjectUtil::drawActor (0x710010d4fc, both placements). Forms tried without it: the statements written at both places, with and
+// without a copy of the position (444 instructions against 459, with setTrans taking its argument by value too).
+static inline void setRotYTrans(mm::Mat44 &matrix, f32 rotationY, const mm::Vec3 &position) {
+  matrix.setRotY(rotationY);
+  mm::Vec3 pos = position;
+  matrix.setTrans(pos);
+}
+
+void ObjectUtil::drawActor(const mm::Vec3 &position, f32 rotationY, f32 height, const mm::Col4 &color, const mm::Vec3 *target) {
+  f32 length = height * 1.2f;
+  f32 width = height * 0.3f;
+  f32 depth = height * 0.15f;
+  f32 radius = height * 0.1f;
+  f32 top = length + radius * -1.4f;
+  mm::Mat44 matrix;
+  setRotYTrans(matrix, rotationY, position);
+  fw::debug::drawCompareZ(false);
+  fw::debug::drawLine(matrix.unknown023(mm::Vec3::zero), matrix.unknown023(mm::Vec3(-width, top, depth)), color);
+  fw::debug::drawLine(matrix.unknown023(mm::Vec3::zero), matrix.unknown023(mm::Vec3(width, top, depth)), color);
+  fw::debug::drawLine(matrix.unknown023(mm::Vec3(-width, top, depth)), matrix.unknown023(mm::Vec3(width, top, depth)), color);
+  fw::debug::drawLine(matrix.unknown023(mm::Vec3::zero), matrix.unknown023(mm::Vec3(0.0f, top, -depth)), color);
+  // The point behind is built member by member for the last two edges: given to the constructor, -depth moves the stores (32 rows).
+  mm::Vec3 back;
+  back.x = 0.0f;
+  back.y = top;
+  back.z = -depth;
+  fw::debug::drawLine(matrix.unknown023(back), matrix.unknown023(mm::Vec3(-width, top, depth)), color);
+  fw::debug::drawLine(matrix.unknown023(back), matrix.unknown023(mm::Vec3(width, top, depth)), color);
+  mm::Vec3 center = position + mm::Vec3(0.0f, length - radius, 0.0f);
+  setRotYTrans(matrix, rotationY, center);
+  fw::debug::drawSphereLine(matrix, radius, color, 12);
+  if (target != nullptr) {
+    mm::Vec3 direction = *target - center;
+    if (!direction.unknown003()) {
+      direction.unknown001();
+    }
+    direction += center;
+    fw::debug::drawArrow(center, direction, color);
   }
 }
 

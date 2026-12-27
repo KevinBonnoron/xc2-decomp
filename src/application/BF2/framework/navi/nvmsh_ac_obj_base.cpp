@@ -365,11 +365,13 @@ void NvmshAcObjBase::calcCenterMeshVec(const _NaviCalcResTbl *resTable, const _N
   calcTargetVecLine(unknown110, center);
 }
 
+// As in getGblConectId, the x test is a value of its own: the copy inlined in NvmshAcObjBaseGbl::coliTest (0x71008ee308) tests y first only then.
 bool NvmshAcObjBase::checkPosRootReadInfo(const _NaviCalcResTbl *resTable) const {
   for (int i = 0; i < unknown5e; i++) {
     int x = unknown66[i].unknown00 - static_cast<s16>(resTable->unknown1b8->unknown48);
     int y = unknown66[i].unknown01 - (resTable->unknown1b8->unknown48 >> 16);
-    if (y > 4 || x > 4 || (y | x) < 0 || resTable->unknown08[y * 5 + x] == nullptr) {
+    const bool isInsideX = x <= 4 && (y | x) >= 0;
+    if (y > 4 || !isInsideX || resTable->unknown08[y * 5 + x] == nullptr) {
       return false;
     }
   }
@@ -670,6 +672,78 @@ static inline void unknown028(mm::Vec3 &vector) {
   }
 }
 
+void NvmshAcObjBase::calcWayPointMeshVec(const _NaviCalcResTbl *resTable) {
+  const unknown007 *connect = resTable->unknown190.unknown10 + unknown5a;
+  const unknown016 *wayPoint = resTable->unknown190.unknown08 + unknown5a;
+  mm::Vec3 near;
+  mm::Vec3 far;
+  const unknown029 *cell;
+  if (connect->unknown00[0].unknown00 == m_naviStMeshId[unknown52].unknown02 && connect->unknown00[0].unknown01 == m_naviStMeshId[unknown52].unknown03 &&
+      connect->unknown00[0].unknown02 == m_naviStMeshId[unknown52].unknown00) {
+    near = mm::Vec3(wayPoint->unknown04);
+    far = mm::Vec3(wayPoint->unknown10);
+    cell = &connect->unknown00[0];
+  } else if (!(connect->unknown00[1].unknown00 == m_naviStMeshId[unknown52].unknown02 && connect->unknown00[1].unknown01 == m_naviStMeshId[unknown52].unknown03 &&
+               connect->unknown00[1].unknown02 == m_naviStMeshId[unknown52].unknown00)) {
+    mm::Vec3 toFirst = unknown110 - mm::Vec3(wayPoint->unknown04);
+    mm::Vec3 toSecond = unknown110 - mm::Vec3(wayPoint->unknown10);
+    _NaviStMeshId id;
+    if (!(toFirst.unknown005(toFirst) >= toSecond.unknown005(toSecond))) {
+      id.unknown02 = connect->unknown00[0].unknown00;
+      id.unknown03 = connect->unknown00[0].unknown01;
+      id.unknown00 = connect->unknown00[0].unknown02;
+    } else {
+      id.unknown02 = connect->unknown00[1].unknown00;
+      id.unknown03 = connect->unknown00[1].unknown01;
+      id.unknown00 = connect->unknown00[1].unknown02;
+    }
+
+    if (id.unknown00_u32 == m_naviStMeshId[unknown52].unknown00_u32) {
+      calcAdjMeshVec(resTable, unknown110, id);
+    } else {
+      calcNextMeshVec(resTable, unknown110, id);
+    }
+    return;
+  } else {
+    near = mm::Vec3(wayPoint->unknown10);
+    far = mm::Vec3(wayPoint->unknown04);
+    cell = &connect->unknown00[1];
+  }
+
+  mm::Vec3 diff = unknown110 - near;
+  mm::Vec3 closest;
+  mm::Vec3 point;
+  // The game holds 0x41735c28, the square of 1.3f * 3.0f; 3.9f squared gives 0x41735c2a. The factors are inferred.
+  if (!(diff.unknown005(diff) <= (1.3f * 3.0f) * (1.3f * 3.0f))) {
+    NvmshUtil::getPosCenterToLine(closest, unknown110, near, far, 0.0f, 1.0f);
+    mm::Vec3 dir = near - far;
+    f32 length = sqrtf(dir.unknown005(dir));
+    dir *= 1.0f / length;
+    dir += dir;
+    point.x = closest.x + dir.x;
+    point.y = dir.y + closest.y;
+    point.z = dir.z + closest.z;
+    mm::Vec3 rest = point - far;
+    if (sqrtf(rest.unknown005(rest)) >= length) {
+      calcTargetVecLine(unknown110, near);
+    } else {
+      calcTargetVecLine(unknown110, point);
+    }
+  } else {
+    _NaviStMeshId id;
+    id.unknown02 = cell->unknown00;
+    id.unknown03 = cell->unknown01;
+    id.unknown00 = cell->unknown02;
+    if (id.unknown00_u32 == m_naviStMeshId[unknown50 - 1].unknown00_u32) {
+      calcTargetVecLine(unknown110, unknown120);
+    } else if (id.unknown00_u32 == m_naviStMeshId[unknown52].unknown00_u32) {
+      calcAdjMeshVec(resTable, unknown110, id);
+    } else {
+      calcNextMeshVec(resTable, unknown110, id);
+    }
+  }
+}
+
 void NvmshAcObjBase::setMoveVec(const mm::Vec3 &vector) {
   f32 dot = m_moveVec.x * vector.x + m_moveVec.z * vector.z;
   static const f32 limit = cosf(0.50265485f);
@@ -945,6 +1019,65 @@ void NvmshAcObjBaseDef::calcColiState(bool &unknown1, bool &unknown2, const _Nav
 }
 
 NvmshAcObjBaseGbl::~NvmshAcObjBaseGbl() {}
+
+bool NvmshAcObjBaseGbl::coliTest(mm::Vec3 &position, NvmshResMan *resMan, const mm::Vec3 &beginPos, const mm::Vec3 &endPos) {
+  unknown50 = 0;
+  _NaviCalcResTbl *resTable = &resMan->m_naviCalcResTbl[getMeshNum()];
+  if (resTable->unknown00 == 0) {
+    unknown28 &= ~1;
+    return false;
+  }
+
+  _NaviCalcResInfo *info = &resMan->m_naviCalcResInfo[static_cast<s16>(resMan->unknown16ec)];
+  if (!checkPosRootReadInfo(resTable)) {
+    unknown28 &= ~1;
+  }
+
+  NvmshColiResult result;
+  result.m_naviCalcResTbl = resTable;
+  result.m_naviCalcResInfo = info;
+  if (seachNaviMesh(result, unknowna0[0].unknown00, (unknown28 & 0x400) != 0, beginPos, unknowna0[0].m_height[0], unknowna0[0].m_height[1], unknowna0[0].m_radius, unknowna0[0].m_seachRadius)) {
+    unknown28 = result.unknown9c == 0 ? unknown28 & ~0x400 : unknown28 | 0x400;
+    unknowna0[0].m_pos = result.unknown20;
+    unknowna0[0].unknown00 = result.unknown70;
+    if (!seachNaviMesh(result, unknowna0[1].unknown00, (unknown28 & 0x400) != 0, endPos, unknowna0[1].m_height[0], unknowna0[1].m_height[1], unknowna0[1].m_radius, unknowna0[1].m_seachRadius)) {
+      unknown28 &= ~1;
+      return false;
+    }
+
+    unknown28 |= 1;
+    unknown28 = result.unknown9c == 0 ? unknown28 & ~0x800 : unknown28 | 0x800;
+    unknowna0[1].unknown00 = result.unknown70;
+    unknowna0[1].m_pos = result.unknown20;
+    position = result.unknown20;
+    if (unknowna0[0].unknown00.unknown00 == unknowna0[1].unknown00.unknown00 && unknowna0[0].unknown00.unknown02 == unknowna0[1].unknown00.unknown02 &&
+        unknowna0[0].unknown00.unknown03 == unknowna0[1].unknown00.unknown03) {
+      return true;
+    }
+
+    NvmshAStarResult route;
+    route.unknown20 = resTable;
+    route.unknown28 = info;
+    route.unknown30 = m_naviStMeshId;
+    route.unknown3c = (unknown38 - unknown56 * sizeof(u16)) / sizeof(_NaviStMeshId);
+    route.unknown40 = unknown66;
+    route.unknown4c = unknowna0[0].unknown00;
+    route.unknown50 = unknowna0[1].unknown00;
+    route.unknown00 = unknowna0[0].m_pos;
+    route.unknown10 = unknowna0[1].m_pos;
+    NvmshUtilSeach seach;
+    if ((unknown10 & 0x20) != 0) {
+      seach.unknown08 = 1;
+    }
+    if (seach.seachAStar(&route)) {
+      unknown50 = route.unknown38;
+    }
+    return true;
+  }
+
+  unknown28 &= ~1;
+  return false;
+}
 
 // The game's body is the same as NvmshAcObjBase::workReset.
 void NvmshAcObjBaseGbl::release() { workReset(); }

@@ -21,6 +21,7 @@
 #include "gf/game/gf_game_scene.h"
 #include "gf/game/gf_game_search_obj.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/game/gf_layer_pause.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_info.h"
 #include "gf/gf_pause.h"
@@ -43,6 +44,7 @@
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
+#include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_queue.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
@@ -175,6 +177,72 @@ static bool unknown003(mm::Vec3 &result, const GfObjSetupEnemy *setup, f32 angle
     }
   }
   return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: true for an object which GfGameObj::updateEnterLeaveObj (0x7100320160) leaves in its enter list without touching it. Written in the loop, the body gives the same
+// 251 instructions with 34 registers exchanged (x24 to x26: the element, the constant and the pointer of FixedList); find_if for the party leader and end/while loop forms give no change.
+static bool isEnterSuspended(GfObjAcc &acc) {
+  if (GfLayerPause::isLayerPause(acc.getLayer()) && !GfPause::isPause(PAUSE_BIT_UNKNOWN_0 | PAUSE_BIT_UNKNOWN_3 | PAUSE_BIT_UNKNOWN_4 | PAUSE_BIT_UNKNOWN_6)) {
+    return true;
+  }
+  GfObjSetup *setup = GfObjUtil::getObjSetup(acc.getHandle());
+  if (!(acc.getModelRadius() > 0.0f) && acc.isValidModel() && setup->unknown1c != 7) {
+    return true;
+  }
+  if (acc.isPartyObj()) {
+    GF_OBJ_HANDLE *leader = GfGameParty::getHandleByHierarchy(1);
+    if (leader != acc.getHandle()) {
+      if (!GfGameObj::isValidGameObj(leader, true, nullptr)) {
+        return true;
+      }
+    }
+  }
+  {
+    DataParamAcc paramAcc(acc.getHandle());
+    if (paramAcc.isScenarioMask()) {
+      return true;
+    }
+  }
+  return (acc.getType() == OBJECT_TYPE_BLADE && GfDataBlade::isDummyBlade(acc.getBladeId())) || (acc.isEnemyBlade() && GfDataBlade::isDummyBlade(acc.getBladeId()));
+}
+
+void GfGameObj::updateEnterLeaveObj(const fw::UpdateInfo &info) {
+  for (mm::mtl::FixedList<INOUT, GAME_UNKNOWN_1024>::iterator it = unknown3f1d0.begin(); it != unknown3f1d0.end();) {
+    GfObjAcc acc(it->m_GF_OBJ_HANDLE);
+    GfGameEvent::applySetDispObject(it->m_GF_OBJ_HANDLE);
+    if (isEnterSuspended(acc)) {
+      ++it;
+      continue;
+    }
+    acc.getAlphaLife();
+    acc.isValidProperty();
+    if (GfObjUtil::testFlag(acc.getHandle(), OBJ_FLAG_UNKNOWN_16)) {
+      if (!acc.getObj()->unknown114.test(1)) {
+        acc.getObj()->setUpdateComponent(true);
+      }
+      ++it;
+      continue;
+    }
+    checkEnableGameObj(*it, acc);
+    if (fadeinGameObj(*it, acc, info)) {
+      it = unknown3f1d0.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  for (mm::mtl::FixedList<INOUT, GAME_UNKNOWN_1024>::iterator it = unknown47a00.begin(); it != unknown47a00.end();) {
+    GfObjAcc acc(it->m_GF_OBJ_HANDLE);
+    GfGameEvent::applySetDispObject(it->m_GF_OBJ_HANDLE);
+    if (GfLayerPause::isLayerPause(acc.getLayer()) && !GfPause::isPause(PAUSE_BIT_UNKNOWN_0 | PAUSE_BIT_UNKNOWN_3 | PAUSE_BIT_UNKNOWN_4 | PAUSE_BIT_UNKNOWN_6)) {
+      ++it;
+    } else if (fadeoutGameObj(*it, acc, info)) {
+      it = unknown47a00.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  flushEvent();
 }
 
 void GfGameObj::checkEnableGameObj(INOUT &inout, GfObjAcc &acc) {

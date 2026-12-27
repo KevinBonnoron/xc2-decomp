@@ -16,6 +16,7 @@
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/algorithm.h"
 #include "mm_mtl/allocator.h"
 #include "mm_mtl/fixed_list.h" // IWYU pragma: keep
 #include "mm_mtl/fixed_vector.h"
@@ -464,6 +465,28 @@ void SoundSsdDriver::releaseHandle(ssd::SoundHandle *handle) {
     }
     unknown1b28.deallocate(handle);
   }
+}
+
+unsigned long long SoundSsdDriver::SoundHandleDelegate(ssd::Delegate::Handle *delegate, ssd::SoundHandle *handle, ssd::SoundHandle::Notify::Type type) {
+  if (static_cast<int>(type) == 1) {
+    typedef ssd::Delegate::Object<SoundSsdDriver, ssd::SoundHandle *, ssd::SoundHandle::Notify::Type> HandleDelegate;
+    {
+      HandleDelegate key;
+      key.object = this;
+      key.function = &SoundSsdDriver::SoundHandleDelegate;
+      ssd::Delegate::Handle *found = handle->m_multiCast.FindDelegate(&key);
+      if (found != nullptr) {
+        handle->RemoveDelegateInternal(found);
+        ssd::SoundMemory::unknown001(found);
+      }
+    }
+    ml::CSNC lock(m_criticalSectionNC);
+    mm::mtl::List<ssd::SoundHandle *>::iterator it = mm::mtl::find(unknown878.begin(), unknown878.end(), handle);
+    if (it == unknown878.end()) {
+      unknown878.insert(unknown878.end(), handle);
+    }
+  }
+  return 0;
 }
 
 void SoundSsdDriver::updateBank() {

@@ -1,9 +1,11 @@
+#include <math.h>
 #include <stddef.h>
 
 #include "anm/anm_look_at_ik_solver.h"
 #include "anm/anm_pose.h"
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_skeleton.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/ik/ik_look_at_solver.h"
 #include "framework/ik/ik_solver.h"
 #include "framework/memory/allocator.h"
@@ -13,6 +15,8 @@
 #include "fw/fw_param_manager.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_quat_impl_nx.h"
@@ -134,6 +138,52 @@ void LookAtIkSolver::onDisable() {
   unknowne0 = mm::Quat::identity;
   unknownf0 = 0.0f;
   unknownf4 = 0.0f;
+}
+
+void LookAtIkSolver::drawDebug() {
+  ReferenceFrame *frame = unknown10.get();
+  if (frame != nullptr) {
+    Transform transform;
+    TransformUtil::mul(frame->unknown40, unknown18->getBoneModelSpace(unknownc8), 1.0f, &transform);
+    if (isEnable()) {
+      mm::Mat44 matrix;
+      matrix.unknown007(unknowna0);
+      debug::drawSphereLine(matrix, 1.0f, mm::Col4::green, 12);
+      debug::drawLine(transform.unknown00, unknowna0, mm::Col4::yellow);
+    }
+
+    f32 up = tanf(unknown80.limitAngleUp) * 0.5f;
+    f32 down = tanf(unknown80.limitAngleDown) * 0.5f;
+    f32 right = tanf(unknown80.limitAngleRight) * 0.5f;
+    f32 left = tanf(unknown80.limitAngleLeft) * 0.5f;
+    mm::Vec3 side;
+    side.unknown004(unknown80.upAxisMS, unknown40.limitAxisMS);
+    const mm::Quat &rotation = frame->unknown40.unknown10;
+    mm::Vec3 top = unknown80.upAxisMS * up;
+    mm::Vec3 bottom = unknown80.upAxisMS * down;
+    mm::Vec3 rightSide = side * right;
+    mm::Vec3 leftSide = -side * left;
+    mm::Vec3 corner0 = top + rightSide + unknown40.limitAxisMS * 0.5f;
+    rotation.unknown006(corner0, corner0);
+    corner0 += transform.unknown00;
+    mm::Vec3 corner1 = rightSide - bottom + unknown40.limitAxisMS * 0.5f;
+    rotation.unknown006(corner1, corner1);
+    corner1 += transform.unknown00;
+    mm::Vec3 corner2 = leftSide - bottom + unknown40.limitAxisMS * 0.5f;
+    rotation.unknown006(corner2, corner2);
+    corner2 += transform.unknown00;
+    mm::Vec3 corner3 = top + leftSide + unknown40.limitAxisMS * 0.5f;
+    rotation.unknown006(corner3, corner3);
+    corner3 += transform.unknown00;
+    debug::drawLine(transform.unknown00, corner0, mm::Col4::red);
+    debug::drawLine(transform.unknown00, corner1, mm::Col4::red);
+    debug::drawLine(transform.unknown00, corner2, mm::Col4::red);
+    debug::drawLine(transform.unknown00, corner3, mm::Col4::red);
+    debug::drawLine(corner0, corner1, mm::Col4::red);
+    debug::drawLine(corner1, corner2, mm::Col4::red);
+    debug::drawLine(corner2, corner3, mm::Col4::red);
+    debug::drawLine(corner3, corner0, mm::Col4::red);
+  }
 }
 
 const mm::mtl::RTTI *LookAtIkSolver::getRTTI() const { return &m_rtti; }
