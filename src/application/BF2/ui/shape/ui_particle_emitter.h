@@ -45,6 +45,7 @@ public:
 };
 
 static_assert(offsetof(UIParticleEmitter::Particle, unknown30) == 0x30, "");
+static_assert(offsetof(UIParticleEmitter::Particle, unknown40) == 0x40, "");
 static_assert(sizeof(UIParticleEmitter::Particle) == 0x60, "");
 static_assert(offsetof(UIParticleEmitter, unknown50) == 0x50, "");
 static_assert(sizeof(UIParticleEmitter::unknown50) == 0x90, "");

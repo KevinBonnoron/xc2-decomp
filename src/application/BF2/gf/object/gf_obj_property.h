@@ -36,6 +36,7 @@ class GfObjPropertyUi;
 struct GfObjPropertyCharacter {
   // Inferred role: state of one row of the BTL_Buff table; original type name unknown.
   struct unknown001 {
+    // User-provided so that Array::reserve, which value-initialises, does not zero the states: the game's GfObjPropertyCharacter() (0x71005ab290) has 119 instructions, 79 without it.
     unknown001() {}
 
     u16 unknown00; // Inferred role: zeroed by GfObjPropertyCharacter::unknown002; original member name unknown.

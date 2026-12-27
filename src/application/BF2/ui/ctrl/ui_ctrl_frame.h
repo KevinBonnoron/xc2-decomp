@@ -54,6 +54,8 @@ static_assert(offsetof(UICtrlFrame::Setting, unknown2c) == 0x2c, "");
 static_assert(offsetof(UICtrlFrame::Setting, unknown30) == 0x30, "");
 static_assert(offsetof(UICtrlFrame::Setting, unknown38) == 0x38, "");
 static_assert(sizeof(UICtrlFrame::Setting) == 0x40, "");
+static_assert(offsetof(UICtrlFrame::ObjPosInfo, unknown00) == 0x00, "");
+static_assert(offsetof(UICtrlFrame::ObjPosInfo, unknown04) == 0x04, "");
 static_assert(sizeof(UICtrlFrame::ObjPosInfo) == 0x08, "");
 
 } // namespace ui

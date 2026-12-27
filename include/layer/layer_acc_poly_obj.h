@@ -11,6 +11,7 @@ namespace layer {
 class LayerBase;
 class LayerObjTopPolyObj;
 struct LayerPolyVertex {
+  // User-provided so that Array<LayerPolyVertex>::reserve, which value-initialises, does not zero the vertices: the game's UIShape::setupBuffer has 228 instructions, 191 without it.
   LayerPolyVertex() {}
 
   f32 unknown00; // Inferred role: x; original member name unknown.
