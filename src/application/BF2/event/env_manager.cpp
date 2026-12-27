@@ -4,8 +4,8 @@
 
 #include "eflib/effect_send_param.h"
 #include "event/manager.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/effect/effect_manager.h"
-#include "fw/fw_debug.h"
 #include "gf/field/gf_field_gimmick.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/field/gf_field_weather.h"

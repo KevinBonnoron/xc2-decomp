@@ -30,6 +30,7 @@
 #include "ml/dev_file_th.h"
 #include "ml/dev_graph.h"
 #include "ml/ml_mem.h"
+#include "ml/rand.h"
 #include "ml/scn.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
@@ -1000,6 +1001,35 @@ void EffectManager::KizunaWork::term() {
       unknown3f0[i] = 0;
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// It places one point of the rope for EffectManager::KizunaWork::init (0x710017514c, 72 instructions). The three stores written in the loop, with a z local or without, and a
+// helper which takes the z value give 72 with 3 rows (the address of point z is formed late).
+static inline void resetRopePoint(mm::Vec3 &point, int index) {
+  point.x = 0.0f;
+  point.y = 0.0f;
+  point.z = index * 0.05f;
+}
+
+void EffectManager::KizunaWork::init() {
+  unknown10 = mm::Vec3::zero;
+  unknown20 = mm::Vec3::zero;
+  unknown410 = unknown440;
+  for (int i = 0; i < static_cast<int>(unknown001); i++) {
+    resetRopePoint(unknown30[i], i);
+    unknown170[i] = unknown30[i];
+    unknown2b0[i].x = 0.0f;
+    unknown2b0[i].y = 0.0f;
+    unknown2b0[i].z = 0.0f;
+  }
+  mm::Vec3 delta = unknown30[1] - unknown30[0];
+  unknown420 = unknown30[unknown001 - 1];
+  unknown450 = delta.unknown007();
+  unknown454 = ml::mtRandf1() * 3.1415927f;
+  unknown458 = 0;
+  unknown45b = true;
+  unknown45a = true;
 }
 
 void EffectManager::create(void *data, EffectCasterBase *caster, int category, f32 scale, bool isLoop) {

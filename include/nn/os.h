@@ -48,6 +48,8 @@ struct alignas(8) TimerEventType {
   u8 _00[0x40];
 };
 
+static_assert(sizeof(TimerEventType) == 0x40, "");
+
 typedef void (*ThreadFunction)(void *argument);
 
 const int HighestThreadPriority = 0;
@@ -66,6 +68,9 @@ struct MemoryInfo {
   u64 unknown08; // Inferred role: size already used; original member name unknown.
   u8 unknown10[0x28];
 };
+
+static_assert(offsetof(MemoryInfo, unknown08) == 0x8, "");
+static_assert(sizeof(MemoryInfo) == 0x38, "");
 
 class Tick {
 public:

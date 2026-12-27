@@ -1,4 +1,5 @@
 #pragma once
+#include "types.h"
 
 namespace mm {
 namespace mtl {
@@ -23,9 +24,15 @@ class ResResolver;
 struct ResStateArray;
 class Skeleton;
 
+// Inferred role: mirror plane of a mirrored animation; original enumerator names unknown.
+enum MIRROR_AXIS {
+  MIRROR_AXIS_UNKNOWN_0,
+};
+
 class Factory {
 public:
-  static bool createASMResource(const ResStateArray &stateArray, const ResResolver &resolver, mm::mtl::IAllocator &allocator, ResASM **resAsm);
+  static s32 createASMResource(const ResStateArray &stateArray, const ResResolver &resolver, mm::mtl::IAllocator &allocator, ResASM **resAsm);
+  static MirrorMapper *createMirrorMapper(const Skeleton *skeleton, s16 *pBonePairTable, MIRROR_AXIS axis, mm::mtl::IAllocator *allocator);
   static Pose *createPose(const Skeleton *skeleton, mm::mtl::IAllocator *allocator);
   static Binding *createReferencePoseAnimation(const Skeleton *skeleton, mm::mtl::IAllocator *allocator);
   static ExtraTruckBuffer *createExtraTruckBuffer(const Skeleton *skeleton, const char *name, mm::mtl::IAllocator *allocator);

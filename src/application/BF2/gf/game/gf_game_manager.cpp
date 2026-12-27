@@ -1458,4 +1458,43 @@ void GfGameManager::postUpdate(const fw::UpdateInfo &info) {
   GfGameEvent::postUpdate(info);
 }
 
+void GfGameManager::update(const fw::UpdateInfo &info) {
+  GfGameState::update(info);
+  GfGameSpeed::update(info);
+  GfGamePad::update(info);
+  GfGameEnv::update(info);
+  if (GfAchievManager::get() != nullptr) {
+    GfAchievManager::get()->update(info);
+  }
+  GfGameObj::update(info);
+  GfGameParty::update(info);
+  GfQuestManager::update(info);
+  GfGameMercenaries::update(info);
+  if (!GfPause::isPause(PAUSE_BIT_UNKNOWN_0)) {
+    if (GfGameScene::get() != nullptr) {
+      GfGameScene::get()->update(info);
+    }
+  }
+  GfGameTalk::update(info);
+  GfGameEvent::update(info);
+  if (GfGameTarget::get() != nullptr) {
+    GfGameTarget::update(info);
+  }
+  if (!GfPause::isPause(PAUSE_BIT_UNKNOWN_0)) {
+    GfGameSalvage::update(info);
+    GfAutoTalkManager::update(info);
+    if (GfGamePlayerFormation::get() != nullptr) {
+      GfGamePlayerFormation::update(info);
+    }
+    if (GfGameManager::get() == nullptr || !GfGameState::test(2)) {
+      GfGameVisible::update(info);
+    }
+    GfGamePlayerUniqueScheduler::update(info);
+    GfGameInsideBattleLock::update(info);
+  }
+  GfGameDepopMeterManager::update(info.unknown04);
+  GfSmnEnemyManager::update(info.unknown04);
+  GfGameVoice::update(info);
+}
+
 } // namespace gf

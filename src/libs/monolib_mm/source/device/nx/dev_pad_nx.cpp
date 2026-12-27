@@ -140,7 +140,7 @@ void DevPadNx::Impl::stateUpdate(f32 time) {
 void DevPadNx::Impl::updatePad(f32 time) { updateNpad(); }
 
 void DevPadNx::Impl::stopVibration(PadData &data) {
-  if (data.m_localConnect && data.unknown7c && (data.m_localStyle | 2) == 3) {
+  if (data.m_localConnect && data.unknown7c && (data.m_localStyle == 1 || data.m_localStyle == 3)) {
     u32 id = data.m_padVibrationInfo.unknown00;
     if (id != 0) {
       nn::hid::VibrationPlayer *player = getVibPlayer(id);
@@ -148,11 +148,88 @@ void DevPadNx::Impl::stopVibration(PadData &data) {
         player->Stop();
         data.unknown110.Disconnect();
         data.unknown148.Disconnect();
-        data.m_padVibrationInfo = PadVibrationInfo(0);
+        data.m_padVibrationInfo.unknown001();
         data.unknown78 = 0.0f;
         data.unknown7c = false;
         data.unknown7d = false;
       }
+    }
+  }
+}
+
+// Inferred role: stops the vibration of a pad and clears its input; original name unknown.
+inline void DevPadNx::Impl::unknown007(PadData &data) {
+  stopVibration(data);
+  data.m_padVibrationInfo.unknown001();
+  data.unknown78 = 0.0f;
+  data.unknown7c = false;
+  data.unknown7d = false;
+  data.m_localStyle = 0;
+  data.m_localBtn = 0;
+  data.m_localALX = 0.0f;
+  data.m_localALY = 0.0f;
+  data.m_localARX = 0.0f;
+  data.m_localARY = 0.0f;
+  data.m_localConnect = false;
+}
+
+void DevPadNx::Impl::updateNpad() {
+  using nn::hid::NpadStyleTag;
+  unknown454c = 0;
+  unknown4540 = -1;
+  for (int i = 0; i < unknown453c; i++) {
+    u32 id = unknown24[i];
+    PadData &data = unknown3638[i];
+    nn::hid::NpadStyleSet styles = nn::hid::GetNpadStyleSet(id);
+    if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleFullKey))) {
+      if (!data.m_localConnect) {
+        initializeVibration<PadFullKeyState>(id, data);
+      } else if (data.m_localStyle != 1) {
+        unknown007(data);
+        initializeVibration<PadHandheldState>(id, data);
+      }
+      unknown454c++;
+    } else if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleJoyDual))) {
+      if (!data.m_localConnect) {
+        initializeVibration<PadJoyDualState>(id, data);
+      } else if (data.m_localStyle != 2) {
+        unknown007(data);
+        initializeVibration<PadHandheldState>(id, data);
+      }
+      unknown454c++;
+    } else if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleHandheld))) {
+      if (!data.m_localConnect) {
+        initializeVibration<PadHandheldState>(id, data);
+      } else if (data.m_localStyle != 3) {
+        unknown007(data);
+        initializeVibration<PadHandheldState>(id, data);
+      }
+      unknown454c++;
+    } else if (data.m_localConnect) {
+      unknown007(data);
+    }
+  }
+
+  for (int i = 0; i < unknown453c; i++) {
+    u32 id = unknown24[i];
+    nn::hid::NpadStyleSet styles = nn::hid::GetNpadStyleSet(id);
+    PadData &data = unknown3638[i];
+    if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleFullKey))) {
+      nn::hid::NpadFullKeyState state;
+      nn::hid::GetNpadState(&state, id);
+      updateTpad(data, state);
+      data.m_localStyle = 1;
+    } else if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleJoyDual))) {
+      nn::hid::NpadJoyDualState state;
+      nn::hid::GetNpadState(&state, id);
+      updateTpad(data, state);
+      data.m_localStyle = 2;
+    } else if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleHandheld))) {
+      unknown4540 = i;
+      nn::hid::NpadHandheldState state;
+      nn::hid::GetNpadState(&state, id);
+      updateTpad(data, state);
+      data.m_localStyle = 3;
     }
   }
 }

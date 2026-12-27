@@ -15,7 +15,7 @@
 #include "event/object_chara.h"
 #include "event/object_manager.h"
 #include "event/skip_manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/object/gf_obj_util.h"
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"

@@ -21,7 +21,8 @@ struct FileHandle {
   void *handle;
 };
 
-// Public SDK names, as in open-ead nnheaders include/nn/fs/fs_files.h; the game imports
+// Public SDK names, as in open-ead nnheaders: the functions in include/nn/fs/fs_files.h, WriteOption and WriteOptionFlag_Flush in
+// include/nn/fs/fs_types.h. The game imports
 // _ZN2nn2fs10CreateFileEPKcl and _ZN2nn2fs9WriteFileENS0_10FileHandleElPKvmRKNS0_11WriteOptionE.
 // ml::DevFileNxTh::writeBlock stores the single word 1 as the option (0x710072b994).
 struct WriteOption {

@@ -3,6 +3,8 @@
 #include <math.h>
 
 #include "battle/misc_battle.h"
+#include "fw/fw_update_info.h"
+#include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 
@@ -30,6 +32,23 @@ void ShakeCameraManager::RegisterData(ShakeCameraElement *element) {
   unknown08.push_back(element);
 }
 
+void ShakeCameraManager::Update(const fw::UpdateInfo &updateInfo) {
+  for (auto it = unknown08.begin(); it != unknown08.end();) {
+    ShakeCameraElement *element = *it;
+    if (unknownb0) {
+      element->StopEternalShake();
+    }
+    f32 time = updateInfo.unknown001(element->unknown18);
+    if (element->Update(time)) {
+      it = unknown08.erase(it);
+      delete element;
+    } else {
+      ++it;
+    }
+  }
+  unknownb0 = false;
+}
+
 ShakeCameraElement::ShakeCameraElement() : unknown08(0), unknown10(0.0f), unknown14(0.0f), unknown18(true) {}
 
 ShakeCameraElement::~ShakeCameraElement() {}
@@ -54,6 +73,77 @@ void ShakeCameraElementRandom::StopEternalShake() {
   if (unknown44 < 0.0f) {
     unknown44 = 0.0f;
   }
+}
+
+bool ShakeCameraElementRandom::Update(f32 time) {
+  int isProgress = ProgressShakeCounter(time);
+  f32 phaseTime = unknown50 + time;
+  switch (unknown4c) {
+  case PHASE_FADE_IN:
+    if (phaseTime < unknown40) {
+      break;
+    }
+    phaseTime -= unknown40;
+    unknown4c = PHASE_KEEP;
+    // fall through
+  case PHASE_KEEP:
+    if (unknown44 < 0.0f || phaseTime < unknown44) {
+      break;
+    }
+    if (unknown48 <= 0.0f) {
+      return true;
+    }
+    phaseTime -= unknown44;
+    unknown4c = PHASE_FADE_OUT;
+    // fall through
+  case PHASE_FADE_OUT:
+    if (phaseTime >= unknown48) {
+      return true;
+    }
+    break;
+  }
+  unknown50 = phaseTime;
+
+  isProgress |= !unknown55;
+  if (isProgress == 1) {
+    f32 power = unknown0c;
+    int type = unknown08;
+    unknown20 = unknown30;
+    mm::Vec3 shift;
+    if (unknown54) {
+      f32 previous = unknown20.y;
+      shift = mm::Vec3::unitY;
+      if (previous > 0.0f || (previous == 0.0f && ml::mtRandf1() > 0.5f)) {
+        shift.y = -shift.y;
+      }
+    } else {
+      Misc::RandomVector(shift);
+    }
+
+    switch (type) {
+    case 0:
+      shift *= power * (ml::mtRandf1() * 0.25f + 0.75f);
+      break;
+    case 1: {
+      if (!unknown55) {
+        unknown20 = mm::Vec3::unitZ;
+      }
+      f32 angle = ml::mtRandf1() * 0.25f + 0.75f;
+      mm::Vec3 direction = mm::Vec3::unitZ;
+      Misc::TurnDirectionAngle(direction, shift, power * angle, true);
+      shift = direction;
+      break;
+    }
+    case 2:
+      break;
+    default:
+      return true;
+    }
+
+    unknown30 = shift;
+    unknown55 = true;
+  }
+  return false;
 }
 
 void ShakeCameraElementRandom::CalcShift(const mm::Vec3 &position, const mm::Vec3 &target, mm::Vec3 &positionShift, mm::Vec3 &targetShift) {
@@ -208,6 +298,32 @@ void ShakeCameraElementCameraAxis::SetData(SHAKE_AXIS shakeAxis, int loopCount, 
     unknown48 = false;
     break;
   }
+}
+
+void ShakeCameraElementCameraAxis::CalcShift(const mm::Vec3 &position, const mm::Vec3 &target, mm::Vec3 &positionShift, mm::Vec3 &targetShift) {
+  mm::Vec3 forward;
+  forward.x = position.x - target.x;
+  forward.y = position.y - target.y;
+  forward.z = position.z - target.z;
+  Misc::Normalize(forward);
+  mm::Vec3 axis;
+  if (unknown44 == SHAKE_AXIS_FRONT || unknown44 == SHAKE_AXIS_BACK) {
+    axis = forward;
+  } else {
+    mm::Vec3 right;
+    right.unknown004(mm::Vec3::unitY, forward);
+    Misc::Normalize(right);
+    if (unknown44 == SHAKE_AXIS_RIGHT || unknown44 == SHAKE_AXIS_LEFT) {
+      axis = right;
+    } else {
+      axis.unknown004(forward, right);
+    }
+  }
+  if (unknown48) {
+    axis = -axis;
+  }
+  unknown20 = axis;
+  ShakeCameraElementAxis::CalcShift(position, target, positionShift, targetShift);
 }
 
 } // namespace btl

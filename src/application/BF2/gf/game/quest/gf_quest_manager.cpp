@@ -1209,4 +1209,45 @@ void GfQuestManager::setCurrentQuest(QuestID quest) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: one bit per task of `quest` whose condition holds now. Its user is GfQuestManager::updateCurrentTaskCondition (1.0.0: 0x710036acdc, 209 instructions). Forms tried without
+// it: the loop written in the caller (208 instructions), the helper taking the QuestID by reference (208), the list accessor passed in (206).
+static u32 getTaskConditionBits(QuestID quest) {
+  u32 conditionBits = 0;
+  if (!quest.empty()) {
+    QuestListAcc *questListAcc = QuestListAcc::get();
+    for (u32 taskIndex = 0; taskIndex < 4; taskIndex++) {
+      u32 condition = questListAcc->getTaskTaskCondition(QuestTaskParam(quest, taskIndex, TASK_STATE_UNKNOWN_0).unknown08, taskIndex);
+      if (condition != 0) {
+        conditionBits |= GfGameCond::isGameCond(condition) ? 1 << taskIndex : 0;
+      }
+    }
+  }
+  return conditionBits;
+}
+
+void GfQuestManager::updateCurrentTaskCondition() {
+  static QuestID s_quest;
+  static u32 s_conditionBits = 0xffffffff;
+  QuestID quest = getProgressCurrentQuest(QTYPE_UNKNOWN_0);
+  u32 conditionBits = getTaskConditionBits(quest);
+  if (s_quest == quest && s_conditionBits == conditionBits) {
+    return;
+  }
+
+  u32 changed = s_conditionBits ^ conditionBits;
+  u32 taskIndex = 0;
+  for (u32 i = 0; i < 4; i++) {
+    if (changed & (1 << i)) {
+      taskIndex = i;
+      break;
+    }
+  }
+  // __LINE__ must be 1275 as in the original file: it is the line argument of operator new (mov w3, #0x4fb).
+#line 1275
+  s_pThis->unknown2e788.push_back(new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) QuestTaskParam(quest, taskIndex, TASK_STATE_UNKNOWN_0));
+  s_quest = quest;
+  s_conditionBits = conditionBits;
+}
+
 } // namespace gf
