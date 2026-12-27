@@ -13,7 +13,6 @@ namespace mm {
 struct Vec3;
 
 namespace mtl {
-class ReferenceObject;
 class RTTI;
 } // namespace mtl
 } // namespace mm
@@ -21,6 +20,10 @@ class RTTI;
 namespace anm {
 class ResASM;
 } // namespace anm
+
+namespace fw {
+class EffectResData;
+} // namespace fw
 
 namespace gf {
 
@@ -52,9 +55,10 @@ public:
   GfExtendPacking();
   ~GfExtendPacking() override;
   const mm::mtl::RTTI *getRTTI() const override;
+  void registerSoundTrigger();
 
-  anm::ResASM *unknown10;              // Inferred role: asm resource, released through its anmlib reference count by the destructor; original member name unknown.
-  mm::mtl::ReferenceObject *unknown18; // Inferred role: object released by the destructor; original member name unknown.
+  anm::ResASM *unknown10;       // Inferred role: asm resource, released through its anmlib reference count by the destructor; original member name unknown.
+  fw::EffectResData *unknown18; // Inferred role: effect data of the asm annotations, released by the destructor; original member name unknown.
   mm::mtl::FixedQueue<fw::SoundResTriggerImporter::unknown001 *, 8> unknown20; // Inferred role: sound triggers registered by registerSoundTrigger; original member name unknown.
 };
 
@@ -104,7 +108,8 @@ public:
   static void rebuildAssetHandle(GF_OBJ_HANDLE *handle);
   static GF_OBJ_HANDLE *createSmnEnemy(int id, const mm::Vec3 &position, const mm::Vec3 &rotation, bool flag);
   static bool destroyObjHandle(GF_OBJ_HANDLE *handle);
-  static void createUiWeapon(GF_OBJ_HANDLE *handle, u32 blade);
+  static bool createUiWeapon(GF_OBJ_HANDLE *handle, u32 blade);
+  static bool createActViewerWeapon(GF_OBJ_HANDLE *handle, u32 weaponType);
   // Parameters from GfObjFactory::createEnemy (0x7100588280): the weapon parameter, the enemy arrange id, the owner (the enemy, or none) and the blade object. The result is the append handles that
   // createDriverWeapon returns.
   static GfAppendHandles *createEnemyBladeWeapon(GfInitParamWeapon &param, u32 enArrange, GF_OBJ_HANDLE *owner, GF_OBJ_HANDLE *blade);

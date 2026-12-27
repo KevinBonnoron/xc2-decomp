@@ -27,7 +27,7 @@ void StateFieldAirDead::leave(GfComBehaviorPc *behavior, ai::State *next) {}
 void StateFieldAirDead::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   GfComAsm *comAsm = behavior->unknown08->getComponent<GfComAsm>();
-  if (property->unknown110_4) {
+  if (property->unknown110.unknown110_4) {
     if (unknown18) {
       StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_DOWN_01);
     }

@@ -15,7 +15,7 @@ namespace pc {
 
 void StateFieldStart::enter(GfComBehaviorPc *behavior, ai::State *previous) {
   StateUtilField::setSpecialActStatus(*behavior, true);
-  if (!behavior->getProperty()->unknown111_2) {
+  if (!behavior->getProperty()->unknown110.unknown111_2) {
     StateUtil::setTarget(*behavior, unknown020);
   }
 }
@@ -26,7 +26,7 @@ void StateFieldStart::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &in
   GfComPropertyPc *property = behavior->unknown08->getComponent<GfComPropertyPc>();
   GfComAsm *comAsm = behavior->unknown08->getComponent<GfComAsm>();
   if (property->unknown114 == 3) {
-    if (!property->unknown111_3) {
+    if (!property->unknown110.unknown111_3) {
       if (!StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_WATERIDLE)) {
         return;
       }
@@ -39,7 +39,7 @@ void StateFieldStart::update(GfComBehaviorPc *behavior, const fw::UpdateInfo &in
 
       reqState(STATE_ID_UNKNOWN_35);
     }
-  } else if (!property->unknown110_4) {
+  } else if (!property->unknown110.unknown110_4) {
     if (!StateUtilField::execAsmCmd(*comAsm, ASM_CMD_ID_FIELD_FALL)) {
       return;
     }

@@ -54,6 +54,9 @@ public:
   typedef mm::mtl::Delegate<void(GfComEvtAnim *, const CallBackCache &)> CallBackDelegate;
 
   struct SetupInfo {
+    // Defaults stored by createComponent (0x710058e1cc) before it calls setup.
+    SetupInfo() : resAsm(nullptr), state(nullptr), isLocalSpace(true) {}
+
     anm::ResASM *resAsm;
     const char *state;
     bool isLocalSpace;

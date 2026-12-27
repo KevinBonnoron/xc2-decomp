@@ -30,7 +30,7 @@ void StateFieldWaterDeadSink::update(GfComBehaviorPc *behavior, const fw::Update
   const fw::ParamList::unknown005 *entry = list->unknown0c > 9 ? &list->unknown10[9] : nullptr;
   const WaterCommonParam *param = entry != nullptr ? static_cast<const WaterCommonParam *>(entry->param) : nullptr;
   unknown18 += info.unknown04;
-  if (property->unknown110_4 || unknown18 >= param->sinkTime) {
+  if (property->unknown110.unknown110_4 || unknown18 >= param->sinkTime) {
     reqState(STATE_ID_UNKNOWN_36);
   } else if (StateUtilField::getChildFrameHeight(*behavior) <= -param->sinkDepth) {
     property->unknown90 = 0.0f;

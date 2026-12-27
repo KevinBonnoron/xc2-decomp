@@ -13,6 +13,8 @@ namespace gf {
 class GfMenuObjDropItem : public GfMenuObject {
 public:
   struct OpenParam {
+    OpenParam() : unknown00(0), unknown04(0), unknown08(nullptr), unknown10(0) {}
+
     u32 unknown00;      // Inferred role: drop type (gold, heal, get, sell); original member name unknown.
     u32 unknown04;      // Inferred role: amount; original member name unknown.
     u8 *unknown08;      // Inferred role: bdat of the item text; original member name unknown.
