@@ -12476,8 +12476,8 @@ void BattleCharacter::DropHeadPot(f32 rate, int numMin, int numMax, int lvMin, i
     int lv = lvMax > lvMin ? lvMin + (ml::mtRand() >> 2) % (lvMax - lvMin + 1) : lvMax;
     gf::GfDropitemInfo item;
     item.unknown00 = lv >= 1 && lv <= 3 ? 55000 + lv : 55001;
-    item.unknown04 = 1;
-    item.unknown05 = 0;
+    item.unknown04.unknown00 = 1;
+    item.unknown04.unknown01 = 0;
     item.unknown08 = 0;
     item.unknown0c = BattleGlobal::get()->unknown5b60;
     info.unknown28.push_back(item);

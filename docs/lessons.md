@@ -1335,3 +1335,20 @@ of the anm IK solvers gave eight names that way.
 - **The order of the cases can count in a state machine:** `ActionDead` matched only with `case 1` written before `case 0`.
 - **Generate the table first.** For a long and regular function (a table reader, a constructor), list the calls, strings, constants and offsets from the disassembly with a script, find the helper and the loops in that list, then write
   everything at once.
+
+## Small mechanical changes which closed long functions (2026-12-27)
+
+These functions had resisted many forms written by hand. A script which applied one small change at a time to the source, and measured each result, found the form in seconds to minutes. Try these changes one by one on every draft
+which has the size of the game and only a few different rows.
+
+- **A block of its own around a local and the code which uses it** ends its lifetime early. It gave the last row of `btl::UIManager::UpdateMenuData` (1631 instructions), where a helper returning or filling the value and a second
+  `if` did not. In `btl::BattleCharacter::AI_Rescue` (545) the same effect came from `if (isAuto) { ... } else { return false; }` before the common tail, which is the more natural form: look for it first.
+- **The two arms of an `if` written the other way round:** `if (row.unknown08 != 0) { image } else { columns }` closed `gf::GfMenuObjStaffroll::update` (525), `if (!IsProc(true))` first, with the
+  zero declarations in another order, closed `btl::CharacterParameter::CheckUniteCombo` (297).
+- **`if (count >= 0) { if (count != 0) ... } else ...` is not `if (count < 0) ... else if (count != 0) ...`** (`mm::mtl::Vector::resize`).
+- **The type of a loop counter:** `int` and `size_t` failed, `s64` matched (`ml::DrEnvColiObj::setDataAdd`).
+- **A member read again instead of its local copy:** `u32 chunkStart = best->unknown0c + pad;` although `start` holds the same value (`mtl::AssetAllocator<1024>::allocate`, 283).
+- **Two independent stores or declarations exchanged,** also when they are not neighbours (`ml::DrResMdoVtxMeshObj::updateCount`; `position` before `direction` made a helper of `AI_Rescue` unnecessary).
+- **Neighbouring stores to one element moved into a small inline helper** (`fw::EffectManager::KizunaWork::init`).
+- **A helper called twice by its only user is not proven by the match** before its body has been written at both calls: in `UpdateMenuData` that form matched too.
+- **A callee which is missing from the unit changes its caller.** Without the body of `castFoot` in the unit the out parameter counts as escaped, and `anm::FootPlacementIKSolver::doFootPlacement` read it again after every later call.
