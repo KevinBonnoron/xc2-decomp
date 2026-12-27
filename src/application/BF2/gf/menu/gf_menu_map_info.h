@@ -1,4 +1,5 @@
 #pragma once
+#include "mm_mtl/fixstr.h"
 #include <stddef.h>
 
 #include "mm_math/mm_pnt.h"
@@ -72,6 +73,7 @@ public:
   static bool getMapSegImageOffs(mm::Pnt<s16> &offset);
   static bool getMapRatio(f32 &x, f32 &y);
   static bool getMiniIconList(u32 type, const mm::mtl::Vector<MiniIcon> **list);
+  static bool getMapSegImageName(u32 x, u32 y, mm::mtl::FixStr<64> &name);
   static bool getMapSize(s16 &left, s16 &top, s16 &right, s16 &bottom);
   static bool getCurMapAreaInfo(MapAreaInfo &info);
 

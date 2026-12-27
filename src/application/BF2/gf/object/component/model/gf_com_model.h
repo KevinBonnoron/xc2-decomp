@@ -116,6 +116,9 @@ public:
   void bindReferenceFrameToBone(u16 bone, mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame);
   void unbindReferenceFrameToBone(mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame);
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  anm::Pose *getPose() const { return unknown30; }
+
   GF_ASSET_HANDLE *unknown10;                          // Inferred role: asset handle stored by setup at 0x71005302ec; original name unknown.
   fw::ModelObject *unknown18;                          // Inferred role: model object; original member name unknown.
   mm::mtl::IntrusivePtr<fw::ReferenceFrame> unknown20; // Inferred role: reference frame; original member name unknown.

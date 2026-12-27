@@ -152,6 +152,8 @@ class GfInitParamDriver : public GfInitParam {
 public:
   // Inferred role: weapon; original type name unknown.
   struct unknown031 {
+    unknown031(int slot, u32 weaponType, u32 attribute, u32 blade, u32 pair = 0) : unknown00(slot), unknown01(weaponType), unknown02(attribute), unknown04(blade), unknown06(pair) {}
+
     s8 unknown00; // Inferred role: slot; original member name unknown.
     u8 unknown01; // Inferred role: weapon type; original member name unknown.
     u8 unknown02; // Inferred role: attribute; original member name unknown.
@@ -180,6 +182,14 @@ public:
   }
 
   bool isAllWeapon() const override;
+
+  // Inferred helper: sets up the act viewer weapon of a driver; original name unknown. Evidence: inlined in GfObjFactory::createUiWeapon (0x71005864b4) and createActViewerWeapon (0x710058a6b8).
+  void unknown005(u32 driver, u32 weapon) {
+    unknown08 = unknown030_10;
+    m_bladeID = driver;
+    unknown90 = weapon;
+    m_allWeapon = true;
+  }
 
   GfAssetSetup *m_assetSetup;                                    // Inferred role: asset setup overriding the default one; original member name unknown.
   u32 unknown90;                                                 // Role and original member name unknown; cleared by the constructor and read by GfObjFactory::createDriver.
@@ -403,6 +413,32 @@ public:
     unknown91 = isCurrent;
   }
 
+  // Inferred helper: sets up the weapon of a ui driver; original name unknown. Evidence: inlined in GfObjFactory::createUiWeapon (0x71005864b4), which loads the camera before the stores.
+  void unknown004(u32 characterType, u32 weapon, VIEWCAM camera, GF_OBJ_HANDLE *owner) {
+    unknown08 = characterType;
+    m_bladeID = weapon;
+    unknown38 = owner;
+    unknown30 = owner;
+    unknown24 = camera;
+    unknown90 = false;
+    unknown40 = 12;
+    unknown81 = false;
+  }
+
+  // Inferred helper: sets up the weapon of an event blade driver; original name unknown. Evidence: inlined in the type 7 block of GfObjFactory::createDriver (0x7100585108), which loads the camera
+  // before the stores.
+  void unknown006(u32 characterType, u32 weapon, VIEWCAM camera, GF_OBJ_HANDLE *owner) {
+    unknown08 = characterType;
+    m_bladeID = weapon;
+    unknown38 = owner;
+    unknown30 = owner;
+    m_GF_OBJ_HANDLE = owner;
+    unknown24 = camera;
+    unknown90 = false;
+    unknown40 = 12;
+    unknown81 = false;
+  }
+
   // Inferred helper: sets up the weapon of a trinity blade; original name unknown. Evidence: inlined in GfObjFactory::createBlade (0x7100586858), which loads the party member before the weapon.
   void unknown007(u32 partyId, u32 weapon, int slot, GF_OBJ_HANDLE *owner, GF_OBJ_HANDLE *driver) {
     unknown08 = unknown030_8;
@@ -489,11 +525,25 @@ static_assert(offsetof(GfInitParamBelonging, unknown130) == 0x130, "");
 
 class GfInitParamExtra : public GfInitParam {
 public:
-  GfAssetSetup *m_assetSetup; // Inferred role: asset setup overriding the default one; original member name unknown.
-  GfAppend m_append;          // Inferred role: append; original member name unknown.
+  GfInitParamExtra() : GfInitParam(OBJECT_TYPE_EXTRA, 6), m_assetSetup(nullptr), unknown118(0) {}
+
+  // Inferred helper: sets the owner and the extra mount npc; original name unknown. Evidence: inlined in GfObjFactory::createDriver (0x7100584aa0), which looks the bone up before the stores.
+  void unknown001(GF_OBJ_HANDLE *owner, u32 resource, const char *bone) {
+    unknown38 = owner;
+    unknown118 = resource;
+    unknown11c = bone;
+  }
+
+  GfAssetSetup *m_assetSetup;     // Inferred role: asset setup overriding the default one; original member name unknown.
+  GfAppend m_append;              // Inferred role: append; original member name unknown.
+  u16 unknown118;                 // Inferred role: resource of the extra mount npc (GfDataDriver::getExtraMountNpcRsc); original member name unknown.
+  mm::mtl::FixStr<16> unknown11c; // Inferred role: bone (GfDataDriver::getExtraMountBone); original member name unknown.
 };
 
 static_assert(offsetof(GfInitParamExtra, m_append) == 0x90, "");
+static_assert(offsetof(GfInitParamExtra, unknown118) == 0x118, "");
+static_assert(offsetof(GfInitParamExtra, unknown11c) == 0x11c, "");
+static_assert(sizeof(GfInitParamExtra) == 0x130, "");
 
 class GfInitParamMapSeamless : public GfInitParam {
 public:

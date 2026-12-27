@@ -72,6 +72,10 @@ public:
   static bool isWalkMode(GfComPropertyPc &property);
   static void setAccessFlag(GfComBehaviorPc &behavior, bool isEnable);
   static GfObj *getAccessTarget(GfComBehaviorPc &behavior);
+  // Inferred role: tells the access target that the action on it starts; original name unknown. Defined in field/gf_pc_state_field_util.h.
+  static void unknown003(GfComBehaviorPc &behavior, GfObj *target);
+  // Inferred role: clears the velocity and the fall and turn speeds of the property; original name unknown. Defined in field/gf_pc_state_field_util.h.
+  static void unknown004(GfComPropertyPc &property);
   static void setLookAtFlag(GfComBehaviorPc &behavior, bool isEnable);
   static void setSlideDirForce(GfComPropertyPc &property);
   static void setEnableLure(GfComBehaviorPc &behavior, bool isEnable);
