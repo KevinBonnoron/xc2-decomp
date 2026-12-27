@@ -51,10 +51,18 @@ public:
     POUCH_BUFF_TYPE_UNKNOWN_12 = 12, // Inferred role: timing counter; original name unknown.
   };
 
+  // Inferred role: the favorite item which a pouch buff was made from; original type name unknown.
+  struct unknown006 {
+    u16 unknown00_0 : 12; // Inferred role: favorite id; original member name unknown.
+    u16 unknown01_4 : 2;  // Inferred role: favorite type; original member name unknown.
+    u16 unknown01_6 : 2;  // Inferred role: favorite rank; original member name unknown.
+  };
+
   struct POUCH_BUFF_DATA {
-    f32 unknown00[14]; // Inferred role: pouch buff params; original member name unknown.
-    u8 _38[0x3b - 0x38];
-    bool unknown3b; // Inferred role: timing flag; original member name unknown.
+    f32 unknown00[13];       // Inferred role: pouch buff params; original member name unknown.
+    unknown006 unknown34[3]; // Inferred role: favorites which gave the buffs; original member name unknown.
+    u8 unknown3a;            // Inferred role: favorite count; original member name unknown.
+    bool unknown3b;          // Inferred role: timing flag; original member name unknown.
   };
 
   DataManager();
@@ -86,6 +94,7 @@ public:
   void RequestPermit(int party, gf::GF_OBJ_HANDLE *target);
   void UpdatePartyGauge(f32 time);
   void UpdatePouchBuff(f32 time);
+  void SetupItemPouchEffect();
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);
