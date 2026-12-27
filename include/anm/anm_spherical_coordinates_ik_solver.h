@@ -23,7 +23,7 @@ public:
     bool unknown30;    // Inferred role: limit initialised; original member name unknown.
   };
 
-  static void solve(const Limit &limit, const mm::Vec3 &target, f32 weight, QsTransform *transform);
+  static bool solve(const Limit &limit, const mm::Vec3 &target, f32 weight, QsTransform *transform);
 };
 
 static_assert(offsetof(SphericalrdinatesIkSolver::Limit, unknown20) == 0x20, "");
