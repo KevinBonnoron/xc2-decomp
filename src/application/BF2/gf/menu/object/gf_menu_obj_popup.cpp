@@ -364,14 +364,10 @@ void GfMenuObjPopup::MainListener::reciveEvent(const ui::EventData &event, u32 h
     name.setDisp(true);
     text01.setDisp(true);
     text02.setDisp(true);
-    page.setDisp(false);
-    pageWpn.setDisp(false);
-    pageItem.setDisp(false);
-    pageIdea.setDisp(false);
-    pageAffinity.setDisp(false);
-    pageOther.setDisp(false);
-    pageDevelop.setDisp(false);
-    pageAchieve.setDisp(false);
+    ui::UIObjectAcc *pages[] = {&page, &pageWpn, &pageItem, &pageIdea, &pageAffinity, &pageOther, &pageDevelop, &pageAchieve};
+    for (u32 i = 0; i < 8; i++) {
+      pages[i]->setDisp(false);
+    }
     flag.setDisp(false);
     face.setDisp(false);
     u8 *titleBdat = GfDataBdat::getFP(BDAT_MNU_MSG_POPUP_TITLE);

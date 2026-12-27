@@ -558,6 +558,14 @@ void GfMenuObjBladeSet::ReleaseListener::reciveEvent(const ui::EventData &event,
   }
 }
 
+// Inferred helper: sets up the cursor over a list of slots; original name unknown.
+static void unknown008(GfMenuObjUtil::CursorParam &param, u32 handle, ui::UIObjectAcc &acc, const char *cursor, u16 type, const char *format) {
+  param.unknown00 = handle;
+  param.unknown04 = acc.searchChild(cursor);
+  param.unknown1a = type;
+  param.unknown08 = format;
+}
+
 // Inferred helper: sends the close events to the named slot layout; original name unknown.
 static void unknown004(ui::UIObjectAcc &owner, const char *slot) {
   unknown164(owner.searchChild(slot), GfMenuTypes::unknown003_259);
@@ -601,10 +609,7 @@ void GfMenuObjBladeSet::BladeSelectListener::reciveEvent(const ui::EventData &ev
   switch (event.unknown00) {
   case 1: {
     GfMenuObjUtil::CursorParam param;
-    param.unknown00 = handle;
-    param.unknown04 = acc.searchChild("IMG_bl_select_cursor");
-    param.unknown1a = 1;
-    param.unknown08 = "LAY_bl_select_bl@%02d";
+    unknown008(param, handle, acc, "IMG_bl_select_cursor", 1, "LAY_bl_select_bl@%02d");
     param.m_cursorSetting.unknown18 = 5;
     m_menuObjBladeSet->unknown58 = GfMenuObjUtil::createCursor(param);
   }
@@ -823,10 +828,7 @@ void GfMenuObjBladeSet::MercenariesSlotBlListener::reciveEvent(const ui::EventDa
     // the handle, the owner accessor and both names gives 651 with 47 lines differing from the same address. The game stores unknown1a after unknown04 and before unknown08
     // (`strh wzr, [sp, #0x22]` at 0x7100408168), as MissionListListener does.
     GfMenuObjUtil::CursorParam param;
-    param.unknown00 = handle;
-    param.unknown04 = owner.searchChild("IMG_mer_slot_cursor");
-    param.unknown1a = 0;
-    param.unknown08 = "LAY_mer_bl@%02d";
+    unknown008(param, handle, owner, "IMG_mer_slot_cursor", 0, "LAY_mer_bl@%02d");
     param.m_cursorSetting.unknown18 = 5;
     m_menuObjBladeSet->unknown88 = GfMenuObjUtil::createCursor(param);
     GfMenuReference::setReferenceNumber(0, 1);
@@ -990,10 +992,7 @@ void GfMenuObjBladeSet::FormSlotListener::reciveEvent(const ui::EventData &event
   switch (event.unknown00) {
   case 1: {
     GfMenuObjUtil::CursorParam param;
-    param.unknown00 = handle;
-    param.unknown04 = owner.searchChild("IMG_bl_form_slot_cursor");
-    param.unknown1a = 0;
-    param.unknown08 = "LAY_bl_form_bl@%02d";
+    unknown008(param, handle, owner, "IMG_bl_form_slot_cursor", 0, "LAY_bl_form_bl@%02d");
     param.m_cursorSetting.unknown18 = 5;
     m_menuObjBladeSet->unknown68 = GfMenuObjUtil::createCursor(param);
     GfMenuObject::disableInput(handle);

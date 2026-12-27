@@ -1136,6 +1136,12 @@ static void unknown006(GfMenuObjHanaCustom *const &menu, u32 blade, u32 part, Me
   menu->m_menuReferenceItem->m_menuItemInfo = equip;
 }
 
+// Inferred helper: removes the operation guide and takes away the input; original name unknown.
+static void unknown007(u32 handle) {
+  GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+  GfMenuObject::disableInput(handle);
+}
+
 void GfMenuObjHanaCustom::PartsListListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjHanaCustom->unknown18);
   ui::UIObjectAcc acc(handle);
@@ -1348,8 +1354,7 @@ void GfMenuObjHanaCustom::PartsListListener::reciveEvent(const ui::EventData &ev
     break;
   }
   case GfMenuTypes::unknown003_258:
-    GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
-    GfMenuObject::disableInput(handle);
+    unknown007(handle);
     break;
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
