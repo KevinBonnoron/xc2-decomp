@@ -285,16 +285,6 @@ bool GfMenuObjOperationInfo::exchangeTextRemove(u32 layer, mm::mtl::FixedVector<
   return false;
 }
 
-// Inferred helper: tests whether an input layer object is already listed; original name unknown.
-static bool unknown004(mm::mtl::FixedVector<GfMenuObjOperationInfo::InputObj, 16> &inputs, u32 object) {
-  for (GfMenuObjOperationInfo::InputObj &input : inputs) {
-    if (input.unknown00 == object) {
-      return true;
-    }
-  }
-  return false;
-}
-
 } // namespace gf
 
 // The game has this instance out of line; its user FixedVector<InputObj, 16>::erase is not written here.
