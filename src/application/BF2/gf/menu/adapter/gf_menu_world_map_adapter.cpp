@@ -157,6 +157,22 @@ u32 GfMenuWorldMapAdapter::convMap2Zone(u32 mapId) {
   return 0;
 }
 
+u32 GfMenuWorldMapAdapter::ListConverter::getMapId() {
+  if (listIndex == -1) {
+    return list->getContents(list->getIndex(false)).unknown00;
+  }
+  if (unknown14) {
+    if (listIndex < list->getSize()) {
+      return list->getContents(list->getPageIndex(listIndex)).unknown00;
+    }
+    return 0;
+  }
+  if (listIndex < list->getSize()) {
+    return list->getContents(listIndex).unknown00;
+  }
+  return 0;
+}
+
 u32 GfMenuWorldMapAdapter::ReferenceConverter::getMapId() { return GfMenuReference::getReferenceWorldMapID(); }
 
 } // namespace gf

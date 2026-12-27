@@ -240,8 +240,8 @@ public:
   static u16 getDriverWeapon(const SDataDriver &dataDriver);
   static u8 getDriverWpnType(u32 driver);
   static u8 getDriverWpnType(const SDataDriver &dataDriver);
-  static u16 getDefaultWpnType(u32 driver);
-  static u16 getDefaultWpnType(const SDataDriver &dataDriver);
+  static u32 getDefaultWpnType(u32 driver);
+  static u32 getDefaultWpnType(const SDataDriver &dataDriver);
   static bool getDriverEquipWpnType(mm::mtl::FixedVector<u16, 32> &weaponTypes, u32 driver);
   static u32 getDriverArtsID(u32 driver, u32 blade, u32 index);
   static u32 getDriverArtsLevel(u32 driver, u32 blade, u32 index);

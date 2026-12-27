@@ -2,6 +2,7 @@
 
 #include "anm/anm_res_asm.h"
 #include "battle/battle_global.h"
+#include "battle/btl_system_balance_access.h"
 #include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
@@ -10,6 +11,7 @@
 #include "battle/misc_battle.h"
 #include "battle/sp_attack_manager.h"
 #include "battle/ui_manager_battle.h"
+#include "battle/utility_battle.h"
 #include "framework/message/message_object.h"
 #include "framework/object/component_object.h"
 #include "framework/object/updatable_object.h"
@@ -18,11 +20,14 @@
 #include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/game/gf_game_inside_battle_lock.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
 #include "gf/object/component/enemy/gf_com_property_enemy.h"
 #include "gf/object/component/enemy/gf_enemy_asm_callback.h"
 #include "gf/object/component/enemy/gf_enemy_battle_property.h"
+#include "gf/object/component/env_sensor/gf_com_env_sensor.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
@@ -30,6 +35,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/rtti.h"
+#include <math.h>
 
 namespace gf {
 struct GF_OBJ_HANDLE;
@@ -155,6 +161,131 @@ void StateBattle::Leave(GfComBehaviorEnemy *behavior, ai::State *next) {
   GetBattleCharacter()->NotifyBattleEnd();
   GfObjAcc acc(static_cast<GfObj *>(behavior->unknown08));
   acc.setFlag(OBJ_FLAG_UNKNOWN_23, true);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Whether the position is too far from its home, horizontally or in height. Single user: StateBattle::CheckReturnHome (1.0.0: 0x710050c8fc), which keeps the flag over the CalcLengthXZ call.
+static bool isOutOfHomeRange(const mm::Vec3 &home, const mm::Vec3 &position, f32 distance, bool isIgnoreHeight, bool isBalance) {
+  f32 length = btl::Misc::CalcLengthXZ(home, position);
+  if (!isIgnoreHeight) {
+    if (length >= distance) {
+      return true;
+    }
+    f32 height = fabsf(home.y - position.y);
+    f32 limit = distance * (1.0f / 3.0f);
+    if (!(limit > 20.0f) && !isBalance) {
+      limit = 20.0f;
+    }
+    if (height >= limit) {
+      return true;
+    }
+  } else if (length >= distance) {
+    return true;
+  }
+  return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Whether height is above base by the limit of the system balance or more. Single user: StateBattle::CheckReturnHome (1.0.0: 0x710050c8fc); the game loads base before height.
+static bool isAboveHeightLimit(f32 base, f32 height) { return height - base >= btl::BtlSystemBalanceAccess::get()->unknowna8 * 0.01f; }
+
+bool StateBattle::CheckReturnHome(btl::BattleCharacter *character, GfComBehaviorEnemy *behavior) {
+  if (!GfGameManager::isPlayEvent()) {
+    if (!btl::BattleGlobal::get()->IsEnableBattle() || btl::BattleGlobal::get()->IsGameOver()) {
+      return false;
+    }
+    if (character->IsDead(0)) {
+      return false;
+    }
+    if (btl::ChainAttackManager::get()->IsProc(false)) {
+      return false;
+    }
+    if (!character->unknownf8e_4) {
+      if (character->unknownf8f_1) {
+        if (!character->IsEnableBackHome()) {
+          return false;
+        }
+      } else {
+        if (character->IsBlade()) {
+          return false;
+        }
+        GF_OBJ_HANDLE *handle = static_cast<GfObj *>(behavior->unknown08)->unknownf8;
+        if (GfGameManager::isEnemyChangeBattleOK()) {
+          GF_OBJ_HANDLE *leaderHandle = btl::Utility::GetLeader();
+          btl::BattleCharacter *leader = btl::CharacterManager::get()->GetCharacterConst(leaderHandle);
+          if (leader != nullptr) {
+            if (!character->unknownf8f_7 && !character->unknownf90_1) {
+              return false;
+            }
+            if (leader->IsDead(0)) {
+              return false;
+            }
+            GfComPropertyEnemy *property = GetProperty();
+            if (GfGameInsideBattleLock::get()->unknown20) {
+              if (!character->unknownf8d_4 && !GfGameInsideBattleLock::isInside(handle)) {
+                character->StartBackHome();
+              }
+              return false;
+            }
+            if (behavior->isOtherMemberHome()) {
+              character->StartBackHome();
+              return false;
+            }
+            if ((property->m_battleProperty.unknown1d == 0 || property->m_battleProperty.unknown1d == 2) && character->unknownf90_1 &&
+                (character->unknown107c == 1 || character->unknown107c == 4 || character->unknown107c == 6)) {
+              GfComPropertyEnemy *enemy = behavior->unknown08->getComponent<GfComPropertyEnemy>();
+              if (enemy != nullptr) {
+                const btl::CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+                f32 height = parameter->unknown34;
+                GfComEnvSensor *sensor = enemy->unknown08->getComponent<GfComEnvSensor>();
+                f32 surface = sensor->m_envSensor.unknown24_1 ? sensor->m_envSensor.m_verticalData.unknown70.unknown00 : btl::Misc::GetLandHeight(character->unknown10, height + 10.0f, true);
+                if (height + character->unknown10.y <= surface) {
+                  character->StartBackHome();
+                  return false;
+                }
+              }
+            }
+            u8 areaType = property->m_battleProperty.unknown1c;
+            if (areaType == 1) {
+              return false;
+            }
+            if (areaType == 2 && character->unknownf94_7) {
+              character->StartBackHome();
+              return false;
+            }
+            mm::Vec3 position = character->unknown10;
+            bool isBalance = btl::BattleGlobal::get()->unknown65e0_5;
+            if (isBalance) {
+              mm::Vec3 current;
+              btl::Misc::GetObjectTransform(character->GetObject(), current, btl::Misc::TRANS_TYPE_POSITION);
+              property->m_battleProperty.unknown00 = current;
+            }
+            mm::Vec3 home = property->m_battleProperty.unknown00;
+            f32 distance = property->m_battleProperty.GetReturnHomeDistance();
+            if (isOutOfHomeRange(home, position, distance, character->unknownf90_0, isBalance)) {
+              character->StartBackHome();
+              return false;
+            }
+            if (areaType == 3) {
+              return false;
+            }
+            f32 characterDistance = property->m_battleProperty.GetReturnHomeCharacterDistance();
+            if (btl::Misc::CalcLengthXZ(position, leader->unknown10) >= characterDistance) {
+              character->StartBackHome();
+              return false;
+            }
+            if (!character->unknownf90_0 && isAboveHeightLimit(leader->unknown10.y, position.y)) {
+              character->StartBackHome();
+            }
+            return false;
+          }
+        }
+      }
+    }
+  }
+  character->ResetAllEffect();
+  reqState(13);
+  return true;
 }
 
 void StateBattle::Update(btl::BattleCharacter *character, GfComBehaviorEnemy *behavior, const fw::UpdateInfo &info) {
