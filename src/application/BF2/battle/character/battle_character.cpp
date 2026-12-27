@@ -43,6 +43,7 @@
 #include "gf/data/gf_bdat_chrenarrange.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_rsc.h"
+#include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_en_book.h"
@@ -8894,6 +8895,29 @@ gf::GF_OBJ_HANDLE *BattleCharacter::GetNearHealPotPosition(f32 range, mm::Vec3 &
   return result;
 }
 
+bool BattleCharacter::CheckInvalidSpAttack() {
+  if (unknowncc8 == gf::BLADE_HIKARI) {
+    const CharacterParameter *parameter = GetCharacterParameterConst(true);
+    if (parameter == nullptr) {
+      return false;
+    }
+    int party = parameter->unknown1c;
+    if (party >= 0 && DataManager::get()->unknown10758[party].unknown105_5) {
+      if (DataManager::get()->unknown10758[party].unknown101 == SP_ATTACK_SLOT && !BattleGlobal::get()->unknown65df_1 && IsControlCharacterGroup()) {
+        ARTS_SLOT_DATA &slot = const_cast<ARTS_SLOT_DATA &>(GetArtsSlotData(SP_ATTACK_SLOT, false, -1));
+        if (slot.unknown00_0 == 0) {
+          return false;
+        }
+        slot.ResetRecast(false, false);
+        TalkManager::get()->NotifyTrigger(unknownf7d, TalkManager::TRIGGER_UNKNOWN_19, 0, 0);
+        return true;
+      }
+      return false;
+    }
+  }
+  return false;
+}
+
 bool BattleCharacter::IsOverlapVert(const BattleCharacter *other) const {
   const CharacterParameter *parameter = GetCharacterParameterConst(true);
   if (parameter == nullptr) {
@@ -10971,14 +10995,14 @@ void BattleCharacter::FullBurstProc() {
     switch (unknown10ae) {
     case 0:
       switch (buddy->unknowncc8) {
-      case 1002:
+      case gf::BLADE_HIKARI:
         if (BattleGlobal::get()->unknown65df_1) {
           StartBladeArts(15, false, false);
         } else {
           StartBladeArts(2, false, false);
         }
         break;
-      case 1003:
+      case gf::BLADE_HOMURI:
         if (Utility::IsSatisfyCondition(15)) {
           StartBladeArts(15, false, false);
         } else {
@@ -13352,7 +13376,7 @@ void BattleCharacter::AfterUpdate() {
         }
       }
       int voice = 52;
-      if ((unknowncc8 == 1001 || unknowncc8 == 1002) && !unknownf94_5) {
+      if ((unknowncc8 == gf::BLADE_HOMURA || unknowncc8 == gf::BLADE_HIKARI) && !unknownf94_5) {
         voice = Utility::IsEnableKakusei(driver->unknownf7d) ? 41 : 52;
       }
       int id = voice > 51 ? trigger : voice;

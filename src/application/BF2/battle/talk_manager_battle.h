@@ -32,6 +32,7 @@ public:
     TRIGGER_UNKNOWN_4 = 4,   // Inferred role: a reaction starts, with the reaction id; original name unknown.
     TRIGGER_UNKNOWN_8 = 8,   // Inferred role: a character dies; original name unknown.
     TRIGGER_UNKNOWN_10 = 10, // Inferred role: the party gauge reaches a new stage; original name unknown.
+    TRIGGER_UNKNOWN_19 = 19, // Inferred role: CheckInvalidSpAttack has reset the recast of the special attack; original name unknown.
     TRIGGER_UNKNOWN_28 = 28, // Inferred role: blade guard, one less for a player; original name unknown.
     TRIGGER_ENEMY_WIN = 26,
     TRIGGER_UNKNOWN_43 = 43, // Inferred role: first of three triggers raised when the character gets the hate, one per custom voice slot; original name unknown.

@@ -20,6 +20,7 @@
 #include "fw/fw_camera.h"
 #include "gf/camera/gimmick/gf_camera_gimmick.h"
 #include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_blade.h"
 #include "gf/game/gf_game_arts_movie.h"
@@ -625,7 +626,7 @@ bool SpAttackManager::RegisterSpAttack(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HAN
   int slot = SP_ATTACK_SLOT;
   if (isReturn && driverCharacter->IsPlayer() && driverCharacter->unknowncc8 == 1 && Utility::IsSatisfyCondition(11) && !ChainAttackManager::get()->IsProc(true)) {
     int bladeId = bladeCharacter->unknowncc8;
-    int pairId = bladeId == 1001 ? 1011 : bladeId == 1011 ? 1001 : 0;
+    int pairId = bladeId == gf::BLADE_HOMURA ? gf::BLADE_UNKNOWN_1011 : bladeId == gf::BLADE_UNKNOWN_1011 ? gf::BLADE_HOMURA : 0;
     if (pairId != 0) {
       const GROUP_DATA *group = driverCharacter->GetGroupDataConst();
       if (group != nullptr) {
@@ -634,7 +635,7 @@ bool SpAttackManager::RegisterSpAttack(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HAN
           if (bladeData->unknown28_3 && bladeData->unknown24 == pairId) {
             if (bladeData->GetKizunaStage(nullptr) == KIZUNA_STAGE_MAX) {
               isTrinity = true;
-              slot = bladeId == 1001 ? 14 : 13;
+              slot = bladeId == gf::BLADE_HOMURA ? 14 : 13;
             }
             break;
           }
