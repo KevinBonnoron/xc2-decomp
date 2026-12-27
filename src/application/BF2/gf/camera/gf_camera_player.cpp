@@ -754,9 +754,7 @@ void PlayerCamera::updateSlope(const mm::Vec3 &) {
     if (target->unknown44 && !(unknown100.y - target->unknown48 > 4.0f)) {
       mm::Vec3 normal = target->unknown50;
       const mm::Vec3 up = mm::Vec3::unitY;
-      f32 cosine = normal.unknown005(up);
-      mm::clampRef(cosine, -1.0f, 1.0f);
-      f32 slope = mm::acos(cosine);
+      f32 slope = mm::unknown034(normal, up);
       if (std::abs(slope) <= 0.0f || std::abs(slope) >= 3.1415927f) {
         unknown042(*this, 0.0f);
         return;
@@ -768,6 +766,7 @@ void PlayerCamera::updateSlope(const mm::Vec3 &) {
       direction.y = 0.0f;
       direction.unknown001();
       side.unknown001();
+      // Ruling 8: mm::unknown034(direction, side) gives 272 instructions against 272 with the first two terms of the dot product added in the other order.
       f32 sideCosine = direction.unknown005(side);
       mm::clampRef(sideCosine, -1.0f, 1.0f);
       f32 angle = mm::acos(sideCosine);
@@ -932,9 +931,7 @@ f32 PlayerCamera::getYaw(const mm::Vec3 &position, const mm::Vec3 &target) {
   }
   from.unknown001();
   to.unknown001();
-  f32 cosine = to.unknown005(from);
-  mm::clampRef(cosine, -1.0f, 1.0f);
-  f32 angle = mm::acos(cosine);
+  f32 angle = mm::unknown034(to, from);
   mm::Vec3 axis;
   CameraUtilities::getRotateAxis(from, to, axis);
   return axis.y < 0.0f ? 6.2831855f - angle : angle;
@@ -955,9 +952,7 @@ f32 PlayerCamera::getPitch(const mm::Vec3 &position, const mm::Vec3 &target) {
   from = rotation.rotate(from);
   from.unknown001();
   to.unknown001();
-  f32 cosine = to.unknown005(from);
-  mm::clampRef(cosine, -1.0f, 1.0f);
-  f32 angle = mm::acos(cosine);
+  f32 angle = mm::unknown034(to, from);
   mm::Vec3 axis;
   CameraUtilities::getRotateAxis(from, to, axis);
   return axis.x < 0.0f ? -angle : angle;

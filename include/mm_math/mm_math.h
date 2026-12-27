@@ -91,6 +91,13 @@ inline f32 asin(f32 r) {
   return asinf(r);
 }
 
+// Inferred role: the angle between two unit vectors, in radians; original name unknown.
+inline f32 unknown034(const Vec3 &a, const Vec3 &b) {
+  f32 cosine = a.unknown005(b);
+  clampRef(cosine, -1.0f, 1.0f);
+  return acos(cosine);
+}
+
 __attribute__((always_inline)) inline void matrixToEuler(const Mat44 &matrix, Vec3 &euler) {
   // asin is the helper above (its assert is the __LINE__ 581 of the game).
   euler.x = mm::asin(-matrix.rows[2][1]);

@@ -362,6 +362,7 @@ bool SpAttackManager::MirrorCopyProc(PROC_DATA &data) {
             BattleGlobal::get()->DeleteUniteComboDirection();
             unknown08 = spCamera;
             unknown20c = 0.0f;
+            // Ruling 8: with gf::GimmickCamera::unknown001 here MirrorCopyProc gives 531 instructions against 530.
             fw::CameraManager::get()->unknown20[0].push(spCamera, 0.0f);
             gf::GimmickCamera *gimmick = spCamera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(spCamera.get()) : nullptr;
             gimmick->setCollision(true);
@@ -534,10 +535,7 @@ bool SpAttackManager::SeparatelyProc(PROC_DATA &data) {
       mm::mtl::IntrusivePtr<fw::Camera> spCamera = gf::GimmickCamera::create(arts.unknownb8_3.unknown00[camera], handle);
       if (spCamera.get() != nullptr) {
         unknown08 = spCamera;
-        fw::CameraManager::get()->unknown20[0].push(spCamera, 0.0f);
-        gf::GimmickCamera *gimmick = spCamera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(spCamera.get()) : nullptr;
-        gimmick->setCollision(true);
-        gimmick->play();
+        gf::GimmickCamera::unknown001(spCamera);
         unknown210 = arts.unknownb8_3.unknown1b_0;
         BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
         if (character != nullptr) {

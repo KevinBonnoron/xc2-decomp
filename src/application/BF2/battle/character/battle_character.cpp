@@ -13126,10 +13126,7 @@ void BattleCharacter::ActionBladeArts() {
         mm::mtl::IntrusivePtr<fw::Camera> camera = gf::GimmickCamera::create(arts.unknownb8_1.unknown00[index], unknown118);
         if (camera.get() != nullptr) {
           BattleGlobal::get()->DeleteUniteComboDirection();
-          fw::CameraManager::get()->unknown20[0].push(camera, 0.0f);
-          gf::GimmickCamera *gimmick = camera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(camera.get()) : nullptr;
-          gimmick->setCollision(true);
-          gimmick->play();
+          gf::GimmickCamera::unknown001(camera);
           BattleGlobal::get()->RegisterElementalComboCamera(camera, unknown128);
           unknownf83 |= 2;
           int group = unknown002(this)->unknown1c;
@@ -13201,10 +13198,7 @@ void BattleCharacter::ActionBladeArts() {
           mm::mtl::IntrusivePtr<fw::Camera> camera = gf::GimmickCamera::create(name.c_str(), handle);
           if (camera.get() != nullptr) {
             BattleGlobal::get()->DeleteUniteComboDirection();
-            fw::CameraManager::get()->unknown20[0].push(camera, 0.0f);
-            gf::GimmickCamera *gimmick = camera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(camera.get()) : nullptr;
-            gimmick->setCollision(true);
-            gimmick->play();
+            gf::GimmickCamera::unknown001(camera);
             BattleGlobal::get()->RegisterElementalComboCamera(camera, unknown128);
           }
         }
@@ -15174,6 +15168,16 @@ static inline void unknown074(BattleCharacter *character, const ARTS_DATA &arts)
   BattleGlobal::get()->UpdateAttackData(character->unknown10cc);
 }
 
+// Inferred role: plays a step of the arts animation and, unless it ends at once, lets it move the character; original name unknown.
+// Ruling 8: with the m_animationSpeed assignment which follows each call moved in here, ActionArts gives 905 instructions against 906.
+inline bool BattleCharacter::unknown067(const ARTS_DATA &arts, int step) {
+  if (SetAnimation(ANIM_ID_UNKNOWN_13, false, arts.unknown08_0 - 1, step, true, true) == 1) {
+    return false;
+  }
+  unknown066(true, true);
+  return true;
+}
+
 void BattleCharacter::ActionArts() {
   const CharacterParameter *parameter = GetCharacterParameterConst(true);
   if (parameter != nullptr && parameter->IsBuff(13)) {
@@ -15262,12 +15266,11 @@ void BattleCharacter::ActionArts() {
       break;
     }
     unknown10c9_4 = arts.unknown2e_7;
-    if (SetAnimation(ANIM_ID_UNKNOWN_13, false, arts.unknown08_0 - 1, 0, true, true) == 1) {
+    if (!unknown067(arts, 0)) {
       unknown074(this, arts);
       isEndAction = true;
       break;
     }
-    unknown066(true, true);
     m_animationSpeed = arts.unknown02_6 == ARTS_DATA::DATA_TYPE_DRIVER ? arts.unknownb8_0.unknown00 : 1.0f;
     if (!arts.unknown2d_6) {
       CalcLocomotionMoveRate(arts.unknown29 * 0.1f + 1.0f);
@@ -15304,12 +15307,11 @@ void BattleCharacter::ActionArts() {
     if (unknownf76_3 == 0) {
       unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
     }
-    if (SetAnimation(ANIM_ID_UNKNOWN_13, false, arts.unknown08_0 - 1, 1, true, true) == 1) {
+    if (!unknown067(arts, 1)) {
       unknown074(this, arts);
       isEndAction = true;
       break;
     }
-    unknown066(true, true);
     m_animationSpeed = arts.unknown02_6 == ARTS_DATA::DATA_TYPE_DRIVER ? arts.unknownb8_0.unknown00 : 1.0f;
     if (!arts.unknown2d_6) {
       CalcLocomotionMoveRate(arts.unknown29 * 0.1f + 1.0f);
@@ -15372,12 +15374,11 @@ void BattleCharacter::ActionArts() {
         break;
       }
     }
-    if (SetAnimation(ANIM_ID_UNKNOWN_13, false, arts.unknown08_0 - 1, 2, true, true) == 1) {
+    if (!unknown067(arts, 2)) {
       unknown074(this, arts);
       isEndAction = true;
       break;
     }
-    unknown066(true, true);
     m_animationSpeed = arts.unknown02_6 == ARTS_DATA::DATA_TYPE_DRIVER ? arts.unknownb8_0.unknown00 : 1.0f;
     if (arts.unknown03_0 == 10) {
       ResetHate();

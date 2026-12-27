@@ -1272,6 +1272,7 @@ private:
     unknownf91_3 = isMove;
     unknownf91_4 = isMoveVertical;
   }
+  bool unknown067(const ARTS_DATA &arts, int step);
   bool unknown034(fw::Message &message);
   bool isAt(const mm::Vec3 &position) const;
   f32 unknown011(const CharacterParameter *parameter, int enhance, f32 rate) const;

@@ -7,18 +7,13 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/intrusive_ptr.h"
+#include "mm_mtl/rtti.h"
 #include "types.h"
 
 namespace fw {
 enum CAMERA_PRIO : int;
 struct UpdateInfo;
 } // namespace fw
-
-namespace mm {
-namespace mtl {
-class RTTI;
-} // namespace mtl
-} // namespace mm
 
 namespace gf {
 
@@ -45,6 +40,13 @@ public:
   static mm::mtl::IntrusivePtr<fw::Camera> create(const char *name);
   static mm::mtl::IntrusivePtr<fw::Camera> create(const char *name, GF_OBJ_HANDLE *handle);
   static mm::mtl::IntrusivePtr<fw::Camera> create(const char *name, const mm::Vec3 &position, f32 rotation);
+  // Inferred role: gives a gimmick camera to the camera manager and plays it with collision; original name unknown.
+  static void unknown001(mm::mtl::IntrusivePtr<fw::Camera> &camera) {
+    fw::CameraManager::get()->unknown20[0].push(camera, 0.0f);
+    GimmickCamera *gimmick = camera.get() != nullptr ? mm::mtl::dynamicCast<GimmickCamera>(camera.get()) : nullptr;
+    gimmick->setCollision(true);
+    gimmick->play();
+  }
   void setReadFile(const char *name);
   void setHandle(GF_OBJ_HANDLE *handle);
   void setLookLock(const mm::Vec3 &position);

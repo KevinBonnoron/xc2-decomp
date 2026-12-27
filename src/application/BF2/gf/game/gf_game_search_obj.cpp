@@ -302,9 +302,7 @@ f32 GfGameSearchObj::getForwardAng(const mm::Vec3 &position, const mm::Vec3 &eye
   }
   mm::Vec3 direction(local.x, 0.0f, local.z);
   direction.unknown001();
-  f32 cosine = direction.unknown005(mm::Vec3::unitZ);
-  mm::clampRef(cosine, -1.0f, 1.0f);
-  f32 angle = mm::acos(cosine) * mm::RAD_TO_DEG;
+  f32 angle = mm::unknown034(direction, mm::Vec3::unitZ) * mm::RAD_TO_DEG;
   f32 negated = -angle;
   return direction.x < 0.0f ? negated : angle;
 }
@@ -320,9 +318,7 @@ f32 GfGameSearchObj::getForwardAng(const mm::Vec3 &position) {
   // The angle is measured against the backward axis: the game multiplies each component of the direction by the negated unitZ (fnmul for y, then fmul and fsub for x
   // and z, 0x710033d1d4..). Written as `-direction.y * unitZ.y - direction.x * unitZ.x - direction.z * unitZ.z` the same instructions come out with the three phi
   // registers of the direction in the other order (17 differing lines); the dot product with the negated axis as one temporary vector is the game's form.
-  f32 cosine = direction.unknown005(mm::Vec3(-mm::Vec3::unitZ.x, -mm::Vec3::unitZ.y, -mm::Vec3::unitZ.z));
-  mm::clampRef(cosine, -1.0f, 1.0f);
-  f32 angle = mm::acos(cosine) * mm::RAD_TO_DEG;
+  f32 angle = mm::unknown034(direction, mm::Vec3(-mm::Vec3::unitZ.x, -mm::Vec3::unitZ.y, -mm::Vec3::unitZ.z)) * mm::RAD_TO_DEG;
   f32 negated = -angle;
   return direction.x > 0.0f ? negated : angle;
 }
