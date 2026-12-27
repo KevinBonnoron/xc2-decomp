@@ -21,6 +21,7 @@
 #include "anm/anm_skeleton.h"
 #include "anm/anm_skeleton_mapper.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_quat.h"
 #include "mm_mtl/allocator.h"
 #include "mm_mtl/vector.h"
 #include "types.h"
@@ -80,6 +81,18 @@ ExtraTruckBuffer *Factory::createExtraTruckBuffer(const Skeleton *skeleton, cons
     }
   }
   return nullptr;
+}
+
+MirrorMapper *Factory::createMirrorMapper(const Skeleton *skeleton, s16 *pBonePairTable, MIRROR_AXIS axis, mm::mtl::IAllocator *pAllocator) {
+  MM_ASSERT(pBonePairTable);
+  MM_ASSERT(pAllocator);
+  if (skeleton == nullptr) {
+    return nullptr;
+  }
+  static const mm::Quat mirrorQuats[] = {mm::Quat(1.0f, 0.0f, 0.0f, 0.0f)};
+  MirrorMapper *mapper = new (pAllocator->allocate(sizeof(MirrorMapper), 8)) MirrorMapper(skeleton, pBonePairTable, mirrorQuats[axis], pAllocator);
+  mapper->addRef();
+  return mapper;
 }
 
 Binding *Factory::createMirrorAnimation(const Binding *binding, const MirrorMapper *mapper, mm::mtl::IAllocator *pAllocator) {

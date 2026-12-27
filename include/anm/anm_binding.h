@@ -14,11 +14,10 @@ class IAllocator;
 namespace anm {
 
 class Animation;
-struct SerialiseArg;
-
 class unknown002;
 
 struct ExtraBinding {
+  ExtraBinding() : unknown00(nullptr) {}
   explicit ExtraBinding(const SerialiseArg &arg);
 
   unknown002 *unknown00; // Inferred role: p extra truck; original member name unknown.
