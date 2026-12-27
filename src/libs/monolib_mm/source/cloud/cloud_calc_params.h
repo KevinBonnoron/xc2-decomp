@@ -18,7 +18,7 @@ class IDrDrawWorkInfo;
 
 namespace cloud {
 
-enum CldTileType {};
+enum CldTileType { CLD_TILE_TYPE_UNKNOWN_2 = 2 };
 
 class CloudCalcParams {
 public:

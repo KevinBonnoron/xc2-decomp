@@ -255,13 +255,13 @@ bool CloudObjReduction::counterRender(bool renderPlane, bool renderMdl) {
   if (renderPlane) {
     CloudObjPlane *plane = objMan->m_cloudObjPlane;
     if (plane != nullptr) {
-      if (objMan->_67) {
+      if (objMan->unknown67) {
         skipPlane = true;
       } else {
         unknown2b00.beginCounter();
         vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
         grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_13, 2, 1, 1);
-        u32 uniform = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
+        u32 uniform = shader->unknown005()->getUniformBlockOfs("U_MDL");
         plane->unknown20[0].setUniformBlock(uniform);
         vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
         unknown2b00.endCounter();
@@ -271,7 +271,7 @@ bool CloudObjReduction::counterRender(bool renderPlane, bool renderMdl) {
         unknown2b18.beginCounter();
         vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
         grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_13, 2, 1, 1);
-        u32 uniform = (shader->unknown38 + shader->unknown58)->getUniformBlockOfs("U_MDL");
+        u32 uniform = shader->unknown005()->getUniformBlockOfs("U_MDL");
         plane->unknown20[1].setUniformBlock(uniform);
         vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
         unknown2b18.endCounter();

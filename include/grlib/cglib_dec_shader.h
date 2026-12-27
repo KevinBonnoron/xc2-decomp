@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "grlib/cglib_shader.h"
 #include "grlib/cglib_vtl_mem_pool.h"
 #include "types.h"
 
@@ -9,8 +10,6 @@ class ALLOC_HANDLE;
 } // namespace mtl
 
 namespace grlib {
-
-class CGLibShader;
 
 // Inferred role: shader file header; original type name unknown.
 struct unknown001 {
@@ -68,6 +67,8 @@ public:
   u32 getShaderMode();
   u32 getDeclarationOfs(const char *name) const;
   void setDeclarationIdx(u32 offset, u32 index);
+  // Inferred role: current shader; original name unknown.
+  CGLibShader *unknown005() const { return unknown38 + unknown58; }
 
   // Inferred role: shader data table entry; original type name unknown.
   struct unknown003 {
