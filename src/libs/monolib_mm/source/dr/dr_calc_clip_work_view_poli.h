@@ -25,7 +25,7 @@ public:
   // normalized component of (point - line point) perpendicular to the line; original parameter names unknown.
   void createLineNormal(mm::Vec3 &normal, const mm::Vec3 &linePoint, const mm::Vec3 &lineDirection, const mm::Vec3 &point) const;
 
-  // Game symbol _ZN2ml22DrCalcClipWorkViewPoli21checkLineNeraPointGetERN2mm4Vec3ES3_RKS2_S5_S5_S5_ (0x71008a99d4, not decompiled yet).
+  // Game symbol _ZN2ml22DrCalcClipWorkViewPoli21checkLineNeraPointGetERN2mm4Vec3ES3_RKS2_S5_S5_S5_ (0x71008a99d4).
   // clipLineTest calls it with six register arguments and no `this`, so it is static. The parameter roles are inferred from that call: the
   // closest points of the line (position, corner direction) and of the line (start, scaled direction); original parameter names unknown.
   static void checkLineNeraPointGet(mm::Vec3 &closest1, mm::Vec3 &closest2, const mm::Vec3 &line1Point, const mm::Vec3 &line1Direction, const mm::Vec3 &line2Point, const mm::Vec3 &line2Direction);
