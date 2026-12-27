@@ -40,6 +40,10 @@ public:
   bool isEnableSelect(int index);
   void setActionEnable(u16 actId, bool enable);
   bool getActionEnable(u16 actId);
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // User: UIInputManager::sendEvent (0x71006d82b8, 80 instructions). With the test written out there, clang folds the test and the copy of unknown28 onto one base
+  // (ldrh w9, [x8, #0x28]!, 81 instructions); a layer pointer or a const EventData & gives 81 too, and a copy read before the test 87.
+  bool hasActionEvent() const { return unknown28.unknown00 != 0; }
   virtual const EventData *getInputEventExt() = 0;
   virtual bool hasEventExt() const;
   virtual void clear();

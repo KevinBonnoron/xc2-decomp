@@ -3,6 +3,8 @@
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/bitflag.h"
+#include "ui/event/ui_event_data.h"
+#include "ui/event/ui_event_manager.h"
 #include "ui/input/ui_input_layer.h"
 #include "ui/input/ui_input_pad.h"
 #include "ui/input/ui_input_pointer.h"
@@ -12,6 +14,27 @@
 namespace ui {
 
 UIInputManager::UIInputManager() : unknown20(0), unknown24(true) {}
+
+void UIInputManager::sendEvent(InputLayerInfo &info) {
+  UIEventManager::EventInfo event;
+  event.unknown00 = info.unknown10->unknown40;
+  if (info.unknown1c != 0 && UIUtil::isValid(info.unknown1c)) {
+    event.unknown00 = info.unknown1c;
+  }
+  if (info.unknown10->unknown10.unknown00 != 0 || info.unknown10->hasActionEvent() || info.unknown10->hasEventExt()) {
+    event.unknown08 = info.unknown10->unknown10;
+    UIEventManager::get()->pushObjectEvent(event);
+  }
+  if (info.unknown10->hasActionEvent()) {
+    event.unknown08 = info.unknown10->unknown28;
+    UIEventManager::get()->pushObjectEvent(event);
+  }
+  if (info.unknown10->hasEventExt()) {
+    event.unknown08 = *info.unknown10->getInputEventExt();
+    UIEventManager::get()->pushObjectEvent(event);
+  }
+  info.unknown10->clear();
+}
 
 void UIInputManager::enable() { unknown24 = true; }
 
@@ -75,6 +98,29 @@ bool UIInputManager::migrateInput(u32 input, u32 handle) {
     UIUtil::getObject(handle)->unknown98.set(2);
   }
   return true;
+}
+
+void UIInputManager::setupInputSelection(u32 input, int index, u32 size) {
+  for (mm::mtl::IntrusiveList<InputLayerInfo>::iterator it = unknown08.begin(); it != unknown08.end(); ++it) {
+    if (it->unknown18 == input) {
+      it->unknown10->setupSelection(index, size);
+      // Ruling 6: the game never sets x0 for this tail call either (0x71006d86ac), so only x1 is prepared.
+      sendEvent(*it);
+      return;
+    }
+  }
+}
+
+void UIInputManager::resetInputSelection(u32 input) {
+  for (mm::mtl::IntrusiveList<InputLayerInfo>::iterator it = unknown08.begin(); it != unknown08.end(); ++it) {
+    if (it->unknown18 == input) {
+      it->unknown10->resetSelection();
+      // Ruling 6: the game never sets x0 for this tail call (0x71006d87fc leaves it as it->unknown10 from the
+      // call above), so the original expression cannot be checked.
+      sendEvent(*it);
+      return;
+    }
+  }
 }
 
 void UIInputManager::setSelectionChecker(u32 input, IUIInputSelectionChecker *checker) {
