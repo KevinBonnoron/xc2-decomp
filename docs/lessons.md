@@ -1422,3 +1422,4 @@ which has the size of the game and only a few different rows.
 - **`(1.0f / x) * member` against `member * (1.0f / x)`**: same `fmul`, but the registers of the load and of the division swap (same function).
 - **An assert string and line inside a function names the shared helper: change the signature of the helper, not the caller.** `mm::clamp(const T &value, T mi, T ma)`, first by value, was the last difference of `DrPixlMan::debugRenderLoupe`; the whole game matches with it.
 - **The branch order rule also holds inside inlined helpers** (`mm::Mat44::unknown030`).
+- **A search whose null test is skipped on one of the two found paths only is written in the function itself** (`proc = &data; break;`), not in a helper which returns the pointer: with the helper clang knows on both paths that the pointer is not null (`btl::BladeArtsManager::StartButtonChallenge`, 109 instructions against 110).

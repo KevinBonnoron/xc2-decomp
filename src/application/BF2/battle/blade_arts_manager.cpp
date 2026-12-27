@@ -1,5 +1,6 @@
 #include "battle/blade_arts_manager.h"
 
+#include "battle/arts_data.h"
 #include "battle/battle_global.h"
 #include "battle/blade_change_manager.h"
 #include "battle/button_challenge.h"
@@ -306,6 +307,51 @@ bool BladeArtsManager::RegisterBladeArts(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_H
     }
   }
   return false;
+}
+
+void BladeArtsManager::StartButtonChallenge(gf::GF_OBJ_HANDLE *handle) {
+  PROC_DATA *proc = nullptr;
+  for (int i = 0; i < unknown198; i++) {
+    PROC_DATA &data = unknown08[i];
+    if (data.unknown00 == handle || data.unknown08 == handle) {
+      proc = &data;
+      break;
+    }
+  }
+  if (proc == nullptr) {
+    return;
+  }
+
+  BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(proc->unknown00);
+  if (driver == nullptr || !driver->IsBattle() || driver->unknownf8e_4 || driver->IsDead(0)) {
+    return;
+  }
+  gf::GF_OBJ_HANDLE *bladeHandle = proc->unknown08;
+  BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(bladeHandle);
+  if (blade == nullptr || !blade->IsBattle() || blade->unknownf8e_4) {
+    return;
+  }
+
+  const ARTS_SLOT_DATA &slot = blade->GetArtsSlotData(proc->unknown18, false, -1);
+  ARTS_DATA data;
+  slot.GetArtsData(data);
+  if (data.unknownb8_1.unknown16 == 0) {
+    return;
+  }
+
+  ButtonChallenge::BUTTON_CHALLENGE_PARAM param;
+  param.unknown00_0 = data.unknownb8_1.unknown14;
+  param.unknown01_6 = data.unknownb8_1.unknown16;
+  param.unknown03_4 = ButtonChallenge::TYPE_DRIVER;
+  param.unknown06_0 = data.unknown03_0;
+  param.unknown04_0 = driver->unknown1107_4;
+  param.unknown08 = CharacterManager::get()->SearchCharacter(driver->unknown128);
+  param.unknown0c = driver->unknownf7d;
+  const CharacterParameter *parameter = driver->GetCharacterParameterConst(true);
+  if (parameter != nullptr && DataManager::get()->unknown004(parameter->unknown1c)) {
+    param.unknown0d = 1;
+  }
+  proc->unknown20 = BattleGlobal::get()->unknown5e8.Start(param);
 }
 
 } // namespace btl
