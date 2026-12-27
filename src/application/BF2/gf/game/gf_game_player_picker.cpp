@@ -1,9 +1,9 @@
 #include "gf/game/gf_game_player_picker.h"
 
+#include "framework/debug/debug_draw.h"
 #include "framework/reference_frame.h"
 #include "fw/fw_camera.h"
 #include "fw/fw_coli_check.h"
-#include "fw/fw_debug.h"
 #include "fw/fw_pad.h"
 #include "fw/fw_transform.h"
 #include "gf/game/gf_game_player_formation.h"

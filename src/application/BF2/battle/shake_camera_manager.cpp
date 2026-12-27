@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "battle/misc_battle.h"
+#include "fw/fw_update_info.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
@@ -29,6 +30,23 @@ void ShakeCameraManager::RegisterData(ShakeCameraElement *element) {
     delete oldest;
   }
   unknown08.push_back(element);
+}
+
+void ShakeCameraManager::Update(const fw::UpdateInfo &updateInfo) {
+  for (auto it = unknown08.begin(); it != unknown08.end();) {
+    ShakeCameraElement *element = *it;
+    if (unknownb0) {
+      element->StopEternalShake();
+    }
+    f32 time = updateInfo.unknown001(element->unknown18);
+    if (element->Update(time)) {
+      it = unknown08.erase(it);
+      delete element;
+    } else {
+      ++it;
+    }
+  }
+  unknownb0 = false;
 }
 
 ShakeCameraElement::ShakeCameraElement() : unknown08(0), unknown10(0.0f), unknown14(0.0f), unknown18(true) {}

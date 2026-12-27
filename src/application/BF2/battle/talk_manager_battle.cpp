@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "battle/battle_global.h"
+#include "battle/blade_change_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/utility_battle.h"
@@ -12,6 +13,7 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_party.h"
@@ -603,6 +605,127 @@ TalkManager::unknown004 TalkManager::GetBdatData(CBdatWrapper &bdat, u32 id, BDA
 }
 
 bool TalkManager::CheckPriority(int id, int priority, bool isExcludeSame) const { return CheckPriority(GetRegisterDataConst(id), priority, isExcludeSame); }
+
+bool TalkManager::IsBladeChangeCondition(int condition, int bdatId, BattleCharacter *character) const {
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BL_PERSONALITY);
+  u8 type;
+  int param;
+  switch (condition) {
+  case 33:
+    type = Bdat::getValCheck(bdat, "BLC_A", bdatId, 1);
+    param = static_cast<u16>(Bdat::getValCheck(bdat, "BLC_PARAM_A", bdatId, 2));
+    break;
+  case 34:
+    type = Bdat::getValCheck(bdat, "BLC_B", bdatId, 1);
+    param = static_cast<u16>(Bdat::getValCheck(bdat, "BLC_PARAM_B", bdatId, 2));
+    break;
+  case 35: {
+    u16 blade = Bdat::getValCheck(bdat, "BLC_C", bdatId, 2);
+    return BladeChangeManager::get()->GetBaseBladeBdatID(character->unknown118) == blade;
+  }
+  case 36: {
+    u16 blade = Bdat::getValCheck(bdat, "BLC_D", bdatId, 2);
+    return BladeChangeManager::get()->GetBaseBladeBdatID(character->unknown118) == blade;
+  }
+  default:
+    return false;
+  }
+
+  switch (type) {
+  case 1: {
+    BattleCharacter *target = CharacterManager::get()->GetCharacterConst(character->GetBuddyTargetObjectHandle());
+    if (target != nullptr) {
+      const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+      if (parameter != nullptr) {
+        const CharacterParameter *targetParameter = target->GetCharacterParameterConst(true);
+        if (targetParameter != nullptr) {
+          int attribute = parameter->GetAttribute();
+          if ((targetParameter->GetWeakAttributeFlag() & (1 << attribute)) != 0) {
+            return true;
+          }
+        }
+      }
+    }
+  } break;
+  case 2: {
+    u32 role = gf::GfDataBlade::getRole(character->unknowncc8);
+    bool isUnique = true;
+    mm::mtl::FixedVector<u8, 90> list;
+    Utility::GetCharacterList(list, character->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_EXCLUDE_SELF);
+    CharacterManager *manager = CharacterManager::get();
+    for (u8 id : list) {
+      BattleCharacter *other = manager->GetCharacterConst(id);
+      if (other != nullptr && other->IsBlade() && gf::GfDataBlade::getRole(other->unknowncc8) == role) {
+        isUnique = false;
+        break;
+      }
+    }
+    return isUnique;
+  }
+  case 3: {
+    BattleCharacter *target = CharacterManager::get()->GetCharacterConst(character->GetBuddyTargetObjectHandle());
+    if (target != nullptr) {
+      const CharacterParameter *targetParameter = target->GetCharacterParameterConst(true);
+      if (targetParameter != nullptr && targetParameter->unknown5a7Data.unknown5a8_4 == param) {
+        return true;
+      }
+    }
+  } break;
+  case 4: {
+    const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+    if (parameter != nullptr) {
+      BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+      if (buddy != nullptr && buddy->unknowncc8 == param) {
+        return true;
+      }
+    }
+  } break;
+  // The breaks of cases 5 and 6 stay outside the braces: inside them clang merges away the list's cleanup switch.
+  case 5: {
+    mm::mtl::FixedVector<u8, 90> list;
+    Utility::GetCharacterList(list, character->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_EXCLUDE_SELF);
+    CharacterManager *manager = CharacterManager::get();
+    for (u8 id : list) {
+      BattleCharacter *other = manager->GetCharacterConst(id);
+      if (other == nullptr || !other->IsBlade()) {
+        continue;
+      }
+      if (other->unknowncc8 == param) {
+        return true;
+      }
+    }
+  } break;
+  case 6: {
+    f32 rate = param * 0.01f;
+    mm::mtl::FixedVector<u8, 90> list;
+    Utility::GetCharacterList(list, character->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+    CharacterManager *manager = CharacterManager::get();
+    for (u8 id : list) {
+      BattleCharacter *other = manager->GetCharacterConst(id);
+      if (other == nullptr) {
+        continue;
+      }
+      const CharacterParameter *parameter = other->GetCharacterParameterConst(true);
+      if (parameter == nullptr) {
+        continue;
+      }
+      if (parameter->GetHPRate() <= rate) {
+        return true;
+      }
+    }
+  } break;
+  case 7:
+    return Utility::AI_GetDeadCharacterNum(character->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND) >= param;
+  case 8: {
+    BattleGlobal *global = BattleGlobal::get();
+    return global->unknown65e0_2 || global->unknown65e0_3;
+  }
+  default:
+    break;
+  }
+
+  return false;
+}
 
 const TalkManager::CHR_VOICE_DATA *TalkManager::GetRegisterDataConst(int id) const {
   for (const CHR_VOICE_DATA &data : unknown08) {

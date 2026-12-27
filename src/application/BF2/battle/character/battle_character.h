@@ -8,6 +8,7 @@
 #include "battle/character/elemental_combo_manager.h"
 #include "gf/object/component/pc/gf_com_property_pc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
@@ -112,6 +113,7 @@ public:
   };
 
   enum ATTACK_POSITION : u8 {
+    ATTACK_POSITION_UNKNOWN_0 = 0, // Inferred role: no accuracy bonus; original name unknown.
     ATTACK_POSITION_UNKNOWN_3 = 3, // Inferred role: back of the target; original name unknown.
   };
 
@@ -240,31 +242,31 @@ public:
       memset(&unknown0c, 0, sizeof(*this) - offsetof(unknown043, unknown0c));
     }
 
-    u32 unknown00;      // Inferred role: damage; original member name unknown.
-    u32 unknown04;      // Inferred role: damage blocked by the armor; original member name unknown.
-    u32 unknown08;      // Inferred role: damage over the lowest HP; original member name unknown.
-    u8 unknown0c;       // Inferred role: attribute; original member name unknown.
-    u8 unknown0d;       // Inferred role: kind of direct damage; original member name unknown.
-    u8 unknown0e;       // Inferred role: effect type of the hit; original member name unknown.
-    u8 unknown0f_0 : 1; // Inferred role: the arts targets the own side; original member name unknown.
-    u8 unknown0f_1 : 1; // Inferred role: status damage; original member name unknown.
-    u8 unknown0f_2 : 1; // Role and original member name unknown.
-    u8 unknown0f_3 : 1; // Role and original member name unknown.
-    u8 unknown0f_4 : 1; // Inferred role: fixed damage, set when the hit fails; original member name unknown.
-    u8 unknown0f_5 : 1; // Inferred role: missed; original member name unknown.
-    u8 unknown0f_6 : 1; // Inferred role: perfect avoid; original member name unknown.
-    u8 unknown0f_7 : 1; // Inferred role: guarded; original member name unknown.
-    u8 unknown10_0 : 1; // Inferred role: critical; original member name unknown.
-    u8 unknown10_1 : 1; // Inferred role: weak attribute; original member name unknown.
-    u8 unknown10_2 : 1; // Inferred role: overwrites the damage; original member name unknown.
-    u8 unknown10_3 : 1; // Role and original member name unknown.
-    u8 unknown10_4 : 1; // Inferred role: absorbed; original member name unknown.
-    u8 unknown10_5 : 1; // Role and original member name unknown.
-    u8 unknown10_6 : 1; // Inferred role: kills; original member name unknown.
-    u8 unknown10_7 : 1; // Inferred role: ignores the armor; original member name unknown.
-    u8 unknown11_0 : 1; // Role and original member name unknown.
-    u8 unknown11_1 : 1; // Role and original member name unknown.
-    u8 unknown11_2 : 1; // Inferred role: damage avoided; original member name unknown.
+    u32 unknown00;        // Inferred role: damage; original member name unknown.
+    u32 unknown04;        // Inferred role: damage blocked by the armor; original member name unknown.
+    u32 unknown08;        // Inferred role: damage over the lowest HP; original member name unknown.
+    u8 unknown0c;         // Inferred role: attribute; original member name unknown.
+    u8 unknown0d;         // Inferred role: kind of direct damage; original member name unknown.
+    u8 unknown0e;         // Inferred role: effect type of the hit; original member name unknown.
+    u8 unknown0f_0 : 1;   // Inferred role: the arts targets the own side; original member name unknown.
+    u8 unknown0f_1 : 1;   // Inferred role: status damage; original member name unknown.
+    u8 unknown0f_2 : 1;   // Role and original member name unknown.
+    u8 unknown0f_3 : 1;   // Role and original member name unknown.
+    bool unknown0f_4 : 1; // Inferred role: fixed damage, set when the hit fails; original member name unknown.
+    u8 unknown0f_5 : 1;   // Inferred role: missed; original member name unknown.
+    u8 unknown0f_6 : 1;   // Inferred role: perfect avoid; original member name unknown.
+    u8 unknown0f_7 : 1;   // Inferred role: guarded; original member name unknown.
+    u8 unknown10_0 : 1;   // Inferred role: critical; original member name unknown.
+    u8 unknown10_1 : 1;   // Inferred role: weak attribute; original member name unknown.
+    u8 unknown10_2 : 1;   // Inferred role: overwrites the damage; original member name unknown.
+    u8 unknown10_3 : 1;   // Role and original member name unknown.
+    u8 unknown10_4 : 1;   // Inferred role: absorbed; original member name unknown.
+    u8 unknown10_5 : 1;   // Role and original member name unknown.
+    u8 unknown10_6 : 1;   // Inferred role: kills; original member name unknown.
+    u8 unknown10_7 : 1;   // Inferred role: ignores the armor; original member name unknown.
+    u8 unknown11_0 : 1;   // Role and original member name unknown.
+    bool unknown11_1 : 1; // Role and original member name unknown.
+    u8 unknown11_2 : 1;   // Inferred role: damage avoided; original member name unknown.
     u8 : 5;
     u8 unknown12; // Role and original member name unknown.
     u8 unknown13; // Role and original member name unknown.
@@ -323,7 +325,7 @@ public:
     const ARTS_DATA *unknown10;      // Inferred role: arts; original member name unknown.
     int unknown18;                   // Inferred role: attribute; original member name unknown.
     int unknown1c;                   // Inferred role: attack position; original member name unknown.
-    bool unknown20;                  // Inferred role: overwrites the damage, output; original member name unknown.
+    u8 unknown20;                    // Inferred role: overwrites the damage, output; original member name unknown.
   };
 
   // Parameters of GetDefenseEnhanceRate. Name from its symbol; layout evidence: CalcDamage (0x710004e428).
@@ -474,7 +476,7 @@ public:
   void FluctuateTrust(int type, int level);
   void IsKakuseiEffect(bool &isEnable, bool &isKakusei) const;
   bool IsGuardReflect(int guard);
-  int IsEnableGuard(ATTACK_POSITION position) const;
+  bool IsEnableGuard(ATTACK_POSITION position) const;
   bool StartBladeSupport(int support);
   void PostManagerUpdate(const fw::UpdateInfo &updateInfo);
   void UpdateHateRingData();
@@ -685,7 +687,7 @@ public:
   void HealFriendByRate(u32 value, f32 rate, int, BattleCharacter *healer);
   void HealFriendHpRate(f32 rate, int, BattleCharacter *healer);
   void ReviveHeal(BattleCharacter *reviver);
-  int IsEnableBladeGuard() const;
+  bool IsEnableBladeGuard() const;
   bool IsEnableCancelReaction() const;
   void AddPartyGauge(f32 value);
   void FluctuatePartyGauge(int);
@@ -698,6 +700,7 @@ public:
   void SetSpAttackRecastByLevel(int level, bool);
   void SetSuperArmorTime(f32 time);
   void AddSlotRecast(int slot, f32 recast, bool isRate);
+  bool isAnyRescueMoving() const;
   bool AI_Rescue(ACTION_ID actionId, int target);
   bool AI_BladeChange(ACTION_ID actionId, int blade);
   bool AI_SpAttack(ACTION_ID actionId, bool, bool);
@@ -895,30 +898,31 @@ public:
   static const ACTION_FUNC_DATA m_aActionFuncList[ACTION_ID_RESCUE];
 
   u8 _08[0x10 - 0x08];
-  mm::Vec3 unknown10; // Inferred role: position; original member name unknown.
-  mm::Vec3 unknown20; // Inferred role: warp position; original member name unknown.
-  mm::Vec3 unknown30; // Inferred role: previous position; original member name unknown.
-  mm::Vec3 unknown40; // Inferred role: position after the update; original member name unknown.
-  mm::Vec3 unknown50; // Inferred role: direction; original member name unknown.
-  mm::Vec3 unknown60; // Role and original member name unknown.
-  mm::Vec3 unknown70; // Role and original member name unknown.
-  mm::Vec3 unknown80; // Inferred role: end of the navi move when it is set; original member name unknown.
-  mm::Quat unknown90; // Role and original member name unknown.
-  mm::Quat unknowna0; // Inferred role: warp posture; original member name unknown.
-  mm::Vec3 unknownb0; // Inferred role: move data; original member name unknown.
+  mm::Vec3 unknown10;         // Inferred role: position; original member name unknown.
+  mm::Vec3 unknown20;         // Inferred role: warp position; original member name unknown.
+  mm::Vec3 unknown30;         // Inferred role: previous position; original member name unknown.
+  mm::Vec3 unknown40;         // Inferred role: position after the update; original member name unknown.
+  mm::Vec3 unknown50;         // Inferred role: direction; original member name unknown.
+  mm::Vec3 unknown60;         // Role and original member name unknown.
+  mm::Vec3 unknown70;         // Role and original member name unknown.
+  mutable mm::Vec3 unknown80; // Inferred role: end of the navi move when it is set; original member name unknown.
+  mm::Quat unknown90;         // Role and original member name unknown.
+  mm::Quat unknowna0;         // Inferred role: warp posture; original member name unknown.
+  mm::Vec3 unknownb0;         // Inferred role: move data; original member name unknown.
   u8 _c0[0xd0 - 0xc0];
-  mm::Vec3 unknownd0;    // Role and original member name unknown.
-  f32 unknowne0;         // Role and original member name unknown.
-  f32 unknowne4;         // Role and original member name unknown.
-  f32 unknowne8;         // Inferred role: fly height limit, FLT_MAX for none; original member name unknown.
-  f32 unknownec;         // Inferred role: fly height above the ground; original member name unknown.
-  f32 unknownf0;         // Role and original member name unknown.
-  mutable f32 unknownf4; // Inferred role: land height, FLT_MAX until computed; original member name unknown.
-  f32 unknownf8;         // Inferred role: height limit of the move, FLT_MAX for none; original member name unknown.
-  f32 unknownfc;         // Inferred role: height after the move; original member name unknown.
-  f32 unknown100;        // Inferred role: horizontal length of the move; original member name unknown.
-  f32 unknown104;        // Inferred role: collision adsorption; original member name unknown.
-  u8 _108[0x110 - 0x108];
+  mm::Vec3 unknownd0;            // Role and original member name unknown.
+  f32 unknowne0;                 // Role and original member name unknown.
+  f32 unknowne4;                 // Role and original member name unknown.
+  f32 unknowne8;                 // Inferred role: fly height limit, FLT_MAX for none; original member name unknown.
+  f32 unknownec;                 // Inferred role: fly height above the ground; original member name unknown.
+  f32 unknownf0;                 // Role and original member name unknown.
+  mutable f32 unknownf4;         // Inferred role: land height, FLT_MAX until computed; original member name unknown.
+  f32 unknownf8;                 // Inferred role: height limit of the move, FLT_MAX for none; original member name unknown.
+  f32 unknownfc;                 // Inferred role: height after the move; original member name unknown.
+  f32 unknown100;                // Inferred role: horizontal length of the move; original member name unknown.
+  f32 unknown104;                // Inferred role: collision adsorption; original member name unknown.
+  f32 unknown108;                // Inferred role: fall damage rate; original member name unknown.
+  f32 unknown10c;                // Inferred role: height the fall started from; original member name unknown.
   f32 unknown110;                // Role and original member name unknown.
   f32 unknown114;                // Role and original member name unknown.
   gf::GF_OBJ_HANDLE *unknown118; // Inferred role: object handle; original member name unknown.
@@ -995,7 +999,7 @@ public:
   s16 unknownf6e;                  // Inferred role: saved object collision priority; original member name unknown.
   u8 _f70[0xf72 - 0xf70];
   u16 unknownf72; // Inferred role: effect scale rate; original member name unknown.
-  u8 _f74[0xf76 - 0xf74];
+  u16 unknownf74; // Inferred role: landing sound cooldown; original member name unknown.
   u16 m_driverType : 3;
   u16 unknownf76_3 : 3;  // Inferred role: turn animation type; original member name unknown.
   u16 unknownf76_6 : 3;  // Inferred role: weapon mount type; original member name unknown.
@@ -1009,12 +1013,13 @@ public:
   s8 unknownf7e;         // Inferred role: AI id; original member name unknown.
   s8 unknownf7f;         // Inferred role: weapon type; original member name unknown.
   u8 unknownf80;         // Inferred role: loop count of the animation; original member name unknown.
-  u8 _f81;
-  u8 unknownf82; // Role and original member name unknown.
-  u8 unknownf83; // Inferred role: camera fade disable for battle; original member name unknown.
-  u8 unknownf84; // Inferred role: fight combo flags of the driver; original member name unknown.
-  u8 _f85;
-  u8 unknownf86; // Role and original member name unknown.
+  u8 unknownf81_0 : 4;   // Inferred role: rebound limit; original member name unknown.
+  u8 unknownf81_4 : 4;   // Inferred role: rebound count; original member name unknown.
+  u8 unknownf82;         // Role and original member name unknown.
+  u8 unknownf83;         // Inferred role: camera fade disable for battle; original member name unknown.
+  u8 unknownf84;         // Inferred role: fight combo flags of the driver; original member name unknown.
+  u8 unknownf85;         // Inferred role: flags, bit 0 set by an arts which is done last; original member name unknown.
+  u8 unknownf86;         // Role and original member name unknown.
   u8 _f87[0xf89 - 0xf87];
   u8 unknownf89; // Role and original member name unknown.
   u8 _f8a;
@@ -1024,8 +1029,8 @@ public:
   mutable u64 unknownf8c_1 : 1; // Inferred role: control character result is cached; original member name unknown.
   mutable u64 unknownf8c_2 : 1; // Inferred role: cached control character group result; original member name unknown.
   mutable u64 unknownf8c_3 : 1; // Inferred role: control character group result is cached; original member name unknown.
-  u64 unknownf8c_4 : 1;         // Inferred role: the end of the navi move is set; original member name unknown.
-  u64 unknownf8c_5 : 1;         // Role and original member name unknown.
+  mutable u64 unknownf8c_4 : 1; // Inferred role: the end of the navi move is set; original member name unknown.
+  mutable u64 unknownf8c_5 : 1; // Role and original member name unknown.
   u64 unknownf8c_6 : 1;         // Role and original member name unknown.
   u64 m_player : 1;
   u64 m_battle : 1;
@@ -1077,27 +1082,29 @@ public:
   u64 unknownf92_6 : 1;  // Inferred role: the kizuna is at its maximum stage; original member name unknown.
   bool unknownf92_7 : 1; // Role and original member name unknown.
   u64 unknownf93_0 : 1;  // Role and original member name unknown.
-  u64 : 1;
-  u64 unknownf93_2 : 1; // Inferred role: fall death of an enemy; original member name unknown.
-  u64 unknownf93_3 : 1; // Inferred role: the hit took the whole HP; original member name unknown.
-  u64 unknownf93_4 : 1; // Role and original member name unknown.
-  u64 unknownf93_5 : 1; // Inferred role: the object is being destroyed; original member name unknown.
-  u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
-  u64 unknownf93_7 : 1; // Role and original member name unknown.
-  u64 unknownf94_0 : 1; // Inferred role: the target differs from the one of the field; original member name unknown.
-  u64 unknownf94_1 : 1; // Role and original member name unknown.
-  u64 unknownf94_2 : 1; // Role and original member name unknown.
-  u64 unknownf94_3 : 1; // Role and original member name unknown.
-  u64 unknownf94_4 : 1; // Role and original member name unknown.
-  u64 unknownf94_5 : 1; // Inferred role: the awakening voice was said; original member name unknown.
-  u64 unknownf94_6 : 1; // Role and original member name unknown.
-  u64 unknownf94_7 : 1; // Role and original member name unknown.
-  u64 unknownf95_0 : 1; // Inferred role: blade line shown; original member name unknown.
-  u64 unknownf95_1 : 1; // Inferred role: battle face shown; original member name unknown.
-  u64 unknownf95_2 : 1; // Inferred role: one shot rim bloom played; original member name unknown.
-  u64 unknownf95_3 : 1; // Inferred role: cached invincible state; original member name unknown.
-  u64 unknownf95_4 : 1; // Inferred role: invincible state is cached; original member name unknown.
-  u64 : 18;
+  u64 unknownf93_1 : 1;  // Role and original member name unknown.
+  u64 unknownf93_2 : 1;  // Inferred role: fall death of an enemy; original member name unknown.
+  u64 unknownf93_3 : 1;  // Inferred role: the hit took the whole HP; original member name unknown.
+  u64 unknownf93_4 : 1;  // Role and original member name unknown.
+  u64 unknownf93_5 : 1;  // Inferred role: the object is being destroyed; original member name unknown.
+  u64 unknownf93_6 : 1;  // Inferred role: stop flag; original member name unknown.
+  u64 unknownf93_7 : 1;  // Role and original member name unknown.
+  u64 unknownf94_0 : 1;  // Inferred role: the target differs from the one of the field; original member name unknown.
+  u64 unknownf94_1 : 1;  // Role and original member name unknown.
+  u64 unknownf94_2 : 1;  // Role and original member name unknown.
+  u64 unknownf94_3 : 1;  // Role and original member name unknown.
+  u64 unknownf94_4 : 1;  // Role and original member name unknown.
+  u64 unknownf94_5 : 1;  // Inferred role: the awakening voice was said; original member name unknown.
+  u64 unknownf94_6 : 1;  // Role and original member name unknown.
+  u64 unknownf94_7 : 1;  // Role and original member name unknown.
+  u64 unknownf95_0 : 1;  // Inferred role: blade line shown; original member name unknown.
+  u64 unknownf95_1 : 1;  // Inferred role: battle face shown; original member name unknown.
+  u64 unknownf95_2 : 1;  // Inferred role: one shot rim bloom played; original member name unknown.
+  u64 unknownf95_3 : 1;  // Inferred role: cached invincible state; original member name unknown.
+  u64 unknownf95_4 : 1;  // Inferred role: invincible state is cached; original member name unknown.
+  u64 unknownf95_5 : 1;  // Inferred role: dynamics flag applied; original member name unknown.
+  u64 unknownf95_6 : 1;  // Inferred role: dynamics flag requested this frame; original member name unknown.
+  u64 : 16;
   u64 : 1;
   u64 : 24;
   u8 _f9b[0xfa0 - 0xf9b];
@@ -1131,9 +1138,9 @@ public:
   u32 unknown10c0;        // Inferred role: button challenge id; original member name unknown.
   u32 unknown10c4_0 : 11; // Inferred role: change action stop SE; original member name unknown.
   u32 unknown10c5_3 : 5;  // Inferred role: number of the change action stop SE; original member name unknown.
-  u8 unknown10c6_0 : 5;   // Inferred role: reaction id; original member name unknown.
-  u8 unknown10c6_5 : 3;   // Inferred role: reaction state; original member name unknown.
-  u8 unknown10c7;         // Inferred role: arts chain count of the last arts success; original member name unknown.
+  u32 unknown10c6_0 : 5;  // Inferred role: reaction id; original member name unknown.
+  u32 unknown10c6_5 : 3;  // Inferred role: reaction state; original member name unknown.
+  s8 unknown10c7;         // Inferred role: arts chain count of the last arts success; original member name unknown.
   s8 unknown10c8;         // Inferred role: arts target; original member name unknown.
   u8 unknown10c9_0 : 1;   // Role and original member name unknown.
   u8 unknown10c9_1 : 1;   // Role and original member name unknown.
@@ -1231,7 +1238,22 @@ public:
   u8 _11e4[0x11f0 - 0x11e4];
 
 private:
+  // Inferred role: clears the fall velocity and resets its rates; original name unknown.
+  void unknown050() {
+    unknownd0 = mm::Vec3::zero;
+    unknowne0 = 1.0f;
+    unknowne4 = 1.0f;
+  }
+  // Inferred role: sets the direction which the turn goes to; original name unknown.
+  void unknown019(const mm::Vec3 &direction, bool isImmediate) {
+    unknownd84 = 3.0f * mm::DEG_TO_RAD;
+    unknownd88 = 18.0f * mm::DEG_TO_RAD;
+    unknown60 = direction;
+    unknownf8f_5 = true;
+    unknownf8f_6 = isImmediate;
+  }
   bool unknown034(fw::Message &message);
+  bool isAt(const mm::Vec3 &position) const;
   f32 unknown011(const CharacterParameter *parameter, int enhance, f32 rate) const;
   void unknown016();
   void unknown017();

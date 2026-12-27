@@ -1,5 +1,4 @@
 #include "dr/dr_res_mdo_seam_wrk_mpf.h"
-#include "mtl/mem_release.h"
 
 #include <new>
 #include <string.h>
@@ -8,6 +7,7 @@
 #include "dr/dr_mdo_ctl_mpf_auto.h"
 #include "dr/dr_mdo_ctl_mpf_inst.h"
 #include "dr/dr_mdo_ctl_mpf_work.h"
+#include "dr/dr_mdo_ctl_seam.h"
 #include "dr/dr_mdo_ctl_seam_mpf_map.h"
 #include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_seam_parm_read.h"
@@ -17,6 +17,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace mm {
 struct Vec3NA;
@@ -148,6 +149,66 @@ void DrResMdoSeamWrkMpf::changeMemCall() {
   if (mpf->unknown1c != 0) {
     m_drMdoCtlMpfAuto->changeMemAutoMpf(data, data + mpf->unknown1c);
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: advances the counter of the frames a work stays hidden and sets the hidden flag, true when it stays released. User: DrResMdoSeamWrkMpf::update (0x710088b418, 142
+// instructions). Written in place: 140 instructions; with a reference local for the counter: 141. The game addresses the counter through a register of its own (0x710088b530).
+static inline bool advanceHiddenCount(s16 &count, u32 &flags, bool isHidden) {
+  if (isHidden && count < 20) {
+    count = 21;
+    flags |= 4;
+  } else {
+    count++;
+    if (count >= 20) {
+      flags |= 4;
+      if (count >= 23) {
+        count = 23;
+        if (!(flags & 1)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+bool DrResMdoSeamWrkMpf::update(const DrResMdoSeamParmRead *parmRead, bool isOpen, u32 flags) {
+  unknown5c &= ~0x10;
+  if (m_mdoWrkMatRes != nullptr) {
+    if (unknown18->unknown24 & 2) {
+      unknown5c |= 0x10;
+      changeMemCall();
+    }
+    if (isOpen && !(unknown5c & 1)) {
+      return true;
+    }
+    bool isHidden = (flags & 0x100) != 0 && !(m_mdsSeamMpfMapHead->unknown24 & 1);
+    u64 id = unknown28->unknown24;
+    if (id != 0) {
+      isHidden |= (parmRead->unknown60[id >> 5] & (1 << (id & 0x1f))) != 0;
+    }
+    if (!isHidden) {
+      int axis;
+      for (axis = 0; axis < 3; axis++) {
+        if (unknown28->unknown00[axis] + SEAM_MPFMAP_READ_CHECK < (&parmRead->unknown50.x)[axis] || unknown28->unknown0c[axis] - SEAM_MPFMAP_READ_CHECK > (&parmRead->unknown50.x)[axis]) {
+          break;
+        }
+      }
+      if (axis == 3 && !(unknown5c & 4)) {
+        unknown5c &= ~1;
+        unknown56 = 0;
+        return false;
+      }
+    }
+    if (advanceHiddenCount(unknown56, unknown5c, isHidden)) {
+      return true;
+    }
+    unknown5c &= ~1;
+    return false;
+  }
+  unknown56 = 0;
+  return false;
 }
 
 void DrResMdoSeamWrkMpf::releaseCache(DrMdoCtlSeamMpfMap *ctl) {

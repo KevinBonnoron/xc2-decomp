@@ -19,6 +19,7 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
+#include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "ui/ui_object_plugin.h"
@@ -688,10 +689,10 @@ bool GfMenuGfObjAdapter::update_BL_DispComboReady(GF_OBJ_HANDLE *handle) {
       return false;
     }
 
-    if ((blade->unknown1b4 & GfObjPropertyBlade::FLAG_UNKNOWN_0) != 0) {
+    if (blade->unknown1b4.test(0)) {
       return true;
     }
-    return (blade->unknown1b4 & GfObjPropertyBlade::FLAG_UNKNOWN_1) != 0;
+    return blade->unknown1b4.test(1);
   }
   return false;
 }

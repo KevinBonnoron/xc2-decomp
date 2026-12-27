@@ -33,6 +33,7 @@
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
 #include "mm_mtl/fixed_vector.h"
+#include "mm_mtl/intrusive_ptr.h"
 
 namespace btl {
 
@@ -355,6 +356,72 @@ void BattleManager::CheckInBattleCharacter(gf::GF_OBJ_HANDLE *handle) {
     object->sendMessage(object, message);
   }
 }
+
+// Inferred role: ends the battle when nothing keeps it running, or starts it; returns whether it started. The leader is surprised when it was not fighting and no enemy was angry yet.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is btl::BattleManager::CheckBattle (0x710000b4b8): the body written in it gives 215 and 196 of 193 instructions (6 forms), the flag written once after its single return block.
+static bool updateBattleState() {
+  if (!gf::GfGameManager::isBattle()) {
+    if (!BattleGlobal::get()->IsEnableBattle()) {
+      return false;
+    }
+    bool isAngry;
+    if (!CharacterManager::get()->IsExistBattleEnemy(&isAngry, gf::unknown020, true)) {
+      return false;
+    }
+    gf::GfGameManager::enterBattle(true);
+    BattleGlobal::get()->BattleStartInitialize();
+    TalkManager::get()->StartBattleCallback();
+    bool isSurprise = false;
+    if (!BattleGlobal::get()->unknown65e0_2) {
+      gf::GF_OBJ_HANDLE *handle = Utility::GetLeader();
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+      if (character != nullptr) {
+        isSurprise = !character->IsBattle() && !isAngry;
+        if (isSurprise) {
+          int level = character->GetCharacterParameterConst(true)->GetLevel();
+          int difference = CharacterManager::get()->GetBattleEnemyMaxLevel(true) - level;
+          TalkManager::get()->NotifyTrigger(character->unknownf7d, static_cast<TalkManager::TRIGGER>(1), difference, 0);
+        }
+      }
+    }
+    BattleGlobal::get()->unknown65e1_1 = isSurprise;
+    return true;
+  }
+
+  bool isExist = CharacterManager::get()->IsExistBattleEnemy(nullptr, gf::unknown020, false);
+  if (isExist && BattleGlobal::get()->IsEnableBattle()) {
+    return false;
+  }
+  gf::GF_OBJ_HANDLE *leader = Utility::GetLeader();
+  BattleGlobal *global = BattleGlobal::get();
+  if (global->unknown5b38.get() != nullptr || global->unknown65df_0 || global->unknown5af0.unknown5b00.get() != nullptr || SpAttackManager::get()->unknown08.get() != nullptr ||
+      ChainAttackManager::get()->IsProc(false)) {
+    return false;
+  }
+  bool isGameOver = BattleGlobal::get()->IsGameOver();
+  if (!isExist && !isGameOver) {
+    if (!BattleGlobal::get()->unknown65de_3) {
+      BattleGlobal::get()->ResetBGM();
+    }
+  } else if (isGameOver) {
+    return false;
+  }
+  if (BladeChangeManager::get()->IsRegister(leader) || BladeArtsManager::get()->IsRegister(leader) || SpAttackManager::get()->IsRegister(leader)) {
+    return false;
+  }
+  if (!BattleGlobal::get()->unknown65de_10) {
+    if (CharacterManager::get()->IsExistHomuri() || BladeChangeManager::get()->IsProcHomuriEnd()) {
+      return false;
+    }
+  }
+  gf::GfGameManager::enterBattle(false);
+  BattleGlobal::get()->BattleEndInitialize();
+  CharacterManager::get()->BattleEndInitialize();
+  return false;
+}
+
+void BattleManager::CheckBattle() { BattleGlobal::get()->unknown65de_1 = updateBattleState(); }
 
 bool BattleManager::CheckGameOver(const fw::UpdateInfo &updateInfo) {
   if (!gf::GfGameManager::isPlayEvent()) {

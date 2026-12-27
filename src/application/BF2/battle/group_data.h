@@ -87,8 +87,8 @@ public:
   u16 unknown24;      // Inferred role: id; original member name unknown.
   u16 unknown26;      // Inferred role: blade arts ex; original member name unknown.
   u8 unknown28_0 : 1; // Inferred role: driver blade; original member name unknown.
-  u8 unknown28_1 : 1; // Role and original member name unknown.
-  u8 unknown28_2 : 1; // Role and original member name unknown.
+  u8 unknown28_1 : 1; // Inferred role: ready for a fight combo; original member name unknown.
+  u8 unknown28_2 : 1; // Inferred role: ready for an elemental combo; original member name unknown.
   u8 unknown28_3 : 1; // Inferred role: initialized; original member name unknown.
 };
 
@@ -100,6 +100,22 @@ static_assert(sizeof(GROUP_BLADE_DATA) == 0x2c, "");
 
 class GROUP_DATA {
 public:
+  struct UPDATE_PARAM {
+    int unknown00;  // Inferred role: character id of the leader; original member name unknown.
+    int unknown04;  // Role and original member name unknown.
+    f32 unknown08;  // Inferred role: frame time; original member name unknown.
+    f32 unknown0c;  // Role and original member name unknown.
+    f32 unknown10;  // Role and original member name unknown.
+    u16 unknown14;  // Inferred role: kizuna max; original member name unknown.
+    u8 unknown16;   // Role and original member name unknown.
+    bool unknown17; // Role and original member name unknown.
+    u8 unknown18;   // Inferred role: progress the cool times; original member name unknown.
+    u8 unknown19;   // Inferred role: update the gauges; original member name unknown.
+    u8 unknown1a;   // Inferred role: reset the timers; original member name unknown.
+  };
+
+  void Update(const UPDATE_PARAM &param);
+
   GROUP_DATA() : unknown00(gf::unknown020), unknownf0(0.0f), unknownf4(1.0f), unknownf8(1.0f), unknownfc(0), unknownfe(-1), unknownff(-1), unknown100(4), unknown101(-1), unknown102(0), unknown103(0) {
     unknown104 = (unknown104 & 0xc000) | 0x40;
     for (int i = 0; i < 3; i++) {
@@ -144,7 +160,8 @@ public:
       u16 unknown105_0 : 1; // Role and original member name unknown.
       u16 : 1;
       u16 unknown105_2 : 1; // Role and original member name unknown.
-      u16 : 2;
+      u16 unknown105_3 : 1; // Inferred role: keep the arts recasts; original member name unknown.
+      u16 : 1;
       u16 unknown105_5 : 1; // Inferred role: entry; original member name unknown.
       u16 : 2;
     };

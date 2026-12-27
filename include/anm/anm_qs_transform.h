@@ -15,6 +15,13 @@ struct alignas(16) QsTransform {
   QsTransform() = default;
   QsTransform(const mm::Vec3 &translation, const mm::Quat &rotation, const mm::Vec3 &scale) : unknown00(translation, 1.0f), unknown10(rotation), unknown20(scale, 1.0f) {}
 
+  // Inferred role: zero translation and scale and the zero quaternion; original name unknown.
+  void unknown001() {
+    unknown00 = mm::Vec4::zero;
+    unknown10 = mm::Quat::zero;
+    unknown20 = mm::Vec4::zero;
+  }
+
   mm::Vec4 unknown00; // Inferred role: translation; original member name unknown.
   mm::Quat unknown10; // Inferred role: rotation; original member name unknown.
   mm::Vec4 unknown20; // Inferred role: scale; original member name unknown.

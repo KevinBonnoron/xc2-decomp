@@ -266,6 +266,57 @@ static inline s32 unknown026(NvmshResMan *resMan, s32 cell) {
   return slot;
 }
 
+void NvmshResMan::calcNaviObjUpdate() {
+  for (s32 i = 0; i < 26; ++i) {
+    NvmshResData &data = m_nvmshResData[i];
+    data.update(unknown48);
+    if ((data.unknown00 & 1) == 0) {
+      if ((data.unknown00 & 2) == 0) {
+        unknown15d0[unknown16a0] = &data;
+        unknown16a0++;
+      }
+    } else if ((data.unknown00 & 6) == 0 && data.isCreated()) {
+      const unknown001 *header = data.getHeader();
+      bool isUse = false;
+      int x = header->unknown08.unknown00 - static_cast<s16>(unknown16c8->unknown48);
+      int y = header->unknown08.unknown02 - (unknown16c8->unknown48 >> 16);
+      if (y <= 4 && x <= 4 && (y | x) >= 0) {
+        int index = y * 5 + x;
+        u32 bit = 1 << index;
+        const NvmshResObj *first = &data.unknown10;
+        m_naviCalcResTbl[0].unknown00 |= bit;
+        m_naviCalcResTbl[0].unknown08[index] = first;
+        m_naviCalcResTbl[0].unknownd0[index] = m_naviCalcResTbl[0].unknown134;
+        m_naviCalcResTbl[0].unknown134 += header->unknown2c;
+        m_naviCalcResTbl[1].unknown00 |= bit;
+        m_naviCalcResTbl[1].unknown08[index] = &data.unknown68;
+        m_naviCalcResTbl[1].unknownd0[index] = m_naviCalcResTbl[1].unknown134;
+        m_naviCalcResTbl[1].unknown134 += header->unknown2c;
+        isUse = true;
+      }
+
+      if ((unknown16a4 & 0x04000000) != 0 && header->unknown08.unknown00 == unknown16c8->unknown4c_s16.unknown00 && header->unknown08.unknown02 == unknown16c8->unknown4c_s16.unknown02) {
+        m_naviCalcResTbl[0].unknown140 = &data.unknown10;
+        m_naviCalcResTbl[1].unknown140 = &data.unknown68;
+        isUse = true;
+      }
+
+      if (isUse) {
+        data.unknown00 |= 0x10;
+      }
+    }
+  }
+
+  m_naviCalcResTbl[0].unknown138 = m_naviCalcResTbl[0].unknown134;
+  if ((m_naviCalcResTbl[0].unknown138 & 0x1f) != 0) {
+    m_naviCalcResTbl[0].unknown138 += 0x20 - (m_naviCalcResTbl[0].unknown138 & 0x1f);
+  }
+  m_naviCalcResTbl[1].unknown138 = m_naviCalcResTbl[1].unknown134;
+  if ((m_naviCalcResTbl[1].unknown138 & 0x1f) != 0) {
+    m_naviCalcResTbl[1].unknown138 += 0x20 - (m_naviCalcResTbl[1].unknown138 & 0x1f);
+  }
+}
+
 void NvmshResMan::resourceNaviUpdate() {
   const _NvMhAllWorldHead *world = unknown58;
   if (world == nullptr) {

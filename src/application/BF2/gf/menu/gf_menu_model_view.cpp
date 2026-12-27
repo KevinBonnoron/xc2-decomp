@@ -36,6 +36,7 @@
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
 #include "scn/scn_obj_acc.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_util.h"
 
@@ -750,6 +751,55 @@ void GfMenuModelView::CtrlParam::setMoveAlpha(f32 value) {
 void GfMenuModelView::CtrlParam::setMoveVanish(f32 value) {
   unknown08 |= 0x100;
   m_moveVanish = value;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// It starts the nine channels of the control for GfMenuModelView::startObjectCtrl (0x71003e4894, 190 instructions). Written in the caller, the loops are not unrolled (211 to 213
+// instructions) and the stores written per channel give 190 with 14 rows out of place; one loop for ranges and values gives 190 with 7.
+static inline void startSimpleCtrl(ui::UICtrlSimple<9> &simple, const f32 *from, const f32 *to, f32 duration, ui::CURVE_TYPE curveType, bool loop) {
+  simple.duration = duration;
+  simple.time = 0.0f;
+  simple.speedFactor = 1.0f;
+  simple.curve = ui::UIUtil::getCurve(curveType);
+  for (int i = 0; i < 9; i++) {
+    simple.ranges[i].from = from[i];
+    simple.ranges[i].to = to[i];
+  }
+  for (int i = 0; i < 9; i++) {
+    simple.values[i] = from[i];
+  }
+  simple.loop = loop;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// It fills one channel for GfMenuModelView::startObjectCtrl (0x71003e4894). The two assignments written in the caller, with or without a local value for a member or for the
+// component, give 190 instructions with one out of place and 3 register rows.
+static inline void setRange(f32 &from, f32 &to, f32 a, const f32 &b) {
+  from = a;
+  to = b;
+}
+
+void GfMenuModelView::startObjectCtrl(const CtrlParam &param) {
+  for (unknown001 *ctrl = unknown28.begin(); ctrl != unknown28.end(); ++ctrl) {
+    if (ctrl->unknown00 == param.m_GF_OBJ_HANDLE) {
+      GfObjAcc acc(param.m_GF_OBJ_HANDLE);
+      const fw::Transform &transform = getObjectTransformLocal(ctrl->unknown00);
+      f32 from[9];
+      f32 to[9];
+      setRange(from[0], to[0], transform.unknown00.x, param.m_movePosX);
+      setRange(from[1], to[1], transform.unknown00.y, param.m_movePosY);
+      setRange(from[2], to[2], transform.unknown00.z, param.m_movePosZ);
+      setRange(from[7], to[7], mm::quatToEuler(transform.unknown10).y, param.m_moveRotY);
+      setRange(from[3], to[3], acc.getModelScaleXYZ().x, param.m_moveSclX);
+      setRange(from[4], to[4], acc.getModelScaleXYZ().y, param.m_moveSclY);
+      setRange(from[5], to[5], acc.getModelScaleXYZ().z, param.m_moveSclZ);
+      setRange(from[6], to[6], acc.getAlpha(OBJ_ALPHA_UNKNOWN_0), param.m_moveAlpha);
+      setRange(from[8], to[8], getVanishRatio(ctrl->unknown00), param.m_moveVanish);
+      startSimpleCtrl(ctrl->unknown08, from, to, param.unknown0c, static_cast<ui::CURVE_TYPE>(param.unknown0a), param.unknown10);
+      acc.setDisp(OBJDISP_UNKNOWN_0, true);
+      return;
+    }
+  }
 }
 
 } // namespace gf

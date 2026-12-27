@@ -159,6 +159,10 @@ static_assert(sizeof(NvmshResObj) == 0x58, "");
 class NvmshResData {
 public:
   NvmshResData();
+  // Inferred names; kept as an exception to the unknown-name rule (AGENTS.md): single-user helpers whose existence only the match proves; rename if a sibling build gives a symbol. User:
+  // NvmshResMan::calcNaviObjUpdate (0x71008effa4). With the members read in place, one of the two or both, the address of the first block is shared by both arms (129 instructions, 100 differing).
+  bool isCreated() const { return unknown10.unknown08 != nullptr; }
+  const unknown001 *getHeader() const { return unknown10.unknown10; }
   ~NvmshResData();
   void createNavi();
   void resetNavi();

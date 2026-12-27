@@ -1,7 +1,7 @@
 #pragma once
 #include "event/i_cmd.h"
 #include "event/manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/object/gf_obj_handle.h"
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"

@@ -2,6 +2,7 @@
 
 #include <float.h>
 #include <math.h>
+#include <utility>
 
 #include "framework/coli/coli_object.h"
 #include "framework/memory/framework_memory.h"
@@ -861,6 +862,66 @@ bool StateUtilField::isWallAdsorptionAir(GfComPropertyPc &property) {
         f32 cosine = mm::clamp(input.unknown005(reverse), -1.0f, 1.0f);
         f32 angle = mm::acos(cosine);
         return param->adsorptionAngle * mm::DEG_TO_RAD >= angle;
+      }
+    }
+  }
+
+  return false;
+}
+
+bool StateUtilField::isWallAdsorptionUnderWall(GfComPropertyPc &property) {
+  EnviromentSensor::unknown003 info;
+  if (property.m_propertyField.unknown10_3) {
+    EnviromentSensor *sensor = property.getEnvSensor();
+    if (sensor->unknown24_7 && (sensor->unknown260.unknown24 & 0x50) == 0x10) {
+      const EnviromentSensor::Parameter *sensorParam = property.unknown08->getComponent<GfComEnvSensor>()->unknown2e0.get<EnviromentSensor::Parameter>();
+      EnviromentSensor::HorizonPacket packet;
+      EnviromentSensor::unknown006 wall;
+      packet.unknown00 = 0x40;
+      packet.unknown10 = sensor->unknown260.unknown00.normal;
+      packet.unknown20 = 0.0f;
+      packet.unknown24 = sensorParam->obstacleSearchLength;
+      packet.unknown30 = sensor->unknown290;
+      packet.unknown38 = &wall;
+      EnviromentSensor::searchHorizon(property.unknown160.unknown00, &packet);
+      const mm::Vec3 &position = property.unknown160.unknown00;
+      if (!((packet.unknown34 >> 6) & 1) || !(position.unknown005(wall.unknown60.unknown00.normal) + wall.unknown60.unknown00.distance <= sensorParam->descendWallSearchFront)) {
+        EnviromentSensor::WallPacket wallPacket;
+        wallPacket.unknown00 = 0x80;
+        wallPacket.unknown10 = sensor->unknown260.unknown00.normal;
+        wallPacket.unknown20 = -mm::Vec3::unitY;
+        wallPacket.unknown30 = sensor->unknown260.unknown00.normal * sensorParam->descendWallSearchFront;
+        wallPacket.unknown30.y = sensorParam->obstacleHeightBase;
+        wallPacket.unknown40 = 0.0f;
+        wallPacket.unknown44 = sensorParam->descendWallSearchDown;
+        wallPacket.unknown48 = 0.0f;
+        wallPacket.unknown4c = sensorParam->descendWallSearchDist;
+        wallPacket.unknown50 = 0;
+        EnviromentSensor::searchWallUnderGround(property.unknown160.unknown00, &wallPacket);
+        if ((wallPacket.unknown50 & 0x80) != 0 && (wallPacket.unknown90 & 0x10) != 0) {
+          info.unknown20 = position.unknown005(wallPacket.unknown70.normal) + wallPacket.unknown70.distance;
+          info.unknown00 = wallPacket.unknown70;
+          info.unknown24 = wallPacket.unknown90;
+          // Moved, although read below: the move assignment of mm::Vec3 compares the two addresses, and the game keeps info in memory.
+          property.m_propertyField.unknown130 = std::move(info);
+          property.m_propertyField.unknown10_6 = true;
+          property.m_propertyField.flashWallInfo(property);
+          f32 limit = property.m_propertyField.unknown2c - property.m_propertyField.unknown4c;
+          if (!(info.unknown20 < -limit)) {
+            mm::Vec3 input = unknown002(property);
+
+            mm::Vec3 direction(-info.unknown00.normal.x, 0.0f, -info.unknown00.normal.z);
+            if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+              direction.unknown001();
+            }
+
+            const WallCommonParam *param = property.m_propertyField.unknown004(15).get<WallCommonParam>();
+            mm::Vec3 reverse(-direction.x, -direction.y, -direction.z);
+            f32 cosine = mm::clamp(input.unknown005(reverse), -1.0f, 1.0f);
+            f32 angle = mm::acos(cosine) * mm::RAD_TO_DEG;
+            return param->adsorptionAngleUuderGround >= angle;
+          }
+        }
       }
     }
   }
