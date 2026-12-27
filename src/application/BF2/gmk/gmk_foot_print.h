@@ -83,6 +83,7 @@ public:
   struct Data {
     // Evidence for the unaligned type: GmkRoutedFootPrint::debugDrawRoute (0x71006212a0) and getNearestPos copy it with three word loads; an aligned Vec3 gives one 64-bit load.
     mm::Vec3NA unknown00; // Inferred role: position; original member name unknown.
+    f32 unknown0c;        // Inferred role: rotation about Y of the foot effect; original member name unknown.
   };
 
   static const GmkType GMK_TYPE = GMK_TYPE_ROUTED_FOOT_PRINT_POINT; // Inferred name; shared by every gimmick class for the TGmkList templates.

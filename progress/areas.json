@@ -2,8 +2,8 @@
   {
     "name": "gf",
     "code": {
-      "total": 4291008,
-      "matching": 4048020,
+      "total": 4290000,
+      "matching": 4049068,
       "non_matching": 0
     }
   },
@@ -19,7 +19,7 @@
     "name": "gmk",
     "code": {
       "total": 768876,
-      "matching": 750860,
+      "matching": 751756,
       "non_matching": 0
     }
   },
@@ -34,8 +34,8 @@
   {
     "name": "framework",
     "code": {
-      "total": 488176,
-      "matching": 419852,
+      "total": 488680,
+      "matching": 420356,
       "non_matching": 0
     }
   },
@@ -50,8 +50,8 @@
   {
     "name": "ui",
     "code": {
-      "total": 194592,
-      "matching": 127424,
+      "total": 195096,
+      "matching": 127928,
       "non_matching": 0
     }
   },
