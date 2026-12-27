@@ -20,7 +20,8 @@ DevMouse::DevMouse(const char *name, WorkObj *parent)
   m_pos = mm::Pnt<int>(0, 0);
   unknown1c0 = mm::Pnt<int>(0, 0);
   m_move = mm::Pnt<int>(0, 0);
-  s_clipMove = mm::Pnt<int>(0, 0);
+  s_clipMove.x = 0;
+  s_clipMove.y = 0;
 }
 
 bool DevMouse::isInitialized() {

@@ -93,7 +93,8 @@ bool DrGpuCheckRender::stockParmPos(u32 &offset, const mm::Vec4 &parm) {
 bool DrGpuCheckRender::stockWroldParmPos(u32 &offset, const mm::Vec4 &parm) {
   DrCalcViewWork *view = m_drCalcViewWork;
   mm::Vec3 position(parm.x, parm.y, parm.z);
-  if (!view->m_drCalcClipWorkViewPlane.clipTest(position, parm.w)) {
+  f32 radius = parm.w;
+  if (!view->m_drCalcClipWorkViewPlane.clipTest(position, radius)) {
     return false;
   }
   offset = unknown58;

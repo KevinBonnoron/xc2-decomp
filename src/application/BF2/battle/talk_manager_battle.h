@@ -1,10 +1,15 @@
 #pragma once
+#include <stddef.h>
+
 #include "battle/character/character_manager_battle.h"
+#include "bdat.h"
+#include "gf/object/gf_obj_handle.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/singleton.h"
 #include "types.h"
-#include <stddef.h>
+
+struct CBdatWrapper;
 
 namespace fw {
 struct UpdateInfo;
@@ -17,17 +22,23 @@ struct GAME_VOICE_HANDLE;
 
 namespace btl {
 
+class BattleCharacter;
+
 class TalkManager : public mm::mtl::PtrSingleton<TalkManager> {
 public:
   enum TRIGGER {
+    TRIGGER_UNKNOWN_36 = 36, // Inferred role: raised by AI_ChainAttack when the chain attack starts; original name unknown.
     TRIGGER_STRIKE_DAMAGE = 20,
-    TRIGGER_UNKNOWN_1C = 28, // Inferred role: blade guard, one less for a player; original name unknown.
+    TRIGGER_UNKNOWN_4 = 4,   // Inferred role: a reaction starts, with the reaction id; original name unknown.
+    TRIGGER_UNKNOWN_8 = 8,   // Inferred role: a character dies; original name unknown.
+    TRIGGER_UNKNOWN_10 = 10, // Inferred role: the party gauge reaches a new stage; original name unknown.
+    TRIGGER_UNKNOWN_28 = 28, // Inferred role: blade guard, one less for a player; original name unknown.
     TRIGGER_ENEMY_WIN = 26,
-    TRIGGER_UNKNOWN_2B = 43, // Inferred role: first of three triggers raised when the character gets the hate, one per custom voice slot; original name unknown.
+    TRIGGER_UNKNOWN_43 = 43, // Inferred role: first of three triggers raised when the character gets the hate, one per custom voice slot; original name unknown.
   };
 
   enum VOICE_TYPE {
-    VOICE_TYPE_NONE,
+    VOICE_TYPE_UNKNOWN_0, // Inferred role: no voice type; original name unknown.
     VOICE_TYPE_DRIVER,
     VOICE_TYPE_BLADE,
     VOICE_TYPE_ENEMY,
@@ -36,6 +47,9 @@ public:
   };
 
   enum NARRATION_TYPE {
+    NARRATION_TYPE_UNKNOWN_1 = 1, // Inferred role: the voice of one character; original name unknown.
+    NARRATION_TYPE_UNKNOWN_2 = 2, // Inferred role: a common voice; original name unknown.
+    NARRATION_TYPE_UNKNOWN_3 = 3, // Inferred role: a random voice of one character; original name unknown.
     NARRATION_TYPE_UNKNOWN_4 = 4,
   };
 
@@ -46,7 +60,58 @@ public:
     u32 unknown10_3 : 10;             // Inferred role: voice id; original member name unknown.
     u32 unknown11_5 : 7;              // Inferred role: id; original member name unknown.
     u32 unknown12_4 : 8;              // Inferred role: priority; original member name unknown.
-    u32 unknown14;                    // Role and original member name unknown.
+    u32 unknown13_4 : 2;              // Inferred role: lot of the voice; original member name unknown.
+    u32 unknown13_6 : 1;              // Inferred role: played even by a dead character; original member name unknown.
+    u32 unknown13_7 : 1;              // Inferred role: common voice; original member name unknown.
+    u8 unknown14[4];                  // Inferred role: characters which answered, CHARACTER_COUNT past the last; original member name unknown.
+
+    // Inferred role: clears the voice; original name unknown.
+    void unknown007() { *this = CHR_VOICE_DATA{gf::unknown020, nullptr, 0, 0, 0, 0, 0, 0, 0, {CHARACTER_COUNT, CHARACTER_COUNT, CHARACTER_COUNT, CHARACTER_COUNT}}; }
+
+    // Inferred role: the character has answered the voice already; original name unknown.
+    bool unknown010(int id) const {
+      bool isFound = false;
+      for (int i = 0; i < 4 && unknown14[i] < CHARACTER_COUNT; i++) {
+        bool isSame = unknown14[i] == id;
+        isFound |= isSame;
+        if (isSame) {
+          break;
+        }
+      }
+      return isFound;
+    }
+  };
+
+  // Enumerator names are the column each case of GetBdatData reads, with the element of an array column or the flag name.
+  enum BDAT_DATA_TYPE {
+    BDAT_DATA_TYPE_PRIORITY,
+    BDAT_DATA_TYPE_GROUP,
+    BDAT_DATA_TYPE_CT_DRIVER,
+    BDAT_DATA_TYPE_ENEMY_VC,
+    BDAT_DATA_TYPE_COND_0,
+    BDAT_DATA_TYPE_COND_1,
+    BDAT_DATA_TYPE_LOT_RATE,
+    BDAT_DATA_TYPE_REPLY,
+    BDAT_DATA_TYPE_REPLY_GROUP,
+    BDAT_DATA_TYPE_VOICE_0,
+    BDAT_DATA_TYPE_VOICE_1,
+    BDAT_DATA_TYPE_VOICE_2,
+    BDAT_DATA_TYPE_VOICE_3,
+    BDAT_DATA_TYPE_FLAG_LOT_NUM,
+    BDAT_DATA_TYPE_FLAG_NO_OVERWRITE,
+    BDAT_DATA_TYPE_FLAG_DEAD,
+    BDAT_DATA_TYPE_FLAG_NO_DIR,
+    BDAT_DATA_TYPE_FLAG_NO_CHAIN,
+    BDAT_DATA_TYPE_FLAG_NO_REPLY_OK,
+    BDAT_DATA_TYPE_INTERVAL,
+    BDAT_DATA_TYPE_SOLO_MODE,
+    BDAT_DATA_TYPE_COND_EX,
+  };
+
+  // Inferred role: a value read from a voice table; original type name unknown.
+  struct unknown004 {
+    Bdat::uVal unknown00; // Inferred role: value; original member name unknown.
+    bool unknown08;       // Inferred role: not read; original member name unknown.
   };
 
   // Inferred role: a waiting talk; original type name unknown.
@@ -56,9 +121,8 @@ public:
     u8 _03[0x4 - 0x3];
   };
 
-  // Inferred role: a queued voice; original type name unknown.
-  struct unknown002 {
-    u32 unknown00; // Role and original member name unknown.
+  struct CHR_INTERVAL_DATA {
+    f32 unknown00; // Inferred role: rest time; original member name unknown.
     u32 unknown04; // Role and original member name unknown.
   };
 
@@ -72,9 +136,12 @@ public:
   void Finalize();
   void InitializeGroupTopData();
   bool IsTalk(int id) const;
+  unknown004 GetBdatData(int type, u32 id, BDAT_DATA_TYPE dataType) const;
+  unknown004 GetBdatData(CBdatWrapper &bdat, u32 id, BDAT_DATA_TYPE dataType) const;
   bool IsEnableFieldBladeChange() const;
   bool IsPlayingEnemyVoice() const;
   bool IsPlayingEnemyWinVoice() const;
+  void StartBattleCallback();
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);
@@ -90,7 +157,7 @@ public:
   bool NotifyTrigger(int id, TRIGGER trigger, int, int);
   gf::GAME_VOICE_HANDLE *PlayVoice(int id, int voice);
   gf::GAME_VOICE_HANDLE *PlayVoice(int id, const char *name);
-  void PlayNarrationVoice(NARRATION_TYPE type, int id, int param);
+  gf::GAME_VOICE_HANDLE *PlayNarrationVoice(NARRATION_TYPE type, int id, int param);
 
   // Inferred role: non-const GetRegisterDataConst; original name unknown.
   CHR_VOICE_DATA *unknown003(int id) {
@@ -103,14 +170,37 @@ public:
     return nullptr;
   }
 
-  bool RegisterTalk(int id, int voice, int type, int group, int, int, bool);
+  // Inferred role: non-const GetRegisterDataConst by handle; original name unknown.
+  CHR_VOICE_DATA *unknown008(gf::GF_OBJ_HANDLE *handle) {
+    for (CHR_VOICE_DATA &data : unknown08) {
+      if (data.unknown00 == handle) {
+        return &data;
+      }
+    }
+
+    return nullptr;
+  }
+
+  // Inferred role: value of a voice table as a number; original name unknown.
+  int unknown005(int type, u32 id, BDAT_DATA_TYPE dataType) const {
+    unknown004 data = GetBdatData(type, id, dataType);
+    return data.unknown08 ? -999999 : data.unknown00.valueU32;
+  }
+
+  void RegisterNextVoice(const CHR_VOICE_DATA &data);
+  bool RegisterTalk(int id, int voice, int type, int lot, int, int, bool);
+  bool IsBladeChangeCondition(int condition, int bdatId, BattleCharacter *character) const;
 
   mm::mtl::FixedVector<CHR_VOICE_DATA, CHARACTER_COUNT> unknown08; // Inferred role: registered voices; original member name unknown.
   mm::mtl::FixedVector<unknown001, 4> unknown880;                  // Inferred role: waiting talks; original member name unknown.
-  mm::mtl::FixedList<unknown002, 200> unknown898;                  // Inferred role: queued voices; original member name unknown.
-  u8 unknown12d8[0x14dc - 0x12d8];                                 // Role and original member name unknown.
+  mm::mtl::FixedList<CHR_INTERVAL_DATA, 200> unknown898;           // Inferred role: rest times of the characters; original member name unknown.
+  f32 unknown12d8[52];                                             // Inferred role: rest time of each trigger; original member name unknown.
+  f32 unknown13a8[77];                                             // Inferred role: rest time of each voice group; original member name unknown.
   u16 unknown14dc[77];                                             // Inferred role: group tops; original member name unknown.
-  u8 unknown1576[0x157a - 0x1576];                                 // Role and original member name unknown.
+  bool unknown1576;                                                // Role and original member name unknown.
+  bool unknown1577;                                                // Inferred role: one of the first two triggers was raised; original member name unknown.
+  bool unknown1578;                                                // Inferred role: a trigger rest time runs; original member name unknown.
+  bool unknown1579;                                                // Inferred role: a voice group rest time runs; original member name unknown.
 };
 
 static_assert(offsetof(TalkManager::CHR_VOICE_DATA, unknown08) == 0x8, "");

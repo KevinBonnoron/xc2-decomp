@@ -5,6 +5,12 @@
 #include "anm/anm_reference_object.h"
 #include "types.h"
 
+namespace mm {
+namespace mtl {
+class IAllocator;
+} // namespace mtl
+} // namespace mm
+
 namespace anm {
 
 class Skeleton;
@@ -38,6 +44,8 @@ static_assert(sizeof(ResAppendix) == 0x10, "");
 
 class ResASM : public ReferenceObject {
 public:
+  ResASM(const ResStateArray &stateArray, const ResResolver &resolver, mm::mtl::IAllocator &allocator);
+  ~ResASM() override;
   ResStateData *findStateData(const char *name);
   const ResStateData *findResStateData(const char *name) const;
   bool setAttribute(u32 category, const char *state, u64 attribute);
@@ -55,10 +63,12 @@ public:
   const Skeleton *m_pSkeleton;
   const ResStateArray *unknown20; // Inferred role: p res state array; original member name unknown.
   Array<ResStateData> unknown28;  // Inferred role: states, sorted by name; original member name unknown.
+  ResStateData *unknown38;        // Inferred role: allocation of the states; original member name unknown.
 };
 
 static_assert(offsetof(ResASM, m_pSkeleton) == 0x18, "");
 static_assert(offsetof(ResASM, unknown20) == 0x20, "");
 static_assert(offsetof(ResASM, unknown28) == 0x28, "");
+static_assert(sizeof(ResASM) == 0x40, "");
 
 } // namespace anm

@@ -314,7 +314,7 @@ public:
   static u32 getSkillPoint(const SDataDriver &dataDriver);
   static void addSkillPoint(u32 driver, int skillPoint);
   static void addSkillPoint(SDataDriver &dataDriver, int skillPoint);
-  static void getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver);
+  static bool getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver);
   static bool getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, const SDataDriver &dataDriver);
   static u32 getExtraMountNpcRsc(u32 driver);
   static const char *getExtraMountBone(u32 driver);

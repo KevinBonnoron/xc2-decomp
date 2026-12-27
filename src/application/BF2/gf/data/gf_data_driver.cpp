@@ -954,7 +954,7 @@ void GfDataDriver::addSkillPoint(SDataDriver &dataDriver, int skillPoint) {
   }
 }
 
-void GfDataDriver::getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver) { getValidEnhance(enhances, getSDataDriver(driver)); }
+bool GfDataDriver::getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver) { return getValidEnhance(enhances, getSDataDriver(driver)); }
 
 namespace {
 

@@ -214,11 +214,11 @@ void GROUP_DATA::SetBuddyBladeIndex(int index) {
   }
 }
 
-const GROUP_BLADE_DATA *GROUP_DATA::GetBladeDataConst(int index) const {
+const GROUP_BLADE_DATA &GROUP_DATA::GetBladeDataConst(int index) const {
   if (index < 0) {
     index = unknownff;
   }
-  return &unknown08[index];
+  return unknown08[index];
 }
 
 void GROUP_DATA::SetNeedPermit(bool isNeedPermit) {

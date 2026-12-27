@@ -35,6 +35,13 @@ void GetMouseState(MouseState *state);
 
 namespace ml {
 
+// The click states are assigned again in the body: with plain members, or with the constructor alone, the zeros of the states merge with those of the queue before them.
+DevMouseNx::DevMouseNx(const char *name, WorkObj *parent) : DevMouse(name, parent) {
+  unknown310 = unknown002();
+  unknown320 = unknown002();
+  unknown330 = unknown002();
+}
+
 DevMouseNx::~DevMouseNx() {}
 
 // The three button blocks are written out: a helper that takes the double click flag, its time and the limit gives 41 differing rows
@@ -80,13 +87,13 @@ void DevMouseNx::updateDevice() {
     }
   } else if (!wasLeft) {
     imLButtonDown();
-    if (unknown310 && now - unknown318 < 0.2) {
+    if (unknown310.unknown00 && now - unknown310.unknown08 < 0.2) {
       imLButtonDbl();
-      unknown310 = false;
-      unknown318 = now;
+      unknown310.unknown00 = false;
+      unknown310.unknown08 = now;
     } else {
-      unknown310 = true;
-      unknown318 = now;
+      unknown310.unknown00 = true;
+      unknown310.unknown08 = now;
     }
   }
   bool wasRight = !unknown200.empty() && (unknown200.front().unknown00 & 2);
@@ -96,13 +103,13 @@ void DevMouseNx::updateDevice() {
     }
   } else if (!wasRight) {
     imRButtonDown();
-    if (unknown320 && now - unknown328 < 0.2) {
+    if (unknown320.unknown00 && now - unknown320.unknown08 < 0.2) {
       imRButtonDbl();
-      unknown320 = false;
-      unknown328 = now;
+      unknown320.unknown00 = false;
+      unknown320.unknown08 = now;
     } else {
-      unknown320 = true;
-      unknown328 = now;
+      unknown320.unknown00 = true;
+      unknown320.unknown08 = now;
     }
   }
   bool wasMiddle = !unknown200.empty() && (unknown200.front().unknown00 & 4);
@@ -112,13 +119,13 @@ void DevMouseNx::updateDevice() {
     }
   } else if (!wasMiddle) {
     imMButtonDown();
-    if (unknown330 && now - unknown338 < 0.3) {
+    if (unknown330.unknown00 && now - unknown330.unknown08 < 0.3) {
       imMButtonDbl();
-      unknown330 = false;
-      unknown338 = now;
+      unknown330.unknown00 = false;
+      unknown330.unknown08 = now;
     } else {
-      unknown330 = true;
-      unknown338 = now;
+      unknown330.unknown00 = true;
+      unknown330.unknown08 = now;
     }
   }
   if (unknown200.full()) {

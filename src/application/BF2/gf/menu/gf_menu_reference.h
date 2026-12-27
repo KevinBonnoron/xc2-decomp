@@ -72,10 +72,10 @@ public:
   };
 
   struct ArtsPaletteInfo {
-    ArtsPaletteInfo() : unknown00(0), _02(), unknown04(0.0f) {}
+    ArtsPaletteInfo() : unknown00(0), unknown02(0), unknown04(0.0f) {}
 
     u16 unknown00; // Inferred role: arts id; original member name unknown.
-    u8 _02[0x04 - 0x02];
+    u16 unknown02; // Inferred role: data type of the arts; original member name unknown.
     f32 unknown04; // Inferred role: recast; original member name unknown.
   };
 

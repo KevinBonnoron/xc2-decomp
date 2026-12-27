@@ -140,6 +140,15 @@ public:
     return m_buffer[index];
   }
 
+  // Inferred role: const element access checked like unknown002; original name unknown.
+  // __LINE__ must be 359 and 360 as in the original header: they are the line arguments of the asserts.
+#line 358
+  const T &unknown003(size_t index) const {
+    MM_ASSERT(m_buffer != 0);
+    MM_ASSERT(index < size());
+    return m_buffer[index];
+  }
+
   size_t size() const { return m_size; }
   size_t capacity() const { return m_capacity; }
   bool empty() const { return m_size == 0; }
@@ -162,13 +171,15 @@ public:
         extend(size, unknown001());
       } else {
         long count = size - m_size;
-        if (count < 0) {
+        if (count >= 0) {
+          if (count != 0) {
+            construct_n(m_buffer + m_size, count);
+            m_size += count;
+          }
+        } else {
           for (long i = -count; i > 0; i--) {
             pop_back();
           }
-        } else if (count != 0) {
-          construct_n(m_buffer + m_size, count);
-          m_size += count;
         }
       }
     } else {
