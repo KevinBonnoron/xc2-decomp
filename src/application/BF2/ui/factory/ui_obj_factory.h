@@ -27,7 +27,7 @@ public:
     u16 unknown02; // Inferred role: layer; original member name unknown.
     u16 unknown04; // Inferred role: resource type; original member name unknown.
     u8 _06[0x08 - 0x06];
-    UIGroup *unknown08;    // Inferred role: group; original member name unknown.
+    UIGroup *m_uiGroup;    // Named after the game type (decision 58): the only UIGroup member of the class.
     const char *unknown10; // Inferred role: object name; original member name unknown.
   };
 
@@ -40,8 +40,8 @@ public:
     const char *unknown10;  // Inferred role: object name; original member name unknown.
     UIBuildInfo *unknown18; // Inferred role: build info; original member name unknown.
     UIResource *unknown20;  // Inferred role: resource; original member name unknown.
-    // The byte at 0x28 is copied as part of the tail padding of the object, not as a member array: order() copies the
-    // last 7 bytes from the position pointer, which clang only does for padding (1.0.0: 0x71006d4df8).
+    // unknown28 is the bool at 0x28; the seven bytes after it are padding. order() copies the last 7 bytes from the
+    // position pointer, which clang only does for padding (1.0.0: 0x71006d4df8).
     bool unknown28; // Inferred role: preloaded; original member name unknown.
   };
 
@@ -60,6 +60,12 @@ public:
 
 static_assert(sizeof(UIObjFactory::PreloadResource) == 0x10, "");
 static_assert(sizeof(UIObjFactory::OrderParam) == 0x18, "");
+static_assert(offsetof(UIObjFactory::OrderParam, unknown00) == 0x0, "");
+static_assert(offsetof(UIObjFactory::OrderParam, unknown01) == 0x1, "");
+static_assert(offsetof(UIObjFactory::OrderParam, unknown02) == 0x2, "");
+static_assert(offsetof(UIObjFactory::OrderParam, unknown04) == 0x4, "");
+static_assert(offsetof(UIObjFactory::OrderParam, m_uiGroup) == 0x8, "");
+static_assert(offsetof(UIObjFactory::OrderParam, unknown10) == 0x10, "");
 static_assert(sizeof(UIObjFactory::OrderInfo) == 0x30, "");
 static_assert(offsetof(UIObjFactory, unknown08) == 0x08, "");
 static_assert(offsetof(UIObjFactory, unknown30) == 0x30, "");

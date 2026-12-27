@@ -30,22 +30,18 @@ void UIObjFactory::order(const OrderParam &param) {
   }
 
   OrderInfo info;
-  info.unknown08 = param.unknown08;
+  info.unknown08 = param.m_uiGroup;
   info.unknown01 = param.unknown01;
   info.unknown00 = param.unknown00;
   info.unknown02 = param.unknown02;
-  bool preloaded = false;
-  for (PreloadResource *it = unknown30.begin(); it != unknown30.end(); ++it) {
-    if (it->unknown08 != nullptr && strcmp(it->unknown08->unknown0c.c_str(), param.unknown10) == 0) {
-      info.unknown10 = it->unknown08->unknown0c.c_str();
-      info.unknown18 = it->unknown00;
-      info.unknown20 = it->unknown08;
-      info.unknown28 = true;
-      preloaded = true;
-      break;
-    }
-  }
-  if (!preloaded) {
+  PreloadResource resource;
+  bool preloaded = getPreloadResource(param.unknown10, resource);
+  if (preloaded) {
+    info.unknown10 = resource.unknown08->unknown0c.c_str();
+    info.unknown18 = resource.unknown00;
+    info.unknown20 = resource.unknown08;
+    info.unknown28 = true;
+  } else {
     switch (param.unknown04) {
     case 0:
       // __LINE__ must be 307 and 311 as in the original file: they are the line arguments of operator new.
