@@ -672,6 +672,78 @@ static inline void unknown028(mm::Vec3 &vector) {
   }
 }
 
+void NvmshAcObjBase::calcWayPointMeshVec(const _NaviCalcResTbl *resTable) {
+  const unknown007 *connect = resTable->unknown190.unknown10 + unknown5a;
+  const unknown016 *wayPoint = resTable->unknown190.unknown08 + unknown5a;
+  mm::Vec3 near;
+  mm::Vec3 far;
+  const unknown029 *cell;
+  if (connect->unknown00[0].unknown00 == m_naviStMeshId[unknown52].unknown02 && connect->unknown00[0].unknown01 == m_naviStMeshId[unknown52].unknown03 &&
+      connect->unknown00[0].unknown02 == m_naviStMeshId[unknown52].unknown00) {
+    near = mm::Vec3(wayPoint->unknown04);
+    far = mm::Vec3(wayPoint->unknown10);
+    cell = &connect->unknown00[0];
+  } else if (!(connect->unknown00[1].unknown00 == m_naviStMeshId[unknown52].unknown02 && connect->unknown00[1].unknown01 == m_naviStMeshId[unknown52].unknown03 &&
+               connect->unknown00[1].unknown02 == m_naviStMeshId[unknown52].unknown00)) {
+    mm::Vec3 toFirst = unknown110 - mm::Vec3(wayPoint->unknown04);
+    mm::Vec3 toSecond = unknown110 - mm::Vec3(wayPoint->unknown10);
+    _NaviStMeshId id;
+    if (!(toFirst.unknown005(toFirst) >= toSecond.unknown005(toSecond))) {
+      id.unknown02 = connect->unknown00[0].unknown00;
+      id.unknown03 = connect->unknown00[0].unknown01;
+      id.unknown00 = connect->unknown00[0].unknown02;
+    } else {
+      id.unknown02 = connect->unknown00[1].unknown00;
+      id.unknown03 = connect->unknown00[1].unknown01;
+      id.unknown00 = connect->unknown00[1].unknown02;
+    }
+
+    if (id.unknown00_u32 == m_naviStMeshId[unknown52].unknown00_u32) {
+      calcAdjMeshVec(resTable, unknown110, id);
+    } else {
+      calcNextMeshVec(resTable, unknown110, id);
+    }
+    return;
+  } else {
+    near = mm::Vec3(wayPoint->unknown10);
+    far = mm::Vec3(wayPoint->unknown04);
+    cell = &connect->unknown00[1];
+  }
+
+  mm::Vec3 diff = unknown110 - near;
+  mm::Vec3 closest;
+  mm::Vec3 point;
+  // The game holds 0x41735c28, the square of 1.3f * 3.0f; 3.9f squared gives 0x41735c2a. The factors are inferred.
+  if (!(diff.unknown005(diff) <= (1.3f * 3.0f) * (1.3f * 3.0f))) {
+    NvmshUtil::getPosCenterToLine(closest, unknown110, near, far, 0.0f, 1.0f);
+    mm::Vec3 dir = near - far;
+    f32 length = sqrtf(dir.unknown005(dir));
+    dir *= 1.0f / length;
+    dir += dir;
+    point.x = closest.x + dir.x;
+    point.y = dir.y + closest.y;
+    point.z = dir.z + closest.z;
+    mm::Vec3 rest = point - far;
+    if (sqrtf(rest.unknown005(rest)) >= length) {
+      calcTargetVecLine(unknown110, near);
+    } else {
+      calcTargetVecLine(unknown110, point);
+    }
+  } else {
+    _NaviStMeshId id;
+    id.unknown02 = cell->unknown00;
+    id.unknown03 = cell->unknown01;
+    id.unknown00 = cell->unknown02;
+    if (id.unknown00_u32 == m_naviStMeshId[unknown50 - 1].unknown00_u32) {
+      calcTargetVecLine(unknown110, unknown120);
+    } else if (id.unknown00_u32 == m_naviStMeshId[unknown52].unknown00_u32) {
+      calcAdjMeshVec(resTable, unknown110, id);
+    } else {
+      calcNextMeshVec(resTable, unknown110, id);
+    }
+  }
+}
+
 void NvmshAcObjBase::setMoveVec(const mm::Vec3 &vector) {
   f32 dot = m_moveVec.x * vector.x + m_moveVec.z * vector.z;
   static const f32 limit = cosf(0.50265485f);
