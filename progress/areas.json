@@ -2,8 +2,8 @@
   {
     "name": "gf",
     "code": {
-      "total": 4290000,
-      "matching": 4053444,
+      "total": 4290404,
+      "matching": 4144928,
       "non_matching": 0
     }
   },
@@ -11,7 +11,7 @@
     "name": "monolib_mm",
     "code": {
       "total": 1737844,
-      "matching": 1538476,
+      "matching": 1543512,
       "non_matching": 0
     }
   },
@@ -32,6 +32,14 @@
     }
   },
   {
+    "name": "framework",
+    "code": {
+      "total": 490296,
+      "matching": 434196,
+      "non_matching": 0
+    }
+  },
+  {
     "name": "battle",
     "code": {
       "total": 577708,
@@ -40,18 +48,10 @@
     }
   },
   {
-    "name": "framework",
-    "code": {
-      "total": 488680,
-      "matching": 421336,
-      "non_matching": 0
-    }
-  },
-  {
     "name": "anmlib",
     "code": {
-      "total": 198208,
-      "matching": 152000,
+      "total": 196188,
+      "matching": 149980,
       "non_matching": 0
     }
   },
@@ -123,7 +123,7 @@
     "name": "skdlib",
     "code": {
       "total": 55128,
-      "matching": 39948,
+      "matching": 41252,
       "non_matching": 0
     }
   },

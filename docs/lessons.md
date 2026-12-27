@@ -1369,3 +1369,15 @@ which has the size of the game and only a few different rows.
 - **Where an outer `if` ends:** when two nested tests are folded into one `and` too early, something follows the inner `if` in the original (`gf::GfMenuItemList::setupFromShop`, 230).
 - **A struct filled in two steps:** a constructor which takes only the start, then one statement per end, stores all the starts before any end (`gf::CameraUtilities::updateCollision`, 448).
 - **Compile the real unit root** when a `.cpp` is included by another one: some drafts looked far off only because the included file had been compiled alone.
+- **Setters of a parameter struct which each OR their own flag:** a merged word such as `0x2080000` stored in `flags` comes from several of them (`GfMenuObjUtil::CtrlParam`). Writing the members and the flags apart gives other registers
+  in every menu listener.
+- **`else` after a branch which returns** keeps a scope alive and is not always the same code as going on after the `if`.
+- **`const int enhances[] = {246}; for (int enhance : enhances)`,** a list of one element, keeps a callee out of line when it is just below the inline limit: at the time clang computes the cost the argument is not a constant yet.
+  It closed `btl::BattleCharacter::FluctuateKizuna` (232). When only the steps of a loop come in another order, try to read the element through an inline accessor.
+- **A counter which the game addresses through a register of its own** (`ldrsh w9, [x8, #86]!`) goes through a helper which takes it by reference (`s16 &`).
+- **Members or an array:** clang keeps a pointer it has loaded across a store of a float only when the store goes to a member of a struct, not to an element of an array. `anm::CubicCurve` with four members instead of `f32[4]` removed the last
+  reloads of `anm::AnimationImporter::importXML` (5662). In the same function, a setter which takes the array, the pointer and the size stopped a wrong merge of two ends, and `new (memory) T[n]` gives a loop which clang does not unroll.
+- **`if (!(x >= 20)) { ... } else { ... }`** gives `cmp #19; b.ls`, the straight form `cmp #20; b.lo` (`ml::DrResMdoSeamWrkLight::update`, 118). `cbz` on a flag where the draft has `tbz #0` means that the flag is an `int`, not a `bool`.
+- **One result for two calls:** `bool changed = enable ? add(...) : remove(...); if (!changed) ...` instead of a test in each arm (`gf::GfMenuObjOperationInfo::MainListener::reciveEvent`, 668).
+- **A chain of `&&`:** tests of one instruction on locals are folded early and come out in reverse order; a test which computes something in place (a subtraction) keeps its place in the source.
+- **A callee which starts to match can be inlined into an old draft of its caller,** and changes it: measure the drafts again on the current `main` before working on them.

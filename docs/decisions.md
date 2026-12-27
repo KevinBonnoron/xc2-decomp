@@ -484,18 +484,12 @@ Paragraphs of the first review that rulings 1 to 9 already answer (`seqWaitTalkE
 
 Changes that no decision above makes and that wait for the contributor of the area. None blocks a match outside the reserved areas.
 
-- `anm::JobQueue::getJobCount()` (decision 22).
-- `DevPadNx` in `include/nn/hid.h` and `EventData::unknown0c_f32` (decision 37).
-- `ui::UIUtil::make*FileName`: nine functions that match with the helper of decision 55 and wait for the contributor of `ui`.
-- `wnd::GlobalWind::update`: `WindWorld::updateGlobalWind` (0x710098a710) repeats `GlobalWind::update` (0x7100988d40). Defining `update` in the class body of `wnd_wind.h` (the game emits it with the vtable, with no direct call) and calling it makes both match (26 and 29 instructions).
+
 - `ui::EventData()` zeroing order: the game zeroes the members in descending order (`unknown14`, `unknown10`, `unknown0c`, `unknown08`, `unknown00`); `GfMenuObjDropItem::open` matches fully with a constructor that assigns in that order.
 - `eflib` `SendParam` constructor: the game's inlined constructor stores `unknowna3 = 1` after `unknowna2 = 0` (seen in `GmkJump`, `GmkCollection` and `GmkWarp` `validateIconPos`, 0x7100613680, 0x7100608108, 0x71006148a0). Moving the assignment in `include/eflib/effect_send_param.h` fixes that part of those functions.
-- `ui::UIListInfoBase::getSize` signedness: the game compares the event index with the list size as signed integers (`GfMenuObjMercenaryForm::UnitListener::reciveEvent`, `cmp w20, w0; b.ge` at 0x7100492a54 and 0x7100492aec), while the reserved header declares `u32`. The matching form casts it, and the same cast is already used in `GfMenuCharDataAdapter`, `GfMenuArtsAdapter`, `GfMenuFieldSkillAdapter::ListConverter::getFieldSkill`, `GfMenuObjBladeCreate`, `GfMenuObjCommonJog`, `GfMenuObjInn` and `GfMenuObjOption`. By P1 the likely cause is the return type of `getSize`; the question is whether it is `int`.
+- `ui::UIListInfoBase::getSize` signedness, answered: declared as `int`, 33 matched functions stop matching (list in `work/leftovers/Req149/getSize_int_33_changed.txt`), so it stays `u32` and the signed casts at the comparisons stay.
 - A `void *` or typed view of `EventData`'s 0x08 slot would remove the `reinterpret_cast` of `event.unknown08_u64` in `GfMenuObjBalloon::SelMoneyListener::reciveEvent` (commit `7106fde12`) and `GfMenuObjQuestReward::RewardListener::reciveEvent`. Low priority.
-- `anm`: `AnimResAsmResolver::restoreBinding` returns `bool` in the game, while `include/anm/anm_res_resolver.h` declares the base `void`; `resolvePackFiles` needs `ResStateArray` (`include/anm/anm_res_asm.h`) to expose its pointer array at +0x08 and count at +0x10.
-- `anm`: `skd::CalcUtil::initNodes` (0x710097e3c0) repeats a file-static bone-by-nullable-name lookup of `gf_com_model.cpp` that a shared accessor in `include/anm/anm_skeleton.h` would replace. `fw::TwoJointIkSolver::calcIK` needs `anm::TwoJointIKSolver::Input` and the declaration of `solve`.
-- `wnd`: `WindProbe::update` needs an inline setter in `include/wnd/wnd_object.h` (its `unknown58` read as the filter); `WindManager::buildWorld` needs a non-const `wnd::Array::operator[]` and a typed area table in `ResWind`.
+- `anm`: `skd::CalcUtil::initNodes` (0x710097e3c0) repeats a file-static bone-by-nullable-name lookup of `gf_com_model.cpp` that a shared accessor in `include/anm/anm_skeleton.h` would replace.
+- `wnd`: `fw::WindManager::buildWorld` (0x71001af4a4, 266 instructions) needs `wnd::Array<T>::operator[] const` to take a `u32` index and a typed area table in `ResWind`; with both, 24 register and schedule rows remain (patch `work/leftovers/Req149/buildWorld_266of266_24rows.patch`), so neither is applied.
 - `nn`: `nn::mem::StandardAllocator::Reallocate` and `GetSizeOf`.
 - `ui`: `UIStreamManager::createImage(const mm::mtl::FixStr<32> &, u32, const char *, u32)` declared in `ui_stream_manager.h` (`GfMenuObjZoneMap::seqTexLoad` 0x71004f23fc); a `u16` view of `EventData` from 0x08 (`GfMenuObjFieldSkill::openTotalInfo` 0x7100469de8).
-- `cloud`: `CloudMan::getPixelMem` returning the `u32` of `CloudObjReduction::getPixelMem`, since `DrPixlMemMan::setupMemBuff` (0x7100849fc4) stores `w0` after the call at 0x710084a674 (requested on #126; draft in `work/leftovers/DrPixlMem-2/`).
-- `grlib`: `CGLibRenderArrayCubeMap` deriving from `CGLibRenderTargetBase` in `include/grlib/cglib_render_array.h`, since the game calls `setColorInvalidate` on it (`DrPixlPostObjCubeMapMultiIBL::relightCubeMap2`, 435 against 438 instructions without it).
