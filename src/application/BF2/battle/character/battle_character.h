@@ -1079,28 +1079,28 @@ public:
   u64 unknownf92_6 : 1;  // Inferred role: the kizuna is at its maximum stage; original member name unknown.
   bool unknownf92_7 : 1; // Role and original member name unknown.
   u64 unknownf93_0 : 1;  // Role and original member name unknown.
-  u64 : 1;
-  u64 unknownf93_2 : 1; // Inferred role: fall death of an enemy; original member name unknown.
-  u64 unknownf93_3 : 1; // Inferred role: the hit took the whole HP; original member name unknown.
-  u64 unknownf93_4 : 1; // Role and original member name unknown.
-  u64 unknownf93_5 : 1; // Inferred role: the object is being destroyed; original member name unknown.
-  u64 unknownf93_6 : 1; // Inferred role: stop flag; original member name unknown.
-  u64 unknownf93_7 : 1; // Role and original member name unknown.
-  u64 unknownf94_0 : 1; // Inferred role: the target differs from the one of the field; original member name unknown.
-  u64 unknownf94_1 : 1; // Role and original member name unknown.
-  u64 unknownf94_2 : 1; // Role and original member name unknown.
-  u64 unknownf94_3 : 1; // Role and original member name unknown.
-  u64 unknownf94_4 : 1; // Role and original member name unknown.
-  u64 unknownf94_5 : 1; // Inferred role: the awakening voice was said; original member name unknown.
-  u64 unknownf94_6 : 1; // Role and original member name unknown.
-  u64 unknownf94_7 : 1; // Role and original member name unknown.
-  u64 unknownf95_0 : 1; // Inferred role: blade line shown; original member name unknown.
-  u64 unknownf95_1 : 1; // Inferred role: battle face shown; original member name unknown.
-  u64 unknownf95_2 : 1; // Inferred role: one shot rim bloom played; original member name unknown.
-  u64 unknownf95_3 : 1; // Inferred role: cached invincible state; original member name unknown.
-  u64 unknownf95_4 : 1; // Inferred role: invincible state is cached; original member name unknown.
-  u64 unknownf95_5 : 1; // Inferred role: dynamics flag applied; original member name unknown.
-  u64 unknownf95_6 : 1; // Inferred role: dynamics flag requested this frame; original member name unknown.
+  u64 unknownf93_1 : 1;  // Role and original member name unknown.
+  u64 unknownf93_2 : 1;  // Inferred role: fall death of an enemy; original member name unknown.
+  u64 unknownf93_3 : 1;  // Inferred role: the hit took the whole HP; original member name unknown.
+  u64 unknownf93_4 : 1;  // Role and original member name unknown.
+  u64 unknownf93_5 : 1;  // Inferred role: the object is being destroyed; original member name unknown.
+  u64 unknownf93_6 : 1;  // Inferred role: stop flag; original member name unknown.
+  u64 unknownf93_7 : 1;  // Role and original member name unknown.
+  u64 unknownf94_0 : 1;  // Inferred role: the target differs from the one of the field; original member name unknown.
+  u64 unknownf94_1 : 1;  // Role and original member name unknown.
+  u64 unknownf94_2 : 1;  // Role and original member name unknown.
+  u64 unknownf94_3 : 1;  // Role and original member name unknown.
+  u64 unknownf94_4 : 1;  // Role and original member name unknown.
+  u64 unknownf94_5 : 1;  // Inferred role: the awakening voice was said; original member name unknown.
+  u64 unknownf94_6 : 1;  // Role and original member name unknown.
+  u64 unknownf94_7 : 1;  // Role and original member name unknown.
+  u64 unknownf95_0 : 1;  // Inferred role: blade line shown; original member name unknown.
+  u64 unknownf95_1 : 1;  // Inferred role: battle face shown; original member name unknown.
+  u64 unknownf95_2 : 1;  // Inferred role: one shot rim bloom played; original member name unknown.
+  u64 unknownf95_3 : 1;  // Inferred role: cached invincible state; original member name unknown.
+  u64 unknownf95_4 : 1;  // Inferred role: invincible state is cached; original member name unknown.
+  u64 unknownf95_5 : 1;  // Inferred role: dynamics flag applied; original member name unknown.
+  u64 unknownf95_6 : 1;  // Inferred role: dynamics flag requested this frame; original member name unknown.
   u64 : 16;
   u64 : 1;
   u64 : 24;
@@ -1135,8 +1135,8 @@ public:
   u32 unknown10c0;        // Inferred role: button challenge id; original member name unknown.
   u32 unknown10c4_0 : 11; // Inferred role: change action stop SE; original member name unknown.
   u32 unknown10c5_3 : 5;  // Inferred role: number of the change action stop SE; original member name unknown.
-  u8 unknown10c6_0 : 5;   // Inferred role: reaction id; original member name unknown.
-  u8 unknown10c6_5 : 3;   // Inferred role: reaction state; original member name unknown.
+  u32 unknown10c6_0 : 5;  // Inferred role: reaction id; original member name unknown.
+  u32 unknown10c6_5 : 3;  // Inferred role: reaction state; original member name unknown.
   s8 unknown10c7;         // Inferred role: arts chain count of the last arts success; original member name unknown.
   s8 unknown10c8;         // Inferred role: arts target; original member name unknown.
   u8 unknown10c9_0 : 1;   // Role and original member name unknown.

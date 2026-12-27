@@ -10455,6 +10455,271 @@ static inline const BattleCharacter *unknown051(const BattleCharacter *character
   return character;
 }
 
+void BattleCharacter::SetAction(ACTION_ID actionId, bool isForce, bool, int value, f32 time) {
+  bool isSameAction = unknown107c == actionId && !isForce;
+  if (isSameAction) {
+    return;
+  }
+
+  int reaction;
+  ACTION_ID action = actionId;
+  switch (action) {
+  case ACTION_ID_UNKNOWN_16:
+    reaction = 3;
+    break;
+  case ACTION_ID_UNKNOWN_0E:
+    reaction = value >> 16;
+    break;
+  case ACTION_ID_UNKNOWN_15:
+    reaction = 1;
+    break;
+  case ACTION_ID_PUT_AWAY_WEAPON:
+    if (unknownf8e_6) {
+      unknownf8e_4 = true;
+      action = ACTION_ID_IDLE;
+    }
+    // fallthrough
+  default:
+    reaction = 0;
+    break;
+  }
+
+  int reactionState = unknown10c6_5;
+  if (reactionState != 0 && ChainAttackManager::get()->IsProc(false)) {
+    unknown10c6_5 = 0;
+    reactionState = 0;
+  }
+  if (reaction == 0 && reactionState != 0 && action != ACTION_ID_UNKNOWN_0 && action != ACTION_ID_UNKNOWN_17) {
+    switch (reactionState) {
+    case 1:
+      if (action != ACTION_ID_BLADE_ARTS) {
+        ReturnBladeArts();
+        return;
+      }
+      break;
+    case 2:
+      if (action != ACTION_ID_BLADE_CHANGE) {
+        ReturnBladeChange();
+        return;
+      }
+      break;
+    }
+  }
+
+  ACTION_ID prevAction = static_cast<ACTION_ID>(unknown107c);
+  int prevPhase = unknown107e;
+  int intData[4];
+  f32 floatData[4];
+  memcpy(intData, &unknown1080, sizeof(intData));
+  memcpy(floatData, &unknown1090, sizeof(floatData));
+  InitializeActionData(action);
+  unknown108c = value;
+  unknown109c = time;
+  unknown10c9_0 = true;
+  unknown10c6_0 = reaction;
+
+  if (IsBlade()) {
+    if (unknown10a0 < 0) {
+      unknown10c9_2 = false;
+      unknown013();
+    } else if (action == ACTION_ID_UNKNOWN_12 || action == ACTION_ID_UNKNOWN_2 || reaction != 0 || BladeChangeManager::get()->IsRegister(unknown118)) {
+      unknown10c9_2 = false;
+      unknown013();
+    } else {
+      unknown10c9_2 = true;
+      ExitSendPowerProc(CheckAttackAction(action, true) ? 4.0f : action == ACTION_ID_MOVE ? 2.0f : 1.0f);
+    }
+    DispBladeLine(false, 1.0f);
+  }
+
+  if (unknown112c != 0) {
+    FinalizeArtsEffect(!IsBlade() || prevAction != ACTION_ID_SP_ATTACK);
+  }
+
+  CharacterParameter *parameter = GetCharacterParameter(false);
+  if (reactionState != 2) {
+    parameter->unknown5df_3 = true;
+  }
+
+  InitializeAttackData(false);
+  unknownf8e_1 = false;
+  unknownf8e_2 = false;
+  unknownf85 &= ~1;
+
+  if (action == ACTION_ID_IDLE || prevAction == ACTION_ID_UNKNOWN_0) {
+    unknown10c7 = -1;
+    unknown10c9_7 = false;
+    if (unknowndd8[14].unknown08 < 1.0f && unknowndd8[14].unknown08 >= 0.0f) {
+      RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(14), 1.0f, 1.0f / FRAME_RATE, false);
+    }
+  }
+
+  InitializeAiData(action == ACTION_ID_UNKNOWN_0);
+
+  bool isKeepTarget = action == ACTION_ID_UNKNOWN_13 || (action == ACTION_ID_ATTACK && prevAction == ACTION_ID_ATTACK);
+  if (!isKeepTarget) {
+    SetAttackTarget(gf::unknown020, false);
+  }
+
+  switch (prevAction) {
+  case ACTION_ID_PUT_AWAY_WEAPON:
+    unknownf8e_7 = false;
+    break;
+  case ACTION_ID_BLADE_ARTS:
+    if (IsDriver()) {
+      if (!(reactionState == 1 && BladeArtsManager::get()->IsBladeStart(unknown118))) {
+        BladeArtsManager::get()->FinishBladeArts(unknown118);
+        ResetRequestPermit();
+        CancelButtonChallenge();
+        unknownf82 &= ~4;
+        if (m_driverType != 2 && m_battle) {
+          gf::SCOM_EXEC_MOUNT::create(unknown118, gf::OPTMNT_UNKNOWN_1);
+        }
+        RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(13), 1.0f, 4.0f / FRAME_RATE, false);
+      }
+    } else {
+      if (!m_player && unknown051(this)->m_driverType == 2) {
+        unknownf92_2 = false;
+      }
+      ResetRequestPermit();
+      unknownf82 &= ~4;
+      if (intData[1] != 0) {
+        ElementalComboDirectionFinalize(intData, floatData);
+      }
+    }
+    if (unknowncc8 == 1039) {
+      gf::GfGameUtil::setKosmosArts3EnableBothWeapon(unknown118, false);
+    }
+    break;
+  case ACTION_ID_BLADE_CHANGE:
+    if (IsBlade()) {
+      unknownf82 &= ~2;
+    } else if (reactionState != 2) {
+      BladeChangeManager::get()->FinishBladeChange(unknown118);
+      unknownf82 &= ~2;
+      if (m_battle) {
+        gf::SCOM_EXEC_MOUNT::create(unknown118, gf::OPTMNT_UNKNOWN_1);
+      }
+      RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(12), 1.0f, 4.0f / FRAME_RATE, false);
+      RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(13), 1.0f, 4.0f / FRAME_RATE, false);
+    }
+    if (IsDriver()) {
+      unknownf84 = parameter->GetArtsPaletteDataConst(-1)->unknown233_0;
+    }
+    break;
+  case ACTION_ID_UNKNOWN_0E:
+    DeleteSlow(static_cast<SLOW_PROC_ID>(0));
+    FinishLaunchRotate();
+    break;
+  case ACTION_ID_SP_ATTACK:
+    SetChrCollisionFlag(true);
+    if (IsDriver()) {
+      ResetRequestPermit();
+    }
+    CancelButtonChallenge();
+    unknownf82 &= ~8;
+    break;
+  }
+
+  bool isIdle = false;
+  switch (action) {
+  case ACTION_ID_IDLE:
+    isIdle = !unknownf8d_3 && !unknown10c9_2;
+    if (reaction == 0) {
+      unknown10c6_5 = 0;
+    }
+    break;
+  case ACTION_ID_BLADE_CHANGE:
+    if (IsDriver()) {
+      unknown10c6_5 = 2;
+      int index = BladeChangeManager::get()->GetChangeBladeIndex(unknown118);
+      unknownf84 = parameter->GetArtsPaletteDataConst(index)->unknown233_0;
+    }
+    break;
+  case ACTION_ID_UNKNOWN_0E:
+  case ACTION_ID_UNKNOWN_15:
+  case ACTION_ID_UNKNOWN_16:
+    unknowndb4_0 = 0x7f;
+    unknowndb4_7 = 1;
+    unknowndb5 = 0;
+    break;
+  case ACTION_ID_UNKNOWN_17:
+    if (value != 0 || prevAction == ACTION_ID_UNKNOWN_0) {
+      unknown1080 = 3;
+    } else if (!IsBlade() && !unknownf93_1) {
+      if (prevAction == ACTION_ID_UNKNOWN_0E) {
+        if (prevPhase <= 99) {
+          unknown1080 = 1;
+        } else if (prevPhase <= 149) {
+          unknown1080 = 2;
+        }
+      } else if (unknownf90_0 || !unknownf90_1) {
+        unknown1080 = 1;
+      }
+    }
+    unknowndb4_0 = 0x7f;
+    unknowndb4_7 = 1;
+    unknowndb5 = 0;
+    if (IsBlade() && unknownf92_2) {
+      gf::SCOM_EXEC_MOUNT::create(unknown118, gf::OPTMNT_UNKNOWN_1);
+    }
+    unknown10c6_5 = 0;
+    break;
+  default:
+    break;
+  }
+
+  if (reaction != 0 || (prevAction != action && CheckAttackAction(prevAction, true))) {
+    gf::OPTMNT type = gf::OPTMNT_UNKNOWN_0;
+    if (unknownf92_2) {
+      type = gf::OPTMNT_UNKNOWN_FFFFFFFF;
+    } else if (IsBlade() && !m_player && unknown051(this)->m_driverType == 2) {
+      type = gf::OPTMNT_UNKNOWN_3;
+    }
+    if (type != gf::OPTMNT_UNKNOWN_0 && unknown118 != gf::unknown020) {
+      gf::GfObjUtil::resetWeaponMotion(unknown118, type);
+    }
+  }
+
+  if (CheckAttackAction(prevAction, true)) {
+    gf::GfComAsm *comAsm = gf::GfObjUtil::getObj(unknown118)->getComponent<gf::GfComAsm>();
+    if (comAsm != nullptr && !comAsm->isEnd(gf::ANIM_LAYER_UNKNOWN_0)) {
+      gf::GfComEffectCaster *caster = GetEffectCaster();
+      if (caster != nullptr) {
+        gf::GfComProperty *property = GetComPropertyConst();
+        if (property != nullptr) {
+          gf::MsgFxForceCancel message;
+          gf::GfObj *obj = static_cast<gf::GfObj *>(property->unknown08);
+          caster->recieveMessage(obj, message);
+        }
+      }
+    }
+  }
+
+  BTL_SE se = static_cast<BTL_SE>(unknown10c4_0);
+  s16 number = unknown10c5_3;
+  if (se != 0 && number != 0) {
+    StopSE(se, number);
+  }
+  ResetChangeActionStopSeData();
+  unknownf8f_7 = unknownf90_0;
+  unknownf90_7 = true;
+  unknowne0 = 1.0f;
+  ResetCollisionPriority();
+  if (IsControlCharacter()) {
+    BattleGlobal::get()->unknown65e0_1 = false;
+  }
+  unknownfa0 = unknown10;
+  SetActionCallback(prevAction);
+  if (isIdle) {
+    if (SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true) == 1) {
+      SetAnimation(ANIM_ID_C_IDLE, true, 0, 0, true, true);
+    }
+    unknownf91_3 = false;
+    unknownf91_4 = false;
+  }
+}
+
 // Inferred role: turns to the position of an object and keeps the turn of the animation move; original name unknown.
 static inline void unknown052(BattleCharacter *character, gf::GF_OBJ_HANDLE *handle) {
   mm::Vec3 position;

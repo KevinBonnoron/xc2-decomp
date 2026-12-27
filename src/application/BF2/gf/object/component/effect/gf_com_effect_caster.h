@@ -98,7 +98,9 @@ struct MsgObjectNotifyDead;
 
 // Layout evidence: GfComEffectCaster::procMsgFxForceCancel (0x7100503888) reads only the annotation
 // table; no member of this message is read.
-struct MsgFxForceCancel : fw::Message {};
+struct MsgFxForceCancel : fw::Message {
+  MsgFxForceCancel() : fw::Message(MSG_FX_UNKNOWN_16777288, 0x80) {}
+};
 
 // Layout evidence: GfComEffectCaster::recieveMessage (0x7100503300) passes it on; procMsgFxHit (0x71005039bc, not defined yet) reads members up to 0x3e of it, which are not declared.
 struct MsgFxHit : fw::Message {
