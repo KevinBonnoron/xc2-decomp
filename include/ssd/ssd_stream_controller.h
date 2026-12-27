@@ -20,6 +20,8 @@ public:
   s64 InitStream(WaveSource *source, u64 bufferSize, u64 size);
   void Execution();
   void ExecOpenStream();
+  void ExecOpusDecode();
+  bool decodeFrames(StreamBuffer &buffer, nn::codec::OpusDecoder &decoder, u8 *&output, int &frame, size_t frameSize, u64 remain);
   void ExecReadStream(Result (StreamBuffer::*read)(const void *data, u64 size, bool mark));
   int OutData(u8 *buffer, u64 size, u64 *outSize, bool *isMark);
   u32 SampleToPosition(int sample);
@@ -73,15 +75,17 @@ public:
   int unknown1ec;                                                            // Inferred role: stream decode info first value; original member name unknown.
   u32 unknown1f0;                                                            // Inferred role: opus decode state; original member name unknown.
   u8 _1f4[0x1f8 - 0x1f4];
-  void *unknown1f8; // Inferred role: allocated buffer; original member name unknown.
-  u64 unknown200;   // Inferred role: size given to InitStream; original member name unknown.
-  u64 unknown208;   // Inferred role: read position; original member name unknown.
-  u64 unknown210;   // Inferred role: data offset in the file; original member name unknown.
-  u64 unknown218;   // Inferred role: file position; original member name unknown.
-  u8 _220[0x228 - 0x220];
-  u64 unknown228; // Inferred role: loop start position; original member name unknown.
-  u64 unknown230; // Inferred role: loop end position; original member name unknown.
-  u8 _238[0x248 - 0x238];
+  void *unknown1f8;      // Inferred role: allocated buffer; original member name unknown.
+  u64 unknown200;        // Inferred role: size given to InitStream; original member name unknown.
+  u64 unknown208;        // Inferred role: read position; original member name unknown.
+  u64 unknown210;        // Inferred role: data offset in the file; original member name unknown.
+  u64 unknown218;        // Inferred role: file position; original member name unknown.
+  u64 unknown220;        // Inferred role: data size in the file; original member name unknown.
+  u64 unknown228;        // Inferred role: loop start position; original member name unknown.
+  u64 unknown230;        // Inferred role: loop end position; original member name unknown.
+  u64 unknown238;        // Inferred role: end position of the last frame; original member name unknown.
+  int unknown240;        // Inferred role: loop start frame; original member name unknown.
+  int unknown244;        // Inferred role: loop end frame; original member name unknown.
   int unknown248;        // Inferred role: frame count; original member name unknown.
   unknown001 unknown24c; // Inferred role: loop count and remain loop count, cleared as one 64-bit store by the constructor (0x710099f154); original member name unknown.
   u8 _254[0x258 - 0x254];

@@ -19,6 +19,17 @@ public:
 
   FixStr(const FixStr &string) { *this = string.c_str(); }
 
+  // __LINE__ must be 208 as in the original header: it is the line argument of the assert.
+#line 206
+  FixStr(const char *string, int len) {
+    // clang-format off
+    MM_ASSERT(len<LEN);
+    // clang-format on
+    __builtin_memcpy(mData, string, len);
+    mData[len] = 0;
+    m_nLen = len;
+  }
+
   FixStr &operator=(const FixStr &string) { return *this = string.c_str(); }
 
   FixStr &operator=(const char *pszName) {
