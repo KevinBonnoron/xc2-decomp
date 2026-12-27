@@ -84,7 +84,7 @@ public:
   f32 unknown28;               // Inferred role: inv fps; original member name unknown.
   u32 unknown2c;               // Inferred role: frame count; original member name unknown.
   Array<Annotetion> unknown30; // Inferred role: annotations; original member name unknown.
-  const Locomotion *unknown40; // Inferred role: p locomotion; original member name unknown.
+  Locomotion *unknown40;       // Inferred role: p locomotion; original member name unknown.
 };
 
 static_assert(offsetof(Animation, unknown18) == 0x18, "");

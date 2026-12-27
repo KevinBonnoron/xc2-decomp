@@ -24,7 +24,7 @@ void calcValue(const Array<CubicCurve> &curves, f32 time, f32 *pOut) {
   const CubicCurve &curve = curves[index];
   f32 frame = time - curve.unknown00;
   MM_ASSERT(frame >= 0.0f);
-  *pOut = (frame * frame * frame * curve.unknown04[0] + frame * frame * curve.unknown04[1] + frame * curve.unknown04[2]) + curve.unknown04[3];
+  *pOut = (frame * frame * frame * curve.unknown04 + frame * frame * curve.unknown08 + frame * curve.unknown0c) + curve.unknown10;
 }
 
 void CubicExtraTruck::sampleTrucks(f32 time, const Binding &binding, const ExtraBinding &extraBinding, u32 count, f32 *values) const {
