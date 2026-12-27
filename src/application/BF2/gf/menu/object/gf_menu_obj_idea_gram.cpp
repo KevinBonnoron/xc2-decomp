@@ -247,6 +247,7 @@ void GfMenuObjIdeaGram::MainListener::reciveEvent(const ui::EventData &event, u3
     u32 idea = param & 0xff;
     if (idea < SDataIdea::IDEA_UNKNOWN_4) {
       u32 level = mm::max<int>(unknown48.unknown00[idea].unknown04 + event.unknown0c, 0);
+      // The game's own value, not a typo (csel w2, w9, w8, hi with w9 = 20000 at 0x71004769ec).
       if (level > 5) {
         level = 20000;
       }

@@ -75,7 +75,7 @@ Derived from rulings 1 to 9; they cover every question after them.
 ## Index by topic
 
 - Single-use locals, scopes, stores: 1, 2, 3, 10 to 14, 16, 17, 21, 33, 39, 44, 49, 61.
-- Member and variable types: 4, 6, 18, 19, 20, 35, 36, 48.
+- Member and variable types: 4, 6, 18, 19, 20, 35, 36, 48, 65.
 - Casts and byte offsets: 38, 40, 45, 47, 53, 54, 55.
 - Helpers, names and written-out code: 25 to 32, 41, 42, 50, 58.
 - Devices kept out of the tree (declared but undefined specialisations, `inline` under the real name): 41, 51.
@@ -476,6 +476,13 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Scope.** What the game holds. Sizes and layouts come from its code: a structure the code shows only in part declares that part, and its full size stays unknown.
 - **Evidence.** `nn::gfx::detail` at 0x71009ad11c-0x71009ad914: `Nvn`, `GlslcDll` and the GLSLC entry point getters.
 
+### 65. `ui::EventData`: the parameter array and the order of the zero stores
+
+- **Rule.** The four parameter slots also have the view `u32 unknown08_params[4]`, in a union with the members of each slot. `EventData()` assigns `unknown00`, `unknown10`, `unknown14`, `unknown08`, `unknown0c`, and `EventData(u16 type)` initialises in offset order.
+- **Why.** `UICtrlObject::getEventParam` reads the slot of a given number (0x71006cfacc: `add x8, x0, w1, uxtw #2; ldr w8, [x8, #8]`), and `GfMenuObjOperationInfo::MainListener::reciveEvent` (0x71004a0820) loops over the four slots. Both need an array.
+- **Scope.** The view is for access by number; a slot that is read by name keeps its own member.
+- **Evidence.** The descending order (`unknown14` to `unknown00`), once requested for `GfMenuObjDropItem::open`, was measured on 2026-12-27: `open` matches (174) with both orders, and with the descending one nine functions stop matching (`GfMenuScriptManager::regist`, `GfMenuObjBladeCreate::changePage`, `GfMenuObjOtherCursor::update`, `GfMenuObjTargetCursor::update`, `GfMenuObjPartyForm2::DrSelListener::reciveEvent`, `GfMenuObjQuestReward::create`, the constructor of `UIInputLayer` and both constructor symbols of `UIInputPointer`). The request is dropped.
+
 ### Everything else
 
 Paragraphs of the first review that rulings 1 to 9 already answer (`seqWaitTalkEnd`, `loadStart`, `GfComBehaviorMob`, `initMpfMapParts`, `readMpfModelCheck`, `playAuto`, `VoicePlayer`, `EffectLodManager`, `WorldMap` destructor and `getFloor`, `HanaParts`, `setupAddBooster`, `LinkJump`, three `initialize`, `EvTheater`, `ProcException::wkRender`, `createLookIK`, `shadowRender`, `DrMdoNomAfterImage`, `ItemList2`, `MissionList`, `gevChangeScenarioFlag`, `LvUp`, `Launch`...) follow those rulings: restore any that is not on `main` yet.
@@ -486,17 +493,15 @@ Changes that no decision above makes and that wait for the contributor of the ar
 
 - `anm::JobQueue::getJobCount()` (decision 22).
 - `DevPadNx` in `include/nn/hid.h` and `EventData::unknown0c_f32` (decision 37).
-- `nn::TimeSpan` members for the reciprocal-multiply divisions (decision 52).
 - `ui::UIUtil::make*FileName`: nine functions that match with the helper of decision 55 and wait for the contributor of `ui`.
 - `wnd::GlobalWind::update`: `WindWorld::updateGlobalWind` (0x710098a710) repeats `GlobalWind::update` (0x7100988d40). Defining `update` in the class body of `wnd_wind.h` (the game emits it with the vtable, with no direct call) and calling it makes both match (26 and 29 instructions).
-- `ui::EventData()` zeroing order: the game zeroes the members in descending order (`unknown14`, `unknown10`, `unknown0c`, `unknown08`, `unknown00`); `GfMenuObjDropItem::open` matches fully with a constructor that assigns in that order.
 - `eflib` `SendParam` constructor: the game's inlined constructor stores `unknowna3 = 1` after `unknowna2 = 0` (seen in `GmkJump`, `GmkCollection` and `GmkWarp` `validateIconPos`, 0x7100613680, 0x7100608108, 0x71006148a0). Moving the assignment in `include/eflib/effect_send_param.h` fixes that part of those functions.
 - `ui::UIListInfoBase::getSize` signedness: the game compares the event index with the list size as signed integers (`GfMenuObjMercenaryForm::UnitListener::reciveEvent`, `cmp w20, w0; b.ge` at 0x7100492a54 and 0x7100492aec), while the reserved header declares `u32`. The matching form casts it, and the same cast is already used in `GfMenuCharDataAdapter`, `GfMenuArtsAdapter`, `GfMenuFieldSkillAdapter::ListConverter::getFieldSkill`, `GfMenuObjBladeCreate`, `GfMenuObjCommonJog`, `GfMenuObjInn` and `GfMenuObjOption`. By P1 the likely cause is the return type of `getSize`; the question is whether it is `int`.
 - A `void *` or typed view of `EventData`'s 0x08 slot would remove the `reinterpret_cast` of `event.unknown08_u64` in `GfMenuObjBalloon::SelMoneyListener::reciveEvent` (commit `7106fde12`) and `GfMenuObjQuestReward::RewardListener::reciveEvent`. Low priority.
 - `anm`: `AnimResAsmResolver::restoreBinding` returns `bool` in the game, while `include/anm/anm_res_resolver.h` declares the base `void`; `resolvePackFiles` needs `ResStateArray` (`include/anm/anm_res_asm.h`) to expose its pointer array at +0x08 and count at +0x10.
 - `anm`: `anm::TransformUtil::calcShortestRotation(const mm::Vec3 &, const mm::Vec3 &, mm::Quat *)` (0x71001661d0) declared in `include/anm/anm_transform_util.h` makes `skd::CalcUtil::applyPose` (0x7100981764, 326 instructions) match; `skd::setResCollision`, `setResConstraint` and `DynamicsImporter::importXML` need `anm::XmlInterface` and `anm::ElementHandle` defined; `skd::CalcUtil::initNodes` (0x710097e3c0) repeats a file-static bone-by-nullable-name lookup of `gf_com_model.cpp` that a shared accessor in `include/anm/anm_skeleton.h` would replace. The IK solvers (`SphericalCoordinatesIkSolver::solve` 0x7100186524 matched in a scratch unit) need the anm `TwoJointIKSolver`, `LookAtIKSolver`, `SpineIKSolver` and `FootPlacementIKSolver` classes.
 - `wnd`: `WindProbe::update` needs an inline setter in `include/wnd/wnd_object.h` (its `unknown58` read as the filter); `WindManager::buildWorld` needs a non-const `wnd::Array::operator[]` and a typed area table in `ResWind`.
-- `nn`: `nn::os::TimerEventType` (0x40 bytes, 8-aligned) with `InitializeTimerEvent`, `FinalizeTimerEvent`, `StartPeriodicTimerEvent`, `StopTimerEvent` and `WaitTimerEvent`, and `nn::hid::VibrationNode::DefaultVibrationSampleInterval` (`ml::DevPadNx::Impl::stateInitialize` 0x71007253a8, `stateFinalize` 0x710072547c, `release` 0x7100727db8, `pad_detail::initializeVidThread` 0x7100724f78, `finalizeVidThread` 0x7100724ff8, `VibrationNodeThreadFunction` 0x7100724ea8; patches in `work/leftovers/MlOther20/`). `nn::codec::OpusDecoder::DecodeInterleaved(size_t *, int *, s16 *, size_t, const void *, size_t)`, `GetWorkBufferSize(int, int) const` and `Initialize(int, int, void *, size_t)` (ssd `StreamController::ExecOpusDecode` 0x710099fd34 and `ExecOpenStream` 0x710099f514); `nn::mem::StandardAllocator::Reallocate`, `GetSizeOf`, `GetAllocatableSize` and `GetTotalFreeSize`; `movie::Decoder` virtual at vtable +0x80, the `movie::Buffer` accessors and a `Status` value 0x3000 (`AudioVideoWorkerThreadFunction` 0x7100698ab0, `GenerateFixedSizeAudioFrame` 0x7100696f84).
+- `nn`: `nn::mem::StandardAllocator::Reallocate` and `GetSizeOf`.
 - `ui`: `UIStreamManager::createImage(const mm::mtl::FixStr<32> &, u32, const char *, u32)` declared in `ui_stream_manager.h` (`GfMenuObjZoneMap::seqTexLoad` 0x71004f23fc); a `u16` view of `EventData` from 0x08 (`GfMenuObjFieldSkill::openTotalInfo` 0x7100469de8).
 - `cloud`: `CloudMan::getPixelMem` returning the `u32` of `CloudObjReduction::getPixelMem`, since `DrPixlMemMan::setupMemBuff` (0x7100849fc4) stores `w0` after the call at 0x710084a674 (requested on #126; draft in `work/leftovers/DrPixlMem-2/`).
 - `grlib`: `CGLibRenderArrayCubeMap` deriving from `CGLibRenderTargetBase` in `include/grlib/cglib_render_array.h`, since the game calls `setColorInvalidate` on it (`DrPixlPostObjCubeMapMultiIBL::relightCubeMap2`, 435 against 438 instructions without it).

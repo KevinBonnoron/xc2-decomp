@@ -1,7 +1,7 @@
 #include "event/volume_seamless.h"
 
 #include "event/volume_player.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "ml/dev_graph.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_rect.h"

@@ -2,10 +2,10 @@
 
 #include <string.h>
 
+#include "framework/debug/debug_draw.h"
 #include "framework/memory/allocator.h"
 #include "framework/pointer_map.h"
 #include "fw/fw_bdat_manager.h"
-#include "fw/fw_debug.h"
 #include "fw/fw_pad.h"
 #include "layer/layer_acc_manager.h"
 #include "ml/dev_graph.h"

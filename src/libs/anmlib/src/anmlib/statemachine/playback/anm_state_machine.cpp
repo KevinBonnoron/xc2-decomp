@@ -65,7 +65,7 @@ AsmState *StateMachine::createState(const ResStateData &resStateData) {
     state = new (unknown68->allocate(sizeof(FrozenState), 8)) FrozenState(&resStateData, *unknown68);
     break;
   case unknown103_2: {
-    const unknown00c *resTree = resState->unknown68;
+    const unknown00c *resTree = static_cast<const unknown106 *>(resState)->m_pTree;
     switch (resTree->unknown00) {
     case 0:
       state = new (unknown68->allocate(sizeof(LerpBlendTree), 8)) LerpBlendTree(&resStateData, reinterpret_cast<const ResLerpTree *>(resTree), *unknown60, *unknown68);

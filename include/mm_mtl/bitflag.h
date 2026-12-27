@@ -113,6 +113,41 @@ public:
     return false;
   }
 
+  // Inferred role: sets one bit without the range check; original name unknown (btl::EffectObject::UpdateHit, 0x710007f168).
+  void unknown011(unsigned int index) {
+    unsigned int word = wordIndex(index);
+    unsigned int mask = 1u << (index & 31);
+    mBits[word] |= mask;
+  }
+
+  // Inferred role: walks the bits in order and keeps the current word; original name unknown (btl::EffectObject::UpdateHit, 0x710007f168).
+  class const_iterator {
+  public:
+    const_iterator(const unsigned int *words) : m_words(words), m_index(0), m_word(words[0]), m_mask(1) {}
+
+    bool operator*() const { return (m_word & m_mask) != 0; }
+    const_iterator &operator++() {
+      if (m_mask == 0x80000000) {
+        m_word = m_words[++m_index];
+        m_mask = 1;
+      } else {
+        m_mask <<= 1;
+      }
+      return *this;
+    }
+
+  private:
+    const unsigned int *m_words;
+    int m_index;
+    unsigned int m_word;
+    unsigned int m_mask;
+  };
+
+  const_iterator begin() const {
+    const_iterator it(mBits);
+    return it;
+  }
+
   // Inferred role: one word of the bits; original name unknown.
   unsigned int unknown001(unsigned int word) const { return mBits[word]; }
 

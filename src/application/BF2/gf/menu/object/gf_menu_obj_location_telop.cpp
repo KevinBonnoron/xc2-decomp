@@ -127,9 +127,9 @@ void GfMenuObjLocationTelop::MainListener::reciveEvent(const ui::EventData &even
     GfMenuObject::hookAnimationEvent(handle, background.unknown10);
     ui::UIObjectAcc index(acc.searchChild("LAY_index"));
     GfMenuObjUtil::CtrlParam param;
-    param.unknown010(index.unknown10, "fade_in_r", 1);
+    param.unknown014(index.unknown10, "fade_in_r", 1);
     ui::UIObjectAcc name(acc.searchChild("LAY_name"));
-    param.unknown010(name.unknown10, "fade_in_l", 1);
+    param.unknown014(name.unknown10, "fade_in_l", 1);
     ui::UIObjectAcc telop(handle);
     telop.setAlpha(1.0f);
     if (jingle != 0) {

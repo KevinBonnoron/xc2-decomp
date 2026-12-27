@@ -3,9 +3,16 @@
 
 #include "types.h"
 
+namespace mm {
+namespace mtl {
+class IAllocator;
+} // namespace mtl
+} // namespace mm
+
 namespace anm {
 
 class Binding;
+class XmlInterface;
 
 class AnimationImporter {
 public:
@@ -17,6 +24,7 @@ public:
   };
 
   static Binding *import(void *data);
+  static Binding *importXML(const char *path, XmlInterface &xml, mm::mtl::IAllocator *allocator);
   static bool restore(void *data);
 };
 

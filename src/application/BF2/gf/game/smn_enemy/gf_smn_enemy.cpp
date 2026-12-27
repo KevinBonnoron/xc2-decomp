@@ -5,6 +5,8 @@
 #include "bdat.h"
 #include "framework/debug/debug_draw.h"
 #include "fw/fw_transform.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_param_acc.h"
@@ -23,6 +25,7 @@
 #include "gf/scom/gf_scom_obj.h"
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_enemy/gmk_enemy.h"
+#include "gmk/gmk_enemy/gmk_routed_enemy.h"
 #include "gmk/gmk_manager.h"
 #include "gmk/gmk_set.h"
 #include "ml/rand.h"
@@ -56,6 +59,130 @@ void GfRelSmnEnemy::dispose() {
     unknown50.destroy();
   }
   m_createInfo = CreateInfo();
+}
+
+namespace {
+
+// Inferred role: summon enemy slot of the bdat row (the index of the "EnemyID" array and its enemy id); original name unknown.
+struct unknown005 {
+  unknown005() : unknown00(0), unknown02(0) {}
+
+  u8 unknown00;  // Inferred role: index in the "EnemyID" array; original member name unknown.
+  u16 unknown02; // Inferred role: enemy id; original member name unknown.
+};
+
+const char *POP_POS_NAMES[] = {"PosA", "PosB", "PosC"};
+
+} // namespace
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Number of enemies to pop, at most 3 for the summon type 1, for GfRelSmnEnemy::create (1.0.0: 0x7100389990), which compares the u8 count itself (0x7100389fb4).
+// Forms tried in place of it: the if with either test first, ?:, mm::min and std::min (with ?: or if), nested ifs, and five types of the count (541 to 544 of 544 instructions).
+static u8 getPopNum(s8 summonType, u8 num) {
+  if (summonType == 1 && num >= 3) {
+    return 3;
+  }
+  return num;
+}
+
+void GfRelSmnEnemy::create(const CreateInfo &info) {
+  dispose();
+  m_createInfo = info;
+  GfObjAcc acc(info.m_GF_OBJ_HANDLE);
+  acc.getObj();
+  unsigned char *bdat = GfDataBdat::getFP(BDAT_BTL_SUMMON);
+  unknown005 enemies[3];
+  int enemyNum = 0;
+  for (u8 i = 0; i < 3; i++) {
+    u16 enemyId = Bdat::getArrayVal(bdat, "EnemyID", info.unknown08, i).valueU16;
+    if (enemyId != 0) {
+      enemies[enemyNum].unknown00 = i;
+      enemies[enemyNum].unknown02 = enemyId;
+      enemyNum++;
+    }
+  }
+  if (enemyNum == 0) {
+    dispose();
+    return;
+  }
+  s8 summonType = Bdat::getValCheck(bdat, "SummonType", info.unknown08, 1);
+  // The game destroys the accessor (0x7100389c1c, bl DataParamAcc::~DataParamAcc) before the lookup of the gimmick; at the end of the function it would come after the pop loop.
+  {
+    DataParamAcc paramAcc(info.m_GF_OBJ_HANDLE);
+    const SDataEnemy *data = paramAcc.getSDataEnemy();
+    u16 radius = GfBdatRsc::get()->getRscEnEnRadius(data->unknown44);
+    f32 scale = acc.getModelScale();
+    unknown40 = scale * radius;
+    u32 limit = static_cast<u16>(Bdat::getValCheck(bdat, "LimitRad", info.unknown08, 2));
+    unknown44 = scale * limit;
+    if (unknown44 < unknown40) {
+      unknown44 = unknown40;
+    }
+  }
+  gmk::AGmkBase *gmk = gmk::getBindedGmkInst(info.m_GF_OBJ_HANDLE);
+  if (gmk == nullptr) {
+    gmk::DistHvCond distHvCond;
+    distHvCond.set(120.0f, 140.0f);
+    m_distHvCond = distHvCond;
+  } else {
+    const f32 *horizontalDist;
+    const f32 *verticalDist;
+    switch (gmk->getGmkType()) {
+    case gmk::GMK_TYPE_ENEMY:
+      horizontalDist = &static_cast<gmk::GmkEnemy *>(gmk)->getReleaseRadius();
+      verticalDist = &static_cast<gmk::GmkEnemy *>(gmk)->getReleaseHeight();
+      break;
+    case gmk::GMK_TYPE_ROUTED_ENEMY:
+      horizontalDist = &static_cast<gmk::GmkRoutedEnemy *>(gmk)->getReleaseRadius();
+      verticalDist = &static_cast<gmk::GmkRoutedEnemy *>(gmk)->getReleaseHeight();
+      break;
+    default:
+      dispose();
+      return;
+    }
+    m_distHvCond.set(*horizontalDist, *verticalDist);
+  }
+
+  u8 num = Bdat::getValCheck(bdat, "Num", info.unknown08, 1);
+  unknown50.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+  unknown50.reserve(num, 16);
+  unknown78.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+  unknown78.reserve(num);
+  unknowna0.setAllocator(getAllocator(ALLOCATOR_UNKNOWN_0));
+  unknowna0.reserve(num);
+  u8 popNum = getPopNum(summonType, num);
+  u8 rate = Bdat::getValCheck(bdat, "Rate", info.unknown08, 1);
+  unsigned char *arrangeBdat = GfDataBdat::getFP(BDAT_CHR_EN_ARRANGE);
+  unsigned char *paramBdat = GfDataBdat::getFP(BDAT_CHR_EN_PARAM);
+  unsigned char *rscBdat = GfDataBdat::getFP(BDAT_RSC_EN);
+  for (u8 i = 0; i < popNum; i++) {
+    if (static_cast<f32>(rate) <= ml::mtRandf1() * 100.0f) {
+      continue;
+    }
+    PopInfo pop;
+    int index = i;
+    if (summonType != 1) {
+      index = ml::mtRand(0, enemyNum);
+    }
+    pop.unknown00 = enemies[index].unknown00;
+    pop.unknown02 = enemies[index].unknown02;
+    if (pop.unknown02 != 0) {
+      u16 arrangeId = Bdat::getValCheck(arrangeBdat, "ParamID", pop.unknown02, 2);
+      u16 resourceId = Bdat::getValCheck(paramBdat, "ResourceID", arrangeId, 2);
+      pop.unknown04 = Bdat::getValCheck(rscBdat, "ActType", resourceId, 1);
+      pop.unknown08 = static_cast<u32>(static_cast<u16>(Bdat::getValCheck(rscBdat, "ChestHeight", resourceId, 2))) * 0.01f;
+    }
+    if (summonType == 1) {
+      const char *name = POP_POS_NAMES[pop.unknown00];
+      pop.unknown10.x = Bdat::getArrayVal(bdat, name, info.unknown08, 0).valueS16;
+      pop.unknown10.y = Bdat::getArrayVal(bdat, name, info.unknown08, 1).valueS16;
+      pop.unknown10.z = Bdat::getArrayVal(bdat, name, info.unknown08, 2).valueS16;
+      pop.unknown10 *= 0.01f;
+    }
+    if (pop.isValid()) {
+      unknown50.push_back(pop);
+    }
+  }
 }
 
 void GfRelSmnEnemy::update(f32 deltaTime) {

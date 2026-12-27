@@ -19,6 +19,17 @@ public:
 
   FixStr(const FixStr &string) { *this = string.c_str(); }
 
+  // __LINE__ must be 208 as in the original header: it is the line argument of the assert.
+#line 206
+  FixStr(const char *string, int len) {
+    // clang-format off
+    MM_ASSERT(len<LEN);
+    // clang-format on
+    __builtin_memcpy(mData, string, len);
+    mData[len] = 0;
+    m_nLen = len;
+  }
+
   FixStr &operator=(const FixStr &string) { return *this = string.c_str(); }
 
   FixStr &operator=(const char *pszName) {
@@ -99,8 +110,8 @@ public:
   // Inferred role: index of the first occurrence of ch, -1 when missing; no game symbol, original name unknown. The game inlines it into
   // fw::debug::DebugInputKeyboard::updateImpl (1.0.0: 0x710016201c), where the search of the symbol characters counts up from 0 and returns the
   // index (`cmp w8, #1; b.lt` guard, `ldrb [x10, #8]`, `add x9, x9, #1; cmp x9, x8`).
-  int unknown005(char ch) const {
-    for (int i = 0; i < length(); i++) {
+  int unknown005(char ch, int start = 0) const {
+    for (int i = start; i < length(); i++) {
       if (mData[i] == ch) {
         return i;
       }

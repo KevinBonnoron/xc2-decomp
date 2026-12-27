@@ -12,18 +12,7 @@
 #include "mtl/mem_manager.h"
 #include "nn/hid.h"
 #include "nn/os.h"
-
-// Public SDK names, as in open-ead nnheaders (https://github.com/open-ead/nnheaders), missing from nn/os.h; the size is that of the game symbol ml::pad_detail::g_TimerEvent.
-namespace nn {
-namespace os {
-struct alignas(8) TimerEventType {
-  u8 _00[0x40];
-};
-void FinalizeTimerEvent(TimerEventType *event);
-void StopTimerEvent(TimerEventType *event);
-void WaitTimerEvent(TimerEventType *event);
-} // namespace os
-} // namespace nn
+#include "nn/time_span.h"
 
 namespace ml {
 
@@ -38,6 +27,7 @@ static CriticalSection &unknown005() {
 bool g_IsQuitRequired;
 nn::os::ThreadType g_thread;
 nn::os::TimerEventType g_TimerEvent;
+alignas(0x1000) u8 g_ThreadStack1[0x2000];
 
 void VibrationNodeThreadFunction(void *argument) {
   while (!g_IsQuitRequired) {
@@ -48,6 +38,14 @@ void VibrationNodeThreadFunction(void *argument) {
     }
   }
   nn::os::StopTimerEvent(&g_TimerEvent);
+}
+
+void initializeVidThread() {
+  g_IsQuitRequired = false;
+  nn::os::InitializeTimerEvent(&g_TimerEvent, nn::os::EventClearMode_AutoClear);
+  nn::os::CreateThread(&g_thread, VibrationNodeThreadFunction, nullptr, g_ThreadStack1, sizeof(g_ThreadStack1), nn::os::DefaultThreadPriority);
+  nn::os::StartThread(&g_thread);
+  nn::os::StartPeriodicTimerEvent(&g_TimerEvent, nn::hid::VibrationNode::DefaultVibrationSampleInterval, nn::hid::VibrationNode::DefaultVibrationSampleInterval);
 }
 
 void finalizeVidThread() {
@@ -75,6 +73,14 @@ inline DevPadNx::Impl::Impl() : unknown4538(0), unknown453c(0), unknown4540(-1),
   unknown4538 = 0;
   unknown20 = 0;
   unknown0000.bind(this, &Impl::stateInitialize);
+}
+
+void DevPadNx::Impl::stateInitialize(f32 time) {
+  nn::hid::InitializeNpad();
+  initPad();
+  pad_detail::initializeVidThread();
+  unknown20 = 2;
+  unknown0000.bind(this, &Impl::stateUpdate);
 }
 
 void DevPadNx::Impl::stateFinalize(f32 time) {
@@ -134,7 +140,7 @@ void DevPadNx::Impl::stateUpdate(f32 time) {
 void DevPadNx::Impl::updatePad(f32 time) { updateNpad(); }
 
 void DevPadNx::Impl::stopVibration(PadData &data) {
-  if (data.m_localConnect && data.unknown7c && (data.m_localStyle | 2) == 3) {
+  if (data.m_localConnect && data.unknown7c && (data.m_localStyle == 1 || data.m_localStyle == 3)) {
     u32 id = data.m_padVibrationInfo.unknown00;
     if (id != 0) {
       nn::hid::VibrationPlayer *player = getVibPlayer(id);
@@ -142,11 +148,88 @@ void DevPadNx::Impl::stopVibration(PadData &data) {
         player->Stop();
         data.unknown110.Disconnect();
         data.unknown148.Disconnect();
-        data.m_padVibrationInfo = PadVibrationInfo(0);
+        data.m_padVibrationInfo.unknown001();
         data.unknown78 = 0.0f;
         data.unknown7c = false;
         data.unknown7d = false;
       }
+    }
+  }
+}
+
+// Inferred role: stops the vibration of a pad and clears its input; original name unknown.
+inline void DevPadNx::Impl::unknown007(PadData &data) {
+  stopVibration(data);
+  data.m_padVibrationInfo.unknown001();
+  data.unknown78 = 0.0f;
+  data.unknown7c = false;
+  data.unknown7d = false;
+  data.m_localStyle = 0;
+  data.m_localBtn = 0;
+  data.m_localALX = 0.0f;
+  data.m_localALY = 0.0f;
+  data.m_localARX = 0.0f;
+  data.m_localARY = 0.0f;
+  data.m_localConnect = false;
+}
+
+void DevPadNx::Impl::updateNpad() {
+  using nn::hid::NpadStyleTag;
+  unknown454c = 0;
+  unknown4540 = -1;
+  for (int i = 0; i < unknown453c; i++) {
+    u32 id = unknown24[i];
+    PadData &data = unknown3638[i];
+    nn::hid::NpadStyleSet styles = nn::hid::GetNpadStyleSet(id);
+    if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleFullKey))) {
+      if (!data.m_localConnect) {
+        initializeVibration<PadFullKeyState>(id, data);
+      } else if (data.m_localStyle != 1) {
+        unknown007(data);
+        initializeVibration<PadHandheldState>(id, data);
+      }
+      unknown454c++;
+    } else if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleJoyDual))) {
+      if (!data.m_localConnect) {
+        initializeVibration<PadJoyDualState>(id, data);
+      } else if (data.m_localStyle != 2) {
+        unknown007(data);
+        initializeVibration<PadHandheldState>(id, data);
+      }
+      unknown454c++;
+    } else if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleHandheld))) {
+      if (!data.m_localConnect) {
+        initializeVibration<PadHandheldState>(id, data);
+      } else if (data.m_localStyle != 3) {
+        unknown007(data);
+        initializeVibration<PadHandheldState>(id, data);
+      }
+      unknown454c++;
+    } else if (data.m_localConnect) {
+      unknown007(data);
+    }
+  }
+
+  for (int i = 0; i < unknown453c; i++) {
+    u32 id = unknown24[i];
+    nn::hid::NpadStyleSet styles = nn::hid::GetNpadStyleSet(id);
+    PadData &data = unknown3638[i];
+    if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleFullKey))) {
+      nn::hid::NpadFullKeyState state;
+      nn::hid::GetNpadState(&state, id);
+      updateTpad(data, state);
+      data.m_localStyle = 1;
+    } else if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleJoyDual))) {
+      nn::hid::NpadJoyDualState state;
+      nn::hid::GetNpadState(&state, id);
+      updateTpad(data, state);
+      data.m_localStyle = 2;
+    } else if (styles.Test(static_cast<int>(NpadStyleTag::NpadStyleHandheld))) {
+      unknown4540 = i;
+      nn::hid::NpadHandheldState state;
+      nn::hid::GetNpadState(&state, id);
+      updateTpad(data, state);
+      data.m_localStyle = 3;
     }
   }
 }

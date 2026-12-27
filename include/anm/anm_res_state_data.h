@@ -10,6 +10,12 @@
 #include "mm_mtl/vector.h"
 #include "types.h"
 
+namespace mm {
+namespace mtl {
+class IAllocator;
+} // namespace mtl
+} // namespace mm
+
 namespace anm {
 
 class ResResolver;
@@ -105,6 +111,12 @@ struct unknown00c {
   s32 unknown00; // Inferred role: kind (0 lerp, 2 speed lerp, 3 add, 4 lerp add); original member name unknown.
 };
 
+// Inferred element of the frame annotation list of a state (stride 0x20); original name unknown.
+struct unknown104 {
+  f32 unknown00;           // Inferred role: frame; original member name unknown.
+  AsmAnnotetion unknown08; // Inferred role: annotation; original member name unknown.
+};
+
 struct ResState {
   unknown103 type;
   u8 _04[0x8 - 0x4];
@@ -114,14 +126,29 @@ struct ResState {
   u8 _1c[0x20 - 0x1c];
   Array<ResCmd *> unknown20; // Inferred role: commands; original member name unknown.
   const unknown102 *loopCount;
-  u8 _38[0x68 - 0x38];
-  const unknown00c *unknown68; // Inferred role: p resource of a complex state; original member name unknown.
+  Array<AsmAnnotetion> unknown38; // Inferred role: enter annotations; original member name unknown.
+  Array<AsmAnnotetion> unknown48; // Inferred role: leave annotations; original member name unknown.
+  Array<unknown104> unknown58;    // Inferred role: frame annotations; original member name unknown.
+};
+
+// Inferred state resource of the simple and frozen states; original name unknown.
+struct unknown105 : ResState {
+  ResClipInfo unknown68; // Inferred role: clip; original member name unknown.
+};
+
+// Inferred state resource of the complex states; original name unknown.
+struct unknown106 : ResState {
+  const unknown00c *m_pTree;
 };
 
 static_assert(offsetof(ResState, unknown18) == 0x18, "");
 static_assert(offsetof(ResState, unknown20) == 0x20, "");
 static_assert(offsetof(ResState, loopCount) == 0x30, "");
-static_assert(offsetof(ResState, unknown68) == 0x68, "");
+static_assert(offsetof(ResState, unknown58) == 0x58, "");
+static_assert(offsetof(unknown105, unknown68) == 0x68, "");
+static_assert(offsetof(unknown106, m_pTree) == 0x68, "");
+static_assert(sizeof(AsmAnnotetion) == 0x18, "");
+static_assert(sizeof(unknown104) == 0x20, "");
 static_assert(sizeof(unknown005) == 0x38, "");
 static_assert(sizeof(SelectNode) == 0x30, "");
 static_assert(sizeof(ResCmd) == 0x10, "");
@@ -138,6 +165,7 @@ static_assert(offsetof(unknown00a, unknown18) == 0x18, "");
 class ResStateData {
 public:
   ResStateData();
+  void setup(const ResState &state, const ResResolver &resolver, mm::mtl::IAllocator &allocator);
   void cleanup();
   void restore(const ResResolver &resolver);
   void sortAnnotation(u32 type);

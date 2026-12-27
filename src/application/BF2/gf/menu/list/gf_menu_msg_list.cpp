@@ -68,7 +68,7 @@ bool GfMenuMsgList::getMsg(int index, ui::UIStr &msg, bool isPage) {
     return false;
   }
   msg.setupMstxt(unknown70, id);
-  return false;
+  return false; // The game returns false here too (mov w0, wzr at 0x71003df048).
 }
 
 } // namespace gf
