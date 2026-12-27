@@ -60,7 +60,7 @@ void LookAxisPlugin::setYaw(f32 yaw) {
     } else {
       fw::LookAtIkSolver *lookAt = ik->unknown003<fw::LookAtIkSolver>(unknown002_5);
       if (lookAt != nullptr) {
-        lookAt->unknown60 = front;
+        lookAt->unknown40.limitAxisMS = front;
       }
     }
   }

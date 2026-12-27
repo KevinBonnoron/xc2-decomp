@@ -4628,13 +4628,19 @@ f32 BattleCharacter::GetDefenseEnhanceRate(DEFENSE_ENHANCE_PARAM &param) const {
   return fmaxf(total, 0.0f);
 }
 
-f32 BattleCharacter::GetFriendEnhanceRate(int enhance, bool isAny) const {
-  mm::mtl::FixedVector<u8, 90> list;
+// Inferred role: lists the living characters on the side of this one, blades left out; an enemy only counts those in battle. Original name unknown. Used by GetFriendEnhanceRate,
+// GetCriticalProbabilityEnhanceRate and AI_ChainAttack.
+static inline int unknown076(const BattleCharacter *character, mm::mtl::FixedVector<u8, 90> &list) {
   u32 flags = Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE;
-  if (!m_player) {
+  if (!character->m_player) {
     flags |= Utility::CHARACTER_LIST_BATTLE;
   }
-  if (Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, flags) < 1 || list.empty()) {
+  return Utility::GetCharacterList(list, character->unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, flags);
+}
+
+f32 BattleCharacter::GetFriendEnhanceRate(int enhance, bool isAny) const {
+  mm::mtl::FixedVector<u8, 90> list;
+  if (unknown076(this, list) < 1 || list.empty()) {
     return 0.0f;
   }
 
@@ -5204,11 +5210,7 @@ f32 BattleCharacter::GetCriticalProbabilityEnhanceRate() const {
     case 0:
       if (ChainAttackManager::get()->IsProc(true)) {
         mm::mtl::FixedVector<u8, 90> list;
-        u32 flags = Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE;
-        if (!m_player) {
-          flags |= Utility::CHARACTER_LIST_BATTLE;
-        }
-        if (Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, flags) > 0) {
+        if (unknown076(this, list) > 0) {
           CharacterManager *manager = CharacterManager::get();
           for (u8 id : list) {
             rate += manager->GetCharacterConst(id)->SatisfyEnhanceCondition(191, 0, 0.0f, nullptr, true);
@@ -10290,11 +10292,7 @@ bool BattleCharacter::AI_ChainAttack(ACTION_ID) {
             f32 healRate = 0.0f;
             {
               mm::mtl::FixedVector<u8, 90> list;
-              u32 flags = Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE;
-              if (!m_player) {
-                flags |= Utility::CHARACTER_LIST_BATTLE;
-              }
-              if (Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, flags) > 0) {
+              if (unknown076(this, list) > 0) {
                 CharacterManager *characterManager = CharacterManager::get();
                 for (u8 id : list) {
                   healRate += characterManager->GetCharacterConst(id)->SatisfyEnhanceCondition(192, 0, 0.0f, nullptr, true);
