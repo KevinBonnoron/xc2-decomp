@@ -16,7 +16,7 @@ void TitleApplet::initialize(const fw::Framework &framework) {
   gf::GfSetupParam param;
   param.unknown00 = m_scn;
   param.unknown08 = m_winView;
-  param._10 = m_winProc;
+  param.unknown10 = m_winProc;
   param.unknown24 = gf::EXEC_STATE_UNKNOWN_2;
   m_winView->unknown514 = mm::Col4::black;
   gf::GfManager::build(param);

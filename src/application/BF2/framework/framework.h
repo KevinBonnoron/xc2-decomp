@@ -18,6 +18,7 @@ class IAllocator;
 namespace ml {
 class Scn;
 class WinProc;
+class WinView;
 } // namespace ml
 
 namespace fw {
@@ -78,7 +79,7 @@ struct FrameworkEnv {
 
   ml::WinProc *unknown00;      // Inferred role: win proc; original member name unknown.
   ml::Scn *unknown08;          // Inferred role: scn; original member name unknown.
-  void *unknown10;             // Inferred role: unknown pointer copied to Framework::unknown60; original member name and type unknown.
+  ml::WinView *unknown10;      // Inferred role: view copied to Framework::unknown60; original member name unknown.
   mtl::ALLOC_HANDLE unknown18; // Inferred role: mem handle; original member name unknown.
   unknown076 *unknown20;       // Inferred role: launcher; original member name unknown.
 };
@@ -151,10 +152,10 @@ public:
 #line 80
     T *applet = new (allocator, 8, __FILE__, __LINE__) T;
     m_applet = applet;
-    applet->unknowna0 = unknown60;
-    applet->unknown98 = unknown58;
-    applet->unknown90 = unknown50;
-    applet->unknowna8 = m_ALLOC_HANDLE;
+    applet->m_winView = unknown60;
+    applet->m_scn = unknown58;
+    applet->m_winProc = unknown50;
+    applet->m_ALLOC_HANDLE = m_ALLOC_HANDLE;
     applet->unknownb0 = unknown70;
   }
   static bool isInitialized();
@@ -179,7 +180,7 @@ public:
   FrameworkConfig m_frameworkConfig; // Inferred role: config; original member name unknown.
   ml::WinProc *unknown50;            // Inferred role: win proc; original member name unknown.
   ml::Scn *unknown58;                // Inferred role: scn; original member name unknown.
-  void *unknown60;                   // Inferred role: unknown pointer, 8 bytes at 0x60 cleared by the constructor; original member name and type unknown.
+  ml::WinView *unknown60;            // Inferred role: view, 8 bytes at 0x60 cleared by the constructor; original member name unknown.
   mtl::ALLOC_HANDLE m_ALLOC_HANDLE;  // Inferred role: mem handle; original member name unknown.
   unknown076 *unknown70;             // Inferred role: launcher; original member name unknown.
   UpdateInfo m_updateInfo;           // Inferred role: update info; original member name unknown.
