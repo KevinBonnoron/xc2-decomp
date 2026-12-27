@@ -1352,3 +1352,7 @@ which has the size of the game and only a few different rows.
 - **Neighbouring stores to one element moved into a small inline helper** (`fw::EffectManager::KizunaWork::init`).
 - **A helper called twice by its only user is not proven by the match** before its body has been written at both calls: in `UpdateMenuData` that form matched too.
 - **A callee which is missing from the unit changes its caller.** Without the body of `castFoot` in the unit the out parameter counts as escaped, and `anm::FootPlacementIKSolver::doFootPlacement` read it again after every later call.
+- **Locals declared around two loads keep them before the tests** (`unknown003` of `write_str.cpp`, 0x710078fed8, 85 instructions; it closed `WriteStr::print` and `calc_string_height`). The game loads two bytes with `ldrb w12, [x10, #1]!; ldrb w11, [x10, #1]`
+  before the first test and uses the moved pointer again in the other branch. Two things break this: an address computed first in both branches is hoisted above the test (a local array declared before it prevents that), and a load used only
+  after the test sinks below it (a second local array, declared after the loads, prevents that, because its lifetime marker counts as a write).
+- **An early `continue` in each case** instead of an `else` chain moved the last pair of instructions of the same loop.
