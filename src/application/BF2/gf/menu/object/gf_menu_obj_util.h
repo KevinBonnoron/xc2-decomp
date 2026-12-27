@@ -118,6 +118,24 @@ public:
       unknown14 = loop;
     }
 
+    // Inferred helper: sets the layout offset and its method flag; original name unknown.
+    void unknown009(const mm::Pnt<s16> &offset) {
+      unknown08 |= 0x80;
+      unknown26 = offset;
+    }
+
+    // Inferred helper: sets the scale and its method flag; original name unknown.
+    void unknown010(f32 scale) {
+      unknown08 |= 0x80000;
+      unknown2c = scale;
+    }
+
+    // Inferred helper: sets the colour and its method flag; original name unknown.
+    void unknown011(const mm::Col3 &color) {
+      unknown08 |= 0x2000000;
+      unknown40_col3 = color;
+    }
+
     // Inferred helper: plays the left or right motion of the common fade motion data, 0 for left, with loop flags; original name unknown. The side is read after the motion data is set.
     void unknown012(const int &side, const char *left, const char *right, u32 loop) {
       unknown08 = 0x10000000;
@@ -127,24 +145,24 @@ public:
     }
 
     // Inferred helper: sets the direction, then starts the control; original name unknown.
-    int unknown009(u32 handle, u32 direction) {
+    int unknown013(u32 handle, u32 direction) {
       unknown04 = direction;
       return startCtrl(handle, *this, nullptr);
     }
 
     // Inferred helper: starts a motion of the common left/right fade motion data whose end becomes the default, in a direction; original name unknown.
-    int unknown010(const u32 &handle, const char *motion, u32 direction) {
+    int unknown014(const u32 &handle, const char *motion, u32 direction) {
       unknown004(motion);
       unknown11 = true;
-      return unknown009(handle, direction);
+      return unknown013(handle, direction);
     }
 
-    // Inferred helper: unknown010 with loop flags; original name unknown.
-    int unknown011(const u32 &handle, const char *motion, u32 loop, u32 direction) {
+    // Inferred helper: unknown014 with loop flags; original name unknown.
+    int unknown015(const u32 &handle, const char *motion, u32 loop, u32 direction) {
       unknown004(motion);
       unknown11 = true;
       unknown14 = loop;
-      return unknown009(handle, direction);
+      return unknown013(handle, direction);
     }
 
     f32 unknown00;  // Inferred role: control time, 0 for the motion length; original member name unknown.

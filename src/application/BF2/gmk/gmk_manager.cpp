@@ -1873,6 +1873,58 @@ GmkPhantom::GmkPhantom(const CreateInfo *info) : unknown70(nullptr), unknown78(n
   GmkPhantomManager::get()->addGmkPhantom(this);
 }
 
+void GmkPhantom::create(const AGmkBase &gmk, IGmkPhantomEventListener *listener, bool isCheckParty) {
+  CreateInfo info;
+  u32 shapeType = gmk.m_createBaseInfo.unknown10->unknown0c;
+  if (shapeType == SHAPE_TYPE_UNKNOWN_1) {
+    gmk.m_createBaseInfo.m_ownerGmkEnemyList->getCreateInfo();
+    return;
+  }
+  info.unknown00 = unknown006[shapeType];
+  info.unknown10 = gmk.m_createBaseInfo.m_xform->unknown00;
+  info.unknown20.x = gmk.m_createBaseInfo.m_xform->unknown10.x;
+  info.unknown20.y = gmk.m_createBaseInfo.m_xform->unknown10.y;
+  info.unknown20.z = gmk.m_createBaseInfo.m_xform->unknown10.z;
+  switch (info.unknown00) {
+  case SHAPE_TYPE_UNKNOWN_1:
+    info.unknown30.x = gmk.m_createBaseInfo.m_xform->unknown20.x * 0.5f;
+    if (info.unknown30.x < 0.0f) {
+      info.unknown30.x = -info.unknown30.x;
+    }
+    break;
+  case SHAPE_TYPE_UNKNOWN_2:
+    info.unknown30.x = gmk.m_createBaseInfo.m_xform->unknown20.y;
+    info.unknown30.y = gmk.m_createBaseInfo.m_xform->unknown20.x * 0.5f;
+    if (info.unknown30.x < 0.0f) {
+      info.unknown30.x = -info.unknown30.x;
+    }
+    if (info.unknown30.y < 0.0f) {
+      info.unknown30.y = -info.unknown30.y;
+    }
+    break;
+  case SHAPE_TYPE_UNKNOWN_3:
+    info.unknown30.x = gmk.m_createBaseInfo.m_xform->unknown20.x * 0.5f;
+    info.unknown30.y = gmk.m_createBaseInfo.m_xform->unknown20.y * 0.5f;
+    info.unknown30.z = gmk.m_createBaseInfo.m_xform->unknown20.z * 0.5f;
+    if (info.unknown30.x < 0.0f) {
+      info.unknown30.x = -info.unknown30.x;
+    }
+    if (info.unknown30.y < 0.0f) {
+      info.unknown30.y = -info.unknown30.y;
+    }
+    if (info.unknown30.z < 0.0f) {
+      info.unknown30.z = -info.unknown30.z;
+    }
+    break;
+  default:
+    break;
+  }
+  info.m_iGmkPhantomEventListener = listener;
+  info.unknown48 = isCheckParty;
+  create(info);
+  unknown70 = gmk.m_createBaseInfo.unknown10->unknown00;
+}
+
 void GmkPhantom::create(const CreateInfo &info) {
   dispose();
   m_createInfo = info;

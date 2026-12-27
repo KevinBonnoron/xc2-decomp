@@ -36,6 +36,7 @@ struct MdsSeamMpfMapHead {
   u8 _14[0x1c - 0x14];
   u32 unknown1c; // Inferred role: etc position table offset; original member name unknown.
   u32 unknown20; // Inferred role: etc position num; original member name unknown.
+  u32 unknown24; // Inferred role: flags; original member name unknown.
 };
 
 static_assert(offsetof(MdsSeamMpfMapHead, unknown08) == 0x08, "");

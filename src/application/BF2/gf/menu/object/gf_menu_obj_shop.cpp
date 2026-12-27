@@ -2729,7 +2729,7 @@ void GfMenuObjShop::StoreListListener::reciveEvent(const ui::EventData &event, u
       GfMenuObject::disableInput(acc.unknown10);
       GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
       GfMenuObjUtil::CtrlParam param;
-      param.unknown011(acc.unknown10, "fade_out_l", 10, 2);
+      param.unknown015(acc.unknown10, "fade_out_l", 10, 2);
       MM_SAFE_RELEASE(m_menuObjShop->unknownc8);
       m_menuObjShop->sendEnableEvent(acc.searchSibiling("LAY_store_action"));
       GfMenuObjUtil::playSECommonCancel();
@@ -2747,7 +2747,7 @@ void GfMenuObjShop::StoreListListener::reciveEvent(const ui::EventData &event, u
     } else {
       acc.setDisp(true);
       GfMenuObjUtil::CtrlParam param;
-      param.unknown011(acc.unknown10, "fade_in_l", 8, 1);
+      param.unknown015(acc.unknown10, "fade_in_l", 8, 1);
       m_menuObjShop->unknown50->clear();
       m_menuObjShop->unknown50->pickupObject(acc.unknown10, "LAY_store_item@%02d", 1);
       GfMenuItemList::ItemShopSetup setup;
@@ -2815,7 +2815,7 @@ void GfMenuObjShop::SellListListener::reciveEvent(const ui::EventData &event, u3
       GfMenuObjOperationInfo::remove(acc.unknown10, 0, 0, 0);
       GfMenuObject::sendCloseEvent(acc.searchChild("LAY_store_sell_filter"), 0, 0.0f);
       GfMenuObjUtil::CtrlParam param;
-      param.unknown011(acc.unknown10, "fade_out_l", 10, 2);
+      param.unknown015(acc.unknown10, "fade_out_l", 10, 2);
       MM_SAFE_RELEASE(m_menuObjShop->unknownc8);
       m_menuObjShop->sendEnableEvent(acc.searchSibiling("LAY_store_action"));
       GfMenuObjUtil::playSECommonCancel();
@@ -2832,7 +2832,7 @@ void GfMenuObjShop::SellListListener::reciveEvent(const ui::EventData &event, u3
     m_menuObjShop->unknown58 = true;
     acc.setDisp(true);
     GfMenuObjUtil::CtrlParam param;
-    param.unknown011(acc.unknown10, "fade_in_l", 8, 1);
+    param.unknown015(acc.unknown10, "fade_in_l", 8, 1);
     m_menuObjShop->unknown50->clear();
     m_menuObjShop->unknown50->pickupObject(acc.unknown10, "LAY_store_sell_item@%02d", 1);
     mm::mtl::FixStr<32> name;

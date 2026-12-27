@@ -12,7 +12,7 @@
 #include "event/skip_manager.h"
 #include "event/todo_manager.h"
 #include "event/voice_manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "fw/fw_pad.h"
 #include "gf/gf_pause.h"
 #include "ml/dev_graph.h"

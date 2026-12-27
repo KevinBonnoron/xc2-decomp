@@ -53,7 +53,7 @@ struct EventData {
         struct {
           union {
             u32 unknown10;     // Inferred role: param2; original member name unknown.
-            f32 unknown10_f32; // View of the third parameter slot as a float; original member name unknown.
+            f32 unknown10_f32; // View of the third parameter slot as a float, read so by GfMenuObjWorldMap's ZoneMapListener::reciveEvent (ldr s8 at 0x71004eb1f4); original member name unknown.
             struct {
               u16 unknown10_u16; // Inferred role: param2 low half; original member name unknown.
               u16 unknown12;     // Inferred role: param2 high half; original member name unknown.

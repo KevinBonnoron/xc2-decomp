@@ -169,11 +169,11 @@ void ARTS_PALETTE_DATA::ResetSupportRecast() {
   }
 }
 
-const ARTS_SLOT_DATA *ARTS_PALETTE_DATA::GetSlotDataConst(int slot, bool isTalent) const {
+const ARTS_SLOT_DATA &ARTS_PALETTE_DATA::GetSlotDataConst(int slot, bool isTalent) const {
   if (slot == SP_ATTACK_LEVEL_4_SLOT) {
-    return &unknown1d0;
+    return unknown1d0;
   }
-  return &unknown08[isTalent ? slot + 16 : slot];
+  return unknown08[isTalent ? slot + 16 : slot];
 }
 
 const ARTS_SLOT_DATA *ARTS_PALETTE_DATA::GetSupportSlotDataConst(int slot) const { return &unknown1e8[slot]; }

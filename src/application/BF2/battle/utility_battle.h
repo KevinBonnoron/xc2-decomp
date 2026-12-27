@@ -17,6 +17,11 @@ constexpr int ATTRIBUTE_COUNT = 8;
 
 class BattleCharacter;
 
+struct KIZUNA_FLUCTUATE {
+  int unknown00;  // Inferred role: amount; original member name unknown.
+  bool unknown04; // Inferred role: the "Target" column; original member name unknown.
+};
+
 class Utility {
 public:
   enum BTL_ACHIEVE_COND {
@@ -41,6 +46,7 @@ public:
 
   // Inferred values passed by AI_CheckState callers; original enumerator names unknown.
   enum CHECK_STATE {
+    CHECK_STATE_UNKNOWN_0 = 0,
     CHECK_STATE_UNKNOWN_1 = 1,
     CHECK_STATE_UNKNOWN_3 = 3,
     CHECK_STATE_UNKNOWN_4 = 4,
@@ -49,6 +55,8 @@ public:
     CHECK_STATE_UNKNOWN_8 = 8,
     CHECK_STATE_UNKNOWN_9 = 9,
   };
+
+  static void GetFluctuateKizunaData(KIZUNA_FLUCTUATE &data, int id, int rank);
 
   enum CHECK_CHR_NUM_MODE {
     CHECK_CHR_NUM_MODE_ENEMY,
@@ -81,6 +89,7 @@ public:
   static gf::GF_OBJ_HANDLE *GetControlCharacterHandle();
   static bool IsSatisfyCondition(int condition);
   static bool IsSatisfyConditionFld(int condition);
+  static bool IsEnableKakusei(int party);
   static bool IsBattleStart(gf::GF_OBJ_HANDLE *handle);
   static void AchieveCondition(BTL_ACHIEVE_COND condition, gf::GF_OBJ_HANDLE *handle, u32 value);
   static void GetArtsData(ARTS_DATA::DATA_TYPE type, int id, ARTS_DATA &data);
@@ -105,6 +114,8 @@ public:
   static bool IsThirdCharacter(gf::GF_OBJ_HANDLE *handle);
   static bool IsBladeArtsBuff(int buff);
   static void SomebodyPraise(int id, bool isPartyPraise, bool isSpecialPraise);
+  // Evidence: gf::GfFobjDropitem::applyGetItem calls it at 0x71002f9670.
+  static void PickupHealPot(int item, gf::GF_OBJ_HANDLE *handle);
   static void RegisterEnemyBook(ENBOOK_TYPE type, gf::GF_OBJ_HANDLE *handle, int value);
   static int AI_GetCharacterID(gf::GF_OBJ_HANDLE *handle);
   static int AI_GetCharacterAIID(gf::GF_OBJ_HANDLE *handle);
@@ -125,6 +136,8 @@ public:
   static int AI_GetAutoAttackState(gf::GF_OBJ_HANDLE *handle);
   static int AI_GetPlayerNum();
   static int AI_GetAimCharacterNum(gf::GF_OBJ_HANDLE *handle);
+  static int AI_GetTargetedCharacterID(gf::GF_OBJ_HANDLE *handle);
+  static int AI_GetAimPlayerCharacterID(gf::GF_OBJ_HANDLE *handle, int aiId);
   static int AI_GetFightComboID(gf::GF_OBJ_HANDLE *handle);
   static int AI_GetElementalComboID(gf::GF_OBJ_HANDLE *handle);
   static int AI_GetReactionID(gf::GF_OBJ_HANDLE *handle);

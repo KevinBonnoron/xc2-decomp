@@ -1,7 +1,7 @@
 #include "gf/field/gf_field_locator.h"
 
 #include "bdat.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"

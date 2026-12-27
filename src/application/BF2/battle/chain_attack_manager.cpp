@@ -163,7 +163,7 @@ bool ChainAttackManager::IsResult() const { return unknown19ce >= STATE_RESULT; 
 void ChainAttackManager::RecoveryKizuna(int partyId) {
   GROUP_DATA *group = &DataManager::get()->unknown10758[partyId];
   for (int i = 0; i < 5; i++) {
-    if (group->GetBladeDataConst(i)->unknown28_3) {
+    if (group->GetBladeDataConst(i).unknown28_3) {
       GROUP_BLADE_DATA *blade = group->unknown001(i);
       if (blade->unknown00 < 300.0f) {
         blade->SetGauge(300.0f, false);

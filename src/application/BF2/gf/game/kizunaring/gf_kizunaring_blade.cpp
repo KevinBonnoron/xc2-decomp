@@ -23,6 +23,7 @@
 #include "gf/game/quest/gf_quest_task_param.h"
 #include "gf/game/quest/gf_quest_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "mm_mtl/fixed_vector.h"
 #include "types.h"
 
 namespace gf {
@@ -394,5 +395,61 @@ void GfKizunaringBlade::qevCompleteQuest(const QuestCompleteParam &param) {
 void GfKizunaringBlade::completeAllAchievementForDebug(u32) {}
 
 void GfKizunaringBlade::completeAchievementForDebug(QuestID) {}
+
+// Inferred role: orders the quests of one achievement line of a blade (0x7100364750); original name unknown.
+static void unknown002(u32 blade, u32 line) {
+  if (blade == 0) {
+    return;
+  }
+
+  SDataBladeAchievement *achievement = GfDataBlade::getAchievInfo(blade, line);
+  if (achievement->unknown00 == 0) {
+    return;
+  }
+
+  for (u32 level = 1; level <= ACHIEVEMENT_UNKNOWN_5; level++) {
+    AchievQuest &achievQuest = achievement->m_achievQuest[level - 1];
+    if (achievQuest.m_questID.empty()) {
+      continue;
+    }
+    if (!GfQuestInfo::isQuestOrder(achievQuest.m_questID)) {
+      if (!GfQuestInfo::isQuestFin(achievQuest.m_questID)) {
+        if (line == ACHIEVEMENT_UNKNOWN_9) {
+          if (level == 2) {
+            achievQuest.unknown0c = 0;
+            GfQuestManager::openOrder(achievQuest.m_questID, false);
+          }
+        } else if (level <= GfDataBlade::getKeyReleaseLevel(blade) && GfQuestInfo::isQuestNotOrder(achievQuest.m_questID)) {
+          achievQuest.unknown0c = 0;
+          GfQuestManager::openOrder(achievQuest.m_questID, false);
+          if (level == 1) {
+            GfDataBlade::setSkillLineLevel(blade, line, 0);
+          }
+        }
+      }
+    } else {
+      const QuestID next = GfDataQuest::getListNextQuestA(achievQuest.m_questID);
+      GfQuestManager::entryOrderAchievQuest(next);
+      GfQuestManager::entryOrderAchievQuest(achievQuest.m_questID);
+    }
+  }
+}
+
+void GfKizunaringBlade::refreshOrderQuestList() {
+  mm::mtl::FixedVector<u16, 422> blades;
+  GfDataBlade::getListForAchievement(blades);
+  for (u16 blade : blades) {
+    unknown002(blade, ACHIEVEMENT_UNKNOWN_9);
+    unknown002(blade, 8);
+    unknown002(blade, 7);
+    unknown002(blade, 6);
+    unknown002(blade, 5);
+    unknown002(blade, 4);
+    unknown002(blade, 3);
+    unknown002(blade, 2);
+    unknown002(blade, 1);
+    unknown002(blade, 0);
+  }
+}
 
 } // namespace gf

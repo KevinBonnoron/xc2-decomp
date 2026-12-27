@@ -27,13 +27,52 @@
 #include "mtl/mem_manager.h"
 #include "nn/fs.h"
 #include "nn/os.h"
+#include "nn/result.h"
 #include "nn/time_span.h"
 
 // Follows the mtl_mem_manager.cpp:36 precedent for decisions 51 and 53: declare the specialization so the call uses the game symbol; remove this declaration once FixedObjectAllocator<FileHandleTh,
 // 640>::allocate matches.
 template <> ml::FileHandleTh *mm::mtl::FixedObjectAllocator<ml::FileHandleTh, 640>::allocate();
 
+// nn::fs::CreateDirectory(char const*) is imported by the game and not declared by include/nn/fs.h; signature of open-ead nnheaders (nn/fs/fs_directories.h).
+namespace nn {
+namespace fs {
+Result CreateDirectory(const char *path);
+} // namespace fs
+} // namespace nn
+
 namespace ml {
+
+namespace dfn_detail {
+
+bool createDirectoryRecursively(const char *path) {
+  if (path[0] == '.') {
+    return true;
+  }
+  mm::mtl::FixStr<256> fullPath(path);
+  int slash = fullPath.unknown004('/');
+  if (slash == -1) {
+    return false;
+  }
+  int start = 0;
+  if (DevFileTh::getMediaType(path) != MEDIA_UNKNOWN_1) {
+    int pos = fullPath.unknown003(":/");
+    start = pos < 0 ? 0 : pos + 2;
+  }
+  int index = fullPath.unknown005('/', start);
+  while (index <= slash && index != -1) {
+    mm::mtl::FixStr<256> directory(fullPath.c_str(), index + 1);
+    nn::Result result = nn::fs::CreateDirectory(directory.c_str());
+    // 0x402: nn::fs::ResultPathAlreadyExists (module 2, description 2).
+    if (!result.IsSuccess() && result.GetInnerValueForDebug() != 0x402) {
+      return false;
+    }
+    index = fullPath.unknown005('/', index + 1);
+  }
+  return true;
+}
+
+} // namespace dfn_detail
 
 namespace dvfl_detail {
 

@@ -7,7 +7,7 @@
 #include "event/manager.h"
 #include "event/object_camera.h"
 #include "event/object_manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"
 #include "mm_math/mm_col4.h"

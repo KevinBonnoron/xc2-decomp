@@ -1,7 +1,7 @@
 #pragma once
 #include "event/i_cmd.h"
 #include "event/manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "ml/scn.h"
@@ -21,6 +21,8 @@ namespace event {
 class CharaDysUpdater;
 
 class CharaPlayActionAuto : public ICmd {
+  friend class CharaObj;
+
 public:
   CharaPlayActionAuto() : unknown08(0), unknown10(gf::unknown020), m_charaDysUpdater(nullptr), unknown20(-1.0f) {}
   enum {

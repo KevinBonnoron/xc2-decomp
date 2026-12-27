@@ -48,6 +48,46 @@ void BlendUtil::blendNormal(const BlendSrc &src, BlendNormalDst *dst) {
   }
 }
 
+void BlendUtil::blendAdd(const BlendSrc &src, BlendAddDst *dst) {
+  QsTransform *poses = dst->unknown00;
+  for (u32 i = 0; i < src.unknown00; i++) {
+    f32 weight = src.unknown18 * src.unknown10[i];
+    if (weight > 0.0f) {
+      QsTransform &destination = poses[i];
+      QsTransform result;
+      TransformUtil::mul(destination, src.unknown08[i], &result);
+      f32 remainder = 1.0f - weight;
+      destination.unknown00 = destination.unknown00 * remainder + result.unknown00 * weight;
+      mm::Quat &rotation = destination.unknown10;
+      const mm::Quat &added = result.unknown10;
+      f32 dot = rotation.x * added.x + rotation.y * added.y + rotation.z * added.z + rotation.w * added.w;
+      f32 keptX = rotation.x * remainder;
+      f32 keptY = rotation.y * remainder;
+      f32 keptZ = rotation.z * remainder;
+      f32 keptW = rotation.w * remainder;
+      f32 sign = dot >= 0.0f ? 1.0f : -1.0f;
+      f32 x = added.x * sign;
+      f32 y = added.y * sign;
+      f32 z = added.z * sign;
+      f32 w = added.w * sign;
+      x = weight * x;
+      y = weight * y;
+      z = weight * z;
+      w = weight * w;
+      x = keptX + x;
+      y = keptY + y;
+      z = keptZ + z;
+      w = keptW + w;
+      rotation.x = x;
+      rotation.y = y;
+      rotation.z = z;
+      rotation.w = w;
+      rotation.unknown013();
+      destination.unknown20 = destination.unknown20 * remainder + result.unknown20 * weight;
+    }
+  }
+}
+
 void BlendUtil::normalizePose(const NormalizeSrc &src, QsTransform *poses) {
   for (u32 i = 0; i < src.unknown00; i++) {
     f32 weight = src.unknown10[i];
