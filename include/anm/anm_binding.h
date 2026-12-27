@@ -1,19 +1,15 @@
 #pragma once
+#include <new>
 #include <stddef.h>
 
+#include "anm/anm_animation.h"
 #include "anm/anm_array-inl.h"
 #include "anm/anm_reference_object.h"
+#include "mm_mtl/allocator.h"
 #include "types.h"
-
-namespace mm {
-namespace mtl {
-class IAllocator;
-} // namespace mtl
-} // namespace mm
 
 namespace anm {
 
-class Animation;
 class unknown002;
 
 struct ExtraBinding {
@@ -41,5 +37,17 @@ public:
 static_assert(offsetof(Binding, m_pAnimation) == 0x18, "");
 static_assert(offsetof(Binding, m_indexTable) == 0x20, "");
 static_assert(offsetof(Binding, unknown30) == 0x30, "");
+
+// Inferred helper: a binding of the animation with its index table in the same block; original name unknown.
+inline Binding *unknown014(Animation *animation, mm::mtl::IAllocator *pAllocator, u32 boneCount) {
+  u32 size = boneCount * sizeof(s16) + sizeof(Binding);
+  Binding *binding = new (pAllocator->allocate(size, 8)) Binding(pAllocator);
+  binding->m_pAnimation = animation;
+  animation->addRef();
+  // Integer sum: a pointer known non-null would drop asserts which the game keeps where the table is filled.
+  binding->m_indexTable.m_pElements = reinterpret_cast<s16 *>(reinterpret_cast<size_t>(binding) + sizeof(Binding));
+  binding->m_indexTable.m_size = boneCount;
+  return binding;
+}
 
 } // namespace anm

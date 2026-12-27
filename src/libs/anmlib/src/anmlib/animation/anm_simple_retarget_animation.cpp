@@ -47,13 +47,8 @@ SimpleRetargetAnimation::~SimpleRetargetAnimation() {
 
 Binding *SimpleRetargetAnimation::createBinding() {
   u32 boneCount = m_pMapper->m_pSkeletonB->getBoneCount();
-  u32 size = boneCount * sizeof(s16) + sizeof(Binding);
   mm::mtl::IAllocator *pAllocator = m_pAllocator;
-  Binding *binding = new (pAllocator->allocate(size, 8)) Binding(pAllocator);
-  binding->m_pAnimation = this;
-  addRef();
-  binding->m_indexTable.m_pElements = reinterpret_cast<s16 *>(reinterpret_cast<size_t>(binding) + sizeof(Binding));
-  binding->m_indexTable.m_size = boneCount;
+  Binding *binding = unknown014(this, pAllocator, boneCount);
   std::fill_n(binding->m_indexTable.m_pElements, boneCount, -1);
   u32 mappedNum = m_pMapper->unknown28.size();
   for (u16 i = 0; i < mappedNum; i++) {

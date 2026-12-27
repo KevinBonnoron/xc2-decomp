@@ -251,6 +251,16 @@ void Util::queryState(u32 mask, const ResASM &resAsm, mm::mtl::Set<StringPtr> *p
   }
 }
 
+// Inferred helper: inserts the names of the commands of a state; original name unknown.
+static inline void unknown013(const ResState *resState, mm::mtl::Set<StringPtr> *pDst) {
+  for (ArrayIterartor<ResCmd *const> it = resState->unknown20.begin(), last = resState->unknown20.end(); it != last; ++it) {
+    const ResCmd *resCmd = *it;
+    if (resCmd != nullptr) {
+      pDst->insert(resCmd->unknown00);
+    }
+  }
+}
+
 void Util::queryCmd(u32 mask, const ResASM &resAsm, mm::mtl::Set<StringPtr> *pDst) {
   MM_ASSERT(pDst);
   const ResStateArray *states = resAsm.unknown20;
@@ -258,12 +268,7 @@ void Util::queryCmd(u32 mask, const ResASM &resAsm, mm::mtl::Set<StringPtr> *pDs
     for (ArrayIterartor<ResState *const> it = states->unknown18.begin(), last = states->unknown18.end(); it != last; ++it) {
       const ResState *resState = *it;
       if (resState != nullptr && ((1 << resState->unknown18) & mask) != 0) {
-        for (ArrayIterartor<ResCmd *const> cmd = resState->unknown20.begin(), cmdLast = resState->unknown20.end(); cmd != cmdLast; ++cmd) {
-          const ResCmd *resCmd = *cmd;
-          if (resCmd != nullptr) {
-            pDst->insert(resCmd->unknown00);
-          }
-        }
+        unknown013(resState, pDst);
       }
     }
   }
@@ -280,6 +285,14 @@ const ResState *searchState(u32 mask, const ResASM &resAsm, const StringPtr &nam
     }
   }
   return nullptr;
+}
+
+// Inferred helper: follows the automatic transitions of a state to the last one; original name unknown.
+static inline const ResState *unknown012(u32 mask, const ResASM &resAsm, const ResState *resState) {
+  while (resState->loopCount != nullptr) {
+    resState = searchState(mask, resAsm, resState->loopCount->unknown00);
+  }
+  return resState;
 }
 
 const ResCmd *searchCmd(const ResState *pResState, const StringPtr &name) {
@@ -318,20 +331,14 @@ void collectCmdFromState(u32 mask, const ResASM &resAsm, const ResState *pResSta
   const StringPtr *pNext = pBegin + 1;
   switch (resCmd->unknown08) {
   case 0: {
-    const ResState *resState = searchState(mask, resAsm, static_cast<const unknown008 *>(resCmd)->unknown10.unknown00);
-    while (resState->loopCount != nullptr) {
-      resState = searchState(mask, resAsm, resState->loopCount->unknown00);
-    }
+    const ResState *resState = unknown012(mask, resAsm, searchState(mask, resAsm, static_cast<const unknown008 *>(resCmd)->unknown10.unknown00));
     collectCmdFromState(mask, resAsm, resState, pNext, pEnd, pDst);
     break;
   }
   case 1: {
     const unknown009 *cmd1 = static_cast<const unknown009 *>(resCmd);
     for (ArrayIterartor<const unknown005> target = cmd1->unknown10.begin(), targetLast = cmd1->unknown10.end(); target != targetLast; ++target) {
-      const ResState *resState = searchState(mask, resAsm, (*target).unknown10.unknown00);
-      while (resState->loopCount != nullptr) {
-        resState = searchState(mask, resAsm, resState->loopCount->unknown00);
-      }
+      const ResState *resState = unknown012(mask, resAsm, searchState(mask, resAsm, (*target).unknown10.unknown00));
       collectCmdFromState(mask, resAsm, resState, pNext, pEnd, pDst);
     }
     break;
@@ -339,10 +346,7 @@ void collectCmdFromState(u32 mask, const ResASM &resAsm, const ResState *pResSta
   case 2: {
     const unknown00a *cmd2 = static_cast<const unknown00a *>(resCmd);
     for (ArrayIterartor<const SelectNode> target = cmd2->unknown18.begin(), targetLast = cmd2->unknown18.end(); target != targetLast; ++target) {
-      const ResState *resState = searchState(mask, resAsm, (*target).unknown08.unknown00);
-      while (resState->loopCount != nullptr) {
-        resState = searchState(mask, resAsm, resState->loopCount->unknown00);
-      }
+      const ResState *resState = unknown012(mask, resAsm, searchState(mask, resAsm, (*target).unknown08.unknown00));
       collectCmdFromState(mask, resAsm, resState, pNext, pEnd, pDst);
     }
     break;
@@ -353,19 +357,12 @@ void collectCmdFromState(u32 mask, const ResASM &resAsm, const ResState *pResSta
 void Util::queryCmdFromState(u32 mask, const ResASM &resAsm, const StringPtr &state, const mm::mtl::Vector<StringPtr> &path, mm::mtl::Set<StringPtr> *pDst) {
   const ResState *resState = searchState(mask, resAsm, state);
   if (resState != nullptr) {
-    while (resState->loopCount != nullptr) {
-      resState = searchState(mask, resAsm, resState->loopCount->unknown00);
-    }
+    resState = unknown012(mask, resAsm, resState);
     if (path.size() != 0) {
       collectCmdFromState(mask, resAsm, resState, path.begin(), path.end(), pDst);
       return;
     }
-    for (ArrayIterartor<ResCmd *const> it = resState->unknown20.begin(), last = resState->unknown20.end(); it != last; ++it) {
-      const ResCmd *resCmd = *it;
-      if (resCmd != nullptr) {
-        pDst->insert(resCmd->unknown00);
-      }
-    }
+    unknown013(resState, pDst);
   }
 }
 
