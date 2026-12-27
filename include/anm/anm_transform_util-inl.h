@@ -8,6 +8,8 @@
 
 namespace anm {
 
+// The branch for opposite directions stands in calcShortestRotationLimit and skd::limitCone too (ruling 8): a helper for the axis gives 273 instructions with the operands of
+// four multiplications swapped, taking or returning the axis; one which also applies the rotation gives 284.
 inline void TransformUtil::calcShortestRotation(const mm::Vec3 &from, const mm::Vec3 &to, mm::Quat *rotation) {
   f32 cosine = mm::clamp(from.unknown005(to), -1.0f, 1.0f);
   f32 angle = mm::acos(cosine);
