@@ -112,14 +112,16 @@ bool DrCalcClipWorkViewPoli::clipLineTest(const mm::Vec3 &start, const mm::Vec3 
 
 namespace {
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: point + offset into result. Its user is DrCalcClipWorkViewPoli::checkLineNeraPointGet (0x71008a99d4, 247 instructions). Forms tried without it (214 to 306 instructions):
+// Inferred role: point + offset into result; original name unknown. checkLineNeraPointGet (0x71008a99d4, 247 instructions) needs it. Tried without it (214 to 306 instructions):
 // `result = point + offset`, a copy of the point followed by `+=`, a Vec3 built from the six components, a helper of point, direction and parameter which uses `operator+`.
-inline void setSum(mm::Vec3 &result, const mm::Vec3 &point, const mm::Vec3 &offset) {
+inline void unknown002(mm::Vec3 &result, const mm::Vec3 &point, const mm::Vec3 &offset) {
   result.x = point.x + offset.x;
   result.y = point.y + offset.y;
   result.z = point.z + offset.z;
 }
+
+// Inferred role: the point of a line at a rate limited to 0..1; original name unknown.
+inline void unknown003(mm::Vec3 &closest, const mm::Vec3 &point, const mm::Vec3 &direction, f32 rate) { unknown002(closest, point, direction * mm::unknown033(rate)); }
 
 } // namespace
 
@@ -137,35 +139,28 @@ void DrCalcClipWorkViewPoli::checkLineNeraPointGet(mm::Vec3 &closest1, mm::Vec3 
   bool isOutside2 = t2 < 0.0f || 1.0f < t2;
   bool isOutside1 = t1 < 0.0f || 1.0f < t1;
   if (isOutside1) {
-    t1 = mm::unknown033(t1);
-    setSum(closest1, line1Point, line1Direction * t1);
+    unknown003(closest1, line1Point, line1Direction, t1);
     t2 = (closest1 - line2Point).unknown005(line2Direction) / length2;
     if (isOutside2) {
       if (t2 < 0.0f || 1.0f < t2) {
-        t2 = mm::unknown033(t2);
-        setSum(closest2, line2Point, line2Direction * t2);
-        t1 = mm::unknown033((closest2 - line1Point).unknown005(line1Direction) / length1);
-        setSum(closest1, line1Point, line1Direction * t1);
-        t2 = mm::unknown033((closest1 - line2Point).unknown005(line2Direction) / length2);
-        setSum(closest2, line2Point, line2Direction * t2);
+        unknown003(closest2, line2Point, line2Direction, t2);
+        unknown003(closest1, line1Point, line1Direction, (closest2 - line1Point).unknown005(line1Direction) / length1);
+        unknown003(closest2, line2Point, line2Direction, (closest1 - line2Point).unknown005(line2Direction) / length2);
       } else {
-        setSum(closest2, line2Point, line2Direction * t2);
+        unknown002(closest2, line2Point, line2Direction * t2);
       }
     } else {
-      t2 = mm::unknown033(t2);
-      setSum(closest2, line2Point, line2Direction * t2);
+      unknown003(closest2, line2Point, line2Direction, t2);
     }
   }
   // A separate test, not an else: the game's operand order in the first point of both cases needs this join (0x71008a9c48, 0x71008a9d18). The same form is in IDColiUtilMath::getNearLineToLine.
   if (!isOutside1) {
     if (isOutside2) {
-      t2 = mm::unknown033(t2);
-      setSum(closest2, line2Point, line2Direction * t2);
-      t1 = mm::unknown033((closest2 - line1Point).unknown005(line1Direction) / length1);
-      setSum(closest1, line1Point, line1Direction * t1);
+      unknown003(closest2, line2Point, line2Direction, t2);
+      unknown003(closest1, line1Point, line1Direction, (closest2 - line1Point).unknown005(line1Direction) / length1);
     } else {
-      setSum(closest1, line1Point, line1Direction * t1);
-      setSum(closest2, line2Point, line2Direction * t2);
+      unknown002(closest1, line1Point, line1Direction * t1);
+      unknown002(closest2, line2Point, line2Direction * t2);
     }
   }
 }

@@ -1381,3 +1381,20 @@ which has the size of the game and only a few different rows.
 - **One result for two calls:** `bool changed = enable ? add(...) : remove(...); if (!changed) ...` instead of a test in each arm (`gf::GfMenuObjOperationInfo::MainListener::reciveEvent`, 668).
 - **A chain of `&&`:** tests of one instruction on locals are folded early and come out in reverse order; a test which computes something in place (a subtraction) keeps its place in the source.
 - **A callee which starts to match can be inlined into an old draft of its caller,** and changes it: measure the drafts again on the current `main` before working on them.
+- **A position on a map is written one component at a time:** `f32 x = (p.x - center.x) * 2.0f; pos.x = ...; f32 y = ...; pos.y = ...`. It closed `setupIconTable` of both `gf::GfMenuObjWorldMap` (714) and `gf::GfMenuObjZoneMap` (345), the first after
+  about 900 other forms.
+- **`if (flag) { ... } if (!flag) { ... }` is not the same code as `else`.** The join between the two stops clang from using an earlier load again, which decides between `product + load` and `load + product`
+  (`idcoli::IDColiUtilMath::getNearLineToLine`, 380, and `ml::DrCalcClipWorkViewPoli::checkLineNeraPointGet`, 247).
+- **A difference computed at the call and passed as an argument** matched where the same subtraction inside the helper did not (`unknown101` of `idcoli_primitive.cpp`).
+- **The storage unit of a container is visible in the code.** `FixedVectorUnit<8>` is a struct with one word, not a plain integer: with an integer clang shares the address of a member of an element with the buffer and keeps one pointer too many
+  (`event::TodoManager::insert`, 498).
+- **`T swapped; swapped = v[i];`** needs a default constructor of `T`; which members that constructor sets is visible (`TodoItem` sets only its two pointers).
+- **A value which the game loads first in a product:** the other operand was probably computed after the load, inside a helper which takes the raw input. In `ssd::VoiceHandle::UpdateOutputParam` (333) the pan gains are computed inside the helper that sets the volume.
+- **A pointer into a table which is used in one branch only** sinks into that branch before inlining. A static getter for the table keeps its address in front of the test (same function).
+- **A refused type can get its evidence later:** `SoundActor::unknown40` was refused as a float because only a merged store spoke for it. `UpdateOutputParam` adds it to the pan, and both constructors then matched at once. Look at the refused drafts of a
+  class again when a new function reads its members.
+- **An argument passed by value sits in the wrong stack slot:** name the value first (`u32 handle = f(...); ui::UIObjectAcc icon(handle);`).
+- **Two tests merged into one `and` with the second member read early:** a helper which returns a `bool` and takes the object by reference lets clang read the member before the first test (`gf::GfMenuObjWorldMap::setupIconTable`).
+- **A parser with two endless loops inside each other,** one for each record and one over the lines to skip, is what `IniParser::parse` and `CsvReader::parse` need.
+- **`if (x) m = true; else m = false;`** keeps the compare and the `cset`; `m = x;` does not.
+- **When only registers differ, try every order of the local declarations and of the stores with a script** before any other idea: it takes a minute and closed several functions of today.
