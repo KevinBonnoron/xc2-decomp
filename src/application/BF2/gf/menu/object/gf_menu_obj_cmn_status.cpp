@@ -283,6 +283,16 @@ void GfMenuObjCmnStatus::setDrPageParam(u32 handle) {
   }
 }
 
+// Inferred helper: shows a numbered entry of the blade status page; original name unknown.
+static GfMenuCharDataAdapter *unknown026(ui::UIObjectAcc &acc, mm::mtl::FixStr<32> &name, const char *format, u32 number, u32 type, u32 index) {
+  name.format(format, number);
+  GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), type, 0, true);
+  if (adapter != nullptr) {
+    adapter->unknown80 = index;
+  }
+  return adapter;
+}
+
 void GfMenuObjCmnStatus::setBlPageParam(u32 handle) {
   ui::UIObjectAcc acc(handle);
   mm::mtl::FixStr<32> name;
@@ -352,71 +362,39 @@ void GfMenuObjCmnStatus::setBlPageParam(u32 handle) {
     GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(rows[i].name), rows[i].type, 0, true);
   }
   for (u32 i = 0; i != 4; i++) {
-    name.format("TXT_status_bl_param_sp_name@%02d", i + 1);
-    GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2b, 0, true);
+    GfMenuCharDataAdapter *adapter = unknown026(acc, name, "TXT_status_bl_param_sp_name@%02d", i + 1, 0x2b, i);
     if (adapter != nullptr) {
-      adapter->unknown80 = i;
       unknown193(adapter, acc, name, "LAY_status_bl_param_sp@%02d", i + 1);
     }
-    name.format("TXT_status_bl_param_sp_cap@%02d", i + 1);
-    adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2c, 0, true);
-    if (adapter != nullptr) {
-      adapter->unknown80 = i;
-    }
+    unknown026(acc, name, "TXT_status_bl_param_sp_cap@%02d", i + 1, 0x2c, i);
     name.format("IMG_status_bl_param_sp_icon@%02d", i + 1);
     ui::UIObjectAcc icon(acc.unknown10, name.c_str());
     icon.setImageIndex(i + 1);
   }
   for (u32 i = 0; i < 3; i++) {
-    name.format("TXT_status_bl_param_bs_name@%02d", i + 1);
-    GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2d, 0, true);
+    GfMenuCharDataAdapter *adapter = unknown026(acc, name, "TXT_status_bl_param_bs_name@%02d", i + 1, 0x2d, i);
     if (adapter != nullptr) {
-      adapter->unknown80 = i;
       unknown193(adapter, acc, name, "LAY_status_bl_param_bs@%02d", i + 1);
     }
-    name.format("TXT_status_bl_param_bs_cap@%02d", i + 1);
-    adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2e, 0, true);
-    if (adapter != nullptr) {
-      adapter->unknown80 = i;
-    }
+    unknown026(acc, name, "TXT_status_bl_param_bs_cap@%02d", i + 1, 0x2e, i);
   }
   for (u32 i = 1; i != 4; i++) {
     int slot = i - 1;
-    name.format("TXT_status_bl_param_btl_name@%02d", i);
-    GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x32, 0, true);
+    GfMenuCharDataAdapter *adapter = unknown026(acc, name, "TXT_status_bl_param_btl_name@%02d", i, 0x32, slot);
     if (adapter != nullptr) {
-      adapter->unknown80 = slot;
       unknown193(adapter, acc, name, "LAY_status_bl_param_btl@%02d", i);
     }
-    name.format("TXT_status_bl_param_btl_cap@%02d", i);
-    adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x33, 0, true);
-    if (adapter != nullptr) {
-      adapter->unknown80 = slot;
-    }
-    name.format("TXT_status_bl_param_btl_lv@%02d", i);
-    adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x34, 0, true);
-    if (adapter != nullptr) {
-      adapter->unknown80 = slot;
-    }
+    unknown026(acc, name, "TXT_status_bl_param_btl_cap@%02d", i, 0x33, slot);
+    unknown026(acc, name, "TXT_status_bl_param_btl_lv@%02d", i, 0x34, slot);
   }
   for (u32 i = 1; i != 4; i++) {
     int slot = i - 1;
-    name.format("TXT_status_bl_param_fs_name@%02d", i);
-    GfMenuCharDataAdapter *adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x2f, 0, true);
+    GfMenuCharDataAdapter *adapter = unknown026(acc, name, "TXT_status_bl_param_fs_name@%02d", i, 0x2f, slot);
     if (adapter != nullptr) {
-      adapter->unknown80 = slot;
       unknown193(adapter, acc, name, "LAY_status_bl_param_fs@%02d", i);
     }
-    name.format("TXT_status_bl_param_fs_cap@%02d", i);
-    adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x30, 0, true);
-    if (adapter != nullptr) {
-      adapter->unknown80 = slot;
-    }
-    name.format("TXT_status_bl_param_fs_lv@%02d", i);
-    adapter = GfMenuCharDataAdapter::createFromReferenceBlade(acc.searchChild(name.c_str()), 0x31, 0, true);
-    if (adapter != nullptr) {
-      adapter->unknown80 = slot;
-    }
+    unknown026(acc, name, "TXT_status_bl_param_fs_cap@%02d", i, 0x30, slot);
+    unknown026(acc, name, "TXT_status_bl_param_fs_lv@%02d", i, 0x31, slot);
   }
   for (u32 i = 1; i != 4; i++) {
     u32 slot = i - 1;
