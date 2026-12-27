@@ -26,9 +26,9 @@ public:
   static bool isInitialized();
   static void update(const fw::UpdateInfo &updateInfo);
   void postUpdate(const fw::UpdateInfo &updateInfo);
-  void gevMapjump(gf::GEV gev, const gf::MapjumpCallbackInfo &info) override;
   void gevBattleStart() override;
   void gevBattleEnd() override;
+  void gevMapjump(gf::GEV gev, const gf::MapjumpCallbackInfo &info) override;
   static void NotifyQuestTask(u32 task);
   void QuestTaskProc(u32 task);
   void CheckTargetMode();

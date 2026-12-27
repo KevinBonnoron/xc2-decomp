@@ -17,7 +17,7 @@
 namespace anm {
 
 FootPlacementIKSolver::FootPlacementIKSolver(const Description &desc, mm::mtl::IAllocator &allocator)
-    : ReferenceObject(&allocator), m_desc(desc), unknowna0(0.0f), unknowna4(0.0f), unknownb0(desc.worldUpWS), unknownc0(0.0f), unknownc4(false), unknownd0(mm::Vec3::zero), unknowne0(mm::Vec3::zero),
+    : AnimationObject(&allocator), m_desc(desc), unknowna0(0.0f), unknowna4(0.0f), unknownb0(desc.worldUpWS), unknownc0(0.0f), unknownc4(false), unknownd0(mm::Vec3::zero), unknowne0(mm::Vec3::zero),
       unknownf0(mm::Vec3::zero) {
   MM_ASSERT(desc.pSkeleton);
   MM_ASSERT((0 <= m_desc.hipBone) && (m_desc.hipBone < static_cast<s16>(m_desc.pSkeleton->getBoneCount())));

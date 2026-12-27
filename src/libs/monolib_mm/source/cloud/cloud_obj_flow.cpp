@@ -8,7 +8,7 @@ namespace cloud {
 
 f32 CloudObjFlow::FLOW_CYCLE = 1.0f;
 f32 CloudObjFlow::FLOW_HALF_CYCLE = 0.5f;
-f32 CloudObjFlow::FLOW_TEX_SIZE = 32.0f;
+f32 CloudObjFlow::FLOW_TEX_SIZE = 128.0f;
 
 CloudObjFlow::CloudObjFlow() {
   unknown20.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_6, 1);
