@@ -15,10 +15,12 @@
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_res_list_head.h"
 #include "mm_math/mm_col3.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_manager.h"
 #include "mtl/mem_release.h"
 
 namespace ml {
@@ -57,7 +59,10 @@ struct unknown004 {
 struct unknown006 {
   u8 _00[0x04];
   s32 unknown04; // Inferred role: post parameter version (10006 is the one calcParams reads); original member name unknown.
-  u8 _08[0x18 - 0x08];
+  s32 unknown08; // Inferred role: primitive count; original member name unknown.
+  u32 unknown0c; // Inferred role: primitive list offset; original member name unknown.
+  u8 _10[0x14 - 0x10];
+  u32 unknown14; // Inferred role: collision tree offset; original member name unknown.
   u32 unknown18; // Inferred role: post parameters offset; original member name unknown.
 };
 
@@ -683,6 +688,55 @@ bool DrEnvColiObj::testTreeColi(DrEnvColiResult *result, const EnvColiListTreeDa
 }
 
 DrEnvColiObj::DrEnvColiObj(DrMan *man) : unknown00(nullptr), unknown08(nullptr), unknown10(nullptr), unknown28(nullptr), m_drMan(man), unknown38(0) {}
+
+void DrEnvColiObj::setDataAdd(const void *data) {
+  if (unknown28 != nullptr) {
+    mtl::MemManager::deallocate(unknown28, 0, false);
+    unknown28 = nullptr;
+  }
+  if (data == nullptr) {
+    unknown10 = nullptr;
+    return;
+  }
+  unknown10 = static_cast<const u8 *>(data);
+  const unknown006 *header = static_cast<const unknown006 *>(data);
+  unknown18 = reinterpret_cast<const unknown005 *>(unknown10 + header->unknown0c);
+  m_envColiListTreeData = reinterpret_cast<const EnvColiListTreeData *>(unknown10 + header->unknown14);
+  unknown28 = static_cast<mm::Vec3(*)[3]>(mtl::MemManager::allocate(m_drMan->unknown14, header->unknown08 * sizeof(mm::Vec3[3]), 0x10, false, "no name", 0));
+  for (s64 i = 0; i < header->unknown08; i++) {
+    switch (unknown18[i].unknown04) {
+    case 0:
+    case 2: {
+      const mm::Mat44 &matrix = *reinterpret_cast<const mm::Mat44 *>(unknown10 + unknown18[i].unknown00);
+      for (int j = 0; j < 3; j++) {
+        unknown28[i][j] = mm::Vec3(matrix.rows[0][j], matrix.rows[1][j], matrix.rows[2][j]);
+      }
+      break;
+    }
+    case 1: {
+      const f32 *center = reinterpret_cast<const f32 *>(unknown10 + unknown18[i].unknown00);
+      for (int j = 0; j < 3; j++) {
+        unknown28[i][j] = mm::Vec3(center[0], center[1], center[2]);
+      }
+      break;
+    }
+    case 3: {
+      const f32 *center = reinterpret_cast<const f32 *>(unknown10 + unknown18[i].unknown00);
+      for (int j = 0; j < 3; j++) {
+        unknown28[i][j] = mm::Vec3(center[0], center[1], center[2]);
+      }
+      break;
+    }
+    case 4: {
+      const f32 *center = reinterpret_cast<const f32 *>(unknown10 + unknown18[i].unknown00);
+      for (int j = 0; j < 3; j++) {
+        unknown28[i][j] = mm::Vec3(center[0], center[1], center[2]);
+      }
+      break;
+    }
+    }
+  }
+}
 
 DrEnvColiObj::~DrEnvColiObj() { MTL_SAFE_FREE(unknown28); }
 

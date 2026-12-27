@@ -25,10 +25,12 @@ public:
 
   u8 _08[0x10 - 0x08];
   u8 unknown10; // Inferred role: impl type tag (0 uncompressed, 1 cubic); original member name unknown.
-  u8 _11[0x18 - 0x11];
+  u8 unknown11; // Inferred role: blend hint (1 additive); original member name unknown.
+  u8 _12[0x18 - 0x12];
 };
 
 static_assert(offsetof(unknown002, unknown10) == 0x10, "");
+static_assert(offsetof(unknown002, unknown11) == 0x11, "");
 static_assert(sizeof(unknown002) == 0x18, "");
 
 // Inferred limit of an extra truck value; original name unknown.

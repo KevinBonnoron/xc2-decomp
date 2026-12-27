@@ -6,6 +6,12 @@
 #include "mm_mtl/vector.h"
 #include "types.h"
 
+namespace mm {
+namespace mtl {
+class IAllocator;
+} // namespace mtl
+} // namespace mm
+
 namespace anm {
 
 class Binding;
@@ -18,13 +24,18 @@ struct ResClipInfo {
   u32 unknown0c;         // Inferred role: flags; original member name unknown.
   f32 speed;
   f32 weight;
+  f32 unknown18; // Inferred role: start frame, the whole motion when negative; original member name unknown.
+  f32 unknown1c; // Inferred role: end frame, the whole motion when negative; original member name unknown.
 };
+
+static_assert(sizeof(ResClipInfo) == 0x20, "");
 
 bool lessAsmKeyframeAnnotation(const AsmKeyframeAnnotation &annotation, const AsmKeyframeAnnotation &other);
 
 class ResClipData {
 public:
   ResClipData();
+  void setup(const ResClipInfo &info, const ResResolver &resolver, mm::mtl::IAllocator &allocator);
   void cleanup();
   void setFrameAnnotation(u32 type, f32 frame, const AsmAnnotetion &annotation);
   void restore(const ResResolver &resolver);

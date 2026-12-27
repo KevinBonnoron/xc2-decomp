@@ -6,6 +6,8 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_item.h"
+#include "gf/data/gf_data_shop.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/mercenaries/gf_game_mercenaries.h"
 #include "gf/game/quest/gf_quest_util.h"
 #include "gf/gf_allocator.h"
@@ -502,6 +504,80 @@ void GfMenuItemList::addListFromBox(const ItemBoxSetup &setup) {
       for (u32 i = 0; i < 4; i++) {
         if ((setup.m_filtertInfo->unknown00 & (1 << i)) != 0) {
           (this->*unknown004[i])(*setup.m_filtertInfo);
+        }
+      }
+    }
+  }
+}
+
+void GfMenuItemList::setupFromShop(const ItemShopSetup &setup) {
+  SetupParam param = setup.m_setupParam;
+  mm::mtl::FixedVector<MenuItemInfo, 16> items;
+  u8 *shop = GfDataBdat::getFP(BDAT_MNU_SHOP_LIST);
+  if (shop != nullptr && GfMenuBdat::isValidBdatID(shop, setup.unknown14)) {
+    Bdat::uVal shopType = Bdat::getVal(shop, "ShopType", setup.unknown14);
+    u16 table = Bdat::getVal(shop, "TableID", setup.unknown14).valueU16;
+    if (table) {
+      if (shopType.valueU8 == 0) {
+        u8 *normal = GfDataBdat::getFP(BDAT_MNU_SHOP_NORMAL);
+        if (GfMenuBdat::isValidBdatID(normal, table)) {
+          mm::mtl::FixStr<32> name;
+          u32 index = 1;
+          name.format("DefItem%d", index);
+          if (Bdat::getMember(normal, name.c_str()) != nullptr) {
+            do {
+              index++;
+              u16 item = Bdat::getVal(normal, name.c_str(), table).valueU16;
+              if (item != 0) {
+                MenuItemInfo info;
+                info.unknown00 = GfDataItem::getItemType(item);
+                info.unknown04 = item;
+                info.unknown08 = GfItemUtil::getItemBoxCount(item);
+                items.push_back(info);
+                if (items.size() == items.capacity()) {
+                  break;
+                }
+              }
+              name.format("DefItem%d", index);
+            } while (Bdat::getMember(normal, name.c_str()) != nullptr);
+          }
+          index = 1;
+          name.format("Addtem%d", index);
+          if (Bdat::getMember(normal, name.c_str()) != nullptr) {
+            do {
+              u16 item = Bdat::getVal(normal, name.c_str(), table).valueU16;
+              if (item != 0) {
+                MenuItemInfo info;
+                info.unknown00 = GfDataItem::getItemType(item);
+                info.unknown04 = item;
+                info.unknown08 = GfItemUtil::getItemBoxCount(item);
+                name.format("AddCondition%d", index);
+                if (GfGameCond::isGameCond(Bdat::getVal(normal, name.c_str(), table).valueU16)) {
+                  items.push_back(info);
+                  if (items.size() == items.capacity()) {
+                    break;
+                  }
+                }
+              }
+              name.format("Addtem%d", ++index);
+            } while (Bdat::getMember(normal, name.c_str()) != nullptr);
+          }
+          u16 privilege = GfDataShop::getPrivilegeItem(setup.unknown14);
+          if (privilege != 0) {
+            MenuItemInfo info;
+            info.unknown00 = GfDataItem::getItemType(privilege);
+            info.unknown04 = privilege;
+            info.unknown08 = GfItemUtil::getItemBoxCount(privilege);
+            items.push_back(info);
+          }
+        }
+      }
+      if (items.size() != 0) {
+        UIListInfo<MenuItemInfo>::setup(getAllocator(ALLOCATOR_UNKNOWN_0), param);
+        if (isValid()) {
+          for (u32 i = 0; i < items.size(); i++) {
+            addContents(items[i]);
+          }
         }
       }
     }

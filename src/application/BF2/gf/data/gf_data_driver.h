@@ -261,7 +261,8 @@ public:
   static u32 getBattleExp(const SDataDriver &dataDriver);
   static bool isEnableLevelUp(u32 driver);
   static bool isEnableLevelUp(const SDataDriver &dataDriver);
-  static void getEnableLevel(u32 &level, u32 &maxLevel, u32 driver);
+  static bool getEnableLevel(u32 &level, u32 &exp, u32 driver);
+  static bool getEnableLevel(u32 &level, u32 &exp, const SDataDriver &dataDriver);
   static u32 getExp(u32 driver);
   static u32 getBattleExp(u32 driver);
   static u32 getBattleExpNextLevelAll(u32 driver);
@@ -314,7 +315,7 @@ public:
   static u32 getSkillPoint(const SDataDriver &dataDriver);
   static void addSkillPoint(u32 driver, int skillPoint);
   static void addSkillPoint(SDataDriver &dataDriver, int skillPoint);
-  static void getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver);
+  static bool getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver);
   static bool getValidEnhance(mm::mtl::FixedVector<u16, 64> &enhances, const SDataDriver &dataDriver);
   static u32 getExtraMountNpcRsc(u32 driver);
   static const char *getExtraMountBone(u32 driver);

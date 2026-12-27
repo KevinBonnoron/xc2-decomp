@@ -1,10 +1,14 @@
 #include "anm/anm_res_asm.h"
 
 #include <algorithm>
+#include <new>
 #include <string.h>
 
 #include "anm/anm_array.h"
+#include "anm/anm_res_resolver.h"
 #include "anm/anm_res_state_data.h"
+#include "anm/anm_skeleton.h"
+#include "mm_mtl/allocator.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/vector.h"
 
@@ -13,6 +17,33 @@ namespace anm {
 struct Comp {
   bool operator()(const ResStateData &lhs, const char *rhs) const { return strcmp(lhs.unknown00->name, rhs) < 0; }
 };
+
+// The game leaves unknown28 unset until the states are built.
+ResASM::ResASM(const ResStateArray &stateArray, const ResResolver &resolver, mm::mtl::IAllocator &allocator) : ReferenceObject(&allocator), unknown20(&stateArray), unknown28(SerialiseArg()) {
+  u32 num = stateArray.unknown18.size();
+  unknown38 = static_cast<ResStateData *>(allocator.allocate(num * sizeof(ResStateData), 8));
+  ResStateData *buffer = unknown38;
+  for (u32 i = 0; i < num; i++) {
+    new (&buffer[i]) ResStateData();
+  }
+  unknown28.m_pElements = unknown38;
+  unknown28.m_size = num;
+  for (u32 i = 0; i < unknown28.size(); i++) {
+    unknown28[i].setup(*unknown20->unknown18[i], resolver, allocator);
+  }
+  m_pSkeleton = resolver.getSkekelton();
+}
+
+ResASM::~ResASM() {
+  unknown001(m_pSkeleton);
+  for (u32 i = 0; i < unknown28.size(); i++) {
+    unknown28[i].cleanup();
+    unknown28[i].~ResStateData();
+  }
+  unknown28 = Array<ResStateData>();
+  m_pAllocator->deallocate(unknown38);
+  unknown38 = nullptr;
+}
 
 ResStateData *ResASM::findStateData(const char *name) {
   ArrayIterartor<ResStateData> it = std::lower_bound(unknown28.begin(), unknown28.end(), name, Comp());

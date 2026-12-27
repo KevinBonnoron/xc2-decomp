@@ -92,7 +92,7 @@ public:
   int unknown4c;      // Inferred role: phase; original member name unknown.
   f32 unknown50;      // Inferred role: phase time; original member name unknown.
   bool unknown54;     // Inferred role: vertical; original member name unknown.
-  bool unknown55;     // Inferred role: started; original member name unknown.
+  u8 unknown55;       // Inferred role: started; original member name unknown.
 };
 
 static_assert(offsetof(ShakeCameraElementRandom, unknown20) == 0x20, "");
