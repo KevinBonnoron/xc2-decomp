@@ -238,6 +238,19 @@ def statements(body, owner=None):
     return out
 
 
+SINGLE_CALL = re.compile(r"^(?:[\w.\[\]>-]+ = )?[\w:.>-]+\([^(){}]*\);$")
+
+
+def shareable(run):
+    """Whether a run repeated in several functions could move to a helper. Two kinds cannot: the same single call
+    made several times in a row with other arguments, which already is the use of a shared function, and a run that
+    holds the header of a `switch`, whose block the caller has to open itself. The statements around either are still
+    compared, and rules (A) and (C) do not use this."""
+    if any(sk.startswith("switch ") for sk in run):
+        return False
+    return not (len(set(run)) == 1 and SINGLE_CALL.match(run[0]))
+
+
 def main():
     added, texts = added_lines()
     problems = 0
@@ -311,7 +324,7 @@ def main():
         for key, body in bodies.items():
             for k in range(len(body) - size + 1):
                 run = tuple(body[k:k + size])
-                if None not in run and sum(len(sk) > 14 for sk in run) >= 3 and len(" ".join(run)) > 20 * size:
+                if None not in run and shareable(run) and sum(len(sk) > 14 for sk in run) >= 3 and len(" ".join(run)) > 20 * size:
                     runs[run].add(key)
         for run, keys in runs.items():
             if len(keys) >= copies and keys & changed:

@@ -1,5 +1,7 @@
 #include "anm/anm_reference_pose_animation.h"
 
+#include <algorithm>
+
 #include "anm/anm_array-inl.h"
 #include "anm/anm_binding.h"
 #include "anm/anm_qs_transform.h"
@@ -17,12 +19,25 @@ ReferencePoseAnimation::ReferencePoseAnimation(const Skeleton *skeleton, mm::mtl
   unknown24 = 30.0f;
   unknown28 = 0.033333335f;
   unknown2c = 1;
-  unknown30 = nullptr;
-  unknown38 = 0;
+  unknown30.m_pElements = nullptr;
+  unknown30.m_size = 0;
   unknown40 = nullptr;
 }
 
 ReferencePoseAnimation::~ReferencePoseAnimation() { unknown001(unknown48); }
+
+Binding *ReferencePoseAnimation::createBinding() {
+  u32 boneCount = unknown48->getBoneCount();
+  Binding *binding = unknown014(this, m_pAllocator, boneCount);
+  std::fill_n(binding->m_indexTable.m_pElements, boneCount, -1);
+  for (u16 i = 0; i < boneCount; i++) {
+    binding->m_indexTable[i] = i;
+  }
+  binding->unknown30.m_pElements = nullptr;
+  binding->unknown30.m_size = 0;
+  binding->addRef();
+  return binding;
+}
 
 void ReferencePoseAnimation::sampleTrucks(f32 time, const Binding &binding, QsTransform *transforms) const {
   u32 count = binding.m_indexTable.size();

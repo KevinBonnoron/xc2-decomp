@@ -32,7 +32,9 @@ public:
   // Inferred role: bone; original type name unknown.
   struct unknown004 {
     const char *unknown00; // Inferred role: name; original member name unknown.
-    u8 _08[0x10 - 0x08];
+    u8 _08[0x0c - 0x08];
+    u8 unknown0c; // Inferred role: flags, bit 0 keeps the bone without a mirror pair; original member name unknown.
+    u8 _0d[0x10 - 0x0d];
   };
 
   u16 getBoneID(const char *name) const {

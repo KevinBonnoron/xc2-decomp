@@ -67,7 +67,7 @@ void LerpAddBlendTree::update(f32 deltaTime, AsmListener *listener) {
 }
 
 void LerpAddBlendTree::adjustWeight() {
-  u32 baseNum = unknown30->unknown10;
+  u32 baseNum = unknown30->unknown08.size();
   for (u32 i = 0; i < baseNum; i++) {
     m_baseClip[i].setWeight(unknown24);
   }

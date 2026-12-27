@@ -2,8 +2,8 @@
 
 #include "event/i_mani_callback.h"
 #include "event/manager.h"
+#include "framework/debug/debug_draw.h"
 #include "fw/fw_coli_check.h"
-#include "fw/fw_debug.h"
 #include "ml/attr_transform.h"
 #include "ml/dev_graph.h"
 #include "ml/event_view.h"

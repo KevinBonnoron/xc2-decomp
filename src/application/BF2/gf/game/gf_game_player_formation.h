@@ -61,7 +61,7 @@ public:
   void setup(const GfSetupParam &param);
   static void destroy();
   void cleanup();
-  void update(const fw::UpdateInfo &info);
+  static void update(const fw::UpdateInfo &info);
   void updateImpl(const fw::UpdateInfo &info);
   GfGamePlayerFormation();
   ~GfGamePlayerFormation();

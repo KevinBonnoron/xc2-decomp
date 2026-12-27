@@ -8,7 +8,7 @@
 #include "event/object_chara.h"
 #include "event/object_manager.h"
 #include "event/text_manager.h"
-#include "fw/fw_debug.h"
+#include "framework/debug/debug_draw.h"
 #include "ml/dev_graph.h"
 #include "ml/scn.h"
 #include "mm_math/mm_col4.h"

@@ -13,6 +13,7 @@ namespace gf {
 struct GF_OBJ_HANDLE;
 class GfArtsMovie;
 class GfTrinityAttack;
+struct GAME_VOICE_HANDLE;
 } // namespace gf
 
 namespace btl {
@@ -29,26 +30,25 @@ public:
   };
 
   struct PROC_DATA {
+    PROC_DATA() : unknown00(nullptr), unknown08(nullptr) { Reset(); }
     void Reset();
     bool IsRegister(gf::GF_OBJ_HANDLE *handle) const;
 
-    gf::GfArtsMovie *unknown00;     // Inferred role: movie; original member name unknown.
-    gf::GfTrinityAttack *unknown08; // Inferred role: trinity attack; original member name unknown.
-    gf::GF_OBJ_HANDLE *unknown10;   // Inferred role: driver handle; original member name unknown.
-    gf::GF_OBJ_HANDLE *unknown18;   // Inferred role: blade handle; original member name unknown.
-    gf::GF_OBJ_HANDLE *unknown20;   // Inferred role: target handle; original member name unknown.
-    u64 unknown28;                  // Role and original member name unknown.
-    u64 unknown30;                  // Role and original member name unknown.
-    u64 unknown38;                  // Role and original member name unknown.
-    int unknown40;                  // Inferred role: step; original member name unknown.
-    int unknown44;                  // Role and original member name unknown.
-    u16 unknown48;                  // Role and original member name unknown.
-    u16 unknown4a;                  // Role and original member name unknown.
-    int unknown4c;                  // Role and original member name unknown.
-    u8 unknown50;                   // Role and original member name unknown.
-    s8 unknown51;                   // Role and original member name unknown.
-    u8 unknown52;                   // Role and original member name unknown.
-    u8 unknown53;                   // Inferred role: movie step; original member name unknown.
+    gf::GfArtsMovie *unknown00;          // Inferred role: movie; original member name unknown.
+    gf::GfTrinityAttack *unknown08;      // Inferred role: trinity attack; original member name unknown.
+    gf::GF_OBJ_HANDLE *unknown10;        // Inferred role: driver handle; original member name unknown.
+    gf::GF_OBJ_HANDLE *unknown18;        // Inferred role: blade handle; original member name unknown.
+    gf::GF_OBJ_HANDLE *unknown20;        // Inferred role: target handle; original member name unknown.
+    gf::GAME_VOICE_HANDLE *unknown28[3]; // Inferred role: voices of the driver, blade and third character; original member name unknown.
+    int unknown40;                       // Inferred role: step; original member name unknown.
+    int unknown44;                       // Role and original member name unknown.
+    u16 unknown48;                       // Role and original member name unknown.
+    u16 unknown4a;                       // Role and original member name unknown.
+    int unknown4c;                       // Role and original member name unknown.
+    u8 unknown50;                        // Role and original member name unknown.
+    s8 unknown51;                        // Role and original member name unknown.
+    u8 unknown52;                        // Role and original member name unknown.
+    u8 unknown53;                        // Inferred role: movie step; original member name unknown.
     struct unknown001 {
       u16 unknown54; // Role and original member name unknown.
       u16 unknown56; // Role and original member name unknown.
@@ -70,7 +70,10 @@ public:
 
   enum PROGRESS_ID {};
 
+  SpAttackManager();
   ~SpAttackManager();
+  static void Create();
+  void Initialize();
   static void Destroy();
   void Finalize();
   void NotifyMapChange();
@@ -79,7 +82,13 @@ public:
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
   static void Update(const fw::UpdateInfo &updateInfo);
   void UpdateProc(const fw::UpdateInfo &updateInfo);
+  bool MirrorCopyProc(PROC_DATA &data);
+  bool SeparatelyProc(PROC_DATA &data);
+  void SlowProc(PROC_DATA &data, bool isEnd);
+  bool MovieProc(PROC_DATA &data);
+  void VoiceProc(PROC_DATA &data, bool isEnd);
   bool IsRegister(gf::GF_OBJ_HANDLE *handle) const;
+  bool RegisterSpAttack(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade, gf::GF_OBJ_HANDLE *target, bool isReturn, bool isUnknown);
   void NotifyProgress(gf::GF_OBJ_HANDLE *handle, PROGRESS_ID progress);
   void FinishUpdateAttackData(gf::GF_OBJ_HANDLE *handle);
   int GetSpAttackSlot(gf::GF_OBJ_HANDLE *handle) const;
@@ -106,7 +115,7 @@ public:
   gf::GF_OBJ_HANDLE *unknown20;                // Inferred role: target handle; original member name unknown.
   PROC_DATA unknown28[5];                      // Inferred role: procs; original member name unknown.
   int unknown208;                              // Inferred role: proc count; original member name unknown.
-  u32 unknown20c;                              // Inferred role: fade out; original member name unknown.
+  f32 unknown20c;                              // Inferred role: fade out time; original member name unknown.
   u8 unknown210;                               // Inferred role: fade frame; original member name unknown.
 };
 

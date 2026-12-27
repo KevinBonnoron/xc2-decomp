@@ -233,8 +233,8 @@ public:
 private:
   ListNode *node(int index) { return reinterpret_cast<ListNode *>(mBuffer) + index; }
   const ListNode *node(int index) const { return reinterpret_cast<const ListNode *>(mBuffer) + index; }
-  ListNode *head() { return node(0); }
-  const ListNode *head() const { return node(0); }
+  ListNode *head() { return reinterpret_cast<ListNode *>(mBuffer); }
+  const ListNode *head() const { return reinterpret_cast<const ListNode *>(mBuffer); }
 
   // Inferred role: storage unit selected by the node alignment; original type name unknown.
   // Evidence: the clear() loop of the FixedList<u32, 32> (8 byte nodes) in gf::GfAssetManager::~GfAssetManager only matches the game when the
