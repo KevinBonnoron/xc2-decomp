@@ -128,11 +128,16 @@ void NvmshAcObjBase::setRootListBuff(u8 *buffer, int size) {
   unknown48 = buffer;
 }
 
+// Inferred role: the cached mesh resource of the cell of a mesh id; original name unknown.
+static inline const NvmshResObj *unknown095(const _NaviCalcResTbl *resTable, const _NaviStMeshId &id) {
+  const unknown003 *grid = resTable->unknown1b8;
+  int x = id.unknown02 - grid->unknown48_s16.unknown00;
+  int y = id.unknown03 - grid->unknown48_s16.unknown02;
+  return resTable->unknown08[y * 5 + x];
+}
+
 bool NvmshAcObjBase::isRootToWayPoint(const _NaviCalcResTbl *resTable, const _NaviStMeshId &first, const _NaviStMeshId &second) {
-  const unknown003 *header = resTable->unknown1b8;
-  int x = first.unknown02 - header->unknown48_s16.unknown00;
-  int y = first.unknown03 - header->unknown48_s16.unknown02;
-  const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+  const NvmshResObj *cell = unknown095(resTable, first);
   const unknown030 *mesh = cell->unknown18 + first.unknown00;
   if ((mesh->unknown01 & 0x20) != 0) {
     const unknown031 *list = cell->unknown38 + mesh->unknown02;
@@ -357,11 +362,8 @@ bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const _Nav
 }
 
 void NvmshAcObjBase::calcCenterMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res) {
-  const unknown003 *header = resTable->unknown1b8;
-  int x = res.unknown30.unknown02 - header->unknown48_s16.unknown00;
-  int y = res.unknown30.unknown03 - header->unknown48_s16.unknown02;
   mm::Vec3 center;
-  NvmshUtil::getPoliCenter(center, resTable->unknown08[y * 5 + x], res.unknown30.unknown00);
+  NvmshUtil::getPoliCenter(center, unknown095(resTable, res.unknown30), res.unknown30.unknown00);
   calcTargetVecLine(unknown110, center);
 }
 
@@ -864,10 +866,7 @@ static void getCentroidVertex(mm::Vec3 &pos, const unknown001 *header, unknown03
 
 void NvmshAcObjBase::calcNextMeshVec(const _NaviCalcResTbl *resTable, const mm::Vec3 &position, const _NaviStMeshId &meshId) {
   const _NaviStMeshId &current = m_naviStMeshId[unknown52];
-  const unknown003 *grid = resTable->unknown1b8;
-  int x = current.unknown02 - grid->unknown48_s16.unknown00;
-  int y = current.unknown03 - grid->unknown48_s16.unknown02;
-  const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+  const NvmshResObj *cell = unknown095(resTable, current);
   const unknown030 *mesh = cell->unknown18 + current.unknown00;
   const unknown033 *vertices = cell->unknown20;
   const u8 *data = cell->unknown08;
@@ -993,10 +992,7 @@ void NvmshAcObjBase::calcRootMeshVec(const _NaviCalcResTbl *resTable, const _Nav
 
   if ((unknown28 & 0x40000) != 0 && unknown52 + 1 < unknown50) {
     const _NaviStMeshId &first = m_naviStMeshId[unknown52];
-    const unknown003 *header = resTable->unknown1b8;
-    int x = first.unknown02 - header->unknown48_s16.unknown00;
-    int y = first.unknown03 - header->unknown48_s16.unknown02;
-    const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+    const NvmshResObj *cell = unknown095(resTable, first);
     const unknown030 *mesh = cell->unknown18 + first.unknown00;
     if ((mesh->unknown01 & 0x20) != 0) {
       const unknown031 *list = cell->unknown38 + mesh->unknown02;

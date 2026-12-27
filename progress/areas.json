@@ -11,7 +11,7 @@
     "name": "monolib_mm",
     "code": {
       "total": 1737844,
-      "matching": 1538476,
+      "matching": 1543512,
       "non_matching": 0
     }
   },
@@ -34,8 +34,8 @@
   {
     "name": "framework",
     "code": {
-      "total": 488680,
-      "matching": 427984,
+      "total": 490296,
+      "matching": 434196,
       "non_matching": 0
     }
   },
@@ -50,8 +50,8 @@
   {
     "name": "anmlib",
     "code": {
-      "total": 197804,
-      "matching": 151596,
+      "total": 196188,
+      "matching": 149980,
       "non_matching": 0
     }
   },
