@@ -282,6 +282,40 @@ void GfMenuObjBalloon::nextEvent(GfMenuCallContext *context, const NextParam &pa
   }
 }
 
+void GfMenuObjBalloon::openAutoTalk(GfMenuCallContext *context, const OpenParam &param) {
+  if (context->getState() == GfMenuCallContext::STATE_UNKNOWN_0) {
+    ui::UIObjectAcc acc(GfMenuObject::getAttachedObject(5));
+    ui::UIObjectAcc talk(acc.duplicateChild("LAY_auto_talk"));
+    if (talk.isValid()) {
+      GfMenuPosAdapter *adapter = GfMenuPosAdapter::create(talk.searchChild("LAY_auto_talk_main"), param.m_GF_OBJ_HANDLE, &param.m_menuOffset);
+      adapter->setPosOffsMode(1);
+      adapter->unknown84 = mm::Pnt<s16>(0x20, 0);
+      {
+        GfMenuObjUtil::FitOption option;
+        option.unknown00 = true;
+        option.unknown08.x = 0x15e;
+        GfMenuObjUtil::createFitPlugin(talk.searchChild("IMG_auto_talk_win"), talk.searchChild("LAY_auto_talk_msg"), 0x10, 0x10, option);
+      }
+      u32 arrow = talk.searchChild("IMG_auto_talk_arrow");
+      u32 window = talk.searchChild("IMG_auto_talk_win");
+      mm::Pnt<s16> offset(0, -0x20);
+      GfMenuObjUtil::createDockPlugin(arrow, window, 3, offset, 0);
+      u16 textId = 0;
+      if (param.unknown00 != nullptr && param.unknown08 != 0) {
+        textId = GfMenuObject::registString(ui::UIStr(param.unknown00, param.unknown08));
+      }
+      ui::EventData event;
+      event.unknown00 = GfMenuTypes::unknown003_256;
+      event.unknown08 = textId;
+      event.unknown0c = 0;
+      event.unknown10 = 0;
+      event.unknown14 = talk.getDuplicateIndex();
+      GfMenuObject::sendEvent(acc.unknown10, event, 0.0f);
+      GfMenuObject::startCallContext(context, 5, talk.unknown10);
+    }
+  }
+}
+
 void GfMenuObjBalloon::openEventSelect(GfMenuCallContext *context, const OpenSelectParam &param) {
   if (context->getState() == GfMenuCallContext::STATE_UNKNOWN_0 && param.unknown58.size() != 0) {
     ui::UIObjectAcc acc(GfMenuObject::getAttachedObject(4));
