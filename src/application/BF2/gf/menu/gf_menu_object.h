@@ -395,6 +395,12 @@ inline void unknown164(u32 handle, u16 type) {
   ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
 }
 
+// Inferred role: hides an object and takes away the input of a handle, read after the object is hidden; original name unknown.
+inline void unknown192(ui::UIObjectAcc &acc, const u32 &handle) {
+  acc.setDisp(false);
+  GfMenuObject::disableInput(handle);
+}
+
 // Inferred helper: requests an event with a parameter on the object attached to a call unless it is terminating; original name unknown.
 inline void unknown159(u32 call, u16 type, u32 param) {
   u32 handle = GfMenuObject::getAttachedObject(call);

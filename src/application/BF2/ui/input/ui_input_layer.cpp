@@ -64,16 +64,8 @@ bool UIInputLayer::getActionEnable(u16 actId) {
 bool UIInputLayer::hasEventExt() const { return false; }
 
 void UIInputLayer::clear() {
-  unknown10.unknown00 = 0;
-  unknown28.unknown00 = 0;
-  unknown10.unknown08 = 0;
-  unknown10.unknown0c = 0;
-  unknown10.unknown10 = 0;
-  unknown10.unknown14 = 0;
-  unknown28.unknown08 = 0;
-  unknown28.unknown0c = 0;
-  unknown28.unknown10 = 0;
-  unknown28.unknown14 = 0;
+  unknown10 = EventData();
+  unknown28 = EventData();
   clearExt();
 }
 

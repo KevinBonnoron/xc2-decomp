@@ -42,6 +42,8 @@ public:
       u32 unknown04; // Inferred role: text index; original member name unknown.
     };
 
+    InputObj() : unknown04(0) {}
+
     u32 unknown00;                                 // Inferred role: input layer object; original member name unknown.
     u32 unknown04;                                 // Role unknown, copied with the object; original member name unknown.
     mm::mtl::FixedVector<unknown001, 8> unknown08; // Inferred role: text overrides; original member name unknown.
@@ -56,6 +58,13 @@ public:
   static void setGuideDisp(bool param0);
   static void add(u32 param0, u32 param1, u32 param2, u32 param3);
   static void remove(u32 param0, u32 param1, u32 param2, u32 param3);
+
+  // Inferred role: gives a list its input back together with its operations; original name unknown.
+  static void unknown005(const u32 &handle) {
+    enableInput(handle);
+    add(handle, 0, 0, 0);
+  }
+
   static void changeText(u32 param0, u32 param1, bool param2);
   static void changeText(u32 param0, u32 param1, u32 param2);
   static void setActionEnable(u32 param0, u32 param1, bool param2);

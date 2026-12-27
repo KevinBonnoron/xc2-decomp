@@ -60,6 +60,8 @@ public:
   };
 
   struct DockingOption {
+    DockingOption() : unknown00(0), unknown04(0, 0), unknown08(mm::Rect<s16>::zero()) {}
+
     u32 unknown00;           // Inferred role: align type; original member name unknown.
     mm::Pnt<s16> unknown04;  // Inferred role: offset; original member name unknown.
     mm::Rect<s16> unknown08; // Inferred role: area; original member name unknown.
@@ -132,6 +134,35 @@ public:
     void unknown011(const mm::Col3 &color) {
       unknown08 |= 0x2000000;
       unknown40_col3 = color;
+    }
+
+    // Inferred helper: plays the left or right motion of the common fade motion data, 0 for left, with loop flags; original name unknown. The side is read after the motion data is set.
+    void unknown012(const int &side, const char *left, const char *right, u32 loop) {
+      unknown08 = 0x10000000;
+      unknown50 = "cmn_fade_motion_lr";
+      unknown58 = side == 0 ? left : right;
+      unknown14 = loop;
+    }
+
+    // Inferred helper: sets the direction, then starts the control; original name unknown.
+    int unknown013(u32 handle, u32 direction) {
+      unknown04 = direction;
+      return startCtrl(handle, *this, nullptr);
+    }
+
+    // Inferred helper: starts a motion of the common left/right fade motion data whose end becomes the default, in a direction; original name unknown.
+    int unknown014(const u32 &handle, const char *motion, u32 direction) {
+      unknown004(motion);
+      unknown11 = true;
+      return unknown013(handle, direction);
+    }
+
+    // Inferred helper: unknown014 with loop flags; original name unknown.
+    int unknown015(const u32 &handle, const char *motion, u32 loop, u32 direction) {
+      unknown004(motion);
+      unknown11 = true;
+      unknown14 = loop;
+      return unknown013(handle, direction);
     }
 
     f32 unknown00;  // Inferred role: control time, 0 for the motion length; original member name unknown.

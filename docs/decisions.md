@@ -75,7 +75,7 @@ Derived from rulings 1 to 9; they cover every question after them.
 ## Index by topic
 
 - Single-use locals, scopes, stores: 1, 2, 3, 10 to 14, 16, 17, 21, 33, 39, 44, 49, 61.
-- Member and variable types: 4, 6, 18, 19, 20, 35, 36, 48.
+- Member and variable types: 4, 6, 18, 19, 20, 35, 36, 48, 65.
 - Casts and byte offsets: 38, 40, 45, 47, 53, 54, 55.
 - Helpers, names and written-out code: 25 to 32, 41, 42, 50, 58.
 - Devices kept out of the tree (declared but undefined specialisations, `inline` under the real name): 41, 51.
@@ -476,6 +476,13 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Scope.** What the game holds. Sizes and layouts come from its code: a structure the code shows only in part declares that part, and its full size stays unknown.
 - **Evidence.** `nn::gfx::detail` at 0x71009ad11c-0x71009ad914: `Nvn`, `GlslcDll` and the GLSLC entry point getters.
 
+### 65. `ui::EventData`: the parameter array and the order of the zero stores
+
+- **Rule.** The four parameter slots also have the view `u32 unknown08_params[4]`, in a union with the members of each slot. `EventData()` assigns `unknown00`, `unknown10`, `unknown14`, `unknown08`, `unknown0c`, and `EventData(u16 type)` initialises in offset order.
+- **Why.** `UICtrlObject::getEventParam` reads the slot of a given number (0x71006cfacc: `add x8, x0, w1, uxtw #2; ldr w8, [x8, #8]`), and `GfMenuObjOperationInfo::MainListener::reciveEvent` (0x71004a0820) loops over the four slots. Both need an array.
+- **Scope.** The view is for access by number; a slot that is read by name keeps its own member.
+- **Evidence.** The descending order (`unknown14` to `unknown00`), once requested for `GfMenuObjDropItem::open`, was measured on 2026-12-27: `open` matches (174) with both orders, and with the descending one nine functions stop matching (`GfMenuScriptManager::regist`, `GfMenuObjBladeCreate::changePage`, `GfMenuObjOtherCursor::update`, `GfMenuObjTargetCursor::update`, `GfMenuObjPartyForm2::DrSelListener::reciveEvent`, `GfMenuObjQuestReward::create`, the constructor of `UIInputLayer` and both constructor symbols of `UIInputPointer`). The request is dropped.
+
 ### Everything else
 
 Paragraphs of the first review that rulings 1 to 9 already answer (`seqWaitTalkEnd`, `loadStart`, `GfComBehaviorMob`, `initMpfMapParts`, `readMpfModelCheck`, `playAuto`, `VoicePlayer`, `EffectLodManager`, `WorldMap` destructor and `getFloor`, `HanaParts`, `setupAddBooster`, `LinkJump`, three `initialize`, `EvTheater`, `ProcException::wkRender`, `createLookIK`, `shadowRender`, `DrMdoNomAfterImage`, `ItemList2`, `MissionList`, `gevChangeScenarioFlag`, `LvUp`, `Launch`...) follow those rulings: restore any that is not on `main` yet.
@@ -484,8 +491,6 @@ Paragraphs of the first review that rulings 1 to 9 already answer (`seqWaitTalkE
 
 Changes that no decision above makes and that wait for the contributor of the area. None blocks a match outside the reserved areas.
 
-
-- `ui::EventData()` zeroing order: the game zeroes the members in descending order (`unknown14`, `unknown10`, `unknown0c`, `unknown08`, `unknown00`); `GfMenuObjDropItem::open` matches fully with a constructor that assigns in that order.
 - `eflib` `SendParam` constructor: the game's inlined constructor stores `unknowna3 = 1` after `unknowna2 = 0` (seen in `GmkJump`, `GmkCollection` and `GmkWarp` `validateIconPos`, 0x7100613680, 0x7100608108, 0x71006148a0). Moving the assignment in `include/eflib/effect_send_param.h` fixes that part of those functions.
 - `ui::UIListInfoBase::getSize` signedness, answered: declared as `int`, 33 matched functions stop matching (list in `work/leftovers/Req149/getSize_int_33_changed.txt`), so it stays `u32` and the signed casts at the comparisons stay.
 - A `void *` or typed view of `EventData`'s 0x08 slot would remove the `reinterpret_cast` of `event.unknown08_u64` in `GfMenuObjBalloon::SelMoneyListener::reciveEvent` (commit `7106fde12`) and `GfMenuObjQuestReward::RewardListener::reciveEvent`. Low priority.
