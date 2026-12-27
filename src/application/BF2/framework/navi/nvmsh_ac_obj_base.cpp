@@ -1026,6 +1026,67 @@ void NvmshAcObjBase::calcRootMeshVec(const _NaviCalcResTbl *resTable, const _Nav
   }
 }
 
+bool NvmshAcObjBase::checkConectChacheRoot(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res) {
+  const _NaviStMeshId &beginId = res.unknown30;
+  const _NaviStMeshId &endId = res.unknown34;
+  bool isFailed = false;
+  if (res.unknown30.unknown00_u32 == res.unknown34.unknown00_u32) {
+    if ((unknown28 & 0x1000) != 0) {
+      calcTargetVecLine(unknown110, res.unknown20);
+    } else {
+      calcTargetVecColiAddPos(unknown110, res.unknown20, res.unknown10);
+    }
+  } else if (unknown56 != 0) {
+    const _NaviStMeshId &current = m_naviStMeshId[unknown52];
+    if (beginId.unknown00_u32 != current.unknown00_u32 && (unknown28 & 0x1000) == 0) {
+      isFailed = !checkChacheRoot(resTable, res.unknown10, beginId, current, 0.0f, 1.0f, false);
+    }
+
+    // The connection entry of the end mesh, as getGblConectId computes it, is written out: a helper which reads both cell bytes loads them apart.
+    const unknown003 *grid = resTable->unknown1b8;
+    const NvmshResObj *cell;
+    if ((unknown28 & 0x10000) == 0) {
+      int x = endId.unknown02 - grid->unknown48_s16.unknown00;
+      int y = endId.unknown03 - grid->unknown48_s16.unknown02;
+      cell = resTable->unknown08[y * 5 + x];
+    } else {
+      int x = endId.unknown02 - static_cast<s16>(grid->unknown48);
+      int y = endId.unknown03 - (grid->unknown48 >> 16);
+      cell = nullptr;
+      if (y <= 4 && x <= 4 && (y | x) >= 0) {
+        cell = resTable->unknown08[y * 5 + x];
+      }
+      if (cell == nullptr) {
+        cell = resTable->unknown140;
+      }
+    }
+    int local = cell->unknown48[endId.unknown00];
+    int index = grid->unknown00->unknown00 * endId.unknown03 + endId.unknown02;
+    int entry = resTable->unknown158[resTable->unknown150[index] * 2 - 1] + local;
+    int last = reinterpret_cast<const u16 *>(unknown48)[unknown56 - 1];
+    calcRootMeshVec(resTable, res);
+    if (entry != last) {
+      isFailed = true;
+    }
+  } else if (unknown52 == unknown50) {
+    isFailed = !checkChacheRoot(resTable, res.unknown10, res.unknown20, beginId, endId, 0.0f, 1.0f, false);
+    if ((unknown28 & 0x1000) != 0) {
+      calcTargetVecLine(unknown110, unknown120);
+    } else {
+      calcTargetVecColiAddPos(unknown110, res.unknown20, res.unknown10);
+    }
+  } else {
+    if (beginId.unknown00_u32 != m_naviStMeshId[unknown52].unknown00_u32 && (unknown28 & 0x1000) == 0) {
+      isFailed = !checkChacheRoot(resTable, res.unknown10, beginId, m_naviStMeshId[unknown52], 0.0f, 1.0f, false);
+    }
+    if (endId.unknown00_u32 != m_naviStMeshId[unknown50 - 1].unknown00_u32) {
+      isFailed |= !checkChacheRoot(resTable, res.unknown20, endId, m_naviStMeshId[unknown50 - 1], 0.0f, 1.0f, false);
+    }
+    calcRootMeshVec(resTable, res);
+  }
+  return !isFailed;
+}
+
 void NvmshAcObjBaseDef::release() { unknown10 = 0; }
 
 NvmshAcObjBaseDef::~NvmshAcObjBaseDef() { release(); }
