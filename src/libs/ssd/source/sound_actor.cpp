@@ -11,6 +11,10 @@
 namespace ssd {
 class SoundListener;
 
+SoundActor::SoundActor() : Object(ObjectType::SOUND_ACTOR), unknown30(false), unknown31(false), unknown32(false), unknown33(false), unknown34(false), m_pitch(1.0f), m_volume(1.0f), unknown40(0.0f) {}
+
+SoundActor::SoundActor(ObjectType::Id type) : Object(type), unknown30(false), unknown31(false), unknown32(false), unknown33(false), unknown34(false), m_pitch(1.0f), m_volume(1.0f), unknown40(0.0f) {}
+
 SoundActor::~SoundActor() { Quit(); }
 
 Result SoundActor::Init() {
