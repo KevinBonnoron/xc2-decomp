@@ -143,4 +143,6 @@ void ScnObjIBL::setDisp(bool isDisp) {
 
 bool ScnObjIBL::isDisp() const { return unknown14 & FLAG_UNKNOWN_0; }
 
+void ScnObjModel::addScl(const mm::Vec3 &scale) { unknown095(unknown20.m_back->m_trans.unknown20, scale); }
+
 } // namespace ml
