@@ -56,6 +56,54 @@ void Util::computeIgnoreMirrorFromName(const mm::mtl::Vector<IgnoreName> &names,
   }
 }
 
+void Util::computeBonePairFromName(const mm::mtl::Vector<PairName> &names, const Skeleton *skeleton, const mm::mtl::Vector<s8> &ignore, mm::mtl::Vector<s16> *pairs) {
+  if (skeleton != nullptr) {
+    pairs->clear();
+    u32 boneCount = skeleton->getBoneCount();
+    if (pairs->capacity() < boneCount) {
+      pairs->reserve(boneCount);
+    }
+    mm::mtl::FixStr<64> name;
+    for (u32 i = 0; i < boneCount; i++) {
+      const Skeleton::unknown004 &bone = skeleton->unknown001(i);
+      s16 pair;
+      if (ignore[i] == 0 && (bone.unknown0c & 1) == 0) {
+        name = bone.unknown00;
+        pair = -2;
+        for (u32 j = 0; j < names.size(); j++) {
+          s32 position = name.unknown003(names[j].unknown00.c_str());
+          if (position != -1) {
+            name.replace(position, names[j].unknown00.length(), "\xff");
+          }
+          position = name.unknown003(names[j].unknown0c.c_str());
+          if (position != -1) {
+            name.replace(position, names[j].unknown0c.length(), names[j].unknown00.c_str());
+          }
+          position = name.unknown005('\xff');
+          if (position != -1) {
+            name.replace(position, 1, names[j].unknown0c.c_str());
+          }
+          for (u32 k = 0; k < boneCount; k++) {
+            if (strcmp(name.c_str(), skeleton->unknown001(k).unknown00) == 0) {
+              pair = k;
+              break;
+            }
+          }
+          if (pair >= 0) {
+            break;
+          }
+        }
+        if (pair == -2) {
+          pair = i;
+        }
+      } else {
+        pair = -1;
+      }
+      pairs->push_back(pair);
+    }
+  }
+}
+
 const char *Util::getName(const Binding &binding) {
   MM_ASSERT(binding.m_pAnimation);
   return binding.m_pAnimation->unknown18;

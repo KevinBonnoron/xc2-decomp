@@ -35,7 +35,7 @@
     "name": "battle",
     "code": {
       "total": 577708,
-      "matching": 420956,
+      "matching": 423148,
       "non_matching": 0
     }
   },
@@ -58,8 +58,8 @@
   {
     "name": "anmlib",
     "code": {
-      "total": 196416,
-      "matching": 125364,
+      "total": 196992,
+      "matching": 127796,
       "non_matching": 0
     }
   },
@@ -114,8 +114,8 @@
   {
     "name": "mcl",
     "code": {
-      "total": 70772,
-      "matching": 47404,
+      "total": 70196,
+      "matching": 46828,
       "non_matching": 0
     }
   },
