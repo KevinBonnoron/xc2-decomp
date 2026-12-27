@@ -21,7 +21,7 @@ void UICtrlFrame::setScale(f32 scale, bool isImmediate) {
   if (isImmediate && unknownd8 != 0.0f) {
     f32 oldScale = unknown50;
     if (oldScale != scale) {
-      unknownb0.startValue(oldScale, scale, unknownd8, unknowndc);
+      unknownb0.unknown002(oldScale, scale, unknownd8, unknowndc);
       uiEventParam param0;
       uiEventParam param1;
       uiEventParam param2;

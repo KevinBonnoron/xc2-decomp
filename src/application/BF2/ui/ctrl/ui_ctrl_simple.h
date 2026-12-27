@@ -62,14 +62,14 @@ public:
   }
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-  // No game symbol (inlined). Used only by startValue: the game keeps the start value packed from before the getCurve call and adds the end value after it, which needs the end value to
-  // be a parameter of its own here. With the Range assigned directly in startValue, UICtrlFrame::setScale gets 47 instructions against 45.
+  // No game symbol (inlined). Used only by unknown002: the game keeps the start value packed from before the getCurve call and adds the end value after it, which needs the end value to
+  // be a parameter of its own here. With the Range assigned directly in unknown002, UICtrlFrame::setScale gets 47 instructions against 45.
   void setRange(int index, f32 from, f32 to) { ranges[index] = Range(from, to); }
 
-  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-  // No game symbol (inlined). Single user: UICtrlFrame::setScale (0x71006ccbdc, 45 instructions). The stores written in the caller give 42 or 43, unknown001 43, and the start value
-  // passed by value 45 with the packing after the getCurve call.
-  void startValue(const f32 &from, f32 to, f32 newDuration, CURVE_TYPE curveType) {
+  // Inferred role: starts the interpolation of the first value; original name unknown. No game symbol (inlined). Used by UICtrlFrame::setScale (0x71006ccbdc) and
+  // UICtrlRevolveSelect::setIndex (0x71006d05c4). In setScale (45 instructions) the stores written in the caller give 42 or 43, unknown001 43, and the start value passed by value 45 with
+  // the packing after the getCurve call.
+  void unknown002(const f32 &from, f32 to, f32 newDuration, CURVE_TYPE curveType) {
     time = 0.0f;
     duration = newDuration;
     speedFactor = 1.0f;

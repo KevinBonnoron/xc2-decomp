@@ -1,5 +1,7 @@
 #include "ui/ctrl/ui_ctrl_revolve_select.h"
 
+#include <stdlib.h>
+
 #include "framework/memory/framework_memory.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/list/ui_select_obj_list.h"
@@ -65,6 +67,58 @@ void UICtrlRevolveSelect::reset() {
 }
 
 void UICtrlRevolveSelect::resetAngelRange(u16 range) { unknown2c.unknown00 = range; }
+
+void UICtrlRevolveSelect::setIndex(int index, bool move) {
+  if (unknown60->getSize() == 0) {
+    return;
+  }
+  f32 angle = getAngleStep();
+  if (index >= 0) {
+    if (move && unknown2c.unknown04 > 0.0f) {
+      const f32 from = unknown70;
+      f32 target;
+      if (unknown2c.unknown00 == 360) {
+        const int oldIndex = unknown68;
+        const int diff = index - oldIndex;
+        const u32 dist = abs(diff);
+        const int count = static_cast<int>(unknown60->getSize());
+        u32 wrap;
+        if (oldIndex > index) {
+          wrap = abs(count - (unknown68 - index));
+        } else {
+          wrap = abs(count - (index - unknown68));
+        }
+        if (dist <= wrap) {
+          target = unknown68 != -1 ? unknown6c - angle * static_cast<f32>(index - unknown68) : -(index * angle);
+        } else {
+          const u8 direction = unknown2c.unknown03;
+          f32 delta = angle * static_cast<f32>(wrap);
+          if (direction != 0) {
+            delta = unknown68 > index ? -delta : delta;
+          } else {
+            delta = unknown68 < index ? delta : -delta;
+          }
+          target = unknown6c + delta;
+        }
+      } else {
+        target = -(index * angle);
+      }
+      unknown6c = target;
+      unknown78.unknown002(from, target, unknown2c.unknown04, unknown2c.unknown24);
+      uiEventParam param0;
+      uiEventParam param1;
+      uiEventParam param2;
+      param0.valueF32 = unknown2c.unknown04;
+      param1.valueF32 = target;
+      param2.valueF32 = target - unknown70;
+      sendEvent(0, &param0, &param1, &param2);
+    } else {
+      unknown6c = -(index * angle);
+      unknown70 = unknown6c;
+    }
+  }
+  unknown68 = index;
+}
 
 void UICtrlRevolveSelect::getCenterPos(mm::Pnt<s16> &pos) const {
   pos.x = unknown2c.unknown08.x + unknowna0.x;
