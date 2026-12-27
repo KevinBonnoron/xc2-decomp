@@ -1,5 +1,7 @@
 #include "dr/dr_pixl_shadow_obj.h"
 
+#include <math.h>
+
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_calc_man.h"
@@ -9,6 +11,7 @@
 #include "dr/dr_pixl_man.h"
 #include "grlib/cglib_gpu_cache.h"
 #include "mm_math/mm_mat44_dbl.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_dbl.h"
 
@@ -137,6 +140,97 @@ void DrPixlShadowObj::getLightMatrix(mm::Mat44d &matrix, const mm::Vec3d &positi
   matrix.rows[3][1] = -(top.x * position.x + top.y * position.y + top.z * position.z);
   matrix.rows[3][2] = -(forward.x * position.x + forward.y * position.y + forward.z * position.z);
   matrix.rows[3][3] = 1.0;
+}
+
+// Inferred role: orthographic projection with the depth origin in the middle; original name unknown.
+static void unknown001(mm::Mat44 &matrix, f32 left, f32 right, f32 bottom, f32 top, f32 nearClip, f32 farClip) {
+  f32 width = right - left;
+  f32 height = top - bottom;
+  f32 range = farClip - nearClip;
+  matrix.rows[0][0] = 2.0f / width;
+  matrix.rows[1][1] = 2.0f / height;
+  f32 x = -(right + left) / width;
+  f32 y = -(top + bottom) / height;
+  f32 z = -1.0f / range;
+  matrix.rows[0][1] = 0.0f;
+  matrix.rows[0][2] = 0.0f;
+  matrix.rows[0][3] = 0.0f;
+  matrix.rows[1][0] = 0.0f;
+  matrix.rows[1][2] = 0.0f;
+  matrix.rows[1][3] = 0.0f;
+  matrix.rows[2][0] = 0.0f;
+  matrix.rows[2][1] = 0.0f;
+  matrix.rows[3][0] = x;
+  matrix.rows[2][3] = 0.0f;
+  matrix.rows[3][3] = 1.0f;
+  matrix.rows[3][2] = 0.0f;
+  matrix.rows[3][1] = y;
+  matrix.rows[2][2] = z;
+}
+
+f32 DrPixlShadowObj::getNormalMatrix(const mm::Vec3 &direction, const mm::Vec3 &max, const mm::Vec3 &min, f32 nearDistance, f32 farDistance, f32 depth) {
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  f32 tanY = sinf(viewWork->unknown4c4 * 0.5f);
+  f32 tanX = tanY / viewWork->unknown4c0;
+  const mm::Mat44 &view = viewWork->unknown00;
+  mm::Vec3 directions[4];
+  for (int i = 0; i < 4; i++) {
+    f32 scaleX = (i & 1) ? -tanX : tanX;
+    f32 scaleY = (i & 2) ? -tanY : tanY;
+    f32 x = view.rows[0][0] * scaleX + view.rows[1][0] * scaleY - view.rows[2][0];
+    f32 y = view.rows[0][1] * scaleX + view.rows[1][1] * scaleY - view.rows[2][1];
+    f32 z = view.rows[0][2] * scaleX + view.rows[1][2] * scaleY - view.rows[2][2];
+    directions[i].z = z;
+    directions[i].y = y;
+    directions[i].x = x;
+  }
+  mm::Vec3 points[8];
+  for (int i = 0; i < 4; i++) {
+    points[i] = directions[i] * nearDistance;
+    points[i] += viewWork->unknown400;
+  }
+  for (int i = 0; i < 4; i++) {
+    points[i + 4] = directions[i] * farDistance;
+    points[i + 4] += viewWork->unknown400;
+  }
+  mm::Vec3 high(-10000.0f, -10000.0f, -10000.0f);
+  mm::Vec3 low(10000.0f, 10000.0f, 10000.0f);
+  for (const mm::Vec3 *point = points; point != points + 8; point++) {
+    high.x = point->x > high.x ? point->x : high.x;
+    low.x = point->x < low.x ? point->x : low.x;
+    high.y = point->y > high.y ? point->y : high.y;
+    low.y = point->y < low.y ? point->y : low.y;
+    high.z = point->z > high.z ? point->z : high.z;
+    low.z = point->z < low.z ? point->z : low.z;
+  }
+  mm::Vec3 hi;
+  mm::Vec3 lo;
+  hi.x = max.x < high.x ? max.x : high.x;
+  lo.x = min.x > low.x ? min.x : low.x;
+  hi.y = max.y < high.y ? max.y : high.y;
+  lo.y = min.y > low.y ? min.y : low.y;
+  hi.z = max.z < high.z ? max.z : high.z;
+  lo.z = min.z > low.z ? min.z : low.z;
+  mm::Vec3 center = (hi + lo) * 0.5f;
+  mm::Vec3 diff = center - hi;
+  f32 radius = mm::max(sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z), 1.0f);
+  f32 steps = radius * 5.0f;
+  f32 whole = static_cast<f32>(static_cast<s32>(steps));
+  f32 ceiled = steps > whole ? whole + 1.0f : whole;
+  radius = ceiled * 0.2f;
+  getLightMatrix(unknown60, center - direction, center, mm::Vec3(0.0f, 0.0f, 1.0f));
+  mm::Vec3 origin = unknown60.unknown023(mm::Vec3(0.0f, 0.0f, 0.0f));
+  f32 size = radius + radius;
+  f32 texel = size / m_mdoShdPxlWrkTex->unknown800;
+  mm::Vec3 snapped(
+      texel * static_cast<f32>(static_cast<s32>(origin.x / texel)), texel * static_cast<f32>(static_cast<s32>(origin.y / texel)), texel * static_cast<f32>(static_cast<s32>(origin.z / texel)));
+  mm::Mat44 inverse;
+  inverse = unknown60;
+  inverse.unknown012();
+  center -= inverse.unknown023(snapped);
+  getLightMatrix(unknown60, center - depth * direction, center, mm::Vec3(0.0f, 0.0f, 1.0f));
+  unknown001(unknowne0, -radius, radius, -radius, radius, -depth, depth);
+  return size;
 }
 
 } // namespace ml
