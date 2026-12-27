@@ -34,7 +34,6 @@
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h"
 #include "ui/ctrl/ui_ctrl_frame.h"
-#include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/input/ui_input_layer.h"
 #include "ui/input/ui_input_manager.h"

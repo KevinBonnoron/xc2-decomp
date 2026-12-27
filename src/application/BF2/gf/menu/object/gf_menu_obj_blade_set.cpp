@@ -995,6 +995,8 @@ void GfMenuObjBladeSet::MercenariesSlotBlListener::reciveEvent(const ui::EventDa
 // first.
 static inline bool unknown007(u32 index, u32 slot, u32 blade, u32 selected) { return index != slot && blade == selected; }
 
+// Ruling 8: the selection of a slot (its number, the index of the list, the entry read back) is written out here and in MercenariesSlotBlListener. A helper which takes the menu, the list and the
+// number gives 739 instructions against 740 here and 650 against 651 there; with the list by reference 738 and 649.
 void GfMenuObjBladeSet::FormSlotListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
   ui::UIObjectAcc owner(m_menuObjBladeSet->unknown18);
