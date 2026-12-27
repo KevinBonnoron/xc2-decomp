@@ -1,6 +1,14 @@
 #include "ml/scn_util.h"
+
 #include <math.h>
 
+#include "ml/attr_transform.h"
+#include "ml/cache_draw.h"
+#include "ml/scn.h"
+#include "ml/threadval.h"
+#include "ml/win_view.h"
+#include "ml/work_cpu.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
@@ -48,6 +56,24 @@ bool ScnUtil::getLine2Point(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3
     return false;
   }
   return (a - result).unknown005(b - result) < 0.0f;
+}
+
+// Inferred role: render information of one buffer of a camera; original name unknown.
+static const ScnObjCam::RENDER_INFO *unknown005(const ScnObjCam *cam, bool isBack) { return isBack ? cam->unknown70.m_back : cam->unknown70.m_front; }
+
+bool ScnUtil::setPerspective(const Scn *scn, DebDraw *debDraw, const WinView *view) {
+  if (WorkCpu::getCurrentCPUID() == WorkCpu::getRenderCPUID()) {
+    if (view == nullptr) {
+      view = WinView::getView(true);
+    }
+  } else if (view == nullptr) {
+    view = scn->getView(-1);
+  }
+  const ScnObjCam *cam = scn->getCam(view);
+  bool isBack = WorkCpu::getCurrentCPUID() != WorkCpu::getRenderCPUID();
+  debDraw->setPerspective(
+      unknown005(cam, isBack)->unknown1e8 * mm::DEG_TO_RAD, unknown005(cam, isBack)->unknown1f4, unknown005(cam, isBack)->unknown1f8, unknown005(cam, isBack)->unknown00.unknown70, nullptr);
+  return true;
 }
 
 bool ScnUtil::isCrossLine(const mm::Pnt<int> &a, const mm::Pnt<int> &b, const mm::Pnt<int> &c, const mm::Pnt<int> &d) {
