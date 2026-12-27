@@ -10161,9 +10161,7 @@ void BattleCharacter::PostManagerUpdate(const fw::UpdateInfo &updateInfo) {
     }
   }
 
-  unknownf4 = FLT_MAX;
-  Misc::GetObjectTransform(unknown118, unknown10, Misc::TRANS_TYPE_POSITION);
-  Misc::GetObjectDirection(unknown118, unknown50, true);
+  SetupPosDir();
 
   if (!m_battle) {
     ResetActionCommand();
