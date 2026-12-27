@@ -1,4 +1,5 @@
 #pragma once
+#include "types.h"
 
 namespace mm {
 namespace mtl {
@@ -25,7 +26,7 @@ class Skeleton;
 
 class Factory {
 public:
-  static bool createASMResource(const ResStateArray &stateArray, const ResResolver &resolver, mm::mtl::IAllocator &allocator, ResASM **resAsm);
+  static s32 createASMResource(const ResStateArray &stateArray, const ResResolver &resolver, mm::mtl::IAllocator &allocator, ResASM **resAsm);
   static Pose *createPose(const Skeleton *skeleton, mm::mtl::IAllocator *allocator);
   static Binding *createReferencePoseAnimation(const Skeleton *skeleton, mm::mtl::IAllocator *allocator);
   static ExtraTruckBuffer *createExtraTruckBuffer(const Skeleton *skeleton, const char *name, mm::mtl::IAllocator *allocator);

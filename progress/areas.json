@@ -64,6 +64,14 @@
     }
   },
   {
+    "name": "anmlib",
+    "code": {
+      "total": 196416,
+      "matching": 119344,
+      "non_matching": 0
+    }
+  },
+  {
     "name": "layer",
     "code": {
       "total": 127420,
@@ -76,14 +84,6 @@
     "code": {
       "total": 132992,
       "matching": 117472,
-      "non_matching": 0
-    }
-  },
-  {
-    "name": "anmlib",
-    "code": {
-      "total": 196416,
-      "matching": 112584,
       "non_matching": 0
     }
   },

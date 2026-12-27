@@ -17,8 +17,8 @@ ReferencePoseAnimation::ReferencePoseAnimation(const Skeleton *skeleton, mm::mtl
   unknown24 = 30.0f;
   unknown28 = 0.033333335f;
   unknown2c = 1;
-  unknown30 = nullptr;
-  unknown38 = 0;
+  unknown30.m_pElements = nullptr;
+  unknown30.m_size = 0;
   unknown40 = nullptr;
 }
 

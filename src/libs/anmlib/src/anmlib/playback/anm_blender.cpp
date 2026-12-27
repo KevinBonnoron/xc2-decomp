@@ -14,6 +14,7 @@
 #include "anm/anm_space_resolve_util.h"
 #include "anm/anm_transform_util.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/allocator.h"
 
@@ -233,6 +234,71 @@ void Blender::sampleTrucksMS(u32 count, QsTransform *transforms) {
         TransformUtil::mul(transforms[parent], skeleton->unknown40[i], &transforms[i]);
       }
     }
+  }
+}
+
+void Blender::sampleExtraTrucks(u16 slot, u32 count, f32 *values) {
+  Work *work = unknown48;
+  for (u32 i = 0; i < count; i++) {
+    values[i] = 0.0f;
+  }
+  std::fill(work->unknown00.begin(), work->unknown00.end(), 0.0f);
+  {
+    BlendNormalExtraTruckDst dst = {values, work->unknown00.m_buffer};
+    for (u32 i = 0; i < unknown18.size(); i++) {
+      f32 weight = unknown18[i]->unknown4c;
+      if (weight < FLT_EPSILON) {
+        continue;
+      }
+      const Binding *pBinding = unknown18[i]->m_pBinding;
+      // __LINE__ must be 573 as in the original: it is the line argument of the assert.
+#line 573
+      MM_ASSERT(pBinding);
+      if (pBinding->unknown30.size() > slot) {
+        const ExtraBinding &extraBinding = pBinding->unknown30[slot];
+        const unknown002 *extraTruck = extraBinding.unknown00;
+        if (extraTruck != nullptr && extraTruck->unknown11 == 0 && extraTruck->unknown10 != 2) {
+          f32 *buffer = unknown48->unknown50.m_buffer;
+          if (unknown18[i]->sampleExtraTrucks(slot, count, buffer)) {
+            BlendExtraTruckSrc src = {count, buffer, &extraBinding.unknown08, weight};
+            BlendUtil::blendNormalExtraTruck(src, &dst);
+          }
+        }
+      }
+    }
+  }
+  const ExtraTruckSlot &extraTruckSlot = unknown40->unknown002(slot);
+  {
+    NormalizeExtraTruckSrc src = {count, &extraTruckSlot.unknown18, work->unknown00.m_buffer, &extraTruckSlot};
+    BlendUtil::normalizeExtraTruck(src, values);
+  }
+  {
+    BlendAddExtraTruckDst addDst = {values};
+    for (u32 i = 0; i < unknown18.size(); i++) {
+      f32 weight = unknown18[i]->unknown4c;
+      if (weight < FLT_EPSILON) {
+        continue;
+      }
+      const Binding *pBinding = unknown18[i]->m_pBinding;
+      // __LINE__ must be 640 as in the original: it is the line argument of the assert.
+#line 640
+      MM_ASSERT(pBinding);
+      if (pBinding->unknown30.size() > slot) {
+        const ExtraBinding &extraBinding = pBinding->unknown30[slot];
+        const unknown002 *extraTruck = extraBinding.unknown00;
+        if (extraTruck != nullptr && extraTruck->unknown11 == 1 && extraTruck->unknown10 != 2) {
+          f32 *buffer = unknown48->unknown50.m_buffer;
+          if (unknown18[i]->sampleExtraTrucks(slot, count, buffer)) {
+            BlendExtraTruckSrc src = {count, buffer, &extraBinding.unknown08, weight};
+            BlendUtil::blendAddExtraTruck(src, &addDst);
+          }
+        }
+      }
+    }
+  }
+  for (u32 i = 0; i < count; i++) {
+    const unknown00f &limit = extraTruckSlot.unknown28[i];
+    values[i] = mm::clamp(values[i], limit.unknown00, limit.unknown04);
   }
 }
 

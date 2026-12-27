@@ -27,10 +27,10 @@ MirrorAnimation::MirrorAnimation(const Binding *pOriginal, const MirrorMapper *p
   unknown24 = original->unknown24;
   unknown28 = original->unknown28;
   unknown2c = original->unknown2c;
-  const void *annotations = original->unknown30;
-  u32 annotationNum = original->unknown38;
-  unknown30 = annotations;
-  unknown38 = annotationNum;
+  Annotetion *annotations = original->unknown30.m_pElements;
+  u32 annotationNum = original->unknown30.size();
+  unknown30.m_pElements = annotations;
+  unknown30.m_size = annotationNum;
 }
 
 MirrorAnimation::~MirrorAnimation() {

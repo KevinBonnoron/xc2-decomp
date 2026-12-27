@@ -205,7 +205,7 @@ bool Util::getVariableMinMax(const ResASM &resAsm, const char *stateName, const 
     if (it != states->unknown18.end()) {
       const ResState *resState = *it;
       if (strcmp(resState->name, stateName) == 0 && resState->type == unknown103_2) {
-        const unknown00c *resTree = resState->unknown68;
+        const unknown00c *resTree = static_cast<const unknown106 *>(resState)->m_pTree;
         switch (resTree->unknown00) {
         case 0: {
           const ResLerpTree *tree = reinterpret_cast<const ResLerpTree *>(resTree);
