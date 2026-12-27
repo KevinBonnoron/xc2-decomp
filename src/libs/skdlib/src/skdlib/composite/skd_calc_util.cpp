@@ -7,6 +7,7 @@
 #include "anm/anm_pose.h"
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_skeleton.h"
+#include "anm/anm_transform_util-inl.h"
 #include "anm/anm_transform_util.h"
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_math.h"

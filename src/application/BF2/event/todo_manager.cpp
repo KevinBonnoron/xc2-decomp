@@ -98,6 +98,21 @@ void TodoManager::add(TodoItem::CREATE_FUNC create, const Param &param) {
   doit();
 }
 
+void TodoManager::insert(f32 frame, TodoItem::CREATE_FUNC create, const Param &param) {
+  size_t index = searchSp(frame, true);
+  ITodo *todo = create();
+  TodoItem item(frame, create, param, todo);
+  todo->doit(item.getParam());
+  unknown8c20++;
+  TodoItem swapped;
+  for (; index < unknown18.size(); index++) {
+    swapped = unknown18[index];
+    unknown18[index] = item;
+    item = swapped;
+  }
+  unknown18.push_back(item);
+}
+
 void TodoManager::updateAdd() {
   while (unknown8c20 < unknown18.size()) {
     size_t last = unknown18.size() - 1;

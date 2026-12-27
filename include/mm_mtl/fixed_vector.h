@@ -29,7 +29,10 @@ template <> struct FixedVectorUnit<4> {
   };
 };
 template <> struct FixedVectorUnit<8> {
-  typedef unsigned long type;
+  // A struct unit keeps the member addresses of an element apart from the buffer's (event::TodoManager::insert).
+  struct type {
+    unsigned long unknown00;
+  };
 };
 template <> struct FixedVectorUnit<16> {
   // Two 8-byte words: a byte array lets the compiler fold element member addresses differently from the game.

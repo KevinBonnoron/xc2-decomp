@@ -72,6 +72,10 @@ struct alignas(16) Quat {
 
   void unknown007(const Quat &qb);
 
+  // Inferred role: sets the rotation of the angle about the axis, which it normalizes, zero when shorter than 1e-6; original name unknown. Evidence: inlined in
+  // anm::TransformUtil::calcShortestRotation (0x71001661d0), anm::SpineIKSolver::solve (0x710094ee78) and anm::LookAtIKSolver::solve (0x710094d71c).
+  void unknown014(const Vec3 &axis, f32 angle);
+
   f32 x;
   f32 y;
   f32 z;
@@ -94,6 +98,25 @@ inline void Quat::unknown006(const Vec3 &vector, Vec3 &result) const {
   result.x = -(z * ty) + y * tz - x * tw + w * tx;
   result.y = -(x * tz) + z * tx - y * tw + w * ty;
   result.z = -(y * tx) + x * ty - z * tw + w * tz;
+}
+
+inline void Quat::unknown014(const Vec3 &axis, f32 angle) {
+  Vec3 normal;
+  f32 length = axis.unknown007();
+  if (length <= 0.000001f) {
+    normal = Vec3::zero;
+  } else {
+    f32 inverse = 1.0f / length;
+    normal.x = axis.x * inverse;
+    normal.y = axis.y * inverse;
+    normal.z = axis.z * inverse;
+  }
+  f32 half = angle * 0.5f;
+  f32 sine = sinf(half);
+  w = cosf(half);
+  x = normal.x * sine;
+  y = normal.y * sine;
+  z = normal.z * sine;
 }
 
 inline Vec3 Quat::rotate(const Vec3 &vector) const {
