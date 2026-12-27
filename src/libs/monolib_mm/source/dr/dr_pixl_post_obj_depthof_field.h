@@ -37,7 +37,7 @@ public:
   bool unknown58;                // Inferred role: clear request; original member name unknown.
   bool unknown59;                // Inferred role: color filter trans z; original member name unknown.
   u8 _5a[0x5c - 0x5a];
-  f32 unknown5c[12][2]; // Inferred role: sample offsets of the dof passes, pairs around 0.5; original member name unknown.
+  f32 unknown5c[24]; // Inferred role: sample offsets of the dof passes, x,y pairs around 0.5; original member name unknown.
   u8 _bc[0xc0 - 0xbc];
 };
 

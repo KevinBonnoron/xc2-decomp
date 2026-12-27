@@ -75,12 +75,8 @@ void GfEffectGround::calcGroundMtx(const mm::Vec3 &position, const mm::Vec3 &nor
   mm::Vec3 side;
   side.unknown004(forward, normal);
   side.unknown006();
-  mm::Vec3 front;
-  front.unknown004(normal, side);
-  forward.z = front.z;
-  forward.y = front.y;
-  forward.x = front.x;
-  matrix = mm::Mat44(front.x, front.y, front.z, 0.0f, normal.x, normal.y, normal.z, 0.0f, side.x, side.y, side.z, 0.0f, position.x, position.y, position.z, 1.0f);
+  forward.unknown004(normal, side);
+  matrix = mm::Mat44(forward.x, forward.y, forward.z, 0.0f, normal.x, normal.y, normal.z, 0.0f, side.x, side.y, side.z, 0.0f, position.x, position.y, position.z, 1.0f);
 }
 
 GfEffectGround::SwimEffectState GfEffectGround::calcSwimEffectParam(const GfComEffectCaster *caster, bool unknown1, bool unknown2, effect::SendParam &param) {
