@@ -1408,3 +1408,11 @@ which has the size of the game and only a few different rows.
 - **Bind a reference before the statement that branches,** or after it: `const T &info = list.front(); other.clear();` decides whether the address stays in a register (`gf::GfMenuFieldSkill::StateDispInfo::enter`, 107).
 - **The order of the operands of a float `fadd` or `fmul`** is changed by the Reassociate pass even without fast-math: the operand of the lower rank comes first. Loads, calls, phis and divisions are ranked by their position in the block, every other
   instruction one above its highest operand, and a tie keeps the order of the source. An order that no spelling changes means that a value is computed at another place in the original.
+- **Two rules which predict the source from one instruction,** both checked by prediction on `ml::DrMdoNode::calcMdlNodeCheck` (928), which had resisted about 700 automatic variants:
+  - *Branches on a `bool`.* `cbz wN` / `cbnz wN` means that the block of the true branch follows the test in the source; `tbz wN, #0` / `tbnz wN, #0` means that it does not. Two tests of the same flag on two paths can want opposite forms. A store which has to stay
+    away from its test points to an early return of a small inline helper (`if (!flag) return; ... store`). So read which form each test of the game has, then write that form, instead of trying all of them.
+  - *Operand order of `fmul` and `fadd`.* Count the loads, calls and divisions of the block in the order in which the source reads them: that is the rank of each. A product or a difference has the rank of its highest operand plus one. The lower rank comes first and
+    a tie keeps the order of the source. The determinant needed `minor * element` in all three terms, so that the last element is loaded two places after the last value of its minor, and one local per term, so that all products come before the sum.
+    For the integer `and` and `orr` the higher rank comes first.
+- **`mvn wN; and wN, #1` instead of `eor wN, #1`** for a negated flag: the local which receives it is a `u8`, not an `int` (same function).
+- **Clean up after automatic mutation.** The draft of that function had been changed by hundreds of mutations; its last part, written again in the most ordinary way (`x += 0.2f; if (x < 0.5f) x = 0.5f;`), matched at once.

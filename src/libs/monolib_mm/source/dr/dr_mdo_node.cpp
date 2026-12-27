@@ -1,12 +1,16 @@
 #include "dr/dr_mdo_node.h"
 
+#include <math.h>
 #include <string.h>
 
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "ml/align.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 
 namespace grlib {
 class CGLibTriUniformBlock;
@@ -17,7 +21,7 @@ namespace ml {
 // 0x710082b03c, 65 instructions: DrMdoMat's constructor inlined and the zero run 0x180..0x18b (one memset of 12 bytes, stored after the vtable). The chain is DrMdoMat, DrMdoNode,
 // DrMdoAnim, DrMdoSetup, DrMdoCtl: this constructor ends with `str x8, [x19]` before the run, while DrMdoAnim and the derived constructors inline it before their own vtable store.
 // With DrMdoAnim as the base of DrMdoNode the run sits in the wrong constructor (the pattern of DrMdoNode and DrMdoAnim swaps).
-DrMdoNode::DrMdoNode(int viewNum) : DrMdoMat(viewNum), m_nodeMax(0), unknown182(0), unknown184(0.0f), unknown188(0) {}
+DrMdoNode::DrMdoNode(int viewNum) : DrMdoMat(viewNum), m_nodeMax(0), unknown182(0), unknown184(0.0f), unknown188(0), unknown18a(0) {}
 
 // Inferred role: node table of the model data; original name unknown.
 static const unknown740 *unknown067(const MdoWrkMatRes *matRes) { return reinterpret_cast<const unknown740 *>(reinterpret_cast<const u8 *>(matRes->unknown20) + matRes->unknown20->unknown28); }
@@ -63,6 +67,149 @@ void DrMdoNode::nodeInfoWorkSetup(u8 *work, u32 &size) {
   size += 0x48;
   DrShdUniformBlockMan::createUniformBoneObj(unknown30->unknown98, unknown182);
   unknownfc |= 0x2000000;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: sets or clears the visible flag of the node and restarts its frames while the camera is inside. User: DrMdoNode::calcMdlNodeCheck (0x710082ce64). Written in the function
+// (30 forms: nested ifs, a kept flag, one test behind the join) it gives 928 instructions with `cbnz w10` for the game's `tbnz w10, #0` at 0x710082d004: only an early return keeps the last
+// store away from that test.
+static inline void updateStayFrames(DrMdoNode *node, bool isInside) {
+  if (node->unknown18a >= 0) {
+    node->unknownfc |= DrMdoNode::unknown027_29;
+    if (!isInside) {
+      return;
+    }
+  } else {
+    node->unknown18a = 0;
+    if (isInside) {
+      node->unknownfc |= DrMdoNode::unknown027_29;
+    } else {
+      node->unknownfc &= ~DrMdoNode::unknown027_29;
+      return;
+    }
+  }
+  node->unknown18a = 30;
+}
+
+void DrMdoNode::calcMdlNodeCheck() {
+  if (!(unknownfc & unknown027_14)) {
+    unknown184 = 0.0f;
+    unknown188 = 0;
+    if (!(unknownfc & unknown027_28)) {
+      unknown18a = 0;
+      unknownfc &= ~unknown027_29;
+      return;
+    }
+  }
+  const DrCalcViewWork *view = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  f32 margin = view->unknown4c8;
+  bool isInside = false;
+  bool isInBox = false;
+  if (!(margin + m_AABBMax.x < view->unknown400.x || m_AABBMin.x - margin > view->unknown400.x || margin + m_AABBMax.z < view->unknown400.z || m_AABBMin.z - margin > view->unknown400.z ||
+        margin + m_AABBMax.y < view->unknown400.y || m_AABBMin.y - margin > view->unknown400.y)) {
+    if (m_nodeMax == 0) {
+      isInside = true;
+    } else {
+      int inside = 0;
+      u8 inBox = 0;
+      const mm::Mat44 *matrices = unknown60[DrMan::s_nDblMemIdx];
+      const unknown740 *table = unknown067(unknown30);
+      const unknown741 *infos = unknown065(table);
+      if (table->unknown14 != 0) {
+        const unknown742 *boxes = reinterpret_cast<const unknown742 *>(reinterpret_cast<const u8 *>(table) + table->unknown14);
+        mm::Mat44 world;
+        const unknown741 *info = infos;
+        const mm::Mat44 *matrix = matrices;
+        for (int i = 0; i < m_nodeMax; i++, info++, matrix++) {
+          if (info->unknown04 <= 0.0f) {
+            continue;
+          }
+          world.unknown009(*matrix, m_matrix);
+          // The three terms of the determinant, one local each: the game computes all of them before the sum, and each product is minor * element (its operand order at 0x710082d6e0).
+          f32 term0 = (world.rows[1][1] * world.rows[2][2] - world.rows[1][2] * world.rows[2][1]) * world.rows[0][0];
+          f32 term1 = (world.rows[1][0] * world.rows[2][2] - world.rows[1][2] * world.rows[2][0]) * world.rows[0][1];
+          f32 term2 = (world.rows[1][0] * world.rows[2][1] - world.rows[2][0] * world.rows[1][1]) * world.rows[0][2];
+          if (term0 - term1 + term2 <= 0.001f) {
+            continue;
+          }
+          world.unknown012();
+          const mm::Vec3 point = world.unknown023(view->unknown400);
+          const unknown742 &box = boxes[info->unknown0c];
+          f32 localX = point.x - box.unknown00.x;
+          f32 extentX = box.unknown10.x;
+          if (margin + extentX >= localX && -extentX - margin <= localX) {
+            f32 localZ = point.z - box.unknown00.z;
+            f32 extentZ = box.unknown10.z;
+            if (margin + extentZ >= localZ && -extentZ - margin <= localZ) {
+              f32 localY = point.y - box.unknown00.y;
+              f32 extentY = box.unknown10.y;
+              if (margin + extentY >= localY && -extentY - margin <= localY) {
+                inside = 1;
+                if (extentX >= localX && localX >= -extentX && extentZ >= localZ && localZ >= -extentZ && extentY >= localY && localY >= -extentY) {
+                  inBox = 1;
+                }
+                break;
+              }
+            }
+          }
+        }
+      } else {
+        const unknown741 *info = infos;
+        const mm::Mat44 *matrix = matrices;
+        for (int i = 0; i < m_nodeMax; i++, info++, matrix++) {
+          if (info->unknown04 <= 0.0f) {
+            continue;
+          }
+          // The game computes the length of this sum and never uses it (`fsqrt` and the call of sqrtf at 0x710082dbe8).
+          f32 x = matrix->rows[0][0] + matrix->rows[1][0] + matrix->rows[2][0];
+          f32 y = matrix->rows[0][1] + matrix->rows[1][1] + matrix->rows[2][1];
+          f32 z = matrix->rows[0][2] + matrix->rows[1][2] + matrix->rows[2][2];
+          sqrtf(x * x + y * y + z * z);
+          if (m_AABBMax.x >= view->unknown400.x && m_AABBMin.x <= view->unknown400.x && m_AABBMax.z >= view->unknown400.z && m_AABBMin.z <= view->unknown400.z && m_AABBMax.y >= view->unknown400.y &&
+              m_AABBMin.y <= view->unknown400.y) {
+            inside = 1;
+            break;
+          }
+        }
+      }
+      isInside = inside != 0;
+      isInBox = inBox != 0;
+    }
+  }
+  if (!(unknownfc & unknown027_28)) {
+    unknown18a = 0;
+    unknownfc &= ~unknown027_29;
+  } else {
+    if (margin + m_AABBMax.x + 1.0f < view->unknown400.x || m_AABBMin.x - margin - 1.0f > view->unknown400.x || margin + m_AABBMax.z + 1.0f < view->unknown400.z ||
+        m_AABBMin.z - margin - 1.0f > view->unknown400.z || margin + m_AABBMax.y + 1.0f < view->unknown400.y || m_AABBMin.y - margin - 1.0f > view->unknown400.y) {
+      unknown18a -= 10;
+    } else {
+      unknown18a--;
+    }
+    updateStayFrames(this, isInside);
+  }
+  if (unknownfc & unknown027_14) {
+    if (isInside) {
+      unknown168 |= 0x100;
+      if (isInBox) {
+        unknown184 = 1.0f;
+      }
+      unknown184 += 0.2f;
+      if (unknown184 < 0.5f) {
+        unknown184 = 0.5f;
+      }
+      if (unknown184 > 1.0f) {
+        unknown184 = 1.0f;
+      }
+    } else {
+      unknown184 -= 0.2f;
+      if (unknown184 <= 0.0f) {
+        unknown184 = 0.0f;
+      } else {
+        unknown168 |= 0x100;
+      }
+    }
+  }
 }
 
 void DrMdoNode::calcNodeWorkSetup(u8 *work) {
