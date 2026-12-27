@@ -18,6 +18,7 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gmk/gmk_bdat.h"
 #include "ml/rand.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/intrusive_ptr.h"
@@ -52,6 +53,42 @@ mm::mtl::IntrusivePtr<fw::Camera> ChainAttackCameraEntity::create() {
 }
 
 void ChainAttackCameraEntity::onActivate() {}
+
+void ChainAttackCameraEntity::setPoint(const mm::Vec3 &startPosition, const mm::Vec3 &startTarget, const mm::Vec3 &endPosition, const mm::Vec3 &endTarget) {
+  if (!startTarget.unknown009(startPosition)) {
+    unknownb0 = startPosition;
+    unknownc0 = startTarget;
+  } else {
+    unknownb0 = unknownf0;
+    unknownc0 = unknown100;
+  }
+  unknownd0 = endPosition;
+  unknowne0 = endTarget;
+  unknownf0 = unknownb0;
+  unknown100 = unknownc0;
+  mm::Vec3 middle = unknownf0 + 0.5f * (unknownd0 - unknownf0);
+  mm::Vec3 middleTarget = unknown100 + 0.5f * (unknowne0 - unknown100);
+  mm::Vec3 start = unknownf0;
+  mm::Vec3 startLook = unknown100;
+  mm::Vec3 halfway = middle;
+  mm::Vec3 halfwayLook = middleTarget;
+  mm::Vec3 end = unknownd0;
+  mm::Vec3 endLook = unknowne0;
+  CameraUtilities::updateCollision(m_coliCheckConfig, start, startLook, f32(m_fov), f32(m_nearClip));
+  CameraUtilities::updateCollision(m_coliCheckConfig, halfway, halfwayLook, f32(m_fov), f32(m_nearClip));
+  CameraUtilities::updateCollision(m_coliCheckConfig, end, endLook, f32(m_fov), f32(m_nearClip));
+
+  f32 startRate = (start - startLook).unknown007() / (unknownf0 - unknown100).unknown007();
+  f32 middleRate = (halfway - halfwayLook).unknown007() / (middle - middleTarget).unknown007();
+  f32 endRate = (end - endLook).unknown007() / (unknownd0 - unknowne0).unknown007();
+  f32 rate = mm::min(endRate, mm::min(middleRate, startRate));
+  if (rate < 1.0f) {
+    mm::Vec3 startOffset = (unknownf0 - unknown100) * rate;
+    mm::Vec3 endOffset = (unknownd0 - unknowne0) * rate;
+    unknownf0 = unknownb0 = unknown100 + startOffset;
+    unknownd0 = unknowne0 + endOffset;
+  }
+}
 
 void ChainAttackCameraEntity::calcSpeedTypeLinearSpacing() {
   f32 rate = unknown11c / unknown114;
