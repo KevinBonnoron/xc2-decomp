@@ -108,8 +108,8 @@ void TitleStateMainScreen::update(TitleMain *main, const fw::UpdateInfo &info) {
     return;
   }
   loadSaveDataForTitle(main);
-  // The title event is skipped on the way back from the options. Two flags: the game computes the second one before it tests the first (0x71001477dc). With one flag, in either sense, or with the
-  // compare written at both places, the branch comes before it (50 instructions, 2 blocks differ).
+  // The title event is skipped on the way back from the options. Two flags: the game computes the second one before the event (cset at 0x71001477dc). With one flag, in either sense, or with the
+  // compare written at both places, it is computed after the event (50 instructions as well).
   bool isFromOption = result == 3;
   bool isPlayEvent = !isFromOption;
   if (!isFromOption) {
