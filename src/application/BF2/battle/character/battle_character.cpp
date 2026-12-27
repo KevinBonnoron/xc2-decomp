@@ -150,9 +150,8 @@ constexpr int RIM_BLOOM_ID_UNKNOWN_30 = 30;
 
 BattleCharacter::BattleCharacter()
     : unknown118(gf::unknown020), unknown120(gf::unknown020), unknown128(gf::unknown020), unknown168(nullptr), unknown170(nullptr), unknowncd0(0.0f), unknowndb4_0(0x7f), unknowndb4_7(1),
-      unknowndb5(0), unknowndc0_0(0), unknowndc7_0(0), unknowndc7_3(0), unknownf5c(0), unknownf6a(-1), unknownf78_0(0), unknownf7d(-1), unknownf7e(-1), unknownf7f(-1), unknownf8c_1(false),
-      unknownf8c_3(false), unknownf90_4(true), unknownf90_5(false), unknownf92_2(false), unknownf93_6(false), unknownf93_7(false), unknownf94_0(false), unknownf94_6(false), unknownf94_7(false),
-      unknown107c(ACTION_ID_UNKNOWN_0) {
+      unknowndb5(0), unknowndc0_0(0), unknownf5c(0), unknownf6a(-1), unknownf78_0(0), unknownf7d(-1), unknownf7e(-1), unknownf7f(-1), unknownf8c_1(false), unknownf8c_3(false), unknownf90_4(true),
+      unknownf90_5(false), unknownf92_2(false), unknownf93_6(false), unknownf93_7(false), unknownf94_0(false), unknownf94_6(false), unknownf94_7(false), unknown107c(ACTION_ID_UNKNOWN_0) {
   unknown013();
   unknown017();
   unknown10c9_4 = false;
@@ -5797,7 +5796,7 @@ u64 BattleCharacter::GetAnimSpecialProcData(ANIM_SPDATA_TYPE type) const {
   if (type != 0) {
     return 0;
   }
-  if (unknowndc7_0 == ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2) {
+  if (unknowndc4.unknown03_0 == ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2) {
     return unknowndcc - unknowndc8;
   }
   return 0;
@@ -8978,22 +8977,22 @@ bool BattleCharacter::RegisterAnimSpecialProc(ANIM_ID animId, int a, int b) {
     }
   }
   if (type == 0) {
-    unknowndc7_0 = 0;
-    unknowndc7_3 = 0;
+    unknowndc4.unknown03_0 = 0;
+    unknowndc4.unknown03_3 = 0;
     return false;
   }
-  unknowndc4 = animId;
-  unknowndc5 = a;
-  unknowndc6 = b;
-  unknowndc7_0 = type;
+  unknowndc4.unknown00 = animId;
+  unknowndc4.unknown01 = a;
+  unknowndc4.unknown02 = b;
+  unknowndc4.unknown03_0 = type;
   return true;
 }
 
 void BattleCharacter::DeleteAnimSpecialProc() {
-  if (unknowndc7_0 != 0) {
-    switch (unknowndc7_0) {
+  if (unknowndc4.unknown03_0 != 0) {
+    switch (unknowndc4.unknown03_0) {
     case 1:
-      if (unknowndc7_3 == 2) {
+      if (unknowndc4.unknown03_3 == 2) {
         gf::GfGameUtil::endWire(unknown118, 0.0f);
       }
       break;
@@ -9011,9 +9010,86 @@ void BattleCharacter::DeleteAnimSpecialProc() {
     default:
       break;
     }
-    unknowndc7_0 = 0;
-    unknowndc7_3 = 0;
+    unknowndc4.unknown03_0 = 0;
+    unknowndc4.unknown03_3 = 0;
   }
+}
+
+// Inferred role: turns to the target; original name unknown.
+static inline void unknown033(BattleCharacter *character) {
+  mm::Vec3 position;
+  if (Misc::GetObjectTransform(character->unknown128 != gf::unknown020 ? character->unknown128 : character->unknown120, position, Misc::TRANS_TYPE_POSITION)) {
+    character->unknownf8c_5 = false;
+    mm::Vec3 direction;
+    if (Misc::CalcDirectionXZ(character->unknown10, position, direction)) {
+      character->TurnDirection(direction, false, true);
+    }
+  }
+}
+
+void BattleCharacter::AnimationSpecialProc() {
+  if (unknowndc4.unknown03_0 == 0) {
+    return;
+  }
+  unknown021 data = unknown023();
+  if (data.isOtherAnimation(unknownf7c) || data.unknown01 != unknowncb0 || data.unknown02 != unknowncb4) {
+    DeleteAnimSpecialProc();
+    return;
+  }
+
+  int step = data.unknown03_3;
+  switch (data.unknown03_0) {
+  case 1:
+    switch (step) {
+    case 0:
+      if (static_cast<int>(GetAnimationFrame()) >= static_cast<int>(unknowndc8) - 5) {
+        unknown033(this);
+        step = 1;
+      }
+      break;
+    case 1:
+      if (static_cast<int>(GetAnimationFrame()) >= static_cast<int>(unknowndc8)) {
+        gf::GfGameUtil::startWire(unknown118, unknown128, 3.0f * (1.0f / FRAME_RATE));
+        step = 2;
+      }
+      break;
+    case 2:
+      if (static_cast<int>(GetAnimationFrame()) >= static_cast<int>(unknowndcc)) {
+        gf::GfGameUtil::endWire(unknown118, 3.0f * (1.0f / FRAME_RATE));
+        step = 3;
+      }
+      break;
+    }
+    break;
+  case ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2:
+    switch (step) {
+    case 0:
+      if (static_cast<int>(GetAnimationFrame()) >= static_cast<int>(unknowndc8) - 5) {
+        unknown033(this);
+        step = 1;
+      }
+      break;
+    case 1:
+      if (static_cast<int>(GetAnimationFrame()) >= static_cast<int>(unknowndc8)) {
+        step = 2;
+      }
+      break;
+    case 2:
+      if (static_cast<int>(GetAnimationFrame()) >= static_cast<int>(unknowndcc)) {
+        RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(14), 1.0f, 0.1f, false);
+        const CharacterParameter *parameter = GetCharacterParameterConst(true);
+        gf::OPTMNT type = gf::OPTMNT_UNKNOWN_1;
+        if (parameter != nullptr) {
+          type = parameter->m_invalidTarget ? gf::OPTMNT_UNKNOWN_3 : gf::OPTMNT_UNKNOWN_1;
+        }
+        gf::GfMountManager::execMount(unknown118, gf::GFATTACH_UNKNOWN_0, type);
+        step = 3;
+      }
+      break;
+    }
+    break;
+  }
+  unknowndc4.unknown03_3 = step;
 }
 
 gf::GF_OBJ_HANDLE *BattleCharacter::GetNearHealPotPosition(f32 range, mm::Vec3 &position) const {
@@ -9270,7 +9346,7 @@ bool BattleCharacter::CheckAttackTiming(int start, int end) {
     end = hitCount - 1;
   }
   f32 frame = GetAnimationFrame();
-  if (start == 0 && unknowndc7_0 == ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2 && static_cast<int>(unknowndc8) >= 1) {
+  if (start == 0 && unknowndc4.unknown03_0 == ANIM_SPECIAL_PROC_TYPE_UNKNOWN_2 && static_cast<int>(unknowndc8) >= 1) {
     data.unknown30[0].unknown00 = unknowndc8;
   }
 
