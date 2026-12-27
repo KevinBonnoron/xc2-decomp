@@ -98,8 +98,8 @@ public:
   void emitter_update(u32 category, f32 speed, bool isSkipDraw);
   void emitter_update_sub(CamParam &camParam, mm::mtl::FixedVector<EmitterObj *, 2001> &freeEmitters, u32 handle, bool isNoWait, f32 speed, mm::mtl::FixedVector<EmitterObj *, 2001> &updateEmitters,
                           bool isUnknown);
-  static void *createFunc(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param);
-  static void *create_local01(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param);
+  void *createFunc(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param);
+  void *create_local01(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param);
   ParticleObj *createCommon(EmitterObj *emitter);
   void createSpd(EmitterObj *emitter, EmitterArg *arg, math::KeyFrameIP &keyFrame, f32 frame, ParticleObj *particle, bool isKeyframe);
   void emitter_set_param_pos_only(u32 handle, EmitterParam *param);

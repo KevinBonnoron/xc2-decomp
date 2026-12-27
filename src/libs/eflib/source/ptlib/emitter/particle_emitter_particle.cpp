@@ -285,7 +285,7 @@ void ParticleObj::calcParPivot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj
   }
 }
 
-void ParticleObj::calcParSize(int isMove, EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 speed, bool isCreate) {
+void ParticleObj::calcParSize(int isMove, EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame, bool isCreate) {
   if (isMove != 0) {
     return;
   }
@@ -308,15 +308,14 @@ void ParticleObj::calcParSize(int isMove, EmitterObj *emitter, math::KeyFrameIP 
       size.y = size.y * unknown88.y;
       size.z = size.z * unknown88.z;
     } else if ((value >> 16) != 0) {
-      arg->get_kf(&keyFrame, static_cast<u16>(value >> 16), 6, speed, emitter->unknown250[4], &emitter->unknown220[1], &unknownd8[1], emitter->unknown2b8[1]);
+      arg->get_kf(&keyFrame, static_cast<u16>(value >> 16), 6, emitterFrame, emitter->unknown250[4], &emitter->unknown220[1], &unknownd8[1], emitter->unknown2b8[1]);
       keyFrame.keyrand_mul_ip3(&size, &emitter->unknown220[1], emitter->unknown268);
     }
   }
-  if (unknowncc_u32 != 0xcccccccc && (unknowncc_u32 & 0x7f800000) != 0x7f800000 && unknownd0_u32 != 0xcccccccc && (unknownd0_u32 & 0x7f800000) != 0x7f800000 &&
-      static_cast<u32>(unknownd4_int) != 0xcccccccc && (static_cast<u32>(unknownd4_int) & 0x7f800000) != 0x7f800000) {
-    size.x = size.x * unknowncc;
-    size.y = size.y * unknownd0;
-    size.z = size.z * unknownd4;
+  if (isValidScale()) {
+    size.x = size.x * unknowncc.x;
+    size.y = size.y * unknowncc.y;
+    size.z = size.z * unknowncc.z;
   }
   unknown70 = size;
 }
