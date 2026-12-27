@@ -241,13 +241,7 @@ static inline u16 unknown036(const _NaviCalcResTbl *resTable, const unknown003 *
   int index = y * width + x;
   int cx = x - ox;
   int cy = y - oy;
-  const NvmshResObj *cell = nullptr;
-  if (cy <= 4 && cx <= 4 && (cy | cx) >= 0) {
-    cell = resTable->unknown08[cy * 5 + cx];
-  }
-  if (cell == nullptr) {
-    cell = resTable->unknown140;
-  }
+  const NvmshResObj *cell = unknown096(resTable, cx, cy);
   int local = cell->unknown48[meshId.unknown00];
   u16 offset = table158[table150[index] * 2 - 1];
   return offset + local;

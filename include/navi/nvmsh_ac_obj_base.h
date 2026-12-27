@@ -305,6 +305,20 @@ static_assert(offsetof(_NaviCalcResTbl, unknown1b8) == 0x1b8, "");
 // The stride of the per-layer array in NvmshAccUtil::testNaviColiRange (0x71008f0c68) and NvmshResMan::calcNaviInfoUpdate.
 static_assert(sizeof(_NaviCalcResTbl) == 0x1c0, "");
 
+// Inferred helper: the cached mesh resource of a cell given by its grid offsets, or unknown140 outside the 5x5 cache; original name unknown. The x test is a value of its own: the game's
+// y-first compare and sign test in getGblConectId (0x71008ea564, 41 instructions) need it. Without it one instruction differs there; with separate sign tests there are 39 or 40.
+static inline const NvmshResObj *unknown096(const _NaviCalcResTbl *resTable, int x, int y) {
+  const NvmshResObj *cell = nullptr;
+  const bool isInsideX = x <= 4 && (y | x) >= 0;
+  if (y <= 4 && isInsideX) {
+    cell = resTable->unknown08[y * 5 + x];
+  }
+  if (cell == nullptr) {
+    cell = resTable->unknown140;
+  }
+  return cell;
+}
+
 // Search parameters of one end of the agent's path, begin then end: seachNaviMesh (0x71008e9260) indexes them with a
 // stride of 0x30 from NvmshAcObjBase::unknowna0. The member names come from the accessors setBeginPos, setBeginHeight,
 // setBeginRadius and setBeginSeachRadius and their End counterparts. The original type name is unknown.

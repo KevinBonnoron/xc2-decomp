@@ -367,7 +367,7 @@ void NvmshAcObjBase::calcCenterMeshVec(const _NaviCalcResTbl *resTable, const _N
   calcTargetVecLine(unknown110, center);
 }
 
-// As in getGblConectId, the x test is a value of its own: the copy inlined in NvmshAcObjBaseGbl::coliTest (0x71008ee308) tests y first only then.
+// As in unknown096 (nvmsh_ac_obj_base.h), the x test is a value of its own: the copy inlined in NvmshAcObjBaseGbl::coliTest (0x71008ee308) tests y first only then.
 bool NvmshAcObjBase::checkPosRootReadInfo(const _NaviCalcResTbl *resTable) const {
   for (int i = 0; i < unknown5e; i++) {
     int x = unknown66[i].unknown00 - static_cast<s16>(resTable->unknown1b8->unknown48);
@@ -593,8 +593,10 @@ int NvmshAcObjBase::findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *inf
   return 1;
 }
 
-// Each arm reads the byte itself and the x test is a value of its own: the game's address add and y-first compare and sign test need both (41 instructions). Without the value for the x
-// test one instruction differs; with separate sign tests there are 39 or 40. The combined sign test is the one checkChacheRoot uses.
+// Inferred helper: the connection entry of a mesh from its index and the byte its cell holds for it; original name unknown.
+static inline int unknown097(const _NaviCalcResTbl *resTable, int index, int local) { return resTable->unknown158[resTable->unknown150[index] * 2 - 1] + local; }
+
+// Each arm reads the byte itself: the game's address add needs it.
 int NvmshAcObjBase::getGblConectId(const _NaviCalcResTbl *resTable, _NaviStMeshId id, bool flag, bool seam) {
   const unknown003 *grid = resTable->unknown1b8;
   int index = id.unknown02 + id.unknown03 * grid->unknown00->unknown00;
@@ -606,17 +608,10 @@ int NvmshAcObjBase::getGblConectId(const _NaviCalcResTbl *resTable, _NaviStMeshI
   } else {
     int x = id.unknown02 - grid->unknown48_s16.unknown00;
     int y = id.unknown03 - grid->unknown48_s16.unknown02;
-    const NvmshResObj *cell = nullptr;
-    const bool isInsideX = x <= 4 && (y | x) >= 0;
-    if (y <= 4 && isInsideX) {
-      cell = resTable->unknown08[y * 5 + x];
-    }
-    if (cell == nullptr) {
-      cell = resTable->unknown140;
-    }
+    const NvmshResObj *cell = unknown096(resTable, x, y);
     local = cell->unknown48[id.unknown00];
   }
-  int entry = local + resTable->unknown158[resTable->unknown150[index] * 2 - 1];
+  int entry = unknown097(resTable, index, local);
   if (seam) {
     return resTable->unknown188[entry];
   }
@@ -828,9 +823,8 @@ void NvmshAcObjBase::calcTargetVecColiAddPos(const mm::Vec3 &start, const mm::Ve
   setMoveVec(dir);
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Edge of the mesh of current whose connection leads to next, or -1. Its user is calcNextMeshVec (0x71008eb748). Written in place, with a variable and a break, it gives 349 instructions against 340.
-static inline int findConectEdge(const _NaviStMeshId &current, const _NaviStMeshId &next, const _NvMhMeshAdjacency *edges, int num) {
+// Inferred role: edge of the mesh of current whose connection leads to next, or -1; original name unknown.
+static inline int unknown084(const _NaviStMeshId &current, const _NaviStMeshId &next, const _NvMhMeshAdjacency *edges, u16 num) {
   for (int e = 0; e < num; e++, edges++) {
     if ((edges->unknown02 & 0x4000) == 0) {
       continue;
@@ -850,6 +844,63 @@ static inline int findConectEdge(const _NaviStMeshId &current, const _NaviStMesh
     }
   }
   return -1;
+}
+
+void NvmshAcObjBase::calcAdjMeshVec(const _NaviCalcResTbl *resTable, const mm::Vec3 &position, const _NaviStMeshId &meshId) {
+  const _NaviStMeshId &nextId = m_naviStMeshId[unknown52 + 1];
+  const NvmshResObj *cell = unknown095(resTable, meshId);
+  const unknown030 *mesh = cell->unknown18 + meshId.unknown00;
+  const u8 *image = cell->unknown08;
+  const int count = mesh->unknown00;
+  const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(image + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
+  int index = 0;
+  for (int e = 0; e < count; e++, edge++) {
+    if ((edge->unknown02 & 0x4000) != 0 && edge->unknown00 == nextId.unknown00) {
+      if ((edge->unknown02 & 0x8000) != 0) {
+        int dx;
+        int dy;
+        NvmshUtil::getConectDirXY(dx, dy, edge);
+        if (dx + meshId.unknown02 == nextId.unknown02 && dy + meshId.unknown03 == nextId.unknown03) {
+          index = e;
+          break;
+        }
+      } else if (meshId.unknown02 == nextId.unknown02 && meshId.unknown03 == nextId.unknown03) {
+        index = e;
+        break;
+      }
+    }
+  }
+  const u16 *indices = reinterpret_cast<const u16 *>(image + mesh->unknown04);
+
+  const unknown033 *vertices = cell->unknown20;
+  const unknown001 *header = cell->unknown10;
+  mm::Vec3 begin;
+  unknown094(begin, header, vertices[indices[index]]);
+  mm::Vec3 end;
+  unknown094(end, header, vertices[indices[(index + 1) % count]]);
+  mm::Vec3 target;
+  NvmshUtil::getPosCenterToXZLineLength(target, position, begin, end, 2.0f);
+  if (unknown52 + 2 < unknown50) {
+    int next = unknown084(nextId, m_naviStMeshId[unknown52 + 2], reinterpret_cast<const _NvMhMeshAdjacency *>(image + (mesh->unknown04 + mesh->unknown00 * 4 - 4)), count);
+    if (next != -1) {
+      mm::Vec3 nextBegin;
+      mm::Vec3 nextEnd;
+      mm::Vec3 nextTarget;
+      unknown094(nextBegin, header, vertices[indices[next]]);
+      unknown094(nextEnd, header, vertices[indices[(next + 1) % count]]);
+      NvmshUtil::getPosCenterToXZLineLength(nextTarget, position, nextBegin, nextEnd, 2.0f);
+      nextBegin.x = nextTarget.x - position.x;
+      nextBegin.y = nextTarget.y - position.y;
+      nextBegin.z = nextTarget.z - position.z;
+      if (NvmshUtil::getSubLineToLine(position, nextBegin, begin, end)) {
+        target = nextTarget;
+      }
+    }
+  }
+  if ((unknown10 & 0x10) == 0 && (unknown28 & 0x1000) == 0) {
+    target.y = position.y;
+  }
+  calcTargetVecColi(unknown110, target);
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
@@ -911,7 +962,7 @@ void NvmshAcObjBase::calcNextMeshVec(const _NaviCalcResTbl *resTable, const mm::
 
   if (edge != -1 && unknown52 + 1 < unknown50) {
     const _NaviStMeshId &next = m_naviStMeshId[unknown52 + 1];
-    int nextEdge = findConectEdge(current, next, reinterpret_cast<const _NvMhMeshAdjacency *>(data + (mesh->unknown04 + mesh->unknown00 * 4 - 4)), num);
+    int nextEdge = unknown084(current, next, reinterpret_cast<const _NvMhMeshAdjacency *>(data + (mesh->unknown04 + mesh->unknown00 * 4 - 4)), num);
     if (nextEdge != -1) {
       mm::Vec3 nextBegin;
       unknown094(nextBegin, header, vertices[indices[nextEdge]]);
@@ -1042,7 +1093,9 @@ bool NvmshAcObjBase::checkConectChacheRoot(const _NaviCalcResTbl *resTable, cons
       isFailed = !checkChacheRoot(resTable, res.unknown10, beginId, current, 0.0f, 1.0f, false);
     }
 
-    // The connection entry of the end mesh, as getGblConectId computes it, is written out: a helper which reads both cell bytes loads them apart.
+    // The connection entry of the end mesh, as getGblConectId computes it.
+    // Ruling 8: the first arm is written out: with unknown095, which reads both cell bytes itself and so loads them apart, 262 words differ. A helper for the three lines of local, index and
+    // entry which takes the cell and the id gives 165 differing words; only unknown097 is shared.
     const unknown003 *grid = resTable->unknown1b8;
     const NvmshResObj *cell;
     if ((unknown28 & 0x10000) == 0) {
@@ -1052,17 +1105,11 @@ bool NvmshAcObjBase::checkConectChacheRoot(const _NaviCalcResTbl *resTable, cons
     } else {
       int x = endId.unknown02 - static_cast<s16>(grid->unknown48);
       int y = endId.unknown03 - (grid->unknown48 >> 16);
-      cell = nullptr;
-      if (y <= 4 && x <= 4 && (y | x) >= 0) {
-        cell = resTable->unknown08[y * 5 + x];
-      }
-      if (cell == nullptr) {
-        cell = resTable->unknown140;
-      }
+      cell = unknown096(resTable, x, y);
     }
     int local = cell->unknown48[endId.unknown00];
     int index = grid->unknown00->unknown00 * endId.unknown03 + endId.unknown02;
-    int entry = resTable->unknown158[resTable->unknown150[index] * 2 - 1] + local;
+    int entry = unknown097(resTable, index, local);
     int last = reinterpret_cast<const u16 *>(unknown48)[unknown56 - 1];
     calcRootMeshVec(resTable, res);
     if (entry != last) {
