@@ -112,6 +112,64 @@ int IniParser::splitToken(unsigned char *data, unsigned char **tokens, int maxTo
   return count;
 }
 
+void IniParser::parse(char *data, int size) {
+  unknown0000.clear();
+  unsigned char *tokens[256];
+  mm::mtl::FixStr<128> section;
+  int position = 0;
+  // Two loops, one per key and one over the lines it skips: with one loop there are 363 instructions against 364.
+  for (;;) {
+    for (;;) {
+      if (position >= size) {
+        return;
+      }
+      unsigned char *line = reinterpret_cast<unsigned char *>(data) + position;
+      if (!getLine(reinterpret_cast<unsigned char *>(data), position, size)) {
+        return;
+      }
+      switch (line[0]) {
+      case ';':
+      case '#':
+        continue;
+      case '/':
+        if (line[1] == '/') {
+          continue;
+        }
+        break;
+      case '[': {
+        mm::mtl::FixStr<128> name(reinterpret_cast<const char *>(line));
+        if (name[name.length() - 1] == ']') {
+          if (name.length() < 3) {
+            section.clear();
+          } else {
+            name.erase(0, 1);
+            name.erase(name.length() - 1, 1);
+            section = name;
+          }
+        }
+        break;
+      }
+      }
+      tokens[0] = nullptr;
+      tokens[1] = nullptr;
+      int count = splitToken(line, tokens, 256);
+      if (count != 0) {
+        KeyParam param;
+        param.unknown00 = reinterpret_cast<const char *>(tokens[0]);
+        if (count > 1) {
+          param.unknown84 = reinterpret_cast<const char *>(tokens[1]);
+          param.unknown108 = section.c_str();
+        } else {
+          param.unknown108 = section.c_str();
+          param.unknown84.clear();
+        }
+        unknown0000.push_back(param);
+        break;
+      }
+    }
+  }
+}
+
 const char *IniParser::getKeyValue(const char *section, const char *key) const {
   for (const KeyParam *param = unknown0000.begin(); param != unknown0000.end(); param++) {
     if (strcmp(param->unknown00.c_str(), key) == 0 && strcmp(param->unknown108.c_str(), section) == 0) {

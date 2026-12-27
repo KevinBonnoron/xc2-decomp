@@ -10,6 +10,7 @@
 #include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_mem_man.h"
+#include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "dr/dr_res_filter_data.h"
@@ -45,30 +46,30 @@ DrPixlPostObjDepthofField::DrPixlPostObjDepthofField(DrMan *drMan, DrPixlMan *pi
   unknown48 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
   resetColorBuff();
   unknown40->setTextureInfo(1.0f, 1.0f, DrAPCache::TEXTYPE_FLOAT_X2, false, 0);
-  unknown5c[0][0] = 0.5f;
-  unknown5c[0][1] = 0.5f;
-  unknown5c[1][0] = 0.5f;
-  unknown5c[1][1] = 0.5f + 0.23f;
-  unknown5c[2][0] = 0.5f;
-  unknown5c[2][1] = 0.5f - 0.23f;
-  unknown5c[3][0] = 0.5f + 0.27f;
-  unknown5c[3][1] = 0.5f;
-  unknown5c[4][0] = 0.5f - 0.27f;
-  unknown5c[4][1] = 0.5f;
-  unknown5c[5][0] = 0.5f + 0.15f;
-  unknown5c[5][1] = 0.5f;
-  unknown5c[6][0] = 0.5f + 0.15f;
-  unknown5c[6][1] = 0.5f + 0.125f;
-  unknown5c[7][0] = 0.5f + 0.15f;
-  unknown5c[7][1] = 0.5f - 0.125f;
-  unknown5c[8][0] = 0.5f - 0.15f;
-  unknown5c[8][1] = 0.5f;
-  unknown5c[9][0] = 0.5f - 0.15f;
-  unknown5c[9][1] = 0.5f + 0.125f;
-  unknown5c[10][0] = 0.5f - 0.15f;
-  unknown5c[10][1] = 0.5f - 0.125f;
-  unknown5c[11][0] = 0.5f;
-  unknown5c[11][1] = 0.5f;
+  unknown5c[0] = 0.5f;
+  unknown5c[1] = 0.5f;
+  unknown5c[2] = 0.5f;
+  unknown5c[3] = 0.5f + 0.23f;
+  unknown5c[4] = 0.5f;
+  unknown5c[5] = 0.5f - 0.23f;
+  unknown5c[6] = 0.5f + 0.27f;
+  unknown5c[7] = 0.5f;
+  unknown5c[8] = 0.5f - 0.27f;
+  unknown5c[9] = 0.5f;
+  unknown5c[10] = 0.5f + 0.15f;
+  unknown5c[11] = 0.5f;
+  unknown5c[12] = 0.5f + 0.15f;
+  unknown5c[13] = 0.5f + 0.125f;
+  unknown5c[14] = 0.5f + 0.15f;
+  unknown5c[15] = 0.5f - 0.125f;
+  unknown5c[16] = 0.5f - 0.15f;
+  unknown5c[17] = 0.5f;
+  unknown5c[18] = 0.5f - 0.15f;
+  unknown5c[19] = 0.5f + 0.125f;
+  unknown5c[20] = 0.5f - 0.15f;
+  unknown5c[21] = 0.5f - 0.125f;
+  unknown5c[22] = 0.5f;
+  unknown5c[23] = 0.5f;
   unknown58 = true;
   unknown59 = false;
 }
@@ -146,6 +147,71 @@ void DrPixlPostObjDepthofField::resetColorBuff() {
   unknown30->setTextureInfo(width, height, DrPixlFormat::s_DofLastFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown15c[3]);
   unknown48->setTextureInfo(1.0f, 1.0f, DrPixlFormat::s_DofCalcSampFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown15c[4]);
   unknown38->setTextureInfo(4.0f, 4.0f, DrPixlFormat::s_DofAutoFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown15c[5]);
+}
+
+// ml::DrPixlPostObjDepthofField::renderDepthSample() 0x71008557b8. `pisu` is the first vector of the buffer of the twelve `sapl` entries.
+void DrPixlPostObjDepthofField::renderDepthSample() {
+  DrAPGxType::setupScreenQuads(false);
+  unknown38->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+  unknown38->setRenderTarget();
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getPostShdObj(0x1e);
+  shdList->bindShdVertex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  DrPixlRenderTarget *depth = m_drPixlPostMan->getDownDepth();
+  int depthLocation = (shader->unknown38 + shader->unknown58)->getTextureLocation("dep");
+  f32 width = static_cast<f32>(depth->unknownbc);
+  f32 height = static_cast<f32>(depth->unknownc0);
+  f32 invWidth = 1.0f / width;
+  f32 invHeight = 1.0f / height;
+  u32 pisuOffset = uniform.unknown001("pisu");
+  f32 sapl[48];
+  // The game stores these four values although the two loops replace them (231 instructions without them, against 236).
+  sapl[0] = invWidth;
+  sapl[1] = invHeight;
+  sapl[2] = -invWidth;
+  sapl[3] = -invHeight;
+  for (int i = 0; i < 12; i++) {
+    s32 block = i / 4;
+    s32 sub = i % 4;
+    s32 x = block % 2 * 2 + sub % 2;
+    s32 row = block / 2;
+    s32 y = sub / 2 + row * 2;
+    sapl[i * 4 + 2] = static_cast<f32>(x) * 0.25f * 2.0f + 0.25f;
+    sapl[i * 4 + 3] = static_cast<f32>(y) * 0.25f * 2.0f + 0.25f;
+  }
+  for (int i = 0; i < 12; i++) {
+    sapl[i * 4] = unknown5c[i * 2];
+    sapl[i * 4 + 1] = unknown5c[i * 2 + 1];
+  }
+  u32 ofsOffset = uniform.unknown001("ofs[0]");
+  f32 ofs[32][4];
+  for (int i = 0; i < 32; i++) {
+    s32 row = i / 4;
+    s32 col = i % 4;
+    ofs[i][0] = invWidth * static_cast<f32>(col * 2) * 2.0f - invWidth * 7.0f;
+    ofs[i][1] = invHeight * static_cast<f32>(row) * 2.0f - invHeight * 7.0f;
+    ofs[i][2] = invWidth * static_cast<f32>(col * 2 + 1) * 2.0f - invWidth * 7.0f;
+    // The game takes the width here, not the height (233 instructions with the height).
+    ofs[i][3] = invWidth * static_cast<f32>(row) * 2.0f - invHeight * 7.0f;
+  }
+  apCache->beginTexSampling(2, 0);
+  apCache->setTexture(*depth->unknown70, depthLocation);
+  u32 saplOffset = uniform.unknown001("sapl");
+  for (int i = 0; i < 12; i++) {
+    uniform.setF32SetVec4(pisuOffset, sapl);
+    uniform.setF32SetF32Array(ofsOffset, ofs[0], 128);
+    uniform.setF32SetVec4(saplOffset, &sapl[i * 4]);
+    uniform.updateData();
+    uniform.setUniformBlock();
+    shdList->renderPoint(1);
+    uniform.unknown20.Rebuilding();
+    static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
+  }
+  unknown38->setColorInvalidate();
 }
 
 void DrPixlPostObjDepthofField::renderDepthAllSample() {
@@ -491,8 +557,8 @@ void DrPixlPostObjDepthofField::debugRender() {
     apCache->beginTexSampling(2, 0);
     apCache->setTexture(*unknown38->unknown70, textureLocation);
     for (int i = 0; i < 11; i++) {
-      scl[2] = unknown5c[i][0] * 2.0f - 1.0f;
-      scl[3] = 1.0f - unknown5c[i][1] * 2.0f;
+      scl[2] = unknown5c[i * 2] * 2.0f - 1.0f;
+      scl[3] = 1.0f - unknown5c[i * 2 + 1] * 2.0f;
       int quad = i / 4;
       int cell = i % 4;
       int half = i / 8;
@@ -513,7 +579,7 @@ void DrPixlPostObjDepthofField::debugRender() {
     view->fontColor(mm::Col4(1.0f, 0.6f, 0.7f, 1.0f));
     view->fontScale(1.0f, 1.0f);
     for (int i = 0; i < 11; i++) {
-      mm::Vec2 text((unknown5c[i][0] * 2.0f - 1.0f + 1.0f) * 0.5f, (unknown5c[i][1] * 2.0f - 1.0f + 1.0f) * 0.5f);
+      mm::Vec2 text((unknown5c[i * 2] * 2.0f - 1.0f + 1.0f) * 0.5f, (unknown5c[i * 2 + 1] * 2.0f - 1.0f + 1.0f) * 0.5f);
       text.x *= static_cast<f32>(m_drMan->unknown5b8->unknown28);
       text.y = text.y * static_cast<f32>(m_drMan->unknown5b8->unknown2c) - 32.0f;
       view->font(static_cast<int>(text.x), static_cast<int>(text.y), "%d", i + 1);

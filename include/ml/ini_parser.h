@@ -14,7 +14,6 @@ public:
     mm::mtl::FixStr<32> unknown108; // Inferred role: section name; original member name unknown.
   };
 
-  // Declaration only (1.0.0: 0x7100757f0c): called by fw::PadManager::config; the body is still a target.
   void parse(char *data, int size);
   bool getLine(unsigned char *data, int &position, int size);
   int splitToken(unsigned char *data, unsigned char **tokens, int maxTokens);

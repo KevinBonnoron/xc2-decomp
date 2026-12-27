@@ -392,6 +392,25 @@ int GfItemBoxBase::countItem(u32 item) {
   return count;
 }
 
+int GfItemBoxBase::countItemWithoutEquip(u32 item) {
+  ItemType::Type type;
+  u32 index;
+  GfDataItem::getItemType(type, index, item);
+  int count = 0;
+  item_iterator it = begin(type);
+  item_iterator last = end(type);
+  if (item != 0) {
+    for (; it != last; ++it) {
+      const GfItemInfo &info = *it;
+      const bool isUsable = info.m_itemID != 0 && !info.unknown03_6;
+      if (isUsable && info.m_itemID == index && info.getType() == type) {
+        count += info.unknown02_3;
+      }
+    }
+  }
+  return count;
+}
+
 GfItemHandle GfItemBoxBase::getNoEquipItemHandle(u32 item) {
   if (item != 0) {
     ItemType::Type type;
