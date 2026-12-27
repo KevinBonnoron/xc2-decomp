@@ -290,6 +290,12 @@ bool GfMenuObjOperationInfo::exchangeTextRemove(u32 layer, mm::mtl::FixedVector<
   return false;
 }
 
+// Inferred helper: sets a fade in from the left which becomes the default; original name unknown.
+static void unknown004(GfMenuObjUtil::CtrlParam &param) {
+  param.unknown004("fade_in_l");
+  param.unknown11 = true;
+}
+
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Role: the entry holds a layer object and the list has room. Used by MainListener::reciveEvent (0x71004a0820). Forms tried without it, none matching: the test written in place (12 forms of
 // the loop and of the condition), a helper or member taking references (13), a helper doing the whole add (6).
@@ -323,8 +329,7 @@ void GfMenuObjOperationInfo::MainListener::reciveEvent(const ui::EventData &even
       }
       setupList(handle, inputs, m_menuObjOperationInfo->unknown28);
       GfMenuObjUtil::CtrlParam param;
-      param.unknown004("fade_in_l");
-      param.unknown11 = true;
+      unknown004(param);
       param.unknown14 = 8;
       param.unknown00 = 0.4f;
       GfMenuObjUtil::startCtrl(acc.searchChild("LAY_move"), param, nullptr);
@@ -388,8 +393,7 @@ void GfMenuObjOperationInfo::MainListener::reciveEvent(const ui::EventData &even
       ui::UIObjectAcc guide(acc.searchChild(isDown ? "TXT_guide" : "TXT_guide_up"));
       guide.setText(text);
       GfMenuObjUtil::CtrlParam param;
-      param.unknown004("fade_in_l");
-      param.unknown11 = true;
+      unknown004(param);
       param.unknown14 = 8;
       param.unknown00 = 0.2f;
       GfMenuObjUtil::startCtrl(guide.unknown10, param, nullptr);

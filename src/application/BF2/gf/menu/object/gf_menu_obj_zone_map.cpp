@@ -387,11 +387,11 @@ void GfMenuObjZoneMap::loadTex() {
   if (unknown33d0 != getFloor()) {
     unknown33d0 = getFloor();
     GF_ZONE_MAP_QUEUE_TEX_DELETE();
-    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexLoad);
-    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexLoadWait);
-    unknown3130.unknown002(&GfMenuObjZoneMap::seqTexDraw);
-    unknown3130.unknown002(&GfMenuObjZoneMap::seqGimik);
-    unknown3130.unknown002(&GfMenuObjZoneMap::seqNext);
+    bool (GfMenuObjZoneMap::*const steps[])() = {
+        &GfMenuObjZoneMap::seqTexLoad, &GfMenuObjZoneMap::seqTexLoadWait, &GfMenuObjZoneMap::seqTexDraw, &GfMenuObjZoneMap::seqGimik, &GfMenuObjZoneMap::seqNext};
+    for (u32 i = 0; i < 5; i++) {
+      unknown3130.unknown002(steps[i]);
+    }
   }
 }
 

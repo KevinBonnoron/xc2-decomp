@@ -18,6 +18,7 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_adapter.h"
 #include "gf/menu/adapter/gf_menu_field_skill_adapter.h"
 #include "gf/menu/adapter/gf_menu_world_map_adapter.h"
 #include "gf/menu/adapter/gf_menu_zone_map_adapter.h"
@@ -582,8 +583,7 @@ void GfMenuObjWorldMap::setupMapSelect(ui::UIObjectAcc &acc, GfMenuIDList *list)
     name.format("TXT_areaname@%02d", i + 1);
     GfMenuWorldMapAdapter *adapter = GfMenuWorldMapAdapter::createFromList(acc.searchChild(name.c_str()), 0, list, i, true, false);
     if (adapter != nullptr) {
-      name.format("LAY_area_tag@%02d", i + 1);
-      adapter->unknown24 = acc.searchChild(name.c_str());
+      unknown193(adapter, acc, name, "LAY_area_tag@%02d", i + 1);
     }
     name.format("IMG_stayicon@%02d", i + 1);
     GfMenuWorldMapAdapter::createFromList(acc.searchChild(name.c_str()), 3, list, i, true, false);
@@ -1405,8 +1405,7 @@ bool GfMenuObjWorldMap::seqNext() {
         GfMenuFieldSkillAdapter *adapter = GfMenuFieldSkillAdapter::createFromList(main.searchChild(name.c_str()), 0, m_menuFieldSkillList, i);
         if (adapter != nullptr) {
           adapter->setUpdateAfter();
-          name.format("LAY_field_skill@%02d", i + 1);
-          adapter->unknown24 = main.searchChild(name.c_str());
+          unknown193(adapter, main, name, "LAY_field_skill@%02d", i + 1);
         }
         name.format("TXT_field_skill_lv@%02d", i + 1);
         adapter = GfMenuFieldSkillAdapter::createFromList(main.searchChild(name.c_str()), 1, m_menuFieldSkillList, i);

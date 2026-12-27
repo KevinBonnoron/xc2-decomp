@@ -269,6 +269,8 @@ void GfMenuObjPopup::removeObject(ui::UIObjectAcc acc) { GfMenuManyObjects::remo
 
 void GfMenuObjPopup::closeAll() { GfMenuManyObjects::closeAll<PopupInfo>(GfMenuManyObjects::unknown001_7, &GfMenuObjPopup::close); }
 
+// Ruling 8: the message which a map or trust rank row names stays written out in its four cases: a file-local helper for the three statements gives 1384 instructions against the game's 1390, and one
+// which also writes textId and bdat 1396.
 void GfMenuObjPopup::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
   u8 *bdat;
   ui::UIObjectAcc acc(handle);
@@ -364,14 +366,10 @@ void GfMenuObjPopup::MainListener::reciveEvent(const ui::EventData &event, u32 h
     name.setDisp(true);
     text01.setDisp(true);
     text02.setDisp(true);
-    page.setDisp(false);
-    pageWpn.setDisp(false);
-    pageItem.setDisp(false);
-    pageIdea.setDisp(false);
-    pageAffinity.setDisp(false);
-    pageOther.setDisp(false);
-    pageDevelop.setDisp(false);
-    pageAchieve.setDisp(false);
+    ui::UIObjectAcc *pages[] = {&page, &pageWpn, &pageItem, &pageIdea, &pageAffinity, &pageOther, &pageDevelop, &pageAchieve};
+    for (u32 i = 0; i < 8; i++) {
+      pages[i]->setDisp(false);
+    }
     flag.setDisp(false);
     face.setDisp(false);
     u8 *titleBdat = GfDataBdat::getFP(BDAT_MNU_MSG_POPUP_TITLE);
