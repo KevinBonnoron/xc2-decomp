@@ -4,8 +4,11 @@
 
 #include "layer/layer_acc_font_style.h"
 #include "layer/layer_font_manager.h"
+#include "layer/layer_manager.h"
+#include "layer/layer_mem_handle_allocator.h"
 #include "layer/layer_tag.h"
 #include "mm_mtl/vector.h"
+#include "mtl/alloc_handle.h"
 
 namespace layer {
 
@@ -76,6 +79,28 @@ void LayerFontStyleObj::releaseIconInfo() {
     delete m_iconInfo;
     m_iconInfo = nullptr;
   }
+}
+
+mm::mtl::Vector<LayerStrInfo> *LayerFontStyleObj::createColorInfo(u32 num) {
+  releaseColorInfo();
+  mm::mtl::Vector<LayerStrInfo> *info = new (LayerManager::get()->unknown28) mm::mtl::Vector<LayerStrInfo>();
+  info->setAllocator(&LayerManager::get()->m_layerMemHandleAllocator);
+  // No instruction of its own on a new vector: without it clang merges the stores of the size and the capacity with the one of the buffer in another order than the game (67 instructions, one
+  // store different). The same in createIconInfo.
+  info->clear();
+  info->reserve(num);
+  m_colorInfo = info;
+  return info;
+}
+
+mm::mtl::Vector<LayerStrInfo> *LayerFontStyleObj::createIconInfo(u32 num) {
+  releaseIconInfo();
+  mm::mtl::Vector<LayerStrInfo> *info = new (LayerManager::get()->unknown28) mm::mtl::Vector<LayerStrInfo>();
+  info->setAllocator(&LayerManager::get()->m_layerMemHandleAllocator);
+  info->clear();
+  info->reserve(num);
+  m_iconInfo = info;
+  return info;
 }
 
 void LayerFontStyleObj::release() {
