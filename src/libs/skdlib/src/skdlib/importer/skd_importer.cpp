@@ -27,9 +27,7 @@ namespace skd {
 
 // Inferred helper: copies a string into a block that the resource owns; original name unknown.
 static inline void unknown002(const char *&result, const char *string, mm::mtl::IAllocator *allocator, DynamicResDynamics *dynamics) {
-  u32 length = strlen(string) + 1;
-  char *buffer = static_cast<char *>(allocator->allocate(length, 8));
-  memcpy(buffer, string, length);
+  char *buffer = anm::unknown015(string, allocator);
   result = buffer;
   dynamics->unknown28.push_back(buffer);
 }

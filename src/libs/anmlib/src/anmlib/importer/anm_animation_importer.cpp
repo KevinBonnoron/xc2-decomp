@@ -62,14 +62,6 @@ Binding *AnimationImporter::import(void *data) {
 
 bool AnimationImporter::restore(void *data) { return bin::BinaryResolver::restore(data); }
 
-// Inferred helper: copies a string into a new block; original name unknown.
-static inline char *unknown015(const char *string, mm::mtl::IAllocator *allocator) {
-  u32 length = strlen(string) + 1;
-  char *buffer = static_cast<char *>(allocator->allocate(length, 8));
-  memcpy(buffer, string, length);
-  return buffer;
-}
-
 // Inferred helper: points the array at the elements; original name unknown.
 template <typename T> static inline void unknown016(Array<T> &array, T *elements, u32 size) {
   array.m_pElements = elements;
