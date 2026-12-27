@@ -294,7 +294,7 @@ u32 UIGroup::getLoadedResourceSize() {
   for (RootObjInfo *it = unknown10.begin(); it != unknown10.end(); ++it) {
     UIResource *resource = it->unknown50;
     for (u32 i = 0; i < resource->unknown30.size(); ++i) {
-      size += resource->unknown30[i]->getAssetSize();
+      size += resource->unknown30[i].unknown00->getAssetSize();
     }
   }
   return size;
@@ -324,3 +324,5 @@ void UIGroup::reloadText() {
 }
 
 } // namespace ui
+
+template ui::UIGroup::RootObjInfo *mm::mtl::Vector<ui::UIGroup::RootObjInfo>::erase(ui::UIGroup::RootObjInfo *);

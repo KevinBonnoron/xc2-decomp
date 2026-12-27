@@ -87,3 +87,5 @@ bool UIObjFactory::isLoading() const {
 }
 
 } // namespace ui
+
+template ui::UIObjFactory::OrderInfo *mm::mtl::Vector<ui::UIObjFactory::OrderInfo>::erase(ui::UIObjFactory::OrderInfo *);

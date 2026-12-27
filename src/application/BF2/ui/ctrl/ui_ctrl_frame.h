@@ -26,6 +26,18 @@ public:
     UISelectObjList *unknown38; // Inferred role: item list; original member name unknown.
   };
 
+  // Name from the symbols Vector<UICtrlFrame::ObjPosInfo>::erase (0x71006cd474) and expand (0x71006cd5e0). The copy constructor assigns in its body: with a member initializer list (or the implicit
+  // one) expand uses the source and destination registers the other way round.
+  struct ObjPosInfo {
+    ObjPosInfo(const ObjPosInfo &other) : unknown00(other.unknown00) {
+      unknown04.x = other.unknown04.x;
+      unknown04.y = other.unknown04.y;
+    }
+
+    u32 unknown00;          // Inferred role: object handle; original member name unknown.
+    mm::Pnt<s16> unknown04; // Inferred role: position; original member name unknown.
+  };
+
   static UICtrlFrame *create(u32 handle, const Setting &setting); // 0x71006cc8a4
   void movePoint(mm::Pnt<s16> position, bool isImmediate);
   void setScale(f32 scale, bool isImmediate);
@@ -42,5 +54,8 @@ static_assert(offsetof(UICtrlFrame::Setting, unknown2c) == 0x2c, "");
 static_assert(offsetof(UICtrlFrame::Setting, unknown30) == 0x30, "");
 static_assert(offsetof(UICtrlFrame::Setting, unknown38) == 0x38, "");
 static_assert(sizeof(UICtrlFrame::Setting) == 0x40, "");
+static_assert(offsetof(UICtrlFrame::ObjPosInfo, unknown00) == 0x00, "");
+static_assert(offsetof(UICtrlFrame::ObjPosInfo, unknown04) == 0x04, "");
+static_assert(sizeof(UICtrlFrame::ObjPosInfo) == 0x08, "");
 
 } // namespace ui
