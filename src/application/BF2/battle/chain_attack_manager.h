@@ -106,7 +106,8 @@ public:
   u8 unknown19e3; // Role and original member name unknown.
   u16 : 1;
   u16 unknown19e4_1 : 1; // Inferred role: the bonus was applied; original member name unknown.
-  u16 : 2;
+  u16 unknown19e4_2 : 1; // Role and original member name unknown.
+  u16 : 1;
   u16 unknown19e4_4 : 1; // Inferred role: start full burst; original member name unknown.
   u16 : 1;
   u16 unknown19e4_6 : 1; // Inferred role: the SP gauges come from the chain attack; original member name unknown.

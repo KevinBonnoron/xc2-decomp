@@ -1015,7 +1015,7 @@ public:
   u8 unknownf82; // Role and original member name unknown.
   u8 unknownf83; // Inferred role: camera fade disable for battle; original member name unknown.
   u8 unknownf84; // Inferred role: fight combo flags of the driver; original member name unknown.
-  u8 _f85;
+  u8 unknownf85; // Inferred role: flags, bit 0 set by an arts which is done last; original member name unknown.
   u8 unknownf86; // Role and original member name unknown.
   u8 _f87[0xf89 - 0xf87];
   u8 unknownf89; // Role and original member name unknown.
@@ -1137,7 +1137,7 @@ public:
   u32 unknown10c5_3 : 5;  // Inferred role: number of the change action stop SE; original member name unknown.
   u8 unknown10c6_0 : 5;   // Inferred role: reaction id; original member name unknown.
   u8 unknown10c6_5 : 3;   // Inferred role: reaction state; original member name unknown.
-  u8 unknown10c7;         // Inferred role: arts chain count of the last arts success; original member name unknown.
+  s8 unknown10c7;         // Inferred role: arts chain count of the last arts success; original member name unknown.
   s8 unknown10c8;         // Inferred role: arts target; original member name unknown.
   u8 unknown10c9_0 : 1;   // Role and original member name unknown.
   u8 unknown10c9_1 : 1;   // Role and original member name unknown.
@@ -1250,6 +1250,7 @@ private:
     unknownf8f_6 = isImmediate;
   }
   bool unknown034(fw::Message &message);
+  bool isAt(const mm::Vec3 &position) const;
   f32 unknown011(const CharacterParameter *parameter, int enhance, f32 rate) const;
   void unknown016();
   void unknown017();
