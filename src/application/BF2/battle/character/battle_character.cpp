@@ -1645,7 +1645,7 @@ f32 BattleCharacter::GetGuardDamageRate(int rank) {
     if (IsGuardReflect(rank)) {
       rate = 1.0f;
     } else {
-      rate = CheckRandSatisfyEnhanceCondition(0x5b, 0, 0.0f, nullptr) ? 0.0f : 0.5f;
+      rate = CheckRandSatisfyEnhanceCondition(91, 0, 0.0f, nullptr) ? 0.0f : 0.5f;
     }
   }
   return rate;

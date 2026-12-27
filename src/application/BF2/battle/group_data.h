@@ -87,8 +87,8 @@ public:
   u16 unknown24;      // Inferred role: id; original member name unknown.
   u16 unknown26;      // Inferred role: blade arts ex; original member name unknown.
   u8 unknown28_0 : 1; // Inferred role: driver blade; original member name unknown.
-  u8 unknown28_1 : 1; // Role and original member name unknown.
-  u8 unknown28_2 : 1; // Role and original member name unknown.
+  u8 unknown28_1 : 1; // Inferred role: ready for a fight combo; original member name unknown.
+  u8 unknown28_2 : 1; // Inferred role: ready for an elemental combo; original member name unknown.
   u8 unknown28_3 : 1; // Inferred role: initialized; original member name unknown.
 };
 
