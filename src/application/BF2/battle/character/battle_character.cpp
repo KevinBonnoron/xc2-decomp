@@ -2444,6 +2444,73 @@ int BattleCharacter::GetDriverType() const {
   return m_driverType;
 }
 
+void BattleCharacter::FluctuateKizuna(int type, f32 value) {
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return;
+  }
+
+  int partyId = parameter->unknown1c;
+  if (partyId < 0) {
+    return;
+  }
+
+  KIZUNA_FLUCTUATE data;
+  Utility::GetFluctuateKizunaData(data, type, GetTrustRank(-1));
+  if (data.unknown00 == 0) {
+    return;
+  }
+
+  int first = partyId;
+  int last = partyId;
+  if (data.unknown04) {
+    last = m_player ? 2 : 37;
+    first = m_player ? 0 : 3;
+  }
+
+  f32 rate = 1.0f;
+  switch (type) {
+  case 11:
+  case 12:
+  case 13: {
+    const int enhances[] = {246};
+    f32 friendRate = 0.0f;
+    for (int enhance : enhances) {
+      friendRate += GetFriendEnhanceRate(enhance, false);
+    }
+    rate = friendRate + 1.0f;
+  } break;
+  }
+
+  bool isSpecial = type == 18;
+  for (int i = first; i <= last; i++) {
+    GROUP_DATA &group = DataManager::get()->getPartyGroup(i);
+    if (!group.unknown105_5 || group.unknown104_7) {
+      continue;
+    }
+    gf::GF_OBJ_HANDLE *handle = group.unknown00;
+    BattleCharacter *character = i == partyId ? this : CharacterManager::get()->GetCharacterConst(handle);
+    if (character == nullptr || (character->IsDead(0) && !isSpecial)) {
+      continue;
+    }
+
+    f32 correct = 0.0f;
+    correct += data.unknown00 > 0 ? DataManager::get()->GetPouchBuffParam(DataManager::POUCH_BUFF_TYPE_UNKNOWN_7, i) * 0.01f
+                                  : DataManager::get()->GetPouchBuffParam(DataManager::POUCH_BUFF_TYPE_UNKNOWN_8, i) * -0.01f;
+    f32 gauge = data.unknown00 * value;
+    gauge *= std::max(0.0f, rate + correct);
+    GROUP_BLADE_DATA *blade = group.unknown001(-1);
+    blade->AddGauge(gauge, true);
+    if (type == 18) {
+      if (blade->unknown00 < 1.0f) {
+        blade->SetGauge(1.0f, false);
+      } else if (blade->unknown00 > 750.0f) {
+        blade->SetGauge(750.0f, false);
+      }
+    }
+  }
+}
+
 const GROUP_DATA *BattleCharacter::GetGroupDataConst() const {
   const CharacterParameter *parameter = GetCharacterParameterConst(false);
   if (parameter == nullptr) {
