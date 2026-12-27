@@ -85,6 +85,8 @@ mm::mtl::Vector<LayerStrInfo> *LayerFontStyleObj::createColorInfo(u32 num) {
   releaseColorInfo();
   mm::mtl::Vector<LayerStrInfo> *info = new (LayerManager::get()->unknown28) mm::mtl::Vector<LayerStrInfo>();
   info->setAllocator(&LayerManager::get()->m_layerMemHandleAllocator);
+  // No instruction of its own on a new vector: without it clang merges the stores of the size and the capacity with the one of the buffer in another order than the game (67 instructions, one
+  // store different). The same in createIconInfo.
   info->clear();
   info->reserve(num);
   m_colorInfo = info;
