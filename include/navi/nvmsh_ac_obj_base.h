@@ -251,17 +251,20 @@ static_assert(sizeof(unknown006) == 0x28, "");
 
 // Work area of one search, reached through NvmshColiResult::m_naviCalcResInfo, NvmshAStarResult::unknown28 and
 // NvmshConectResult::unknown08, where NvmshAccUtil::checkNaviFindPos (0x71008f1ce8) puts an element of
-// NvmshResMan::m_naviCalcResInfo. The collision tests read unknown18, the connection searches the members from unknown10.
-// The original type name is unknown.
+// NvmshResMan::m_naviCalcResInfo. The collision tests read unknown18, the connection searches the members from unknown10;
+// the NvmshResMan constructor (0x71008eeb90) carves the two entries and their work areas. The original type name is
+// unknown.
 struct _NaviCalcResInfo {
-  u8 _00[0x10];
-  s32 unknown10; // Inferred role: byte size of unknown28; original member name unknown.
-  u8 _14[4];
-  u32 *unknown18;        // Inferred role: bit table of the meshes tested or visited; original member name unknown.
-  u16 *unknown20;        // Inferred role: cost of each mesh, bit 15 marking the search that reached it; original member name unknown.
-  u32 *unknown28;        // Inferred role: bit table of the connections of the current mesh still to expand; original member name unknown.
-  unknown035 *unknown30; // Inferred role: first frontier list; original member name unknown.
-  unknown035 *unknown38; // Inferred role: second frontier list; original member name unknown.
+  NvmshResMan *unknown00; // Inferred role: owner; original member name unknown.
+  s32 unknown08;          // Inferred role: byte size of unknown18; original member name unknown.
+  s32 unknown0c;          // Inferred role: byte size of unknown20; original member name unknown.
+  s32 unknown10;          // Inferred role: byte size of unknown28; original member name unknown.
+  s32 unknown14;          // Inferred role: byte size of each frontier list; original member name unknown.
+  u32 *unknown18;         // Inferred role: bit table of the meshes tested or visited; original member name unknown.
+  u16 *unknown20;         // Inferred role: cost of each mesh, bit 15 marking the search that reached it; original member name unknown.
+  u32 *unknown28;         // Inferred role: bit table of the connections of the current mesh still to expand; original member name unknown.
+  unknown035 *unknown30;  // Inferred role: first frontier list; original member name unknown.
+  unknown035 *unknown38;  // Inferred role: second frontier list; original member name unknown.
 };
 
 static_assert(offsetof(_NaviCalcResInfo, unknown18) == 0x18, "");

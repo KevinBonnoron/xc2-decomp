@@ -4,6 +4,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
+#include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 #include "navi/nvmsh_ac_obj_base.h"
 #include "navi/nvmsh_res_man.h"
@@ -12,6 +13,53 @@
 #include "types.h"
 
 namespace navi {
+struct unknown035;
+
+NvmshResMan::NvmshResMan(mtl::ALLOC_HANDLE handle, int size1, int size2)
+    : unknown48(nullptr), unknown50(nullptr), unknown58(nullptr), unknown60(nullptr), unknown16a4(0), unknown16d0(nullptr), unknown16e8(0), unknown16ea(0), unknown16ec(1) {
+  for (s32 i = 0; i < 4; ++i) {
+    m_fileHandleTh[i] = nullptr;
+    unknown28[i] = nullptr;
+  }
+  unknown16b0 = size1;
+  unknown16a8 = static_cast<u8 *>(mtl::MemManager::allocate(handle, unknown16b0 + size2 + 0x460, 0x40, false, "no name", 0));
+  unknown48 = new (handle) NvmshResMemMan(unknown16a8, unknown16b0, handle);
+  unknown16d0 = unknown16a8 + unknown16b0;
+  u8 *work = unknown16a8 + (unknown16b0 + size2);
+  m_naviCalcResTbl = reinterpret_cast<_NaviCalcResTbl *>(work);
+  m_naviCalcResInfo = reinterpret_cast<_NaviCalcResInfo *>(work + 0x380);
+  unknown16c8 = reinterpret_cast<unknown003 *>(work + 0x400);
+  memset(unknown16c8, 0, sizeof(unknown003));
+  unknown16c8->unknown10 = mm::Vec3(100000.0f, 100000.0f, 100000.0f);
+  unknown16c8->unknown20 = mm::Vec3(-100000.0f, -100000.0f, -100000.0f);
+  unknown16c8->unknown30 = mm::Vec3(100000.0f, 100000.0f, 100000.0f);
+  unknown16c8->unknown40 = 1.0f;
+  unknown16c8->unknown44 = 1.0f;
+  for (s32 i = 0; i < 2; ++i) {
+    m_naviCalcResTbl[i].unknown1b8 = unknown16c8;
+  }
+  int offset = 0;
+  for (s32 i = 0; i < 2; ++i) {
+    m_naviCalcResInfo[i].unknown18 = reinterpret_cast<u32 *>(unknown16d0 + offset);
+    m_naviCalcResInfo[i].unknown08 = 0x3000;
+    offset += 0x3000;
+    m_naviCalcResInfo[i].unknown28 = reinterpret_cast<u32 *>(unknown16d0 + offset);
+    m_naviCalcResInfo[i].unknown10 = 0x20;
+    offset += 0x20;
+    m_naviCalcResInfo[i].unknown20 = reinterpret_cast<u16 *>(unknown16d0 + offset);
+    m_naviCalcResInfo[i].unknown0c = 0x30000;
+    offset += 0x30000;
+    m_naviCalcResInfo[i].unknown30 = reinterpret_cast<unknown035 *>(unknown16d0 + offset);
+    offset += 0x6000;
+    m_naviCalcResInfo[i].unknown38 = reinterpret_cast<unknown035 *>(unknown16d0 + offset);
+    m_naviCalcResInfo[i].unknown14 = 0x6000;
+    offset += 0x6000;
+    m_naviCalcResInfo[i].unknown00 = this;
+  }
+  unknown16d8 = unknown16d0 + offset;
+  unknown16e0 = size2 - offset;
+  unknown16e4 = unknown16e0 / 0x101 / sizeof(u32);
+}
 
 NvmshResMan::~NvmshResMan() {
   for (s32 i = 0; i < 4; ++i) {
@@ -104,8 +152,9 @@ void NvmshResMan::notResCall(int unknown) {
   }
 
   memset(m_naviCalcResTbl, 0, sizeof(_NaviCalcResTbl) * 2);
-  m_naviCalcResTbl[0].unknown1b8 = unknown16c8;
-  m_naviCalcResTbl[1].unknown1b8 = unknown16c8;
+  for (s32 i = 0; i < 2; ++i) {
+    m_naviCalcResTbl[i].unknown1b8 = unknown16c8;
+  }
   unknown16a0 = 0;
   for (s32 i = 0; i < 26; ++i) {
     m_nvmshResData[i].update(unknown48);
@@ -169,8 +218,9 @@ void NvmshResMan::resInfoUpdate(const mm::Vec3 &position, bool unknown, const mm
   }
 
   memset(m_naviCalcResTbl, 0, sizeof(_NaviCalcResTbl) * 2);
-  m_naviCalcResTbl[0].unknown1b8 = unknown16c8;
-  m_naviCalcResTbl[1].unknown1b8 = unknown16c8;
+  for (s32 i = 0; i < 2; ++i) {
+    m_naviCalcResTbl[i].unknown1b8 = unknown16c8;
+  }
   if (found == -1) {
     unknown16a4 &= ~0x04000002;
     unknown16a0 = 0;
@@ -283,21 +333,21 @@ void NvmshResMan::calcNaviObjUpdate() {
       if (y <= 4 && x <= 4 && (y | x) >= 0) {
         int index = y * 5 + x;
         u32 bit = 1 << index;
-        const NvmshResObj *first = &data.unknown10;
+        const NvmshResObj *first = &data.unknown10[0];
         m_naviCalcResTbl[0].unknown00 |= bit;
         m_naviCalcResTbl[0].unknown08[index] = first;
         m_naviCalcResTbl[0].unknownd0[index] = m_naviCalcResTbl[0].unknown134;
         m_naviCalcResTbl[0].unknown134 += header->unknown2c;
         m_naviCalcResTbl[1].unknown00 |= bit;
-        m_naviCalcResTbl[1].unknown08[index] = &data.unknown68;
+        m_naviCalcResTbl[1].unknown08[index] = &data.unknown10[1];
         m_naviCalcResTbl[1].unknownd0[index] = m_naviCalcResTbl[1].unknown134;
         m_naviCalcResTbl[1].unknown134 += header->unknown2c;
         isUse = true;
       }
 
       if ((unknown16a4 & 0x04000000) != 0 && header->unknown08.unknown00 == unknown16c8->unknown4c_s16.unknown00 && header->unknown08.unknown02 == unknown16c8->unknown4c_s16.unknown02) {
-        m_naviCalcResTbl[0].unknown140 = &data.unknown10;
-        m_naviCalcResTbl[1].unknown140 = &data.unknown68;
+        m_naviCalcResTbl[0].unknown140 = &data.unknown10[0];
+        m_naviCalcResTbl[1].unknown140 = &data.unknown10[1];
         isUse = true;
       }
 

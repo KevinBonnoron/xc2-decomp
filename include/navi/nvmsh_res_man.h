@@ -155,19 +155,20 @@ public:
   u8 _16a2[0x16a4 - 0x16a2];
   u32 unknown16a4; // Inferred role: flags, bit 1 set once the read range is valid; original member name unknown.
   u8 *unknown16a8; // Inferred role: allocation made by the constructor and released by the destructor; original member name unknown.
-  u8 _16b0[0x16b8 - 0x16b0];
+  u32 unknown16b0; // Inferred role: byte size of the resource memory at the start of unknown16a8; original member name unknown.
+  u8 _16b4[0x16b8 - 0x16b4];
   // The two calculation layers zeroed by notResCall: it clears 0x380 bytes and points the unknown1b8 of both at the read
   // range. calcNaviInfoUpdate (0x71008efb00) fills their way point tables at 0x190 and 0x350.
   _NaviCalcResTbl *m_naviCalcResTbl;   // Inferred role: per-layer calculation tables. Named after the game type (decision 58).
   _NaviCalcResInfo *m_naviCalcResInfo; // Inferred role: per-layer search work areas. Named after the game type (decision 58).
   unknown003 *unknown16c8;             // Inferred role: read range of the navigation mesh; original member name unknown.
-  u8 _16d0[8];
-  u8 *unknown16d8; // Inferred role: pool of the agents' root list buffers, read by the NvmshAcMan constructor; original member name unknown.
-  u8 _16e0[4];
-  int unknown16e4; // Inferred role: root list entries per agent, read by the NvmshAcMan constructor; original member name unknown.
-  s16 unknown16e8; // Inferred role: compared with notResCall's argument and stored from it; original member name unknown.
-  u16 unknown16ea; // Inferred role: inverse of unknown16ec; original member name unknown.
-  u16 unknown16ec; // Inferred role: flipped by tail; original member name unknown.
+  u8 *unknown16d0;                     // Inferred role: start of the work memory pool behind the resource memory; original member name unknown.
+  u8 *unknown16d8;                     // Inferred role: pool of the agents' root list buffers, read by the NvmshAcMan constructor; original member name unknown.
+  int unknown16e0;                     // Inferred role: byte size of the root list pool; original member name unknown.
+  int unknown16e4;                     // Inferred role: root list entries per agent, read by the NvmshAcMan constructor; original member name unknown.
+  s16 unknown16e8;                     // Inferred role: compared with notResCall's argument and stored from it; original member name unknown.
+  u16 unknown16ea;                     // Inferred role: inverse of unknown16ec; original member name unknown.
+  u16 unknown16ec;                     // Inferred role: flipped by tail; original member name unknown.
 };
 
 static_assert(offsetof(NvmshResMan, m_fileHandleTh) == 0x08, "");

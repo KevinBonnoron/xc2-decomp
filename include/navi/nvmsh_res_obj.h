@@ -161,8 +161,8 @@ public:
   NvmshResData();
   // Inferred names; kept as an exception to the unknown-name rule (AGENTS.md): single-user helpers whose existence only the match proves; rename if a sibling build gives a symbol. User:
   // NvmshResMan::calcNaviObjUpdate (0x71008effa4). With the members read in place, one of the two or both, the address of the first block is shared by both arms (129 instructions, 100 differing).
-  bool isCreated() const { return unknown10.unknown08 != nullptr; }
-  const unknown001 *getHeader() const { return unknown10.unknown10; }
+  bool isCreated() const { return unknown10[0].unknown08 != nullptr; }
+  const unknown001 *getHeader() const { return unknown10[0].unknown10; }
   ~NvmshResData();
   void createNavi();
   void resetNavi();
@@ -177,9 +177,9 @@ public:
                  // consecutive updates with bit 4 clear request it; original member name unknown.
   u8 _06[2];
   const _NvMhAllReadObj *m_readData; // Name from setReadData; original member name unknown.
-  NvmshResObj unknown10;             // Inferred role: first data block; original member name unknown.
-  NvmshResObj unknown68;             // Inferred role: second data block; original member name unknown.
-  int unknownc0;                     // Inferred role: read data offset; original member name unknown.
+  // An array: the constructor does not merge the zero of unknownc0 into the second block's memset, which it does with two members.
+  NvmshResObj unknown10[2]; // Inferred role: the two data blocks; original member name unknown.
+  int unknownc0;            // Inferred role: read data offset; original member name unknown.
   u8 _c4[4];
   NvmshResMemObj *unknownc8; // Inferred role: allocated memory object; original member name unknown.
 };
@@ -187,7 +187,6 @@ public:
 static_assert(offsetof(NvmshResData, unknown04) == 0x04, "");
 static_assert(offsetof(NvmshResData, m_readData) == 0x08, "");
 static_assert(offsetof(NvmshResData, unknown10) == 0x10, "");
-static_assert(offsetof(NvmshResData, unknown68) == 0x68, "");
 static_assert(offsetof(NvmshResData, unknownc0) == 0xc0, "");
 static_assert(offsetof(NvmshResData, unknownc8) == 0xc8, "");
 static_assert(sizeof(NvmshResData) == 0xd0, "");

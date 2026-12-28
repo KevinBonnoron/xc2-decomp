@@ -10,6 +10,8 @@ NvmshResObj::NvmshResObj()
 
 NvmshResObj::~NvmshResObj() {}
 
+NvmshResData::NvmshResData() : unknown00(0), unknown04(0), m_readData(nullptr), unknownc0(0), unknownc8(nullptr) {}
+
 NvmshResData::~NvmshResData() {}
 
 void NvmshResObj::createNavi(const u8 *data) {
@@ -40,27 +42,27 @@ void NvmshResObj::resetNavi() {
 
 void NvmshResData::createNavi() {
   if ((m_readData->unknown00 & 1) != 0) {
-    unknown10.createNavi(static_cast<const u8 *>(unknownc8->unknown18));
+    unknown10[0].createNavi(static_cast<const u8 *>(unknownc8->unknown18));
     if ((m_readData->unknown00 & 2) != 0) {
-      unknown68.createNavi(static_cast<const u8 *>(unknownc8->unknown18) + m_readData->unknown0c);
+      unknown10[1].createNavi(static_cast<const u8 *>(unknownc8->unknown18) + m_readData->unknown0c);
     }
   } else if ((m_readData->unknown00 & 2) != 0) {
-    unknown68.createNavi(static_cast<const u8 *>(unknownc8->unknown18));
+    unknown10[1].createNavi(static_cast<const u8 *>(unknownc8->unknown18));
   }
   unknown04 = 0;
   unknown00 = 0x11;
 }
 
 void NvmshResData::resetNavi() {
-  unknown10.resetNavi();
-  unknown68.resetNavi();
+  unknown10[0].resetNavi();
+  unknown10[1].resetNavi();
   if ((m_readData->unknown00 & 1) != 0) {
-    unknown10.createNavi(static_cast<const u8 *>(unknownc8->unknown18));
+    unknown10[0].createNavi(static_cast<const u8 *>(unknownc8->unknown18));
     if ((m_readData->unknown00 & 2) != 0) {
-      unknown68.createNavi(static_cast<const u8 *>(unknownc8->unknown18) + m_readData->unknown0c);
+      unknown10[1].createNavi(static_cast<const u8 *>(unknownc8->unknown18) + m_readData->unknown0c);
     }
   } else if ((m_readData->unknown00 & 2) != 0) {
-    unknown68.createNavi(static_cast<const u8 *>(unknownc8->unknown18));
+    unknown10[1].createNavi(static_cast<const u8 *>(unknownc8->unknown18));
   }
 }
 
@@ -73,8 +75,8 @@ void NvmshResData::releaseNavi(NvmshResMemMan *memMan) {
   NvmshResMemObj *object = unknownc8;
   unknown00 = 0;
   unknown04 = 0;
-  unknown10.releaseNavi();
-  unknown68.releaseNavi();
+  unknown10[0].releaseNavi();
+  unknown10[1].releaseNavi();
 
   if (object != nullptr) {
     memMan->releaseFreeObj(object);
