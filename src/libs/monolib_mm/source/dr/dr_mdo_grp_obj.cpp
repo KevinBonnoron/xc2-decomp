@@ -1,5 +1,4 @@
 #include "dr/dr_mdo_grp_obj.h"
-#include "mtl/mem_release.h"
 
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
@@ -7,9 +6,12 @@
 #include "dr/dr_mdo_ctl_dammy.h"
 #include "dr/dr_mdo_ctl_nom.h"
 #include "dr/dr_mdo_mat.h"
+#include "dr/dr_mdo_zsort.h"
 #include "ml/critical_section.h"
+#include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -52,6 +54,55 @@ DrMdoGrpObj::~DrMdoGrpObj() {
   unknown38[0].unknown005();
   unknown38[1].unknown005();
   unknown58.unknown005();
+}
+
+void DrMdoGrpObj::update() {
+  updateList();
+  unknown6c = 0;
+  u32 groups = DrMan::s_pTop->m_drMdlMan->unknown23c;
+  for (int i = 0; i < unknown68; i++) {
+    DrMdlBase *mdl = unknown28[i].unknown00;
+    if (mdl != nullptr) {
+      unknown30[unknown6c++] = &unknown28[i];
+    }
+    for (; mdl != nullptr; mdl = mdl->unknown10) {
+      if ((mdl->m_disp & unknown038_0) && (groups & (1 << mdl->m_groups))) {
+        mdl->update();
+      } else {
+        mdl->dispOffUpdate();
+      }
+    }
+  }
+  bool isValid = false;
+  mm::Vec3 max;
+  mm::Vec3 min;
+  for (int i = 0; i < unknown6c; i++) {
+    DrMdlBase *mdl = unknown30[i]->unknown00;
+    while (mdl != nullptr) {
+      DrMdoMat *mat = static_cast<DrMdoMat *>(mdl);
+      if (mat->unknownf8 & DrMdoMat::unknown028_7) {
+        if (!isValid) {
+          max = mat->m_AABBMax;
+          min = mat->m_AABBMin;
+          isValid = true;
+        } else {
+          max.x = max.x > mat->m_AABBMax.x ? max.x : mat->m_AABBMax.x;
+          max.y = max.y > mat->m_AABBMax.y ? max.y : mat->m_AABBMax.y;
+          max.z = max.z > mat->m_AABBMax.z ? max.z : mat->m_AABBMax.z;
+          min.x = min.x < mat->m_AABBMin.x ? min.x : mat->m_AABBMin.x;
+          min.y = min.y < mat->m_AABBMin.y ? min.y : mat->m_AABBMin.y;
+          min.z = min.z < mat->m_AABBMin.z ? min.z : mat->m_AABBMin.z;
+        }
+      }
+      mdl = mdl->unknown10;
+    }
+  }
+  if (isValid) {
+    mm::Vec3 center = max - min;
+    center *= 0.5f;
+    center += min;
+    DrMan::s_pTop->m_drMdlMan->unknown218->setViewWorldPos(&m_drResMdoSortGrp, center);
+  }
 }
 
 DrMdlObj *DrMdoGrpObj::createMdl(const void *data, const char *name, u32 index) {
