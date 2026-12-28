@@ -781,6 +781,81 @@ bool TalkManager::CheckPriority(const CHR_VOICE_DATA *data, int priority, bool i
   return true;
 }
 
+// Inferred role: groups and rest time of each trigger; original type name unknown.
+struct unknown006 {
+  u8 unknown00;       // Inferred role: voice group of a driver; original member name unknown.
+  u8 unknown01;       // Inferred role: voice group of a blade; original member name unknown.
+  u8 unknown02;       // Inferred role: voice group of an enemy; original member name unknown.
+  u8 unknown03 : 7;   // Inferred role: rest time; original member name unknown.
+  u8 unknown03_7 : 1; // Inferred role: only while the arts palette is locked; original member name unknown.
+};
+
+static const unknown006 unknown009[52] = {{3, 0, 0, 0, 0},   {2, 0, 0, 0, 0},    {19, 0, 0, 0, 1},  {5, 0, 67, 0, 0}, {6, 0, 0, 0, 0},  {7, 0, 0, 0, 1},   {8, 0, 0, 0, 1},   {9, 0, 68, 0, 0},
+                                          {10, 0, 69, 0, 0}, {11, 0, 70, 0, 1},  {12, 0, 0, 0, 1},  {21, 0, 0, 0, 0}, {23, 0, 0, 0, 1}, {25, 54, 0, 1, 0}, {26, 55, 0, 0, 0}, {27, 0, 72, 0, 0},
+                                          {28, 0, 0, 0, 0},  {29, 56, 73, 0, 0}, {30, 0, 74, 0, 0}, {0, 60, 0, 0, 0}, {31, 0, 0, 0, 0}, {32, 59, 0, 0, 0}, {33, 0, 0, 0, 0},  {20, 0, 0, 0, 0},
+                                          {34, 0, 0, 1, 1},  {0, 45, 0, 0, 1},   {35, 0, 75, 0, 0}, {0, 46, 0, 0, 0}, {0, 47, 0, 0, 0}, {0, 48, 0, 0, 0},  {0, 49, 0, 0, 0},  {0, 61, 0, 0, 0},
+                                          {0, 50, 0, 0, 1},  {0, 51, 0, 0, 1},   {0, 52, 0, 0, 1},  {0, 53, 0, 0, 1}, {13, 0, 0, 0, 1}, {15, 0, 0, 0, 1},  {16, 0, 0, 0, 1},  {18, 0, 0, 0, 1},
+                                          {17, 0, 0, 0, 1},  {0, 57, 0, 0, 1},   {22, 58, 0, 0, 1}, {0, 62, 0, 0, 0}, {0, 63, 0, 0, 0}, {0, 64, 0, 0, 0},  {37, 0, 0, 0, 1},  {38, 0, 0, 5, 1},
+                                          {39, 0, 0, 0, 1},  {40, 0, 0, 0, 1},   {41, 0, 0, 3, 1},  {0, 0, 71, 0, 1}};
+
+bool TalkManager::NotifyTrigger(int id, TRIGGER trigger, int lot, int param) {
+  bool result = false;
+  if (!(unknown12d8[trigger] > 0.0f)) {
+    bool isEnable = true;
+    if (trigger >= 0 && trigger <= 1) {
+      if (unknown1577) {
+        isEnable = false;
+      } else {
+        unknown1577 = true;
+      }
+    }
+
+    if (isEnable && static_cast<u32>(trigger) < 52 && (!unknown009[trigger].unknown03_7 || BattleGlobal::get()->unknown65de_0)) {
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(id);
+      if (character != nullptr) {
+        int group;
+        if (character->IsBlade()) {
+          group = unknown009[trigger].unknown01;
+        } else if (character->IsPlayer()) {
+          group = unknown009[trigger].unknown00;
+        } else {
+          group = unknown009[trigger].unknown02;
+        }
+
+        if (group == 0) {
+          unknown1576 = false;
+          return false;
+        }
+        u8 rest = unknown009[trigger].unknown03;
+        int top = GetGroupTop(group);
+        if (top >= 0) {
+          int type;
+          if (group < 42) {
+            type = VOICE_TYPE_DRIVER;
+          } else if (group < 65) {
+            type = VOICE_TYPE_BLADE;
+          } else if (group <= 75) {
+            type = VOICE_TYPE_ENEMY;
+          } else {
+            type = VOICE_TYPE_UNKNOWN_0;
+          }
+
+          if (type != VOICE_TYPE_UNKNOWN_0 && RegisterTalk(id, top, type, -1, lot, param, true)) {
+            unknown12d8[trigger] = rest;
+            if (rest != 0) {
+              unknown1578 = true;
+            }
+            result = true;
+          }
+        }
+      }
+    }
+  }
+
+  unknown1576 = false;
+  return result;
+}
+
 int TalkManager::GetGroupTop(int group) const {
   if (group >= 0 && group <= 76) {
     u16 top = unknown14dc[group];
