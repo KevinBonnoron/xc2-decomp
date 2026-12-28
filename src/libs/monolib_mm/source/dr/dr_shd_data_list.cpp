@@ -113,10 +113,10 @@ void DrShdDataList::createWork() {
   unknown638[9].createCopyVertexBuff(unknown305, sizeof(unknown305), 0xc);
   unknown638[10].createCopyVertexBuff(unknown306, sizeof(unknown306), 0xc);
   unknown638[11].createCopyVertexBuff(unknown307, sizeof(unknown307), 0xc);
-  unknown818[0].createCopyIndexBuff(unknown308, sizeof(unknown308), GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
-  unknown818[1].createCopyIndexBuff(unknown309, sizeof(unknown309), GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U8);
-  unknown818[2].createCopyIndexBuff(unknown310, sizeof(unknown310), GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
-  unknown818[7].createCopyIndexBuff(unknown311, sizeof(unknown311), GRL_PRIMITIVE_UNKNOWN_6, GRL_INDEX_FORMAT_U8);
+  unknown818[0].createCopyIndexBuff(unknown308, sizeof(unknown308), GRL_PRIMITIVE_UNKNOWN_7, GRL_INDEX_FORMAT_UNKNOWN_0);
+  unknown818[1].createCopyIndexBuff(unknown309, sizeof(unknown309), GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_0);
+  unknown818[2].createCopyIndexBuff(unknown310, sizeof(unknown310), GRL_PRIMITIVE_UNKNOWN_7, GRL_INDEX_FORMAT_UNKNOWN_0);
+  unknown818[7].createCopyIndexBuff(unknown311, sizeof(unknown311), GRL_PRIMITIVE_UNKNOWN_6, GRL_INDEX_FORMAT_UNKNOWN_0);
   unknown958.createWorkBuff(0x5dc00);
   unknown980.createWorkBuff(0x5dc00);
   createSphere(m_drMan);
@@ -259,9 +259,9 @@ void DrShdDataList::renderRainDrop() { unknown818[6].drawIndex(); }
 
 void DrShdDataList::renderEffVtx(int instanceCount) { unknown818[7].drawInsIndex(instanceCount); }
 
-void DrShdDataList::renderPoint(int count) { grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, count); }
+void DrShdDataList::renderPoint(int count) { grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, count); }
 
-void DrShdDataList::renderPoint(int count, int instanceCount) { grlib::CGLibCtlVertex::renderInstanceVertex(GRL_PRIMITIVE_POINTS, count, instanceCount); }
+void DrShdDataList::renderPoint(int count, int instanceCount) { grlib::CGLibCtlVertex::renderInstanceVertex(GRL_PRIMITIVE_UNKNOWN_0, count, instanceCount); }
 
 DrResFetch *DrShdDataList::getFetchShader(int index) { return &m_fetchShader[index]; }
 
@@ -316,7 +316,7 @@ void DrShdDataList::createSphere(DrMan *drMan) {
   vertex[v + 1] = -1.0f;
   vertex[v + 2] = 0.0f;
   unknown638[5].unlock();
-  unknown818[3].createIndexBuff(0x870, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown818[3].createIndexBuff(0x870, GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_1);
   unknown818[3].lock(&buffer, &size);
   u16 *index = static_cast<u16 *>(buffer);
   int n = 0;
@@ -370,7 +370,7 @@ void DrShdDataList::createSpot(DrMan *drMan) {
   }
   vertex[v] = vertex[v + 1] = vertex[v + 2] = 0.0f;
   unknown638[7].unlock();
-  unknown818[5].createIndexBuff(0x438, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown818[5].createIndexBuff(0x438, GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_1);
   unknown818[5].lock(&buffer, &size);
   u16 *index = static_cast<u16 *>(buffer);
   int n = 0;
@@ -417,7 +417,7 @@ void DrShdDataList::createCylinder(DrMan *drMan) {
     vertex[i * 3 + 38] = z;
   }
   unknown638[6].unlock();
-  unknown818[4].createIndexBuff(0x84, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown818[4].createIndexBuff(0x84, GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_1);
   unknown818[4].lock(&buffer, &size);
   u16 *index = static_cast<u16 *>(buffer);
   int n = 0;
@@ -484,7 +484,7 @@ void DrShdDataList::createRainDropGeometry(DrMan *drMan) {
     }
   }
   unknown638[8].unlock();
-  unknown818[6].createIndexBuff(0x120, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown818[6].createIndexBuff(0x120, GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_1);
   unknown818[6].lock(&buffer, &size);
   u16 *index = static_cast<u16 *>(buffer);
   // In the game's first loop the induction variable is the vertex index i + 26 and the exit compares i + 25 with 48; with

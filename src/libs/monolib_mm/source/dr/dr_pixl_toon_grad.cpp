@@ -29,9 +29,9 @@ DrPixlToonGrad::DrPixlToonGrad(DrMan *drMan) {
   m_drMan = drMan;
   for (int i = 0; i < 2; i++) {
     m_gradTex[i] = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
-    m_gradTex[i]->setTextureInfo(512.0f, 256.0f, GRL_SURFACE_FORMAT_RGBA8, false, 0);
+    m_gradTex[i]->setTextureInfo(512.0f, 256.0f, GRL_SURFACE_FORMAT_UNKNOWN_37, false, 0);
     m_darkGradTex[i] = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
-    m_darkGradTex[i]->setTextureInfo(512.0f, 256.0f, GRL_SURFACE_FORMAT_RGBA8, false, 0);
+    m_darkGradTex[i]->setTextureInfo(512.0f, 256.0f, GRL_SURFACE_FORMAT_UNKNOWN_37, false, 0);
   }
 }
 
@@ -121,7 +121,7 @@ void DrPixlToonGrad::render() {
   shader->setupShader(0u);
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   u32 gParm = uniform.unknown001("gParm[0]");
   int gradA = shader->unknown001()->getTextureLocation("gTGradA");
   int gradB = shader->unknown001()->getTextureLocation("gTGradB");

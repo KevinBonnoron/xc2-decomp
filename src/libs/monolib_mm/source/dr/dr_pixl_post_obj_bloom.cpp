@@ -424,16 +424,16 @@ void DrPixlPostObjBloom::calculateLensFlare() {
 static inline DrPixlRenderTarget *&getBloomSource(DrPixlPostObjBloom &bloom) { return bloom.m_drMan->unknown120[bloom.m_drMan->unknown1c98]->unknownf73 ? bloom.unknown20 : bloom.unknown18; }
 
 void DrPixlPostObjBloom::bloomRender() {
-  static const GrlBlendFunc blendFuncs[] = {GRL_BLEND_FUNC_ZERO,
-                                            GRL_BLEND_FUNC_ONE,
-                                            GRL_BLEND_FUNC_SRC_COLOR,
-                                            GRL_BLEND_FUNC_ONE_MINUS_SRC_COLOR,
-                                            GRL_BLEND_FUNC_SRC_ALPHA,
-                                            GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA,
+  static const GrlBlendFunc blendFuncs[] = {GRL_BLEND_FUNC_UNKNOWN_1,
+                                            GRL_BLEND_FUNC_UNKNOWN_2,
+                                            GRL_BLEND_FUNC_UNKNOWN_3,
+                                            GRL_BLEND_FUNC_UNKNOWN_4,
+                                            GRL_BLEND_FUNC_UNKNOWN_5,
+                                            GRL_BLEND_FUNC_UNKNOWN_6,
                                             GRL_BLEND_FUNC_UNKNOWN_7,
                                             GRL_BLEND_FUNC_UNKNOWN_8,
                                             GRL_BLEND_FUNC_UNKNOWN_9,
-                                            GRL_BLEND_FUNC_ONE_MINUS_DST_COLOR,
+                                            GRL_BLEND_FUNC_UNKNOWN_10,
                                             GRL_BLEND_FUNC_UNKNOWN_11,
                                             static_cast<GrlBlendFunc>(97),
                                             static_cast<GrlBlendFunc>(98),

@@ -108,7 +108,7 @@ void DrPixlPostObjSSR::render() {
 void DrPixlPostObjSSR::raymarch2() {
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   DrPixlRenderTarget *target = unknown20;
   target->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
   bool isQuarterDepth = m_drMan->unknown1e10;
@@ -117,7 +117,8 @@ void DrPixlPostObjSSR::raymarch2() {
   } else {
     target->setRenderTarget(*unknown38);
   }
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ZERO, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ZERO, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(
+      GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   DrPixlPostParm *wetParm = m_drMan->unknown120[m_drMan->unknown1c98];
   f32 wetFirst = wetParm->unknown1090;
   f32 wetSecond = wetParm->unknown10a0;
@@ -205,7 +206,7 @@ void DrPixlPostObjSSR::raymarch2() {
   uniform.updateData();
   uniform.setUniformBlock();
   if (isQuarterDepth) {
-    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_EQUAL);
+    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_UNKNOWN_2);
   }
   shdList->renderTriangle();
   target->setColorInvalidate();
@@ -217,7 +218,8 @@ void DrPixlPostObjSSR::raymarch2() {
 void DrPixlPostObjSSR::temporalSuperSampling2() {
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   DrAPCache *apCache = m_drMan->m_drAPCache;
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ZERO, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ZERO, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(
+      GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   DrPixlRenderTarget *target = m_reflectionTexture[DrMan::s_nDblIdx];
   DrPixlRenderTarget *previous = m_reflectionTexture[DrMan::s_nDblStockIdx];
   DrPixlRenderTarget *source = unknown20;

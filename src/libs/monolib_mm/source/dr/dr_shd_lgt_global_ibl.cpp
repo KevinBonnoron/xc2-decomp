@@ -1003,7 +1003,7 @@ void DrShdLgtGlobalIBL::renderDirect(DrShdLgtMan *man) {
       bool hasNext = m_drMan->unknown120[m_drMan->unknown1c98]->unknown105f && i != view.unknown1b40.size() - 1;
       obj->beginOccQuery();
       grlib::CGLibColorCtl::setColorBufferOn();
-      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_8, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_8, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
       DrAPGxType::setupCullingBack();
       DrAPGxType::setupStencilTestWriteMask(true, false, 3, true, 0x40, 0x40, 0x40, 2, 1, 1, 1);
       u8 fadeDir = obj->unknown20[j].unknown11a;

@@ -131,18 +131,18 @@ bool ScreenRenderManager::isValid() { return getPtr() != nullptr; }
 
 void ScreenRenderManager::InitVertex() {
   unknown80.createCopyVertexBuff(unknown002, 0x50, 0x14);
-  unknowna8.createCopyIndexBuff(unknown003, 4, GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U16);
+  unknowna8.createCopyIndexBuff(unknown003, 4, GRL_PRIMITIVE_UNKNOWN_7, GRL_INDEX_FORMAT_UNKNOWN_1);
 }
 
 void ScreenRenderManager::InitTexture() {
-  unknown00[0].initSampler(GRL_TEX_CLAMP_REPEAT, GRL_TEX_MAG_FILTER_LINEAR);
+  unknown00[0].initSampler(GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_MAG_FILTER_UNKNOWN_1);
   unknown00[0].updateData();
-  unknown00[2].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
+  unknown00[2].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_0);
   unknown00[2].updateData();
-  unknown00[3].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
+  unknown00[3].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_1);
   unknown00[3].updateData();
-  unknown00[1].initSampler(GRL_TEX_CLAMP_REPEAT, GRL_TEX_MAG_FILTER_LINEAR);
-  unknown00[1].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
+  unknown00[1].initSampler(GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_MAG_FILTER_UNKNOWN_1);
+  unknown00[1].setClamp(GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_CLAMP_UNKNOWN_0);
   unknown00[1].updateData();
 }
 
@@ -351,10 +351,10 @@ void ScreenRenderManager::RenderCapScreen(const DrDrawWorkInfoEF *info, const gr
 void ScreenRenderManager::RenderSeparate(const DrDrawWorkInfoEF *info) {
   grlib::CGLibCtlShader::setMemoryBarrierBit(4);
   grlib::CGLibDecShader *shader = renderer::RenderManager::getPtr()->getRenderGrObj()->unknownb0.getShaderByIndex(renderer::EFF_SHD_TYPE_UNKNOWN_15);
-  grlib::CGLibColorCtl::setMrtBlend(7, GRL_LOGIC_TYPE_COPY);
-  grlib::CGLibColorCtl::setMrtBlendControl(grlib::GRL_MRT_TYPE_0, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD);
-  grlib::CGLibColorCtl::setMrtBlendControl(grlib::GRL_MRT_TYPE_1, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD);
-  grlib::CGLibColorCtl::setMrtBlendControl(grlib::GRL_MRT_TYPE_2, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD);
+  grlib::CGLibColorCtl::setMrtBlend(7, GRL_LOGIC_TYPE_UNKNOWN_3);
+  grlib::CGLibColorCtl::setMrtBlendControl(grlib::GRL_MRT_TYPE_UNKNOWN_0, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_1);
+  grlib::CGLibColorCtl::setMrtBlendControl(grlib::GRL_MRT_TYPE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1);
+  grlib::CGLibColorCtl::setMrtBlendControl(grlib::GRL_MRT_TYPE_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1);
   grlib::CGLibRenderTarget *thirdTarget = info->unknown058;
   grlib::CGLibRenderTarget *mainTarget = info->unknown000;
   u32 outType;
@@ -401,7 +401,7 @@ void ScreenRenderManager::RenderSeparate(const DrDrawWorkInfoEF *info) {
   }
   grlib::CGLibCtlVertex::setVertex(unknown80);
   unknowna8.drawIndex();
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
 void ScreenRenderManager::RenderBufferWithFXAA(const DrDrawWorkInfoEF *info, const mm::Mat44 &rect, const mm::Vec3 &unused, const mm::Col4 &color, const grlib::CGLibTextureBuffer *texture) {

@@ -114,7 +114,7 @@ DrPixlMan::DrPixlMan(DrMan *drMan) {
 
 void DrPixlMan::captureMainFrameBuffer(grlib::CGLibTextureBuffer *buffer, u32 width, u32 height) {
   if (buffer->getWidth() != width || buffer->getHeight() != height || !buffer->isInitialized()) {
-    grlib::CGLibTexture::createTextureBuff(*buffer, width, height, GRL_SURFACE_FORMAT_RGBA8);
+    grlib::CGLibTexture::createTextureBuff(*buffer, width, height, GRL_SURFACE_FORMAT_UNKNOWN_37);
   }
   grlib::CGLibRenderTarget renderTarget;
   renderTarget.setTextureInfo(*buffer);
@@ -409,7 +409,7 @@ void DrPixlMan::endDeferredRenderTarget() { unknown7f0->unknown00[5][0]->setColo
 
 void DrPixlMan::endSkyRenderTarget() {
   unknown7f0->unknown00[3][0]->setColorInvalidate();
-  grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_1, 1, 1, 1, 1);
+  grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_UNKNOWN_1, 1, 1, 1, 1);
 }
 
 void DrPixlMan::setMainViewPort() {
@@ -467,7 +467,7 @@ void DrPixlMan::setMainRenderTarget() {
     grlib::CGLibState::setMainFrameBuffer();
   } else {
     grlib::CGLibState::beginRegisterRenderTarget();
-    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown1d0, grlib::GRL_MRT_TYPE_0);
+    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown1d0, grlib::GRL_MRT_TYPE_UNKNOWN_0);
     grlib::CGLibState::endRegisterRenderTarget();
   }
   setFinalViewPort();
@@ -476,16 +476,16 @@ void DrPixlMan::setMainRenderTarget() {
 void DrPixlMan::selectOpcaityBlmRenderTarget() {
   unknown858 = 6;
   grlib::CGLibState::beginRegisterRenderTarget();
-  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(5), grlib::GRL_MRT_TYPE_0);
-  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(6), grlib::GRL_MRT_TYPE_1);
-  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(9), grlib::GRL_MRT_TYPE_2);
+  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(5), grlib::GRL_MRT_TYPE_UNKNOWN_0);
+  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(6), grlib::GRL_MRT_TYPE_UNKNOWN_1);
+  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(9), grlib::GRL_MRT_TYPE_UNKNOWN_2);
   grlib::CGLibState::setRegisterDepthTarget(*getDepthObj()->unknown120);
   grlib::CGLibState::endRegisterRenderTarget();
 }
 
 void DrPixlMan::selectOpcaityRenderTarget() {
   grlib::CGLibState::beginRegisterRenderTarget();
-  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(5), grlib::GRL_MRT_TYPE_0);
+  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(5), grlib::GRL_MRT_TYPE_UNKNOWN_0);
   grlib::CGLibState::setRegisterDepthTarget(*getDepthObj()->unknown120);
   grlib::CGLibState::endRegisterRenderTarget();
 }
@@ -950,7 +950,7 @@ void DrPixlMan::selectDeferredRenderTarget() {
   }
   unknown858 = 4;
   grlib::CGLibState::beginRegisterRenderTarget();
-  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(5), grlib::GRL_MRT_TYPE_0);
+  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(5), grlib::GRL_MRT_TYPE_UNKNOWN_0);
   grlib::CGLibState::setRegisterDepthTarget(*getDepthObj()->unknown120);
   grlib::CGLibState::endRegisterRenderTarget();
 }
@@ -965,7 +965,7 @@ void DrPixlMan::selectRefractRenderTarget() {
 void DrPixlMan::selectPrePassWrkClearRenderTarget() {
   unknown858 = 0;
   grlib::CGLibState::beginRegisterRenderTarget();
-  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(5), grlib::GRL_MRT_TYPE_0);
+  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(5), grlib::GRL_MRT_TYPE_UNKNOWN_0);
   grlib::CGLibState::setRegisterDepthTarget(*getDepthObj()->unknown120);
   grlib::CGLibState::endRegisterRenderTarget();
   setMainViewPort();
@@ -977,7 +977,7 @@ void DrPixlMan::selectGlobalIBLIndexRenderTarget() {
   }
   unknown858 = 11;
   grlib::CGLibState::beginRegisterRenderTarget();
-  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(3), grlib::GRL_MRT_TYPE_0);
+  grlib::CGLibState::setRegisterRenderTarget(*getPixlObj(3), grlib::GRL_MRT_TYPE_UNKNOWN_0);
   grlib::CGLibState::setRegisterDepthTarget(*getDepthObj()->unknown120);
   grlib::CGLibState::endRegisterRenderTarget();
 }
@@ -994,12 +994,12 @@ void DrPixlMan::selectLightRenderTarget() {
   if (unknown858 != 14) {
     unknown858 = 14;
     grlib::CGLibState::beginRegisterRenderTarget();
-    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[5][0], grlib::GRL_MRT_TYPE_0);
-    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[6][0], grlib::GRL_MRT_TYPE_1);
+    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[5][0], grlib::GRL_MRT_TYPE_UNKNOWN_0);
+    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[6][0], grlib::GRL_MRT_TYPE_UNKNOWN_1);
     grlib::CGLibState::setRegisterDepthTarget(*unknown7f0->unknown1b8->unknown120);
     grlib::CGLibState::endRegisterRenderTarget();
-    grlib::CGLibColorCtl::setMrtBlendControl(grlib::GRL_MRT_TYPE_0, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD);
-    grlib::CGLibColorCtl::setMrtBlendControl(grlib::GRL_MRT_TYPE_1, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD);
+    grlib::CGLibColorCtl::setMrtBlendControl(grlib::GRL_MRT_TYPE_UNKNOWN_0, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1);
+    grlib::CGLibColorCtl::setMrtBlendControl(grlib::GRL_MRT_TYPE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1);
   }
   setMainViewPort();
   DrAPGxType::setupDepthContl(true, false, 2);
@@ -1009,10 +1009,10 @@ void DrPixlMan::selectSubtractLightRenderTarget() {
   if (unknown858 != 16) {
     unknown858 = 16;
     grlib::CGLibState::beginRegisterRenderTarget();
-    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[2][0], grlib::GRL_MRT_TYPE_0);
+    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[2][0], grlib::GRL_MRT_TYPE_UNKNOWN_0);
     grlib::CGLibState::setRegisterDepthTarget(*getDepthObj()->unknown120);
     grlib::CGLibState::endRegisterRenderTarget();
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_MIN, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_4, GRL_LOGIC_TYPE_UNKNOWN_3);
   }
   setMainViewPort();
   DrAPGxType::setupStencilTest(false, false, 7, true, 0, 8, 5, 0, 0, 0);
@@ -1022,11 +1022,11 @@ void DrPixlMan::skyRenderTarget() {
   if (unknown858 != 12) {
     unknown858 = 12;
     grlib::CGLibState::beginRegisterRenderTarget();
-    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[5][0], grlib::GRL_MRT_TYPE_0);
-    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[3][0], grlib::GRL_MRT_TYPE_1);
+    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[5][0], grlib::GRL_MRT_TYPE_UNKNOWN_0);
+    grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[3][0], grlib::GRL_MRT_TYPE_UNKNOWN_1);
     grlib::CGLibState::setRegisterDepthTarget(*getDepthObj()->unknown120);
     grlib::CGLibState::endRegisterRenderTarget();
-    grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_1, true, true, false, true);
+    grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_UNKNOWN_1, true, true, false, true);
     setMainViewPort();
   }
 }
@@ -1104,7 +1104,7 @@ bool DrPixlMan::isRefractionMap() { return unknown7f0->m_drPixlPostMan->unknownd
 void DrPixlMan::thicknessFirstBegin() {
   unknown858 = 13;
   grlib::CGLibState::beginRegisterRenderTarget();
-  grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->m_backFaceDepthTexture, grlib::GRL_MRT_TYPE_0);
+  grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->m_backFaceDepthTexture, grlib::GRL_MRT_TYPE_UNKNOWN_0);
   grlib::CGLibState::setRegisterDepthTarget(*getDepthObj()->unknown120);
   grlib::CGLibState::endRegisterRenderTarget();
 }
@@ -1128,7 +1128,7 @@ void DrPixlMan::depCheckBegin(bool isDblDepth) {
   }
   grlib::CGLibPolygon::setCullingOff();
   grlib::CGLibColorCtl::setColorBufferOff();
-  grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_LEQUAL);
+  grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_UNKNOWN_3);
 }
 
 void DrPixlMan::depCheckEnd() { grlib::CGLibColorCtl::setColorBufferOn(); }
@@ -2069,7 +2069,7 @@ void DrPixlMan::debugGBuffRender() {
         }
       }
       grlib::CGLibState::beginRegisterRenderTarget();
-      grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[0][0], grlib::GRL_MRT_TYPE_0);
+      grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[0][0], grlib::GRL_MRT_TYPE_UNKNOWN_0);
       grlib::CGLibState::setRegisterDepthTarget(*unknown7f0->unknown1a0[DrMan::s_nDblIdx]->unknown120);
       grlib::CGLibState::endRegisterRenderTarget();
       f32 vec[4];
@@ -2082,7 +2082,7 @@ void DrPixlMan::debugGBuffRender() {
       uniform.unknown20.Rebuilding();
       static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
       grlib::CGLibState::beginRegisterRenderTarget();
-      grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[1][0], grlib::GRL_MRT_TYPE_0);
+      grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[1][0], grlib::GRL_MRT_TYPE_UNKNOWN_0);
       grlib::CGLibState::setRegisterDepthTarget(*unknown7f0->unknown1a0[DrMan::s_nDblIdx]->unknown120);
       grlib::CGLibState::endRegisterRenderTarget();
       vec[0] = postParm->unknown320[1].unknown00[i];
@@ -2097,7 +2097,7 @@ void DrPixlMan::debugGBuffRender() {
       uniform.unknown20.Rebuilding();
       static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
       grlib::CGLibState::beginRegisterRenderTarget();
-      grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[2][0], grlib::GRL_MRT_TYPE_0);
+      grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[2][0], grlib::GRL_MRT_TYPE_UNKNOWN_0);
       grlib::CGLibState::setRegisterDepthTarget(*unknown7f0->unknown1a0[DrMan::s_nDblIdx]->unknown120);
       grlib::CGLibState::endRegisterRenderTarget();
       vec[0] = isMax;
@@ -2111,7 +2111,7 @@ void DrPixlMan::debugGBuffRender() {
       uniform.unknown20.Rebuilding();
       static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
       grlib::CGLibState::beginRegisterRenderTarget();
-      grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[4][0], grlib::GRL_MRT_TYPE_0);
+      grlib::CGLibState::setRegisterRenderTarget(*unknown7f0->unknown00[4][0], grlib::GRL_MRT_TYPE_UNKNOWN_0);
       grlib::CGLibState::setRegisterDepthTarget(*unknown7f0->unknown1a0[DrMan::s_nDblIdx]->unknown120);
       grlib::CGLibState::endRegisterRenderTarget();
       vec[0] = isMax;
@@ -2128,7 +2128,7 @@ void DrPixlMan::debugGBuffRender() {
   shader->setupShader(0u);
   DrPixlRenderTarget *target = unknown7f0->unknown00[1][0];
   grlib::CGLibState::beginRegisterRenderTarget();
-  grlib::CGLibState::setRegisterRenderTarget(*target, grlib::GRL_MRT_TYPE_0);
+  grlib::CGLibState::setRegisterRenderTarget(*target, grlib::GRL_MRT_TYPE_UNKNOWN_0);
   grlib::CGLibState::endRegisterRenderTarget();
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");

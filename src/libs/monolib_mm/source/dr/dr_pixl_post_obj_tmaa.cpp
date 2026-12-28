@@ -106,7 +106,7 @@ void DrPixlPostObjTMAA::renderTMAA() {
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
   DrAPCache *apCache = m_drMan->m_drAPCache;
   DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   bool isVWeight = postParm->unknown16c;
   bool isColCopyOut = postParm->unknown16d;
   DrPixlRenderTarget *target = unknown20[DrMan::s_nDblIdx];

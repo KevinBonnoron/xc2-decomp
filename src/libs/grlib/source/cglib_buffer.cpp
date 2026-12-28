@@ -114,7 +114,7 @@ void CGLibMemHandle::release() {
 void CGLibMemHandle::setMemBuff(CGLibMemType &memType, void *buffer) {
   ml::CS lock(getCriticalSection());
   memType.m_buffer = buffer;
-  memType.unknown08 = CGLibMemType::TYPE_EXTERNAL;
+  memType.unknown08 = CGLibMemType::TYPE_UNKNOWN_5;
 }
 
 void CGLibMemHandle::allocVertex(CGLibMemType &memType, u32 size) {
@@ -162,7 +162,7 @@ void CGLibMemHandle::allocUniform(CGLibMemType &memType, u32 size) {
 
 void CGLibMemHandle::free(CGLibMemType &memType) {
   ml::CS lock(getCriticalSection());
-  if (memType.unknown08 == CGLibMemType::TYPE_EXTERNAL) {
+  if (memType.unknown08 == CGLibMemType::TYPE_UNKNOWN_5) {
     memType.m_buffer = nullptr;
     return;
   }
@@ -175,7 +175,7 @@ void CGLibMemHandle::free(CGLibMemType &memType) {
     context::CGLibSystemContext::get()->unknownf08[memType.unknown08].freeBuffer(memType.m_buffer);
     memType.m_buffer = nullptr;
   }
-  memType.unknown08 = CGLibMemType::TYPE_EXTERNAL;
+  memType.unknown08 = CGLibMemType::TYPE_UNKNOWN_5;
 }
 
 void CGLibBuffFixAlloc::freeBuffer(void *buffer) {

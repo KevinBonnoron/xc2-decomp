@@ -82,12 +82,12 @@ void DrPixlPostObjRainDrop::render() {
     DrPixlRenderTarget *target;
     if (!isDebug) {
       target = pixlMan->getPixlObj(5);
-      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     } else {
       target = pixlMan->unknown7f0->unknown150;
       target->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
       grlib::CGLibColorCtl::setBlendControl(
-          GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_UNKNOWN_8, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+          GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_8, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     }
     DrShdDataList *shdList = shdMan->m_drShdDataList;
     DrShdDataObj *shader = shdList->getPostShdObj(0x37);
@@ -276,7 +276,7 @@ void DrPixlPostObjRainDrop::render() {
       DrPixlRenderTarget *screenTarget = m_drPixlMan->unknown7f0->unknown138;
       screenTarget->setRenderTarget();
       DrAPGxType::setupScreenQuads(false);
-      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
       DrShdDataList *debugList = shdMan->m_drShdDataList;
       DrShdDataObj *debugShader = debugList->getDebugShdObj(0);
       debugShader->setDeclarationIdx(debugShader->getDeclarationOfs("MUL_SAMPLE"), 1);

@@ -10,9 +10,10 @@ namespace grlib {
 
 class CGLibDepthBuffer {
 public:
+  // The original enumerator names are unknown.
   enum Flag {
-    FLAG_INITIALIZED = 1 << 0,
-    FLAG_OWN_BUFFER = 1 << 1,
+    FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: initialized.
+    FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: owns its buffer.
   };
 
   void delayRelease();

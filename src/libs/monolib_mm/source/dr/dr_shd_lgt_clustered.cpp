@@ -522,7 +522,7 @@ void DrShdLgtClustered::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
     if (unknown18) {
       shader->shaderSetup(&m_drResFetch);
       m_drMan->m_drPixlMan->selectSubtractLightRenderTarget();
-      grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_0, 0, 0, 1, 0);
+      grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_UNKNOWN_0, 0, 0, 1, 0);
     } else {
       setDeclarationByName(shader, "matId", i + 1);
       setDeclarationByName(shader, "ENABLE_FOG", fogDecl);
@@ -607,7 +607,7 @@ void DrShdLgtClustered::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
     }
   }
   if (unknown18) {
-    grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_0, 1, 1, 1, 1);
+    grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_UNKNOWN_0, 1, 1, 1, 1);
   }
 }
 

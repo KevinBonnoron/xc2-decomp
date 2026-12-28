@@ -9,8 +9,9 @@ namespace grlib {
 
 class CGLibColorBuffer {
 public:
+  // The original enumerator names are unknown.
   enum Flag {
-    FLAG_INITIALIZED = 1 << 0,
+    FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: initialized.
   };
 
   void release();

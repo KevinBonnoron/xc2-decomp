@@ -5,10 +5,11 @@
 #include "grlib/cglib_mem_handle.h"
 #include "types.h"
 
+// The original enumerator names are unknown.
 enum GrlIndexFormat {
-  GRL_INDEX_FORMAT_U8,
-  GRL_INDEX_FORMAT_U16,
-  GRL_INDEX_FORMAT_U32,
+  GRL_INDEX_FORMAT_UNKNOWN_0, // Inferred role: unsigned 8-bit indices.
+  GRL_INDEX_FORMAT_UNKNOWN_1, // Inferred role: unsigned 16-bit indices.
+  GRL_INDEX_FORMAT_UNKNOWN_2, // Inferred role: unsigned 32-bit indices.
 };
 
 namespace grlib {
@@ -48,10 +49,10 @@ public:
     u32 count = unknown00;
     int size;
     switch (unknown04) {
-    case GRL_INDEX_FORMAT_U16:
+    case GRL_INDEX_FORMAT_UNKNOWN_1:
       size = count * 2;
       break;
-    case GRL_INDEX_FORMAT_U32:
+    case GRL_INDEX_FORMAT_UNKNOWN_2:
       size = count * 4;
       break;
     default:

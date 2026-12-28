@@ -96,7 +96,7 @@ void DrPixlPostObjTSSAO::passQuaterNormal() {
   if (isQuarterDepth) {
     target->clearTexture(mm::Col4(0.5f, 0.5f, 0.0f, 1.0f), static_cast<GrlClaerMask>(0xf));
   }
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
   DrShdDataObj *shader = shdList->getPostShdObj(0x44);
   shader->setDeclarationIdx(shader->getDeclarationOfs("OUTPUT_CLASSIFICATION"), 2);
@@ -157,7 +157,7 @@ void DrPixlPostObjTSSAO::passQuaterNormal() {
     target->setRenderTarget();
   } else {
     target->setRenderTarget(*m_drPixlMan->unknown7f0->unknown1c0->unknown120);
-    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_LEQUAL);
+    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_UNKNOWN_3);
   }
   shdList->renderQuads();
   target->setColorInvalidate();
@@ -169,7 +169,7 @@ static int unknown004;
 void DrPixlPostObjTSSAO::passSSAO() {
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   DrPixlRenderTarget *target = unknown20;
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
   DrShdDataObj *shader = shdList->getPostShdObj(0x2c);
   bool isMpfSkip = postParm->unknownfb0;
@@ -252,7 +252,7 @@ void DrPixlPostObjTSSAO::passSSAO() {
     target->setRenderTargetImpl(targets.begin(), targets.size(), nullptr);
   } else {
     target->setRenderTargetImpl(targets.begin(), targets.size(), m_drPixlMan->unknown7f0->unknown1c0->unknown120);
-    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_LEQUAL);
+    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_UNKNOWN_3);
   }
   uniform.updateData();
   uniform.setUniformBlock();
@@ -311,7 +311,7 @@ void DrPixlPostObjTSSAO::passPrevBlur() {
 void DrPixlPostObjTSSAO::passTemporalFiltering() {
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
   DrPixlRenderTarget *target = unknown28[DrMan::s_nDblIdx];
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
   DrShdDataObj *shader = shdList->getPostShdObj(0x2e);
   u32 execClear = 1;
@@ -437,7 +437,7 @@ void DrPixlPostObjTSSAO::passDilateContinuityMask() {
   if (isQuarterDepth) {
     target->clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
   }
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
   DrShdDataObj *shader = shdList->getPostShdObj(0x30);
   u32 branchLess = isQuarterDepth ? 1 : 2;
@@ -462,7 +462,7 @@ void DrPixlPostObjTSSAO::passDilateContinuityMask() {
     target->setRenderTarget(*unknown60);
   } else {
     target->setRenderTarget(*m_drPixlMan->unknown7f0->unknown1c0->unknown120, *unknown60);
-    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_LEQUAL);
+    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_UNKNOWN_3);
   }
   uniform.updateData();
   uniform.setUniformBlock();
@@ -471,7 +471,7 @@ void DrPixlPostObjTSSAO::passDilateContinuityMask() {
 }
 
 void DrPixlPostObjTSSAO::passBlur_Sub(BlurAxis axis, f32 strength, DrPixlRenderTarget *source, DrPixlRenderTarget *destination, bool flag) {
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
   DrShdDataObj *shader = shdList->getPostShdObj(0x2d);
   u32 branchLess = flag ? 1 : 2;
@@ -519,7 +519,7 @@ void DrPixlPostObjTSSAO::passBlur_Sub(BlurAxis axis, f32 strength, DrPixlRenderT
     destination->setRenderTarget();
   } else {
     destination->setRenderTarget(*m_drPixlMan->unknown7f0->unknown1c0->unknown120);
-    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_LEQUAL);
+    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_UNKNOWN_3);
   }
   uniform.updateData();
   uniform.setUniformBlock();
@@ -529,7 +529,7 @@ void DrPixlPostObjTSSAO::passBlur_Sub(BlurAxis axis, f32 strength, DrPixlRenderT
 
 void DrPixlPostObjTSSAO::passUpScaleToMiddle() {
   DrPixlRenderTarget *target = unknown40;
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   m_drPixlPostMan->getDownDepth();
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
   DrShdDataObj *shader = shdList->getPostShdObj(0x4a);
@@ -624,7 +624,8 @@ void DrPixlPostObjTSSAO::passUpScaleToFull() {
   apCache->setTexture(*middle->unknown70, aoLocation);
   apCache->setTexture(*etc->unknown70, etcLocation);
   target->setRenderTarget(*m_drPixlMan->getDepthObj()->unknown120);
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_9, GRL_BLEND_FUNC_ZERO, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(
+      GRL_BLEND_FUNC_UNKNOWN_9, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   grlib::CGLibColorCtl::setColorChannelMask(false, false, true, false);
   grlib::LibMainStateViewPort viewPort(static_cast<f32>(margin),
                                        static_cast<f32>(margin),

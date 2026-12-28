@@ -31,9 +31,9 @@ class DrPixlRenderTarget;
 
 DrPixlPostObj3dLut::DrPixlPostObj3dLut(DrMan *man, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(man, pixlMan, postMan), unknown18(false) {
   unknown20[0] = new (man->unknown0c) DrPixlRenderVolume(m_drMan);
-  unknown20[0]->setTextureInfo(16.0f, 16.0f, 16.0f, GRL_SURFACE_FORMAT_RGBA8, false, 0);
+  unknown20[0]->setTextureInfo(16.0f, 16.0f, 16.0f, GRL_SURFACE_FORMAT_UNKNOWN_37, false, 0);
   unknown20[1] = new (m_drMan->unknown0c) DrPixlRenderVolume(m_drMan);
-  unknown20[1]->setTextureInfo(16.0f, 16.0f, 16.0f, GRL_SURFACE_FORMAT_RGBA8, false, 0);
+  unknown20[1]->setTextureInfo(16.0f, 16.0f, 16.0f, GRL_SURFACE_FORMAT_UNKNOWN_37, false, 0);
 }
 
 DrPixlPostObj3dLut::~DrPixlPostObj3dLut() {
@@ -81,10 +81,10 @@ void DrPixlPostObj3dLut::render_updateLUT() {
   apCache->setTexture(*oldNearTexture, oldNear);
   apCache->setTexture(*oldFarTexture, oldFar);
   if (farRatio < 1.0f) {
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
-    grlib::CGLibColorCtl::setMrtBlend(3, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+    grlib::CGLibColorCtl::setMrtBlend(3, GRL_LOGIC_TYPE_UNKNOWN_3);
   } else {
-    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   }
   grlib::CGLibUniformEtcUtility uniform(shader);
   uniform.setUseUniformBlock("U_POST");

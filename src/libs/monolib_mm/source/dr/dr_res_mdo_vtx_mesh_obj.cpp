@@ -328,15 +328,15 @@ void DrResMdoVtxMeshObj::stmRender(bool isNode) {
       u32 headCount = unknown80 - unknown90;
       unknown10.setStorageBuffer(0);
       grlib::CGLibCtlVertex::setVertex(*unknown00, unknown00->unknown04 * unknown90);
-      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, headCount);
+      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, headCount);
       u32 tailCount = unknown90 + count - unknown80;
       unknown10.setStorageBuffer(0);
       grlib::CGLibCtlVertex::setVertex(*unknown00);
-      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, tailCount);
+      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, tailCount);
     } else {
       unknown10.setStorageBuffer(0);
       grlib::CGLibCtlVertex::setVertex(*unknown00, unknown00->unknown04 * unknown90);
-      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, count);
+      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, count);
     }
     unknown90 = (unknown90 + count) % unknown80;
     grlib::CGLibCtlShader::setMemoryBarrierBit(1);
@@ -350,15 +350,15 @@ void DrResMdoVtxMeshObj::stmRender(bool isNode) {
       u32 headLength = unknown84 - unknown88;
       unknown10.setStorageBuffer(0, unknown88 << 5, headLength << 5);
       grlib::CGLibCtlVertex::setUniformVertex(unknown10, 0x20, unknown88 << 5, 0, 0);
-      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, headLength);
+      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, headLength);
       u32 tailLength = unknown88 + unknown8c - unknown84;
       unknown10.setStorageBuffer(0);
       grlib::CGLibCtlVertex::setUniformVertex(unknown10, 0x20, 0, 0, 0);
-      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, tailLength);
+      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, tailLength);
     } else {
       unknown10.setStorageBuffer(0, unknown88 << 5, unknown8c << 5);
       grlib::CGLibCtlVertex::setUniformVertex(unknown10, 0x20, unknown88 << 5, 0, 0);
-      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, unknown8c);
+      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, unknown8c);
     }
     grlib::CGLibCtlShader::setMemoryBarrierBit(1);
   }

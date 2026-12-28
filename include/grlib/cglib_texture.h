@@ -61,7 +61,7 @@ public:
     texture.m_slice = slice;
     texture.m_mipmap = mipmap;
     texture.m_format = format;
-    texture.unknown10 |= CGLibTextureBuffer::FLAG_INITIALIZED;
+    texture.unknown10 |= CGLibTextureBuffer::FLAG_UNKNOWN_0;
   }
 
   // Inferred role: storage, flags and texture setup shared by the cubemap, volume and array setups; original name unknown.
@@ -123,7 +123,7 @@ public:
   static u32 unknown021(CGLibTextureBuffer &texture, void *buffer, u32 size) {
     texture.m_buffer = buffer;
     texture.unknown30 = size;
-    texture.unknown10 |= CGLibTextureBuffer::FLAG_OWN_BUFFER;
+    texture.unknown10 |= CGLibTextureBuffer::FLAG_UNKNOWN_1;
     return static_cast<u8 *>(texture.m_buffer) - static_cast<u8 *>(context::CGLibSystemContext::get()->unknown2478.unknown18);
   }
 
@@ -172,14 +172,14 @@ public:
     if (isSrgb) {
       switch (footer->unknown28) {
       // Original game bug: the sRGB format of the compressed formats is replaced by the format set below.
-      case GRL_SURFACE_FORMAT_RGBA_DXT1:
-        nvnTextureBuilderSetFormat(&builder, static_cast<NVNformat>(GRL_SURFACE_FORMAT_RGBA_DXT1_SRGB));
+      case GRL_SURFACE_FORMAT_UNKNOWN_66:
+        nvnTextureBuilderSetFormat(&builder, static_cast<NVNformat>(GRL_SURFACE_FORMAT_UNKNOWN_70));
         break;
-      case GRL_SURFACE_FORMAT_RGBA_DXT5:
-        nvnTextureBuilderSetFormat(&builder, static_cast<NVNformat>(GRL_SURFACE_FORMAT_RGBA_DXT5_SRGB));
+      case GRL_SURFACE_FORMAT_UNKNOWN_68:
+        nvnTextureBuilderSetFormat(&builder, static_cast<NVNformat>(GRL_SURFACE_FORMAT_UNKNOWN_72));
         break;
-      case GRL_SURFACE_FORMAT_RGBA8:
-        nvnTextureBuilderSetFormat(&builder, static_cast<NVNformat>(GRL_SURFACE_FORMAT_RGBA8_SRGB));
+      case GRL_SURFACE_FORMAT_UNKNOWN_37:
+        nvnTextureBuilderSetFormat(&builder, static_cast<NVNformat>(GRL_SURFACE_FORMAT_UNKNOWN_56));
         return;
       }
       nvnTextureBuilderSetFormat(&builder, static_cast<NVNformat>(footer->unknown28));
@@ -203,7 +203,7 @@ public:
     texture.m_slice = 0;
     texture.m_mipmap = isMix ? footer->unknown2c : footer->unknown2c - 1;
     texture.m_format = static_cast<GrlSurfaceFormat>(footer->unknown28);
-    texture.unknown10 |= CGLibTextureBuffer::FLAG_INITIALIZED;
+    texture.unknown10 |= CGLibTextureBuffer::FLAG_UNKNOWN_0;
   }
 
   // Inferred role: texture builder swizzle of a created packaged texture, single channel formats being read as grey;
@@ -215,7 +215,7 @@ public:
                                   static_cast<NVNtextureSwizzle>(swizzle->unknown04),
                                   static_cast<NVNtextureSwizzle>(swizzle->unknown08),
                                   static_cast<NVNtextureSwizzle>(swizzle->unknown0c));
-    } else if (footer->unknown28 == GRL_SURFACE_FORMAT_RGTC1_UNORM || footer->unknown28 == GRL_SURFACE_FORMAT_R8) {
+    } else if (footer->unknown28 == GRL_SURFACE_FORMAT_UNKNOWN_73 || footer->unknown28 == GRL_SURFACE_FORMAT_UNKNOWN_1) {
       nvnTextureBuilderSetSwizzle(&builder, NVN_TEXTURE_SWIZZLE_R, NVN_TEXTURE_SWIZZLE_R, NVN_TEXTURE_SWIZZLE_R, NVN_TEXTURE_SWIZZLE_ONE);
     }
   }
@@ -266,7 +266,7 @@ public:
     colorBuffer.m_mipmap = mipmap;
     colorBuffer.m_slice = slice;
     colorBuffer.m_format = format;
-    colorBuffer.unknown0c = CGLibColorBuffer::FLAG_INITIALIZED;
+    colorBuffer.unknown0c = CGLibColorBuffer::FLAG_UNKNOWN_0;
     colorBuffer.unknown38 = texture.unknown18;
     nvnTextureViewSetDefaults(&colorBuffer.unknown10);
     nvnTextureViewSetFormat(&colorBuffer.unknown10, static_cast<NVNformat>(format));

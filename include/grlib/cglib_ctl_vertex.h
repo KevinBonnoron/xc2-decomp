@@ -3,14 +3,15 @@
 
 #include "types.h"
 
+// The original enumerator names are unknown.
 enum GrlPrimitiveType {
-  GRL_PRIMITIVE_POINTS = 0,
+  GRL_PRIMITIVE_UNKNOWN_0 = 0, // Inferred role: points.
   GRL_PRIMITIVE_UNKNOWN_1 = 1,
   GRL_PRIMITIVE_UNKNOWN_3 = 3,
-  GRL_PRIMITIVE_TRIANGLES = 4,
-  GRL_PRIMITIVE_TRIANGLE_STRIP = 5,
+  GRL_PRIMITIVE_UNKNOWN_4 = 4, // Inferred role: triangles.
+  GRL_PRIMITIVE_UNKNOWN_5 = 5, // Inferred role: triangle strip.
   GRL_PRIMITIVE_UNKNOWN_6 = 6,
-  GRL_PRIMITIVE_QUADS = 7,
+  GRL_PRIMITIVE_UNKNOWN_7 = 7, // Inferred role: quads.
 };
 
 namespace grlib {

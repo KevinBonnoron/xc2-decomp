@@ -89,8 +89,8 @@ void CloudObjPlane::renderFog(u32 index) {
   CloudObjMan *objMan = man->unknown50;
   CloudCalcParams *params = objMan->unknown38;
   CloudObjReduction *reduction = objMan->unknown40;
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
-  grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_LEQUAL);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
+  grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
   grlib::CGLibPolygon::setCullingOff();
   vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_8);
   reduction->unknown70.setRenderTarget(*reduction->unknown1ae8.unknown120);
@@ -118,16 +118,16 @@ void CloudObjPlane::renderFog(u32 index) {
 void CloudObjPlane::renderLastPoli(u32 index) {
   CloudObjMan *objMan = CloudMan::get()->unknown50;
   CloudCalcParams *params = objMan->unknown38;
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   grlib::CGLibColorCtl::setColorChannelMask(1, 1, 1, 0);
   CloudShaderMan *shaderMan = CloudMan::get()->unknown48;
   CloudVertexMan *vertexMan = CloudMan::get()->unknown38;
   grlib::CGLibPolygon::setCullingOff();
   // 0x71007be95c: the game keeps both identical setDepthStencilControl calls; one call gives 193 instructions against 210.
   if (index == 0 && objMan->unknown67 && unknown21c == 0.0f) {
-    grlib::CGLibDepthCtl::setDepthStencilControl(1, 1, GRL_COMPARE_LEQUAL, 1, GRL_COMPARE_NOTEQUAL, 0x20, 0x20, 0x20, GRL_STENCIL_REPLACE, GRL_STENCIL_KEEP, GRL_STENCIL_KEEP);
+    grlib::CGLibDepthCtl::setDepthStencilControl(1, 1, GRL_COMPARE_UNKNOWN_3, 1, GRL_COMPARE_UNKNOWN_5, 0x20, 0x20, 0x20, GRL_STENCIL_UNKNOWN_3, GRL_STENCIL_UNKNOWN_1, GRL_STENCIL_UNKNOWN_1);
   } else {
-    grlib::CGLibDepthCtl::setDepthStencilControl(1, 1, GRL_COMPARE_LEQUAL, 1, GRL_COMPARE_NOTEQUAL, 0x20, 0x20, 0x20, GRL_STENCIL_REPLACE, GRL_STENCIL_KEEP, GRL_STENCIL_KEEP);
+    grlib::CGLibDepthCtl::setDepthStencilControl(1, 1, GRL_COMPARE_UNKNOWN_3, 1, GRL_COMPARE_UNKNOWN_5, 0x20, 0x20, 0x20, GRL_STENCIL_UNKNOWN_3, GRL_STENCIL_UNKNOWN_1, GRL_STENCIL_UNKNOWN_1);
   }
   if (index == 1) {
     params->unknown420->setRenderTarget(*params->unknown438, *params->unknown440, *params->unknown458);

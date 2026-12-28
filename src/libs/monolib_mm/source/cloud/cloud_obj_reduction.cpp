@@ -85,12 +85,12 @@ u32 CloudObjReduction::getPixelMem(u32 &size, u32 width, u32 height) {
   u32 h = height >> 1;
   s_nPixelOfs[0] = getDepthSize(size, w, h, GRL_DEPTH_FORMAT_UNKNOWN_2);
   s_nPixelOfs[1] = getDepthSize(size, w, h, GRL_DEPTH_FORMAT_UNKNOWN_2);
-  s_nPixelOfs[2] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RGBA16F, false);
-  s_nPixelOfs[3] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RGBA16F, false);
-  s_nPixelOfs[4] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RG16F, false);
-  s_nPixelOfs[5] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RGBA16F, false);
-  s_nPixelOfs[6] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_RG8, false);
-  s_nPixelOfs[7] = getImgSize(size, width >> 1, h, GRL_SURFACE_FORMAT_RGBA16F, false);
+  s_nPixelOfs[2] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_UNKNOWN_41, false);
+  s_nPixelOfs[3] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_UNKNOWN_41, false);
+  s_nPixelOfs[4] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_UNKNOWN_17, false);
+  s_nPixelOfs[5] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_UNKNOWN_41, false);
+  s_nPixelOfs[6] = getImgSize(size, w, h, GRL_SURFACE_FORMAT_UNKNOWN_13, false);
+  s_nPixelOfs[7] = getImgSize(size, width >> 1, h, GRL_SURFACE_FORMAT_UNKNOWN_41, false);
   return s_nPixelOfs[0];
 }
 
@@ -125,13 +125,13 @@ void CloudObjReduction::imgUpdate() {
     unknown2b4c = height;
     unknown1ae8.setTextureInfo(width, height, GRL_DEPTH_FORMAT_UNKNOWN_2, true, s_nPixelOfs[0]);
     unknown22e8.setTextureInfo(width, height, GRL_DEPTH_FORMAT_UNKNOWN_2, true, s_nPixelOfs[1]);
-    unknownf90.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA16F, true, s_nPixelOfs[2]);
-    unknown1358.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA16F, true, s_nPixelOfs[2]);
-    unknown70.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA16F, true, s_nPixelOfs[3]);
-    unknown438.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RG16F, true, s_nPixelOfs[4]);
-    unknown800.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA16F, true, s_nPixelOfs[5]);
-    unknownbc8.setTextureInfo(width, height, GRL_SURFACE_FORMAT_RG8, true, s_nPixelOfs[6]);
-    unknown1720.setTextureInfo(width * 2, height, GRL_SURFACE_FORMAT_RGBA16F, true, s_nPixelOfs[7]);
+    unknownf90.setTextureInfo(width, height, GRL_SURFACE_FORMAT_UNKNOWN_41, true, s_nPixelOfs[2]);
+    unknown1358.setTextureInfo(width, height, GRL_SURFACE_FORMAT_UNKNOWN_41, true, s_nPixelOfs[2]);
+    unknown70.setTextureInfo(width, height, GRL_SURFACE_FORMAT_UNKNOWN_41, true, s_nPixelOfs[3]);
+    unknown438.setTextureInfo(width, height, GRL_SURFACE_FORMAT_UNKNOWN_17, true, s_nPixelOfs[4]);
+    unknown800.setTextureInfo(width, height, GRL_SURFACE_FORMAT_UNKNOWN_41, true, s_nPixelOfs[5]);
+    unknownbc8.setTextureInfo(width, height, GRL_SURFACE_FORMAT_UNKNOWN_13, true, s_nPixelOfs[6]);
+    unknown1720.setTextureInfo(width * 2, height, GRL_SURFACE_FORMAT_UNKNOWN_41, true, s_nPixelOfs[7]);
   }
 }
 
@@ -157,7 +157,7 @@ void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
   buff->unknown18 = params->unknown3d0;
   buff->unknown1c = 0.0f;
   block.updateData(0x20);
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   grlib::CGLibPolygon::setCullingOff();
   unknown1720.setRenderTarget();
   CloudMan *man = CloudMan::get();
@@ -179,9 +179,9 @@ void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
 void CloudObjReduction::stencilRender() {
   CloudMan::get()->unknown50->unknown38->unknown428->setRenderTarget();
   grlib::CGLibColorCtl::setColorBufferOff();
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   grlib::CGLibPolygon::setCullingOff();
-  grlib::CGLibDepthCtl::setDepthStencilControl(0, 0, GRL_COMPARE_ALWAYS, 1, GRL_COMPARE_ALWAYS, 0, 0x20, 0x20, GRL_STENCIL_REPLACE, GRL_STENCIL_KEEP, GRL_STENCIL_KEEP);
+  grlib::CGLibDepthCtl::setDepthStencilControl(0, 0, GRL_COMPARE_UNKNOWN_7, 1, GRL_COMPARE_UNKNOWN_7, 0, 0x20, 0x20, GRL_STENCIL_UNKNOWN_3, GRL_STENCIL_UNKNOWN_1, GRL_STENCIL_UNKNOWN_1);
   CloudShaderMan *shaderMan = CloudMan::get()->unknown48;
   CloudVertexMan *vertexMan = CloudMan::get()->unknown38;
   vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
@@ -203,9 +203,9 @@ void CloudObjReduction::depthRender(bool) {
   unknown22e8.clearDepth(false);
   CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
   grlib::CGLibColorCtl::setColorBufferOff();
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   grlib::CGLibPolygon::setCullingOff();
-  grlib::CGLibDepthCtl::setDepthControl(1, 1, GRL_COMPARE_ALWAYS);
+  grlib::CGLibDepthCtl::setDepthControl(1, 1, GRL_COMPARE_UNKNOWN_7);
   CloudShaderMan *shaderMan = CloudMan::get()->unknown48;
   CloudVertexMan *vertexMan = CloudMan::get()->unknown38;
   vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
@@ -243,9 +243,9 @@ bool CloudObjReduction::counterRender(bool renderPlane, bool renderMdl) {
   CloudObjMan *objMan = man->unknown50;
   objMan->unknown38->unknown428->setRenderTarget();
   grlib::CGLibColorCtl::setColorBufferOff();
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   grlib::CGLibPolygon::setCullingOff();
-  grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_LEQUAL);
+  grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
   man = CloudMan::get();
   CloudShaderMan *shaderMan = man->unknown48;
   CloudVertexMan *vertexMan = man->unknown38;
@@ -286,12 +286,12 @@ bool CloudObjReduction::counterRender(bool renderPlane, bool renderMdl) {
   }
   unknown2ae8.beginCounter();
   if (skipPlane) {
-    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_ALWAYS);
+    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_7);
     grlib::CGLibState::setViewport(grlib::LibMainStateViewPort(0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f));
     vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
     shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_13, 3, 1, 1);
     vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
-    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_LEQUAL);
+    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
   } else {
     vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
     shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_13, 1, 1, 1);

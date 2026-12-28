@@ -36,19 +36,19 @@ constexpr int PRIORITY_MAX = 0xff;
 
 namespace {
 // Inferred role: blend functions selected by the packed blend type; original name unknown.
-const GrlBlendFunc unknown003[11] = {GRL_BLEND_FUNC_ZERO,
-                                     GRL_BLEND_FUNC_ONE,
-                                     GRL_BLEND_FUNC_SRC_COLOR,
-                                     GRL_BLEND_FUNC_ONE_MINUS_SRC_COLOR,
-                                     GRL_BLEND_FUNC_SRC_ALPHA,
-                                     GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA,
+const GrlBlendFunc unknown003[11] = {GRL_BLEND_FUNC_UNKNOWN_1,
+                                     GRL_BLEND_FUNC_UNKNOWN_2,
+                                     GRL_BLEND_FUNC_UNKNOWN_3,
+                                     GRL_BLEND_FUNC_UNKNOWN_4,
+                                     GRL_BLEND_FUNC_UNKNOWN_5,
+                                     GRL_BLEND_FUNC_UNKNOWN_6,
                                      GRL_BLEND_FUNC_UNKNOWN_7,
                                      GRL_BLEND_FUNC_UNKNOWN_8,
                                      GRL_BLEND_FUNC_UNKNOWN_9,
-                                     GRL_BLEND_FUNC_ONE_MINUS_DST_COLOR,
+                                     GRL_BLEND_FUNC_UNKNOWN_10,
                                      GRL_BLEND_FUNC_UNKNOWN_11};
 // Inferred role: blend combines selected by the packed blend type; original name unknown.
-const GrlBlendCombine unknown004[5] = {GRL_BLEND_COMBINE_ADD, GRL_BLEND_COMBINE_SUBTRACT, GRL_BLEND_COMBINE_MIN, GRL_BLEND_COMBINE_MAX, GRL_BLEND_COMBINE_UNKNOWN_3};
+const GrlBlendCombine unknown004[5] = {GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_4, GRL_BLEND_COMBINE_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_3};
 // Inferred role: writes the position, the compute index and the transform of a particle, shared by the screen and string attributes; original name unknown.
 inline void unknown005(f32 *uniform, emitter::ParticleObj *particle) {
   memcpy(&uniform[0], &particle->unknown10, sizeof(mm::Vec3NA));
@@ -78,12 +78,12 @@ void RenderGrObj::fxcore_setup_target_update(int index) {
 void RenderGrObj::draw_capture() {
   if (unknown258->unknown060 != nullptr && screen::ScreenRenderManager::isValid()) {
     screen::ScreenRenderManager *screenRenderManager = screen::ScreenRenderManager::getPtr();
-    grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_ALWAYS);
-    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_UNKNOWN_7);
+    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
     unknown258->unknown060->setRenderTarget();
     screenRenderManager->RenderCapScreen(unknown258, unknown258->unknown000->unknown70, unknown258->unknown068->unknown70);
     *unknown258->unknown570 = 1;
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     unknown270 = 0;
   }
 }
@@ -105,10 +105,10 @@ void RenderGrObj::blendReductionToCapture() {
   rect.rows[0][1] = 0.0f;
   rect.rows[0][2] = static_cast<f32>(unknown258->unknown550);
   rect.rows[0][3] = static_cast<f32>(unknown258->unknown554);
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   screenRenderManager->RenderScreen(unknown258, rect, position, color, unknown258->unknown068->unknown70, false, mm::Vec4(0.0f, 0.0f, 1.0f, 1.0f));
   unknown258->unknown000->setRenderTarget();
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
 u32 RenderGrObj::changeShader(u32 type, bool isSimple) {
@@ -130,9 +130,9 @@ u32 RenderGrObj::changeShader(u32 type, bool isSimple) {
 
 void RenderGrObj::set_alpha_mode(int alphaMode, bool isDepthTest) {
   if (isDepthTest) {
-    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_LEQUAL);
+    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
   } else {
-    grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_ALWAYS);
+    grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_UNKNOWN_7);
   }
   if ((alphaMode & 0x9f) != 0) {
     int type = alphaMode & 0xff9f;
@@ -150,39 +150,41 @@ void RenderGrObj::myGX2SetBlendControl(int type) {
     GrlBlendFunc source = unknown003[(type >> 8) & 0xf];
     GrlBlendFunc destination = unknown003[(type >> 12) & 0xf];
     GrlBlendCombine combine = unknown004[type & 0xf];
-    grlib::CGLibColorCtl::setBlendControl(source, destination, combine, source, destination, combine, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(source, destination, combine, source, destination, combine, GRL_LOGIC_TYPE_UNKNOWN_3);
     return;
   }
   switch (type) {
   case 0:
-    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 1:
   case 5:
     grlib::CGLibColorCtl::setBlendControl(
-        GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+        GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 2:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(
+        GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 3:
     grlib::CGLibColorCtl::setBlendControl(
-        GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_UNKNOWN_3, GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_UNKNOWN_3, GRL_LOGIC_TYPE_COPY);
+        GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_3, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_3, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 4:
     grlib::CGLibColorCtl::setBlendControl(
-        GRL_BLEND_FUNC_ONE_MINUS_DST_COLOR, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE_MINUS_DST_COLOR, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+        GRL_BLEND_FUNC_UNKNOWN_10, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_10, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 6:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(
+        GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 7:
     grlib::CGLibColorCtl::setBlendControl(
-        GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+        GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 8:
     grlib::CGLibColorCtl::setBlendControl(
-        GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_UNKNOWN_3, GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_UNKNOWN_3, GRL_LOGIC_TYPE_COPY);
+        GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_3, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_3, GRL_LOGIC_TYPE_UNKNOWN_3);
     // The original has no break here and asserts after setting the blend (original bug, reproduced).
   default:
 #line 1570

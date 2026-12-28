@@ -917,7 +917,7 @@ void DrPixlPostMan::renderDownDepth(bool isDepth, bool isTemporal, bool isEtc) {
     if (isEtc) {
       targets.push_back(unknowne8);
     }
-    grlib::CGLibDepthCtl::setDepthControl(true, true, GRL_COMPARE_ALWAYS);
+    grlib::CGLibDepthCtl::setDepthControl(true, true, GRL_COMPARE_UNKNOWN_7);
   }
   if (targets.size() != 0) {
     target->setRenderTargetImpl(targets.begin(), targets.size(), depthBuffer);

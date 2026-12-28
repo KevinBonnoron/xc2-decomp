@@ -5,39 +5,43 @@ namespace mm {
 struct Col4;
 } // namespace mm
 
+// The original enumerator names are unknown.
 enum GrlBlendFunc {
-  GRL_BLEND_FUNC_ZERO = 1,
-  GRL_BLEND_FUNC_ONE = 2,
-  GRL_BLEND_FUNC_SRC_COLOR = 3,
-  GRL_BLEND_FUNC_ONE_MINUS_SRC_COLOR = 4,
-  GRL_BLEND_FUNC_SRC_ALPHA = 5,
-  GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA = 6,
+  GRL_BLEND_FUNC_UNKNOWN_1 = 1, // Inferred role: zero.
+  GRL_BLEND_FUNC_UNKNOWN_2 = 2, // Inferred role: one.
+  GRL_BLEND_FUNC_UNKNOWN_3 = 3, // Inferred role: source color.
+  GRL_BLEND_FUNC_UNKNOWN_4 = 4, // Inferred role: one minus source color.
+  GRL_BLEND_FUNC_UNKNOWN_5 = 5, // Inferred role: source alpha.
+  GRL_BLEND_FUNC_UNKNOWN_6 = 6, // Inferred role: one minus source alpha.
   GRL_BLEND_FUNC_UNKNOWN_7 = 7,
   GRL_BLEND_FUNC_UNKNOWN_8 = 8,
   GRL_BLEND_FUNC_UNKNOWN_9 = 9,
-  GRL_BLEND_FUNC_ONE_MINUS_DST_COLOR = 10,
+  GRL_BLEND_FUNC_UNKNOWN_10 = 10, // Inferred role: one minus destination color.
   GRL_BLEND_FUNC_UNKNOWN_11 = 11,
 };
 
+// The original enumerator names are unknown.
 enum GrlBlendCombine {
-  GRL_BLEND_COMBINE_ADD = 1,
-  GRL_BLEND_COMBINE_SUBTRACT = 2,
+  GRL_BLEND_COMBINE_UNKNOWN_1 = 1, // Inferred role: add.
+  GRL_BLEND_COMBINE_UNKNOWN_2 = 2, // Inferred role: subtract.
   GRL_BLEND_COMBINE_UNKNOWN_3 = 3,
-  GRL_BLEND_COMBINE_MIN = 4,
-  GRL_BLEND_COMBINE_MAX = 5,
+  GRL_BLEND_COMBINE_UNKNOWN_4 = 4, // Inferred role: minimum.
+  GRL_BLEND_COMBINE_UNKNOWN_5 = 5, // Inferred role: maximum.
 };
 
+// The original enumerator names are unknown.
 enum GrlLogicType {
-  GRL_LOGIC_TYPE_COPY = 3,
-  GRL_LOGIC_TYPE_OR = 7,
+  GRL_LOGIC_TYPE_UNKNOWN_3 = 3, // Inferred role: copy.
+  GRL_LOGIC_TYPE_UNKNOWN_7 = 7, // Inferred role: or.
 };
 
 namespace grlib {
 
+// The original enumerator names are unknown.
 enum GrlMrtType {
-  GRL_MRT_TYPE_0,
-  GRL_MRT_TYPE_1,
-  GRL_MRT_TYPE_2,
+  GRL_MRT_TYPE_UNKNOWN_0, // Inferred role: color target 0.
+  GRL_MRT_TYPE_UNKNOWN_1, // Inferred role: color target 1.
+  GRL_MRT_TYPE_UNKNOWN_2, // Inferred role: color target 2.
   GRL_MRT_TYPE_UNKNOWN_3,
   GRL_MRT_TYPE_UNKNOWN_4,
 };

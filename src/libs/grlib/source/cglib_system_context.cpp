@@ -146,7 +146,7 @@ void CGLibSystemContext::releaseDelaySampler(CGLibBuffResSamObj *sampler) {
 }
 
 void CGLibSystemContext::releaseDelayVertex(CGLibMemType &memType) {
-  if (memType.unknown08 != CGLibMemType::TYPE_EXTERNAL) {
+  if (memType.unknown08 != CGLibMemType::TYPE_UNKNOWN_5) {
     ml::CS lock(getCriticalSection());
     CGLibReleaseObj *obj = unknowneb8.createObj();
     reinterpret_cast<CGLibMemType &>(obj->unknown00) = memType;
@@ -154,7 +154,7 @@ void CGLibSystemContext::releaseDelayVertex(CGLibMemType &memType) {
     obj->unknown00.unknown1a = 3;
   }
   memType.m_buffer = nullptr;
-  memType.unknown08 = CGLibMemType::TYPE_EXTERNAL;
+  memType.unknown08 = CGLibMemType::TYPE_UNKNOWN_5;
 }
 
 void CGLibSystemContext::getUniformoGpuAddress(u64 &address, const CGLibMemType &memType) {
@@ -268,8 +268,8 @@ void CGLibDisplay::resize(u32 width, u32 height) {
   unknownfca = true;
   unknown000[0].unknown70->unknown10 |= CGLibTextureBuffer::FLAG_UNKNOWN_2;
   unknown000[1].unknown70->unknown10 |= CGLibTextureBuffer::FLAG_UNKNOWN_2;
-  unknown000[0].setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA8, false, 0);
-  unknown000[1].setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA8, false, 0);
+  unknown000[0].setTextureInfo(width, height, GRL_SURFACE_FORMAT_UNKNOWN_37, false, 0);
+  unknown000[1].setTextureInfo(width, height, GRL_SURFACE_FORMAT_UNKNOWN_37, false, 0);
   unknown790.setTextureInfo(width, height, GRL_DEPTH_FORMAT_UNKNOWN_3, false, 0);
   memset(unknown000[0].unknown70->m_buffer, 0, unknown000[0].unknown70->unknown30);
   memset(unknown000[1].unknown70->m_buffer, 0, unknown000[1].unknown70->unknown30);

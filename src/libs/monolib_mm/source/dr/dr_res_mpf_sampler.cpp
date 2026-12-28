@@ -34,20 +34,20 @@ void DrResMpfSampler::setupSampler(const MdsMpfMatInfoHeader *header) {
       flags = 0;
       break;
     }
-    unknown08[i]->initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
-    GrlTexClamp clampS = GRL_TEX_CLAMP_REPEAT;
+    unknown08[i]->initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_1);
+    GrlTexClamp clampS = GRL_TEX_CLAMP_UNKNOWN_0;
     if (!(flags & 1)) {
-      clampS = (flags & 4) ? GRL_TEX_CLAMP_MIRRORED_REPEAT : GRL_TEX_CLAMP_CLAMP;
+      clampS = (flags & 4) ? GRL_TEX_CLAMP_UNKNOWN_1 : GRL_TEX_CLAMP_UNKNOWN_2;
     }
-    GrlTexClamp clampT = GRL_TEX_CLAMP_REPEAT;
+    GrlTexClamp clampT = GRL_TEX_CLAMP_UNKNOWN_0;
     if (!(flags & 2)) {
-      clampT = (flags & 8) ? GRL_TEX_CLAMP_MIRRORED_REPEAT : GRL_TEX_CLAMP_CLAMP;
+      clampT = (flags & 8) ? GRL_TEX_CLAMP_UNKNOWN_1 : GRL_TEX_CLAMP_UNKNOWN_2;
     }
-    unknown08[i]->setClamp(clampS, clampT, GRL_TEX_CLAMP_CLAMP);
+    unknown08[i]->setClamp(clampS, clampT, GRL_TEX_CLAMP_UNKNOWN_2);
     if (flags & 0x10) {
-      unknown08[i]->setFilter(GRL_TEX_MAG_FILTER_NEAREST, GRL_TEX_MIN_FILTER_UNKNOWN_2, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
+      unknown08[i]->setFilter(GRL_TEX_MAG_FILTER_UNKNOWN_0, GRL_TEX_MIN_FILTER_UNKNOWN_2, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
     } else {
-      unknown08[i]->setFilter(GRL_TEX_MAG_FILTER_LINEAR, GRL_TEX_MIN_FILTER_UNKNOWN_5, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
+      unknown08[i]->setFilter(GRL_TEX_MAG_FILTER_UNKNOWN_1, GRL_TEX_MIN_FILTER_UNKNOWN_5, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
     }
     unknown08[i]->updateData();
   }

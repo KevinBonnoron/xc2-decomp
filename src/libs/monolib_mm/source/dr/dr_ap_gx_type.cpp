@@ -9,69 +9,71 @@ namespace ml {
 
 // Inferred role: stencil operations; original name unknown.
 static const GrlStencil unknown002[] = {
-    GRL_STENCIL_KEEP,
-    GRL_STENCIL_ZERO,
-    GRL_STENCIL_REPLACE,
-    GRL_STENCIL_INCR,
-    GRL_STENCIL_DECR,
-    GRL_STENCIL_INVERT,
-    GRL_STENCIL_INCR_WRAP,
-    GRL_STENCIL_DECR_WRAP,
+    GRL_STENCIL_UNKNOWN_1,
+    GRL_STENCIL_UNKNOWN_2,
+    GRL_STENCIL_UNKNOWN_3,
+    GRL_STENCIL_UNKNOWN_4,
+    GRL_STENCIL_UNKNOWN_5,
+    GRL_STENCIL_UNKNOWN_6,
+    GRL_STENCIL_UNKNOWN_7,
+    GRL_STENCIL_UNKNOWN_8,
 };
 
 // Inferred role: compare functions; original name unknown.
 static const GrlCompare unknown003[] = {
-    GRL_COMPARE_NEVER,
-    GRL_COMPARE_LESS,
-    GRL_COMPARE_EQUAL,
-    GRL_COMPARE_LEQUAL,
-    GRL_COMPARE_GREATER,
-    GRL_COMPARE_NOTEQUAL,
-    GRL_COMPARE_GEQUAL,
-    GRL_COMPARE_ALWAYS,
+    GRL_COMPARE_UNKNOWN_0,
+    GRL_COMPARE_UNKNOWN_1,
+    GRL_COMPARE_UNKNOWN_2,
+    GRL_COMPARE_UNKNOWN_3,
+    GRL_COMPARE_UNKNOWN_4,
+    GRL_COMPARE_UNKNOWN_5,
+    GRL_COMPARE_UNKNOWN_6,
+    GRL_COMPARE_UNKNOWN_7,
 };
 
 void DrAPGxType::setupScreenQuads(bool isBlend) {
   if (isBlend) {
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   } else {
-    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   }
-  grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_ALWAYS);
+  grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_UNKNOWN_7);
   grlib::CGLibPolygon::setCullingOff();
 }
 
 void DrAPGxType::setupScreenQuadsWithAlpha() {
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ZERO, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ZERO, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
-  grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_ALWAYS);
+  grlib::CGLibColorCtl::setBlendControl(
+      GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+  grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_UNKNOWN_7);
   grlib::CGLibPolygon::setCullingOff();
 }
 
 void DrAPGxType::setupAlphaAddMaterial() {
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
-  grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_ALWAYS);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+  grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_UNKNOWN_7);
   grlib::CGLibPolygon::setCullingOff();
 }
 
 void DrAPGxType::setupBloomAddMaterial(GrlBlendFunc source, GrlBlendFunc destination) {
-  grlib::CGLibColorCtl::setBlendControl(source, destination, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
-  grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_ALWAYS);
+  grlib::CGLibColorCtl::setBlendControl(source, destination, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+  grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_UNKNOWN_7);
   grlib::CGLibPolygon::setCullingOff();
 }
 
 void DrAPGxType::beginOccQuery() {
   grlib::CGLibPolygon::setCullingOff();
   grlib::CGLibColorCtl::setColorBufferOff();
-  grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_LEQUAL);
+  grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_UNKNOWN_3);
 }
 
 void DrAPGxType::endOccQuery() { grlib::CGLibColorCtl::setColorBufferOn(); }
 
 void DrAPGxType::beginMaxBlend() {
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_MAX, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_MAX, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(
+      GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_5, GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
-void DrAPGxType::endMaxBlend() { grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY); }
+void DrAPGxType::endMaxBlend() { grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3); }
 
 void DrAPGxType::beginShadow() { grlib::CGLibColorCtl::setColorBufferOff(); }
 
@@ -83,7 +85,7 @@ void DrAPGxType::endSimpleShadow() { grlib::CGLibColorCtl::setColorChannelMask(t
 
 void DrAPGxType::shadowCacheSetup() {
   grlib::CGLibColorCtl::setColorBufferOff();
-  grlib::CGLibDepthCtl::setDepthControl(true, true, GRL_COMPARE_ALWAYS);
+  grlib::CGLibDepthCtl::setDepthControl(true, true, GRL_COMPARE_UNKNOWN_7);
   grlib::CGLibPolygon::setCullingOff();
 }
 
@@ -109,7 +111,7 @@ void DrAPGxType::setupCullingFront() { grlib::CGLibPolygon::setCullingFront(); }
 
 void DrAPGxType::setupCullingBack() { grlib::CGLibPolygon::setCullingBack(); }
 
-void DrAPGxType::setupStencilPrePassReset() { grlib::CGLibDepthCtl::setDepthControl(true, true, GRL_COMPARE_LESS); }
+void DrAPGxType::setupStencilPrePassReset() { grlib::CGLibDepthCtl::setDepthControl(true, true, GRL_COMPARE_UNKNOWN_1); }
 
 void DrAPGxType::setupStencilTest(u8 isTest, u8 isWrite, int compare, u8 isStencil, u32 ref, u32 mask, int stencilCompare, int fail, int depthFail, int pass) {
   grlib::CGLibDepthCtl::setDepthStencilControl(isTest, isWrite, unknown003[compare], isStencil, unknown003[stencilCompare], ref, mask, mask, unknown002[fail], unknown002[depthFail], unknown002[pass]);
@@ -127,39 +129,39 @@ void DrAPGxType::setupDepthContl(u8 isTest, u8 isWrite, int compare) { grlib::CG
 void DrAPGxType::setupBlend(int blend) {
   switch (blend) {
   case 11:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_COLOR, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_OR);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_3, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_7);
     break;
   case 9:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_COLOR, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_4, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 8:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_COLOR, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_3, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 7:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 6:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 5:
   case 10:
     grlib::CGLibColorCtl::setBlendControl(
-        GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_SRC_COLOR, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+        GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_3, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 4:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_COLOR, GRL_BLEND_FUNC_ONE_MINUS_SRC_COLOR, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_3, GRL_BLEND_FUNC_UNKNOWN_4, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 3:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE_MINUS_DST_COLOR, GRL_BLEND_FUNC_ZERO, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_10, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 2:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   case 1:
-    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   default:
-    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
     break;
   }
 }

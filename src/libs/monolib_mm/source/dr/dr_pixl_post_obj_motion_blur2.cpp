@@ -263,7 +263,7 @@ void DrPixlPostObjMotionBlur2::lastRender() {
   apCache->beginTexSampling(2, 0);
   apCache->setTexture(*unknown48->unknown70, velocityLocation);
   grlib::CGLibCtlVertex::setVertex(*unknown50[unknown60]);
-  grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, unknown50[unknown60]->unknown08);
+  grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, unknown50[unknown60]->unknown08);
   DrAPGxType::setupBlend(0);
 }
 
@@ -347,7 +347,7 @@ void DrPixlPostObjMotionBlur2::renderCalcBlur() {
   uniform.updateData();
   uniform.setUniformBlock();
   grlib::CGLibCtlVertex::setVertex(*unknown50[unknown60]);
-  grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, unknown50[unknown60]->unknown08);
+  grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, unknown50[unknown60]->unknown08);
   unknown20->setColorInvalidate();
 }
 

@@ -37,17 +37,17 @@ struct Col4;
 namespace grlib {
 struct CGLibTexSwizzle;
 
-void CGLibColorBuffer::release() { unknown0c &= ~FLAG_INITIALIZED; }
+void CGLibColorBuffer::release() { unknown0c &= ~FLAG_UNKNOWN_0; }
 
 void CGLibTextureBuffer::delayRelease() {
-  if ((unknown10 & (FLAG_INITIALIZED | FLAG_OWN_BUFFER)) == 0) {
+  if ((unknown10 & (FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1)) == 0) {
     return;
   }
-  void *buffer = (unknown10 & FLAG_OWN_BUFFER) ? m_buffer : nullptr;
-  NVNtexture *texture = (unknown10 & FLAG_INITIALIZED) ? unknown18 : nullptr;
+  void *buffer = (unknown10 & FLAG_UNKNOWN_1) ? m_buffer : nullptr;
+  NVNtexture *texture = (unknown10 & FLAG_UNKNOWN_0) ? unknown18 : nullptr;
   m_buffer = nullptr;
   unknown30 = 0;
-  unknown10 &= ~(FLAG_INITIALIZED | FLAG_OWN_BUFFER);
+  unknown10 &= ~(FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1);
   context::CGLibSystemContext::get()->releaseDelayTexture(texture, buffer, unknown34, unknown38);
   unknown34 = -1;
   unknown38 = -1;
@@ -351,7 +351,7 @@ void CGLibTexture::createColorTextureMipMapBuff(CGLibColorBuffer *colorBuffers, 
     colorBuffer.m_mipmap = level;
     colorBuffer.m_slice = 0;
     colorBuffer.m_format = format;
-    colorBuffer.unknown0c = CGLibColorBuffer::FLAG_INITIALIZED;
+    colorBuffer.unknown0c = CGLibColorBuffer::FLAG_UNKNOWN_0;
     width >>= 1;
     height >>= 1;
     colorBuffer.unknown38 = texture.unknown18;
@@ -395,7 +395,7 @@ void CGLibTexture::createVolumeColorTextureBuff(CGLibColorBuffer *colorBuffers, 
     colorBuffer.m_mipmap = 0;
     colorBuffer.m_slice = i;
     colorBuffer.m_format = format;
-    colorBuffer.unknown0c = CGLibColorBuffer::FLAG_INITIALIZED;
+    colorBuffer.unknown0c = CGLibColorBuffer::FLAG_UNKNOWN_0;
   }
 }
 
@@ -601,14 +601,14 @@ void CGLibRenderTarget1D::clearIntTexture(const int *color, GrlClaerMask mask) {
 void CGLibRenderTarget1D::setRenderTarget() {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknownb8, 1.0f, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78, GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::endRegisterRenderTarget();
 }
 
 void CGLibRenderTarget1D::setRenderTarget(CGLibDepthBuffer &depthBuffer) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknownb8, 1.0f, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78, GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::setRegisterDepthTarget(depthBuffer);
   CGLibState::endRegisterRenderTarget();
 }
@@ -628,14 +628,14 @@ void CGLibRenderTargetMipMap::clearIntTexture(u32 mipmap, const int *color, GrlC
 void CGLibRenderTargetMipMap::setRenderTarget(u32 mipmap) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown78[mipmap].getWidth(), unknown78[mipmap].getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78[mipmap], GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78[mipmap], GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::endRegisterRenderTarget();
 }
 
 void CGLibRenderTargetMipMap::setRenderTarget(u32 mipmap, CGLibDepthBuffer &depthBuffer) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown78[mipmap].getWidth(), unknown78[mipmap].getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78[mipmap], GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78[mipmap], GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::setRegisterDepthTarget(depthBuffer);
   CGLibState::endRegisterRenderTarget();
 }
@@ -661,14 +661,14 @@ void CGLibRenderCubeMapMipMap::setRegisterRenderTarget(GrlCubeMapFace face, u32 
 void CGLibRenderCubeMapMipMap::setRenderTarget(GrlCubeMapFace face, u32 mipmap) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown78[face][mipmap].getWidth(), unknown78[face][mipmap].getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78[face][mipmap], GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78[face][mipmap], GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::endRegisterRenderTarget();
 }
 
 void CGLibRenderCubeMapMipMap::setRenderTarget(GrlCubeMapFace face, u32 mipmap, CGLibDepthBuffer &depthBuffer) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown78[face][mipmap].getWidth(), unknown78[face][mipmap].getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78[face][mipmap], GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78[face][mipmap], GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::setRegisterDepthTarget(depthBuffer);
   CGLibState::endRegisterRenderTarget();
 }
@@ -690,8 +690,8 @@ void CGLibRenderTarget::setRenderTarget() { setRenderTargetImpl(nullptr, 0, null
 void CGLibRenderTarget::setRenderTarget(CGLibColorBuffer &colorBuffer) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknownbc, unknownc0, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78, GRL_MRT_TYPE_0);
-  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_1);
+  CGLibState::setRegisterRenderTarget(unknown78, GRL_MRT_TYPE_UNKNOWN_0);
+  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_UNKNOWN_1);
   CGLibState::endRegisterRenderTarget();
 }
 
@@ -730,7 +730,7 @@ void CGLibRenderTarget::setRenderTarget(CGLibRenderTarget &target1, CGLibRenderT
 void CGLibRenderTarget::setRenderTargetImpl(CGLibRenderTarget **targets, u64 count, CGLibDepthBuffer *depthBuffer) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknownbc, unknownc0, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78, GRL_MRT_TYPE_UNKNOWN_0);
   for (u64 i = 0; i < count; i++) {
     CGLibState::setRegisterRenderTarget(*targets[i], static_cast<GrlMrtType>(i + 1));
   }
@@ -757,14 +757,14 @@ void CGLibRenderCubeMap::setRegisterRenderTarget(GrlCubeMapFace face, GrlMrtType
 void CGLibRenderCubeMap::setRenderTarget(GrlCubeMapFace face) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown1fc, unknown200, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78[face], GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78[face], GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::endRegisterRenderTarget();
 }
 
 void CGLibRenderCubeMap::setRenderTarget(GrlCubeMapFace face, CGLibDepthBuffer &depthBuffer) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown1fc, unknown200, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78[face], GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78[face], GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::setRegisterDepthTarget(depthBuffer);
   CGLibState::endRegisterRenderTarget();
 }
@@ -780,14 +780,14 @@ void CGLibRenderVolume::clearIntTexture(u32 slice, const int *color, GrlClaerMas
 void CGLibRenderVolume::setRenderTarget(u32 slice) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown84, unknown88, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78[slice], GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78[slice], GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::endRegisterRenderTarget();
 }
 
 void CGLibRenderVolume::setRenderTarget(u32 slice, CGLibDepthBuffer &depthBuffer) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown84, unknown88, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78[slice], GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(unknown78[slice], GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::setRegisterDepthTarget(depthBuffer);
   CGLibState::endRegisterRenderTarget();
 }
@@ -795,8 +795,8 @@ void CGLibRenderVolume::setRenderTarget(u32 slice, CGLibDepthBuffer &depthBuffer
 void CGLibRenderVolume::setRenderTarget(u32 slice, CGLibRenderVolume &target) {
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown84, unknown88, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(unknown78[slice], GRL_MRT_TYPE_0);
-  CGLibState::setRegisterRenderTarget(target.unknown78[slice], GRL_MRT_TYPE_1);
+  CGLibState::setRegisterRenderTarget(unknown78[slice], GRL_MRT_TYPE_UNKNOWN_0);
+  CGLibState::setRegisterRenderTarget(target.unknown78[slice], GRL_MRT_TYPE_UNKNOWN_1);
   CGLibState::endRegisterRenderTarget();
 }
 
@@ -873,7 +873,7 @@ void CGLibRenderArray::setRenderTarget(u32 slice) {
   CGLibColorBuffer &colorBuffer = unknown78[slice];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown84, unknown88, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::endRegisterRenderTarget();
 }
 
@@ -881,8 +881,8 @@ void CGLibRenderArray::setRenderTarget(u32 slice, CGLibColorBuffer &colorBuffer)
   CGLibColorBuffer &target = unknown78[slice];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown84, unknown88, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
-  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_1);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
+  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_UNKNOWN_1);
   CGLibState::endRegisterRenderTarget();
 }
 
@@ -890,7 +890,7 @@ void CGLibRenderArray::setRenderTarget(u32 slice, CGLibDepthBuffer &depthBuffer)
   CGLibColorBuffer &target = unknown78[slice];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, unknown84, unknown88, 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::setRegisterDepthTarget(depthBuffer);
   CGLibState::endRegisterRenderTarget();
 }
@@ -899,7 +899,7 @@ void CGLibRenderArray::setMipmapRenderTarget(u32 slice, u32 mipmap) {
   CGLibColorBuffer &target = unknown78[slice + unknown8c * mipmap];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, target.getWidth(), target.getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::endRegisterRenderTarget();
 }
 
@@ -907,8 +907,8 @@ void CGLibRenderArray::setMipmapRenderTarget(u32 slice, u32 mipmap, CGLibColorBu
   CGLibColorBuffer &target = unknown78[slice + unknown8c * mipmap];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, target.getWidth(), target.getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
-  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_1);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
+  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_UNKNOWN_1);
   CGLibState::endRegisterRenderTarget();
 }
 
@@ -916,7 +916,7 @@ void CGLibRenderArray::setMipmapRenderTarget(u32 slice, u32 mipmap, CGLibDepthBu
   CGLibColorBuffer &target = unknown78[slice + unknown8c * mipmap];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, target.getWidth(), target.getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::setRegisterDepthTarget(depthBuffer);
   CGLibState::endRegisterRenderTarget();
 }
@@ -978,7 +978,7 @@ void CGLibRenderArrayCubeMap::setRenderTarget(GrlCubeMapFace face, u32 slice) {
   CGLibColorBuffer &target = unknown78[getFaceBufferNum() * face + slice];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, target.getWidth(), target.getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::endRegisterRenderTarget();
 }
 
@@ -986,8 +986,8 @@ void CGLibRenderArrayCubeMap::setRenderTarget(GrlCubeMapFace face, u32 slice, CG
   CGLibColorBuffer &target = unknown78[getFaceBufferNum() * face + slice];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, target.getWidth(), target.getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
-  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_1);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
+  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_UNKNOWN_1);
   CGLibState::endRegisterRenderTarget();
 }
 
@@ -995,7 +995,7 @@ void CGLibRenderArrayCubeMap::setRenderTarget(GrlCubeMapFace face, u32 slice, CG
   CGLibColorBuffer &target = unknown78[getFaceBufferNum() * face + slice];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, target.getWidth(), target.getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::setRegisterDepthTarget(depthBuffer);
   CGLibState::endRegisterRenderTarget();
 }
@@ -1004,7 +1004,7 @@ void CGLibRenderArrayCubeMap::setMipmapRenderTarget(GrlCubeMapFace face, u32 sli
   CGLibColorBuffer &target = unknown78[getFaceBufferNum() * face + slice + unknown8c * mipmap];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, target.getWidth(), target.getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::endRegisterRenderTarget();
 }
 
@@ -1012,8 +1012,8 @@ void CGLibRenderArrayCubeMap::setMipmapRenderTarget(GrlCubeMapFace face, u32 sli
   CGLibColorBuffer &target = unknown78[getFaceBufferNum() * face + slice + unknown8c * mipmap];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, target.getWidth(), target.getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
-  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_1);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
+  CGLibState::setRegisterRenderTarget(colorBuffer, GRL_MRT_TYPE_UNKNOWN_1);
   CGLibState::endRegisterRenderTarget();
 }
 
@@ -1021,7 +1021,7 @@ void CGLibRenderArrayCubeMap::setMipmapRenderTarget(GrlCubeMapFace face, u32 sli
   CGLibColorBuffer &target = unknown78[getFaceBufferNum() * face + slice + unknown8c * mipmap];
   CGLibState::setViewport(LibMainStateViewPort(0.0f, 0.0f, target.getWidth(), target.getHeight(), 0.0f, 1.0f));
   CGLibState::beginRegisterRenderTarget();
-  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_0);
+  CGLibState::setRegisterRenderTarget(target, GRL_MRT_TYPE_UNKNOWN_0);
   CGLibState::setRegisterDepthTarget(depthBuffer);
   CGLibState::endRegisterRenderTarget();
 }
@@ -1031,14 +1031,14 @@ const CGLibColorBuffer *CGLibRenderArrayCubeMap::getColorBuffer(GrlCubeMapFace f
 const CGLibColorBuffer *CGLibRenderArrayCubeMap::getMipmapColorBuffer(GrlCubeMapFace face, u32 slice, u32 mipmap) const { return &unknown78[getFaceBufferNum() * face + slice + unknown8c * mipmap]; }
 
 void CGLibDepthBuffer::delayRelease() {
-  if ((unknown08 & (FLAG_INITIALIZED | FLAG_OWN_BUFFER)) == 0) {
+  if ((unknown08 & (FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1)) == 0) {
     return;
   }
-  void *buffer = (unknown08 & FLAG_OWN_BUFFER) ? m_buffer : nullptr;
+  void *buffer = (unknown08 & FLAG_UNKNOWN_1) ? m_buffer : nullptr;
   m_buffer = nullptr;
   unknown28 = 0;
-  NVNtexture *texture = (unknown08 & FLAG_INITIALIZED) ? unknown10 : nullptr;
-  unknown08 &= ~(FLAG_INITIALIZED | FLAG_OWN_BUFFER);
+  NVNtexture *texture = (unknown08 & FLAG_UNKNOWN_0) ? unknown10 : nullptr;
+  unknown08 &= ~(FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1);
   context::CGLibSystemContext::get()->releaseDelayTexture(texture, buffer, -1, -1);
 }
 
@@ -1055,7 +1055,7 @@ CGLibTextureBuffer::CGLibTextureBuffer() {
 CGLibTextureBuffer::~CGLibTextureBuffer() { release(); }
 
 void CGLibTextureBuffer::release() {
-  if (unknown10 & FLAG_OWN_BUFFER) {
+  if (unknown10 & FLAG_UNKNOWN_1) {
     if (m_buffer != nullptr) {
       mtl::MemManager::deallocate(m_buffer, 0, false);
       m_buffer = nullptr;
@@ -1065,7 +1065,7 @@ void CGLibTextureBuffer::release() {
   }
   unknown30 = 0;
   unknown20 = 0;
-  if (unknown10 & FLAG_INITIALIZED) {
+  if (unknown10 & FLAG_UNKNOWN_0) {
     nvnTextureFinalize(unknown18);
     context::CGLibSystemContext::get()->unknowne60.freeBuffer(unknown18);
   }
@@ -1078,7 +1078,7 @@ void CGLibTextureBuffer::release() {
     context::CGLibSystemContext::get()->unknown538.freeID(unknown38);
     unknown38 = -1;
   }
-  unknown10 &= ~(FLAG_INITIALIZED | FLAG_OWN_BUFFER);
+  unknown10 &= ~(FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1);
 }
 
 u16 CGLibTextureBuffer::getSlice() const { return m_slice; }
@@ -1093,7 +1093,7 @@ void CGLibTextureBuffer::setTexturePass(CGLibTextureBuffer &texture) {}
 
 void CGLibTextureBuffer::invalidate() {}
 
-bool CGLibTextureBuffer::isInitialized() const { return unknown10 & FLAG_INITIALIZED; }
+bool CGLibTextureBuffer::isInitialized() const { return unknown10 & FLAG_UNKNOWN_0; }
 
 f32 CGLibTextureBuffer::get1PixelTextureInfo() {
   f32 info;
@@ -1133,75 +1133,75 @@ u32 CGLibColorBuffer::getImageSize() const {
 
 u32 CGLibColorBuffer::get1PixelImageSize() const {
   switch (m_format) {
-  case GRL_SURFACE_FORMAT_R8:
-  case GRL_SURFACE_FORMAT_R8SN:
-  case GRL_SURFACE_FORMAT_R8UI:
-  case GRL_SURFACE_FORMAT_R8I:
-  case GRL_SURFACE_FORMAT_RGBA_DXT1:
-  case GRL_SURFACE_FORMAT_RGBA_DXT1_SRGB:
-  case GRL_SURFACE_FORMAT_RGTC1_UNORM:
-  case GRL_SURFACE_FORMAT_RGTC1_SNORM:
+  case GRL_SURFACE_FORMAT_UNKNOWN_1:
+  case GRL_SURFACE_FORMAT_UNKNOWN_2:
+  case GRL_SURFACE_FORMAT_UNKNOWN_3:
+  case GRL_SURFACE_FORMAT_UNKNOWN_4:
+  case GRL_SURFACE_FORMAT_UNKNOWN_66:
+  case GRL_SURFACE_FORMAT_UNKNOWN_70:
+  case GRL_SURFACE_FORMAT_UNKNOWN_73:
+  case GRL_SURFACE_FORMAT_UNKNOWN_74:
     return 1;
-  case GRL_SURFACE_FORMAT_R16F:
-  case GRL_SURFACE_FORMAT_R16:
-  case GRL_SURFACE_FORMAT_R16SN:
-  case GRL_SURFACE_FORMAT_R16UI:
-  case GRL_SURFACE_FORMAT_R16I:
-  case GRL_SURFACE_FORMAT_RG8:
-  case GRL_SURFACE_FORMAT_RG8SN:
-  case GRL_SURFACE_FORMAT_RG8UI:
-  case GRL_SURFACE_FORMAT_RG8I:
-  case GRL_SURFACE_FORMAT_RGBA4:
-  case GRL_SURFACE_FORMAT_RGB5A1:
-  case GRL_SURFACE_FORMAT_RGB565:
-  case GRL_SURFACE_FORMAT_RGBA_DXT3:
-  case GRL_SURFACE_FORMAT_RGBA_DXT5:
-  case GRL_SURFACE_FORMAT_RGBA_DXT3_SRGB:
-  case GRL_SURFACE_FORMAT_RGBA_DXT5_SRGB:
-  case GRL_SURFACE_FORMAT_RGTC2_UNORM:
-  case GRL_SURFACE_FORMAT_RGTC2_SNORM:
+  case GRL_SURFACE_FORMAT_UNKNOWN_5:
+  case GRL_SURFACE_FORMAT_UNKNOWN_6:
+  case GRL_SURFACE_FORMAT_UNKNOWN_7:
+  case GRL_SURFACE_FORMAT_UNKNOWN_8:
+  case GRL_SURFACE_FORMAT_UNKNOWN_9:
+  case GRL_SURFACE_FORMAT_UNKNOWN_13:
+  case GRL_SURFACE_FORMAT_UNKNOWN_14:
+  case GRL_SURFACE_FORMAT_UNKNOWN_15:
+  case GRL_SURFACE_FORMAT_UNKNOWN_16:
+  case GRL_SURFACE_FORMAT_UNKNOWN_57:
+  case GRL_SURFACE_FORMAT_UNKNOWN_59:
+  case GRL_SURFACE_FORMAT_UNKNOWN_60:
+  case GRL_SURFACE_FORMAT_UNKNOWN_67:
+  case GRL_SURFACE_FORMAT_UNKNOWN_68:
+  case GRL_SURFACE_FORMAT_UNKNOWN_71:
+  case GRL_SURFACE_FORMAT_UNKNOWN_72:
+  case GRL_SURFACE_FORMAT_UNKNOWN_75:
+  case GRL_SURFACE_FORMAT_UNKNOWN_76:
     return 2;
-  case GRL_SURFACE_FORMAT_R32F:
-  case GRL_SURFACE_FORMAT_R32UI:
-  case GRL_SURFACE_FORMAT_R32I:
-  case GRL_SURFACE_FORMAT_RG16F:
-  case GRL_SURFACE_FORMAT_RG16:
-  case GRL_SURFACE_FORMAT_RG16SN:
-  case GRL_SURFACE_FORMAT_RG16UI:
-  case GRL_SURFACE_FORMAT_RG16I:
-  case GRL_SURFACE_FORMAT_RGBA8:
-  case GRL_SURFACE_FORMAT_RGBA8SN:
-  case GRL_SURFACE_FORMAT_RGBA8UI:
-  case GRL_SURFACE_FORMAT_RGBA8I:
-  case GRL_SURFACE_FORMAT_DEPTH24_STENCIL8:
-  case GRL_SURFACE_FORMAT_DEPTH32F_STENCIL8:
-  case GRL_SURFACE_FORMAT_RGBA8_SRGB:
-  case GRL_SURFACE_FORMAT_RGB10A2:
-  case GRL_SURFACE_FORMAT_RGB10A2UI:
-  case GRL_SURFACE_FORMAT_R11G11B10F:
-  case GRL_SURFACE_FORMAT_BPTC_UNORM:
-  case GRL_SURFACE_FORMAT_BPTC_SIGNED_FLOAT:
-  case GRL_SURFACE_FORMAT_BPTC_UNSIGNED_FLOAT:
+  case GRL_SURFACE_FORMAT_UNKNOWN_10:
+  case GRL_SURFACE_FORMAT_UNKNOWN_11:
+  case GRL_SURFACE_FORMAT_UNKNOWN_12:
+  case GRL_SURFACE_FORMAT_UNKNOWN_17:
+  case GRL_SURFACE_FORMAT_UNKNOWN_18:
+  case GRL_SURFACE_FORMAT_UNKNOWN_19:
+  case GRL_SURFACE_FORMAT_UNKNOWN_20:
+  case GRL_SURFACE_FORMAT_UNKNOWN_21:
+  case GRL_SURFACE_FORMAT_UNKNOWN_37:
+  case GRL_SURFACE_FORMAT_UNKNOWN_38:
+  case GRL_SURFACE_FORMAT_UNKNOWN_39:
+  case GRL_SURFACE_FORMAT_UNKNOWN_40:
+  case GRL_SURFACE_FORMAT_UNKNOWN_53:
+  case GRL_SURFACE_FORMAT_UNKNOWN_54:
+  case GRL_SURFACE_FORMAT_UNKNOWN_56:
+  case GRL_SURFACE_FORMAT_UNKNOWN_61:
+  case GRL_SURFACE_FORMAT_UNKNOWN_62:
+  case GRL_SURFACE_FORMAT_UNKNOWN_63:
+  case GRL_SURFACE_FORMAT_UNKNOWN_77:
+  case GRL_SURFACE_FORMAT_UNKNOWN_79:
+  case GRL_SURFACE_FORMAT_UNKNOWN_80:
     return 4;
-  case GRL_SURFACE_FORMAT_RG32F:
-  case GRL_SURFACE_FORMAT_RG32UI:
-  case GRL_SURFACE_FORMAT_RG32I:
-  case GRL_SURFACE_FORMAT_RGBA16F:
-  case GRL_SURFACE_FORMAT_RGBA16:
-  case GRL_SURFACE_FORMAT_RGBA16SN:
-  case GRL_SURFACE_FORMAT_RGBA16UI:
-  case GRL_SURFACE_FORMAT_RGBA16I:
+  case GRL_SURFACE_FORMAT_UNKNOWN_22:
+  case GRL_SURFACE_FORMAT_UNKNOWN_23:
+  case GRL_SURFACE_FORMAT_UNKNOWN_24:
+  case GRL_SURFACE_FORMAT_UNKNOWN_41:
+  case GRL_SURFACE_FORMAT_UNKNOWN_42:
+  case GRL_SURFACE_FORMAT_UNKNOWN_43:
+  case GRL_SURFACE_FORMAT_UNKNOWN_44:
+  case GRL_SURFACE_FORMAT_UNKNOWN_45:
     return 8;
-  case GRL_SURFACE_FORMAT_RGBA32F:
-  case GRL_SURFACE_FORMAT_RGBA32UI:
-  case GRL_SURFACE_FORMAT_RGBA32I:
+  case GRL_SURFACE_FORMAT_UNKNOWN_46:
+  case GRL_SURFACE_FORMAT_UNKNOWN_47:
+  case GRL_SURFACE_FORMAT_UNKNOWN_48:
     return 16;
   default:
     return 0;
   }
 }
 
-bool CGLibColorBuffer::isInitialized() const { return unknown0c & FLAG_INITIALIZED; }
+bool CGLibColorBuffer::isInitialized() const { return unknown0c & FLAG_UNKNOWN_0; }
 
 CGLibDepthBuffer::CGLibDepthBuffer() {
   unknown08 = 0;
@@ -1213,7 +1213,7 @@ CGLibDepthBuffer::CGLibDepthBuffer() {
 CGLibDepthBuffer::~CGLibDepthBuffer() { release(); }
 
 void CGLibDepthBuffer::release() {
-  if (unknown08 & FLAG_OWN_BUFFER) {
+  if (unknown08 & FLAG_UNKNOWN_1) {
     if (m_buffer != nullptr) {
       mtl::MemManager::deallocate(m_buffer, 0, false);
       m_buffer = nullptr;
@@ -1223,11 +1223,11 @@ void CGLibDepthBuffer::release() {
   }
   unknown18 = 0;
   unknown28 = 0;
-  if (unknown08 & FLAG_INITIALIZED) {
+  if (unknown08 & FLAG_UNKNOWN_0) {
     nvnTextureFinalize(unknown10);
     context::CGLibSystemContext::get()->unknowne60.freeBuffer(unknown10);
   }
-  unknown08 &= ~(FLAG_INITIALIZED | FLAG_OWN_BUFFER);
+  unknown08 &= ~(FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1);
 }
 
 u16 CGLibDepthBuffer::getWidth() const { return m_width; }
@@ -1254,12 +1254,12 @@ u32 CGLibDepthBuffer::getImageSize() const {
 
 u32 CGLibDepthBuffer::get1PixelImageSize() const {
   switch (m_format) {
-  case GRL_SURFACE_FORMAT_DEPTH16:
+  case GRL_SURFACE_FORMAT_UNKNOWN_50:
     return 2;
-  case GRL_SURFACE_FORMAT_DEPTH32F:
-  case GRL_SURFACE_FORMAT_DEPTH24_STENCIL8:
+  case GRL_SURFACE_FORMAT_UNKNOWN_52:
+  case GRL_SURFACE_FORMAT_UNKNOWN_53:
     return 4;
-  case GRL_SURFACE_FORMAT_DEPTH32F_STENCIL8:
+  case GRL_SURFACE_FORMAT_UNKNOWN_54:
     return 5;
   default:
     return 0;
@@ -1268,7 +1268,7 @@ u32 CGLibDepthBuffer::get1PixelImageSize() const {
 
 void CGLibDepthBuffer::invalidate() {}
 
-bool CGLibDepthBuffer::isInitialized() const { return unknown08 & FLAG_INITIALIZED; }
+bool CGLibDepthBuffer::isInitialized() const { return unknown08 & FLAG_UNKNOWN_0; }
 
 namespace {
 
@@ -1340,7 +1340,7 @@ void CGLibTexture::createLinerTextureBuff(CGLibTextureBuffer &texture, u32 width
   getLinerPixelSize(size, alignment, width, height, format);
   texture.m_buffer = mtl::MemManager::allocate(CGLibMemHandle::s_hPxlHandle, size, alignment, false, "no name", 0);
   texture.unknown30 = size;
-  texture.unknown10 |= CGLibTextureBuffer::FLAG_OWN_BUFFER | CGLibTextureBuffer::FLAG_UNKNOWN_5;
+  texture.unknown10 |= CGLibTextureBuffer::FLAG_UNKNOWN_1 | CGLibTextureBuffer::FLAG_UNKNOWN_5;
   CGLibMemPool &memPool = context::CGLibSystemContext::get()->unknown2478;
   CGLibTexture_plf::setupTextureBuff(texture, width, height, 0, format, memPool, static_cast<u8 *>(texture.m_buffer) - static_cast<u8 *>(memPool.unknown18));
 }
@@ -1377,7 +1377,7 @@ void CGLibTexture::createDepthBuff(CGLibDepthBuffer &depthBuffer, u32 width, u32
   depthBuffer.m_buffer = buffer;
   CGLibMemPool &memPool = context::CGLibSystemContext::get()->unknown2478;
   CGLibTexture_plf::setupDepthBuff(depthBuffer, width, height, format, memPool, static_cast<u8 *>(buffer) - static_cast<u8 *>(memPool.unknown18));
-  depthBuffer.unknown08 |= CGLibDepthBuffer::FLAG_OWN_BUFFER;
+  depthBuffer.unknown08 |= CGLibDepthBuffer::FLAG_UNKNOWN_1;
 }
 
 void CGLibTexture::createDepthBuff(CGLibDepthBuffer &depthBuffer, u32 width, u32 height, GrlDepthFormat format, u32 offset) {
@@ -1408,7 +1408,7 @@ void CGLibTexture_plf::setupDepthBuff(CGLibDepthBuffer &depthBuffer, u32 width, 
   depthBuffer.m_width = width;
   depthBuffer.m_height = height;
   depthBuffer.m_format = static_cast<GrlSurfaceFormat>(format);
-  depthBuffer.unknown08 = CGLibDepthBuffer::FLAG_INITIALIZED;
+  depthBuffer.unknown08 = CGLibDepthBuffer::FLAG_UNKNOWN_0;
   NVNtextureBuilder builder;
   CGLibTexture::unknown001(builder, NVN_TEXTURE_TARGET_2D, format, width, height);
   nvnTextureBuilderSetStorage(&builder, memPool.m_memoryPool, offset);
@@ -1541,7 +1541,7 @@ void CGLibTexture::changeTextureImagePtrs(CGLibTextureBuffer &texture, const voi
   CGLibMemPool *memPool = context->unknownef8.getMemPool(data);
   ptrdiff_t offset = unknown012(texture, memPool, data, footer->unknown10);
   texture.delayRelease();
-  texture.unknown10 |= CGLibTextureBuffer::FLAG_INITIALIZED;
+  texture.unknown10 |= CGLibTextureBuffer::FLAG_UNKNOWN_0;
   NVNtextureBuilder builder;
   unknown011(builder, footer, data, false);
   unknown013(texture, builder, memPool, offset);
@@ -1556,7 +1556,7 @@ void CGLibTexture::changeTextureImagePtrs(CGLibTextureBuffer &texture, u32 size,
   const unknown004 *footer = reinterpret_cast<const unknown004 *>(data + (size - sizeof(unknown004)));
   u64 storageOffset = memPool.unknown18 + offset;
   texture.delayRelease();
-  texture.unknown10 |= CGLibTextureBuffer::FLAG_INITIALIZED;
+  texture.unknown10 |= CGLibTextureBuffer::FLAG_UNKNOWN_0;
   NVNtextureBuilder builder;
   unknown011(builder, footer, data, false);
   nvnTextureBuilderSetStorage(&builder, memPool.unknown00, storageOffset);
@@ -1573,7 +1573,7 @@ void CGLibTexture::changeMixTextureImagePtrs(CGLibTextureBuffer &texture, const 
   CGLibMemPool *memPool = context->unknownef8.getMemPool(data);
   ptrdiff_t offset = unknown012(texture, memPool, data, totalSize);
   texture.delayRelease();
-  texture.unknown10 |= CGLibTextureBuffer::FLAG_INITIALIZED;
+  texture.unknown10 |= CGLibTextureBuffer::FLAG_UNKNOWN_0;
   NVNtextureBuilder builder;
   unknown011(builder, footer, data, true);
   unknown013(texture, builder, memPool, offset);
@@ -1588,7 +1588,7 @@ void CGLibTexture::changeMixTextureImagePtrs(CGLibTextureBuffer &texture, u32 si
   const unknown004 *footer = reinterpret_cast<const unknown004 *>(data + (size + mixSize - sizeof(unknown004)));
   u64 storageOffset = memPool.unknown18 + offset;
   texture.delayRelease();
-  texture.unknown10 |= CGLibTextureBuffer::FLAG_INITIALIZED;
+  texture.unknown10 |= CGLibTextureBuffer::FLAG_UNKNOWN_0;
   NVNtextureBuilder builder;
   unknown011(builder, footer, data, true);
   nvnTextureBuilderSetStorage(&builder, memPool.unknown00, storageOffset);

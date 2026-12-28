@@ -97,7 +97,7 @@ void DrPixlShadowRaytrace::blurPass() {
 void DrPixlShadowRaytrace::temporalFiltering() {
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   DrPixlRenderTarget *target = unknown20[DrMan::s_nDblIdx];
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
   DrShdDataObj *shader = shdList->getShadowShdObj(5);
   // Decision 2026-11-13 (ruling 1): the local places the `cinc` before the getDeclarationOfs call, as the game does (the ternary in the argument
@@ -186,7 +186,7 @@ void DrPixlShadowRaytrace::temporalFiltering() {
 void DrPixlShadowRaytrace::blurPassSub(BlurAxis axis, DrPixlRenderTarget *source, DrPixlRenderTarget *destination) {
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
   DrShdDataObj *shader = shdList->getShadowShdObj(4);
   shader->setDeclarationIdx(shader->getDeclarationOfs("TAP_AXIS"), axis);
@@ -495,7 +495,7 @@ void DrPixlShadowRaytrace::raytracePass() {
   uniform.updateData();
   uniform.setUniformBlock();
   if (quarterDepth) {
-    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_EQUAL);
+    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_2);
   }
   shdList->renderTriangle();
   target->setColorInvalidate();

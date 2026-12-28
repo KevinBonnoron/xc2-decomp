@@ -106,7 +106,7 @@ void LayerObjLayout::updatePriTbl() {
       u32 width = unknown2a0.unknown118.unknown04.unknown08;
       u32 height = unknown2a0.unknown118.unknown04.unknown0c;
       unknown2a0.unknown118.unknown00 |= 0x4;
-      renderTarget->setTextureInfo(width, height, GRL_SURFACE_FORMAT_RGBA16F, false, 0);
+      renderTarget->setTextureInfo(width, height, GRL_SURFACE_FORMAT_UNKNOWN_41, false, 0);
       unknown2a0.unknown118.m_layerObjTopTexObj = static_cast<LayerObjTopTexObj *>(LayerObjManager::createStaticTexObj(*unknown2a0.unknown118.unknown18->unknown70));
       memset(&unknown2a0.unknown70[LayerManager::s_nDebIdx], 0, sizeof(unknown001));
     }

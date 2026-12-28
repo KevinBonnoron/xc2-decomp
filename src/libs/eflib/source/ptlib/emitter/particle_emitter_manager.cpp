@@ -743,9 +743,9 @@ bool EmitterObj::isRenderCheck() const {
 
 // The game executable compiles ComputeManager::calculateParticle in the translation unit of the EmitterManager functions, where EmitterManager::getPtr is inlined.
 void ComputeManager::calculateParticle() {
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   grlib::CGLibColorCtl::setColorBufferOn();
-  grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_ALWAYS);
+  grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_UNKNOWN_7);
   grlib::CGLibPolygon::setCullingOff();
   EmitterManager *emitterManager = EmitterManager::getPtr();
   renderer::RenderGrObj *renderGrObj = renderer::RenderManager::get()->getRenderGrObj();
@@ -771,7 +771,7 @@ void ComputeManager::calculateParticle() {
       unknown48.unknown08.setUniformBlock(readBlockOffset, it->unknown27e << 9, 0x200);
       grlib::CGLibCtlVertex::setUniformVertex(unknown08.unknown08, uniformBlockSize, it->unknown27a * uniformBlockSize, 0, 0);
       unknown08.unknown08.setStorageBuffer(0);
-      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, it->unknown27c);
+      grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, it->unknown27c);
       isRasterizerSet = true;
     }
   }

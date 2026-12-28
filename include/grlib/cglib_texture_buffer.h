@@ -4,88 +4,89 @@
 #include "grlib/cglib_vtl_mem_pool.h"
 #include "types.h"
 
+// The original enumerator names are unknown.
 enum GrlSurfaceFormat {
-  GRL_SURFACE_FORMAT_NONE,
-  GRL_SURFACE_FORMAT_R8,
-  GRL_SURFACE_FORMAT_R8SN,
-  GRL_SURFACE_FORMAT_R8UI,
-  GRL_SURFACE_FORMAT_R8I,
-  GRL_SURFACE_FORMAT_R16F,
-  GRL_SURFACE_FORMAT_R16,
-  GRL_SURFACE_FORMAT_R16SN,
-  GRL_SURFACE_FORMAT_R16UI,
-  GRL_SURFACE_FORMAT_R16I,
-  GRL_SURFACE_FORMAT_R32F,
-  GRL_SURFACE_FORMAT_R32UI,
-  GRL_SURFACE_FORMAT_R32I,
-  GRL_SURFACE_FORMAT_RG8,
-  GRL_SURFACE_FORMAT_RG8SN,
-  GRL_SURFACE_FORMAT_RG8UI,
-  GRL_SURFACE_FORMAT_RG8I,
-  GRL_SURFACE_FORMAT_RG16F,
-  GRL_SURFACE_FORMAT_RG16,
-  GRL_SURFACE_FORMAT_RG16SN,
-  GRL_SURFACE_FORMAT_RG16UI,
-  GRL_SURFACE_FORMAT_RG16I,
-  GRL_SURFACE_FORMAT_RG32F,
-  GRL_SURFACE_FORMAT_RG32UI,
-  GRL_SURFACE_FORMAT_RG32I,
-  GRL_SURFACE_FORMAT_RGB8,
-  GRL_SURFACE_FORMAT_RGB8SN,
-  GRL_SURFACE_FORMAT_RGB8UI,
-  GRL_SURFACE_FORMAT_RGB8I,
-  GRL_SURFACE_FORMAT_RGB16F,
-  GRL_SURFACE_FORMAT_RGB16,
-  GRL_SURFACE_FORMAT_RGB16SN,
-  GRL_SURFACE_FORMAT_RGB16UI,
-  GRL_SURFACE_FORMAT_RGB16I,
-  GRL_SURFACE_FORMAT_RGB32F,
-  GRL_SURFACE_FORMAT_RGB32UI,
-  GRL_SURFACE_FORMAT_RGB32I,
-  GRL_SURFACE_FORMAT_RGBA8,
-  GRL_SURFACE_FORMAT_RGBA8SN,
-  GRL_SURFACE_FORMAT_RGBA8UI,
-  GRL_SURFACE_FORMAT_RGBA8I,
-  GRL_SURFACE_FORMAT_RGBA16F,
-  GRL_SURFACE_FORMAT_RGBA16,
-  GRL_SURFACE_FORMAT_RGBA16SN,
-  GRL_SURFACE_FORMAT_RGBA16UI,
-  GRL_SURFACE_FORMAT_RGBA16I,
-  GRL_SURFACE_FORMAT_RGBA32F,
-  GRL_SURFACE_FORMAT_RGBA32UI,
-  GRL_SURFACE_FORMAT_RGBA32I,
-  GRL_SURFACE_FORMAT_STENCIL8,
-  GRL_SURFACE_FORMAT_DEPTH16,
-  GRL_SURFACE_FORMAT_DEPTH24,
-  GRL_SURFACE_FORMAT_DEPTH32F,
-  GRL_SURFACE_FORMAT_DEPTH24_STENCIL8,
-  GRL_SURFACE_FORMAT_DEPTH32F_STENCIL8,
-  GRL_SURFACE_FORMAT_RGBX8_SRGB,
-  GRL_SURFACE_FORMAT_RGBA8_SRGB,
-  GRL_SURFACE_FORMAT_RGBA4,
-  GRL_SURFACE_FORMAT_RGB5,
-  GRL_SURFACE_FORMAT_RGB5A1,
-  GRL_SURFACE_FORMAT_RGB565,
-  GRL_SURFACE_FORMAT_RGB10A2,
-  GRL_SURFACE_FORMAT_RGB10A2UI,
-  GRL_SURFACE_FORMAT_R11G11B10F,
-  GRL_SURFACE_FORMAT_RGB9E5F,
-  GRL_SURFACE_FORMAT_RGB_DXT1,
-  GRL_SURFACE_FORMAT_RGBA_DXT1,
-  GRL_SURFACE_FORMAT_RGBA_DXT3,
-  GRL_SURFACE_FORMAT_RGBA_DXT5,
-  GRL_SURFACE_FORMAT_RGB_DXT1_SRGB,
-  GRL_SURFACE_FORMAT_RGBA_DXT1_SRGB,
-  GRL_SURFACE_FORMAT_RGBA_DXT3_SRGB,
-  GRL_SURFACE_FORMAT_RGBA_DXT5_SRGB,
-  GRL_SURFACE_FORMAT_RGTC1_UNORM,
-  GRL_SURFACE_FORMAT_RGTC1_SNORM,
-  GRL_SURFACE_FORMAT_RGTC2_UNORM,
-  GRL_SURFACE_FORMAT_RGTC2_SNORM,
-  GRL_SURFACE_FORMAT_BPTC_UNORM,
-  GRL_SURFACE_FORMAT_BPTC_UNORM_SRGB,
-  GRL_SURFACE_FORMAT_BPTC_SIGNED_FLOAT,
-  GRL_SURFACE_FORMAT_BPTC_UNSIGNED_FLOAT,
+  GRL_SURFACE_FORMAT_UNKNOWN_0,  // Inferred role: no format.
+  GRL_SURFACE_FORMAT_UNKNOWN_1,  // Inferred role: R8 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_2,  // Inferred role: R8 signed normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_3,  // Inferred role: R8 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_4,  // Inferred role: R8 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_5,  // Inferred role: R16 float.
+  GRL_SURFACE_FORMAT_UNKNOWN_6,  // Inferred role: R16 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_7,  // Inferred role: R16 signed normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_8,  // Inferred role: R16 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_9,  // Inferred role: R16 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_10, // Inferred role: R32 float.
+  GRL_SURFACE_FORMAT_UNKNOWN_11, // Inferred role: R32 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_12, // Inferred role: R32 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_13, // Inferred role: RG8 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_14, // Inferred role: RG8 signed normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_15, // Inferred role: RG8 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_16, // Inferred role: RG8 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_17, // Inferred role: RG16 float.
+  GRL_SURFACE_FORMAT_UNKNOWN_18, // Inferred role: RG16 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_19, // Inferred role: RG16 signed normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_20, // Inferred role: RG16 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_21, // Inferred role: RG16 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_22, // Inferred role: RG32 float.
+  GRL_SURFACE_FORMAT_UNKNOWN_23, // Inferred role: RG32 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_24, // Inferred role: RG32 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_25, // Inferred role: RGB8 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_26, // Inferred role: RGB8 signed normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_27, // Inferred role: RGB8 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_28, // Inferred role: RGB8 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_29, // Inferred role: RGB16 float.
+  GRL_SURFACE_FORMAT_UNKNOWN_30, // Inferred role: RGB16 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_31, // Inferred role: RGB16 signed normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_32, // Inferred role: RGB16 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_33, // Inferred role: RGB16 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_34, // Inferred role: RGB32 float.
+  GRL_SURFACE_FORMAT_UNKNOWN_35, // Inferred role: RGB32 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_36, // Inferred role: RGB32 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_37, // Inferred role: RGBA8 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_38, // Inferred role: RGBA8 signed normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_39, // Inferred role: RGBA8 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_40, // Inferred role: RGBA8 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_41, // Inferred role: RGBA16 float.
+  GRL_SURFACE_FORMAT_UNKNOWN_42, // Inferred role: RGBA16 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_43, // Inferred role: RGBA16 signed normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_44, // Inferred role: RGBA16 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_45, // Inferred role: RGBA16 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_46, // Inferred role: RGBA32 float.
+  GRL_SURFACE_FORMAT_UNKNOWN_47, // Inferred role: RGBA32 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_48, // Inferred role: RGBA32 signed integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_49, // Inferred role: 8-bit stencil.
+  GRL_SURFACE_FORMAT_UNKNOWN_50, // Inferred role: 16-bit depth.
+  GRL_SURFACE_FORMAT_UNKNOWN_51, // Inferred role: 24-bit depth.
+  GRL_SURFACE_FORMAT_UNKNOWN_52, // Inferred role: 32-bit float depth.
+  GRL_SURFACE_FORMAT_UNKNOWN_53, // Inferred role: 24-bit depth with 8-bit stencil.
+  GRL_SURFACE_FORMAT_UNKNOWN_54, // Inferred role: 32-bit float depth with 8-bit stencil.
+  GRL_SURFACE_FORMAT_UNKNOWN_55, // Inferred role: RGBX8 sRGB.
+  GRL_SURFACE_FORMAT_UNKNOWN_56, // Inferred role: RGBA8 sRGB.
+  GRL_SURFACE_FORMAT_UNKNOWN_57, // Inferred role: RGBA4 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_58, // Inferred role: RGB5 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_59, // Inferred role: RGB5A1 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_60, // Inferred role: RGB565 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_61, // Inferred role: RGB10A2 unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_62, // Inferred role: RGB10A2 unsigned integer.
+  GRL_SURFACE_FORMAT_UNKNOWN_63, // Inferred role: R11G11B10 float.
+  GRL_SURFACE_FORMAT_UNKNOWN_64, // Inferred role: RGB9E5 float, shared exponent.
+  GRL_SURFACE_FORMAT_UNKNOWN_65, // Inferred role: RGB DXT1.
+  GRL_SURFACE_FORMAT_UNKNOWN_66, // Inferred role: RGBA DXT1.
+  GRL_SURFACE_FORMAT_UNKNOWN_67, // Inferred role: RGBA DXT3.
+  GRL_SURFACE_FORMAT_UNKNOWN_68, // Inferred role: RGBA DXT5.
+  GRL_SURFACE_FORMAT_UNKNOWN_69, // Inferred role: RGB DXT1 sRGB.
+  GRL_SURFACE_FORMAT_UNKNOWN_70, // Inferred role: RGBA DXT1 sRGB.
+  GRL_SURFACE_FORMAT_UNKNOWN_71, // Inferred role: RGBA DXT3 sRGB.
+  GRL_SURFACE_FORMAT_UNKNOWN_72, // Inferred role: RGBA DXT5 sRGB.
+  GRL_SURFACE_FORMAT_UNKNOWN_73, // Inferred role: RGTC1 (BC4) unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_74, // Inferred role: RGTC1 (BC4) signed normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_75, // Inferred role: RGTC2 (BC5) unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_76, // Inferred role: RGTC2 (BC5) signed normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_77, // Inferred role: BPTC (BC7) unsigned normalized.
+  GRL_SURFACE_FORMAT_UNKNOWN_78, // Inferred role: BPTC (BC7) sRGB.
+  GRL_SURFACE_FORMAT_UNKNOWN_79, // Inferred role: BPTC (BC6H) signed float.
+  GRL_SURFACE_FORMAT_UNKNOWN_80, // Inferred role: BPTC (BC6H) unsigned float.
 };
 
 enum GrlDepthFormat {
@@ -102,13 +103,14 @@ namespace grlib {
 
 class CGLibTextureBuffer {
 public:
+  // The original enumerator names are unknown.
   enum Flag {
-    FLAG_INITIALIZED = 1 << 0,
-    FLAG_OWN_BUFFER = 1 << 1,
-    FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: display texture; original name unknown.
-    FLAG_UNKNOWN_3 = 1 << 3, // Inferred role: depth view of a depth stencil texture; original name unknown.
-    FLAG_UNKNOWN_4 = 1 << 4, // Inferred role: stencil view of a depth stencil texture; original name unknown.
-    FLAG_UNKNOWN_5 = 1 << 5, // Inferred role: linear texture; original name unknown.
+    FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: initialized.
+    FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: owns its buffer.
+    FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: display texture.
+    FLAG_UNKNOWN_3 = 1 << 3, // Inferred role: depth view of a depth stencil texture.
+    FLAG_UNKNOWN_4 = 1 << 4, // Inferred role: stencil view of a depth stencil texture.
+    FLAG_UNKNOWN_5 = 1 << 5, // Inferred role: linear texture.
   };
 
   void delayRelease();

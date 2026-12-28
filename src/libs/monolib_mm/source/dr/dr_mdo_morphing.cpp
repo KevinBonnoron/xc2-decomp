@@ -54,7 +54,7 @@ void DrMdoMorphing::resetDefVertex() {
     u32 next = entry->unknown04 + 1;
     grlib::CGLibCtlVertex::setUniformVertex((*m_mdoWrkMatRes->unknowna8)[next], 0x20, 0, 0, 0);
     (*m_mdoWrkMatRes->unknowna8)[entry->unknown04].setStorageBuffer(0);
-    grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, infos[next].unknown04);
+    grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, infos[next].unknown04);
   }
   grlib::CGLibPolygon::setRasterizer(0);
   grlib::CGLibCtlShader::setMemoryBarrierBit(1);
@@ -73,7 +73,7 @@ void DrMdoMorphing::oldPosVertex() {
     u32 next = entry->unknown04 + 1;
     grlib::CGLibCtlVertex::setUniformVertex((*m_mdoWrkMatRes->unknowna8)[next], 0x20, 0, 0, 0);
     (*m_mdoWrkMatRes->unknowna8)[entry->unknown04].setStorageBuffer(0);
-    grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, infos[next].unknown04);
+    grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, infos[next].unknown04);
   }
   grlib::CGLibPolygon::setRasterizer(0);
   grlib::CGLibCtlShader::setMemoryBarrierBit(1);
