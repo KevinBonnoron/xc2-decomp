@@ -82,6 +82,7 @@ public:
   };
   enum BLADE_TIMER_MODE {};
   enum DROP_HEALPOT_TRIGGER {
+    DROP_HEALPOT_TRIGGER_UNKNOWN_0 = 0, // Inferred role: raised by death; original name unknown.
     DROP_HEALPOT_TRIGGER_UNKNOWN_1 = 1, // Inferred role: raised by the fourth reaction; original name unknown.
     DROP_HEALPOT_TRIGGER_UNKNOWN_2 = 2, // Inferred role: raised by the fifth reaction; original name unknown.
     DROP_HEALPOT_TRIGGER_UNKNOWN_3 = 3, // Inferred role: raised by the strike damage; original name unknown.

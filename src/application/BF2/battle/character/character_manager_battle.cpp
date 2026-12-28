@@ -77,6 +77,34 @@ int CharacterManager::SearchCharacter(gf::GF_OBJ_HANDLE *handle) const {
   return -1;
 }
 
+int CharacterManager::Register(gf::GF_OBJ_HANDLE *handle, bool isEnemy) {
+  int registered = SearchCharacter(handle);
+  if (registered >= 0) {
+    return registered;
+  } else {
+    int last = isEnemy ? CHARACTER_COUNT - 1 : CHARACTER_PLAYER_COUNT - 1;
+    int first = isEnemy ? CHARACTER_PLAYER_COUNT : 0;
+    for (int id = first; id <= last; id++) {
+      if (!unknown20[id].unknown11f0) {
+        unknown20[id].unknown11f0 = true;
+        for (u8 *it = unknown65420.begin(); it != unknown65420.end(); it++) {
+          const BattleCharacter *character = GetCharacterConst(*it);
+          if (character->unknown118 > handle) {
+            unknown65420.insert(it, id);
+            unknown20[id].unknown00.Initialize(handle, id);
+            return id;
+          }
+        }
+        unknown65420.push_back(id);
+        unknown20[id].unknown00.Initialize(handle, id);
+        return id;
+      }
+    }
+  }
+
+  return -1;
+}
+
 void CharacterManager::Release(gf::GF_OBJ_HANDLE *handle) {
   int id = SearchCharacter(handle);
   if (id >= 0) {

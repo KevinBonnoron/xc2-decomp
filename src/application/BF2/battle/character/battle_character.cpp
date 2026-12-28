@@ -3497,6 +3497,74 @@ void BattleCharacter::DropItem(DROP_ITEM_TYPE type, bool isDead) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: drops the pots with the limits of a row of BTL_DropHeal. User: BattleCharacter::DropHeadPotTrigger (0x7100029ff4). Its parameters give the order in which the
+// game widens the four bytes. Forms tried without it: DropHeadPot called directly and with the limits in an aggregate (217 instructions, 4 words differ), called in each case
+// (218 instructions against 217).
+static inline void dropConfiguredPots(BattleCharacter &character, f32 rate, int lvMax, int lvMin, int numMax, int numMin) { character.DropHeadPot(rate, numMin, numMax, lvMin, lvMax, 0); }
+
+void BattleCharacter::DropHeadPotTrigger(DROP_HEALPOT_TRIGGER trigger) {
+  if (m_player) {
+    return;
+  }
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return;
+  }
+  u8 row;
+  {
+    gf::DataParamAcc acc(unknown118);
+    const gf::SDataEnemy *enemy = acc.getSDataEnemy();
+    if (enemy == nullptr) {
+      return;
+    }
+    row = enemy->unknown65;
+  }
+  if (row == 0) {
+    return;
+  }
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_DROP_HEAL);
+  f32 rate = 0.0f;
+  u8 numMin = 0;
+  u8 numMax = 0;
+  u8 lvMin = 0;
+  u8 lvMax = 0;
+  switch (trigger) {
+  case DROP_HEALPOT_TRIGGER_UNKNOWN_0:
+    if (!CharacterManager::get()->IsExistBattleEnemy(nullptr, unknown118, false)) {
+      return;
+    }
+    rate = static_cast<f32>(static_cast<u8>(Bdat::getValCheck(bdat, "RatioDeath", row, 1))) * 0.01f;
+    numMin = Bdat::getValCheck(bdat, "PotNumMin1", row, 1);
+    numMax = Bdat::getValCheck(bdat, "PotNumMax1", row, 1);
+    lvMin = Bdat::getValCheck(bdat, "PotLvMin1", row, 1);
+    lvMax = Bdat::getValCheck(bdat, "PotLvMax1", row, 1);
+    break;
+  case DROP_HEALPOT_TRIGGER_UNKNOWN_1:
+    rate = static_cast<f32>(static_cast<u8>(Bdat::getValCheck(bdat, "RatioStumbled", row, 1))) * 0.01f;
+    numMin = Bdat::getValCheck(bdat, "PotNumMin2", row, 1);
+    numMax = Bdat::getValCheck(bdat, "PotNumMax2", row, 1);
+    lvMin = Bdat::getValCheck(bdat, "PotLvMin2", row, 1);
+    lvMax = Bdat::getValCheck(bdat, "PotLvMax2", row, 1);
+    break;
+  case DROP_HEALPOT_TRIGGER_UNKNOWN_2:
+    rate = static_cast<f32>(static_cast<u8>(Bdat::getValCheck(bdat, "RatioLaunch", row, 1))) * 0.01f;
+    numMin = Bdat::getValCheck(bdat, "PotNumMin3", row, 1);
+    numMax = Bdat::getValCheck(bdat, "PotNumMax3", row, 1);
+    lvMin = Bdat::getValCheck(bdat, "PotLvMin3", row, 1);
+    lvMax = Bdat::getValCheck(bdat, "PotLvMax3", row, 1);
+    break;
+  case DROP_HEALPOT_TRIGGER_UNKNOWN_3:
+    rate = static_cast<f32>(static_cast<u8>(Bdat::getValCheck(bdat, "RatioStrike", row, 1))) * 0.01f;
+    numMin = Bdat::getValCheck(bdat, "PotNumMin4", row, 1);
+    numMax = Bdat::getValCheck(bdat, "PotNumMax4", row, 1);
+    lvMin = Bdat::getValCheck(bdat, "PotLvMin4", row, 1);
+    lvMax = Bdat::getValCheck(bdat, "PotLvMax4", row, 1);
+    break;
+  }
+  dropConfiguredPots(*this, rate, lvMax, lvMin, numMax, numMin);
+}
+
 void BattleCharacter::HealDirect(u32 value, int type, BattleCharacter *healer) {
   DIRECT_DAMAGE_DATA data;
   data.unknown11 = 0;
