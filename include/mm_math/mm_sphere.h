@@ -18,6 +18,11 @@ namespace mm {
 
 class Sphere : public PrimBase {
 public:
+  Sphere() : PrimBase(PRIM_SPHERE) {
+    pos = Vec3::zero;
+    rot = Quat::identity;
+    scale = Vec3(1.0f, 1.0f, 1.0f);
+  }
   Sphere(const Mat44 &matrix) : PrimBase(PRIM_SPHERE) {
     pos = Vec3(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
     unknown004(rot, matrix);

@@ -71,6 +71,7 @@ struct alignas(16) Quat {
   }
 
   void unknown007(const Quat &qb);
+  void unknown008(const Quat &qa, const Quat &qb);
 
   // Inferred role: sets the rotation of the angle about the axis, which it normalizes, zero when shorter than 1e-6; original name unknown. Evidence: inlined in
   // anm::TransformUtil::calcShortestRotation (0x71001661d0), anm::SpineIKSolver::solve (0x710094ee78) and anm::LookAtIKSolver::solve (0x710094d71c).
@@ -177,6 +178,27 @@ __attribute__((always_inline)) inline void Quat::unknown007(const Quat &qb) {
   f32 newY = qb.z * x - qb.x * z + y * qb.w + qb.y * w;
   f32 newZ = qb.x * y - qb.y * x + z * qb.w + qb.z * w;
   w = qb.w * w - qb.x * x - qb.y * y - qb.z * z;
+  x = newX;
+  y = newY;
+  z = newZ;
+}
+
+// Inferred role: the product of two quaternions written into this one, w first, with the checks of mul; original name unknown. It is unknown007 with both operands given.
+// Evidence: inlined in ml::ScnDebugManipuRot::checkMouseButtonDown (1.0.0: 0x7100745be0): assigning mul(), which stores x, y, z, w, leaves the operands of the last add of
+// the following unknown013() the other way round (1 row), as copying the result w first after it also leaves an add swapped.
+__attribute__((always_inline)) inline void Quat::unknown008(const Quat &qa, const Quat &qb) {
+  if (qa.isError()) {
+    MMStdBase::mmPrint("qa[%f %f %f %f]\n", qa.x, qa.y, qa.z, qa.w);
+  }
+
+  if (qb.isError()) {
+    MMStdBase::mmPrint("qb[%f %f %f %f]\n", qb.x, qb.y, qb.z, qb.w);
+  }
+
+  f32 newX = qb.y * qa.z - qb.z * qa.y + qa.x * qb.w + qb.x * qa.w;
+  f32 newY = qb.z * qa.x - qb.x * qa.z + qa.y * qb.w + qb.y * qa.w;
+  f32 newZ = qb.x * qa.y - qb.y * qa.x + qa.z * qb.w + qb.z * qa.w;
+  w = qb.w * qa.w - qb.x * qa.x - qb.y * qa.y - qb.z * qa.z;
   x = newX;
   y = newY;
   z = newZ;
