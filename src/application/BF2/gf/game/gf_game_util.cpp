@@ -3023,6 +3023,81 @@ bool GfGameUtil::execBoosterAddForReleaseBlade(mm::mtl::FixedVector<GfItem, 1024
   return !items.empty();
 }
 
+// Inferred role: takes a blade out of the party and marks it unselected; original name unknown.
+static void unknown070(u32 blade) {
+  if (!GfDataBlade::isActivateUnuse(blade)) {
+    GfDataBlade::setUnselect(blade, true);
+  }
+  u16 driver = GfDataBlade::getSetDriver(blade);
+  if (driver == DRIVER_UNKNOWN_1) {
+    SCOM_PARTY_ADD::removeBlade(blade, false);
+  }
+}
+
+void GfGameUtil::setPartyChange10010() {
+  u32 count = 0;
+  int slot = 0;
+  while (slot < 3) {
+    u16 blade = GfDataDriver::getBlade(DRIVER_UNKNOWN_1, slot++);
+    switch (blade) {
+    case BLADE_HOMURA:
+    case BLADE_HIKARI:
+    case BLADE_BYAKKO:
+    case BLADE_SUZAKU:
+    case BLADE_KAGUTSUCHI:
+    case BLADE_SAIKA:
+    case BLADE_UNKNOWN_1011:
+      break;
+    default:
+      if (blade != 0) {
+        count++;
+      }
+    }
+  }
+
+  unknown070(BLADE_UNKNOWN_1011);
+  unknown070(BLADE_KAGUTSUCHI);
+  unknown070(BLADE_BYAKKO);
+  unknown070(BLADE_SAIKA);
+  unknown070(BLADE_UNKNOWN_1005);
+  unknown070(BLADE_UNKNOWN_1006);
+  unknown070(BLADE_UNKNOWN_1007);
+
+  SCOM_PARTY_ADD::removeBlade(BLADE_HOMURA, false);
+  GfDataBlade::setUnselect(BLADE_HOMURA, true);
+  SCOM_PARTY_ADD::removeBlade(BLADE_HIKARI, false);
+  GfDataBlade::setUnselect(BLADE_HIKARI, true);
+  SCOM_PARTY_ADD::removeBlade(BLADE_HOMURI, false);
+  GfDataBlade::setUnselect(BLADE_HOMURI, true);
+
+  if (count < 3) {
+    for (u32 blade = BLADE_WADATSUMI; blade < BLADE_UNKNOWN_1042; blade++) {
+      if (!GfDataBlade::isActivateUnuse(blade) && !GfDataBlade::isUnselect(blade) && !GfDataBlade::isActivateMercenaryTeam(blade) && GfDataBlade::getSetDriver(blade) == 0) {
+        SCOM_PARTY_ADD::addBlade(blade, DRIVER_UNKNOWN_1, -1);
+        if (++count >= 3) {
+          break;
+        }
+      }
+    }
+  }
+  if (count < 3) {
+    for (u16 blade = GfDataBlade::getStartCommonBlade(); blade < GfDataBlade::getEndCommonBlade(); blade++) {
+      if (!GfDataBlade::isActivateUnuse(blade) && !GfDataBlade::isUnselect(blade) && !GfDataBlade::isActivateMercenaryTeam(blade) && GfDataBlade::getSetDriver(blade) == 0) {
+        SCOM_PARTY_ADD::addBlade(blade, DRIVER_UNKNOWN_1, -1);
+        if (++count >= 3) {
+          break;
+        }
+      }
+    }
+  }
+
+  SCOM_PARTY_ADD::removeDriver(DRIVER_UNKNOWN_2, false);
+  SCOM_PARTY_ADD::removeDriver(DRIVER_UNKNOWN_4, false);
+  SCOM_PARTY_ADD::removeDriver(DRIVER_UNKNOWN_6, false);
+  SCOM_PARTY_ADD::removeDriver(DRIVER_UNKNOWN_3, false);
+  SCOM_PARTY_ADD::addDriver(DRIVER_UNKNOWN_1, -1);
+}
+
 void GfGameUtil::setPartyChange10020() {
   for (u32 index = 0; index < BLADE_UNKNOWN_422; index++) {
     u32 blade = GfDataBlade::getBladeID(index);
