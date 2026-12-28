@@ -12,6 +12,8 @@
 #include "gf/camera/gimmick/gf_camera_gimmick_params.h"
 #include "gf/gf_static_res.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_handle.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 
@@ -58,6 +60,30 @@ f32 GimmickCamera::getYaw(const mm::Vec3 &direction, const mm::Vec3 &reference) 
   to.unknown002();
   f32 angle = mm::unknown034(to, from);
   return from.x * to.z - from.z * to.x < 0.0f ? 6.2831855f - angle : angle;
+}
+
+GimmickCamera::GimmickCamera(fw::CAMERA_PRIO prio)
+    : fw::Camera(prio), m_pos(mm::Vec3::zero), m_rot(mm::Vec3::zero), unknownd0(45.0f), unknown100f0(0), unknown100f4(0), unknown100f8(false), unknown100f9(false), m_auto(true), m_collision(false),
+      m_speedFlag(true), m_pause(false), m_index(0), m_frame(0.0f), m_speed(0.0f), m_controlSpeed(1.0f) {
+  m_lookUnlock = false;
+  unknown10160 = mm::Vec3::zero;
+  m_nearClip = 0.4f;
+  m_farClip = 80000.0f;
+  mm::Mat44 matrix = fw::CameraManager::get()->unknown20[0].unknown40;
+  matrix.unknown012();
+  m_pos = matrix.unknown004();
+  mm::Vec3 direction = matrix.unknown023(-mm::Vec3::unitZ) - m_pos;
+  mm::Vec3 reference = mm::Vec3::unitZ;
+  m_rot.x = getPitch(direction, reference);
+  m_rot.y = getYaw(direction, reference);
+  m_rot.z = 0.0f;
+  unknown10110 = mm::Vec3::zero;
+  unknown10120 = 0.0f;
+  m_handle = unknown020;
+  unknown10130 = nullptr;
+  m_coliCheckConfig.unknown00 = 9;
+  m_coliCheckConfig.unknown10 = 1;
+  m_coliCheckConfig.unknown04 = 0xfffffff7;
 }
 
 // __LINE__ must be 110, 117, 128 and 140 as in the original file: they are the line arguments of the allocations.
