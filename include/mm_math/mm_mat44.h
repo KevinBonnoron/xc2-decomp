@@ -426,7 +426,7 @@ struct alignas(16) Mat44 {
   // Inferred helper: rotation matrix of Euler angles written column by column (the three axes of the 3x3 part, then the
   // cleared last column and row); original name unknown. Evidence: event::CamFree::getViewInvertMatrix (1.0.0: 0x71000b09d0)
   // and event::ObjectEffect::OnBouRender/OnManiRender (0x71001178a0, 0x7100118988). Written row by row the
-  // instructions are scheduled differently (measured in getViewInvertMatrix).
+  // instructions are scheduled differently (measured in getViewInvertMatrix). The terms of rows[1][2] in this order give the schedule of the three callers in event::CamFree.
   void unknown015(Vec3 rotation) {
     f32 sinX = sinf(rotation.x);
     f32 cosX = cosf(rotation.x);
@@ -441,7 +441,7 @@ struct alignas(16) Mat44 {
     rows[1][1] = cosX * cosZ;
     rows[2][1] = -sinX;
     rows[0][2] = sinX * cosY * sinZ - sinY * cosZ;
-    rows[1][2] = sinY * sinZ + sinX * cosY * cosZ;
+    rows[1][2] = sinX * cosY * cosZ + sinY * sinZ;
     rows[2][2] = cosX * cosY;
     rows[0][3] = 0.0f;
     rows[1][3] = 0.0f;

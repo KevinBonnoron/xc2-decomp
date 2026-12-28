@@ -13,6 +13,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 
 namespace event {
 
@@ -77,6 +78,41 @@ bool CamFree::OnMouseButtonUp(ml::EventView *view) {
     unknown4c &= ~4;
   }
   return unknown001();
+}
+
+void CamFree::ctrlTumble(const mm::Pnt<int> &mouse) {
+  f32 speed = unknown54 * 0.2f;
+  f32 scale = speed;
+  if (speed > 1.0f) {
+    scale *= 5.0f;
+  }
+  f32 pitch = static_cast<f32>(-mouse.y) * 0.01f * scale;
+  f32 yaw = static_cast<f32>(-mouse.x) * 0.01f * scale;
+  mm::Vec3 rotation = getRot() + mm::Vec3(pitch, yaw, 0.0f);
+  mm::Mat44 matrix;
+  matrix.unknown015(rotation);
+  mm::Vec3NA target = unknown20;
+  matrix.setTrans(target);
+  unknown10 = matrix.unknown023(mm::Vec3(0.0f, 0.0f, (unknown20 - unknown10).unknown007()));
+}
+
+void CamFree::ctrlDolly(const mm::Pnt<int> &mouse) {
+  f32 nearClip = Manager::get()->getScn()->getCam(-1)->unknown70.m_front->unknown1f4;
+  f32 speed = unknown54 * 0.2f;
+  f32 scale = speed > 1.0f ? speed * 5.0f : speed;
+  f32 amount = static_cast<f32>(mouse.x + mouse.y);
+  mm::Vec3 delta = unknown10 - unknown20;
+  f32 distance = delta.unknown007();
+  amount = amount * distance * -0.01f;
+  mm::Mat44 matrix;
+  getViewInvertMatrix(matrix);
+  mm::Vec3 move = mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, amount)) * scale;
+  if (delta.unknown005(move) < 0.0f && distance - nearClip < move.unknown007()) {
+    delta.unknown001();
+    unknown10 = unknown20 + delta * nearClip;
+  } else {
+    unknown10 = unknown10 + move;
+  }
 }
 
 void CamFree::ctrlTrack(const mm::Pnt<int> &mouse) {
@@ -185,6 +221,11 @@ void CamFree::getViewInvertMatrix(mm::Mat44 &matrix) const {
   // (first difference at +0xc4, 91 instructions against 90, measured).
   mm::Vec3 pos = unknown10;
   matrix.setTrans(pos);
+}
+
+void CamFree::getViewMatrix(mm::Mat44 &matrix) const {
+  getViewInvertMatrix(matrix);
+  matrix.unknown012();
 }
 
 void CamFree::getFrustum(mm::Mat44 &matrix) const {
