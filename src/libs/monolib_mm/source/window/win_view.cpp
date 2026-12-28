@@ -29,6 +29,12 @@ bool WinView::evtFocusOn() { return true; }
 
 bool WinView::evtFocusOff() { return unknown1b8.m_back->m_winViewFrame.evtFocusOff(); }
 
+void WinView::setFrameRect(const mm::Rect<int> &rect) {
+  mm::Rect<int> frameRect = unknown1b8.m_back->m_winViewFrame.getFrame2ViewRect(rect);
+  updateViewPort(frameRect);
+  applyRect();
+}
+
 void WinView::setRect(const mm::Rect<int> &rect) {
   updateViewPort(rect);
   if (unknown53c) {
