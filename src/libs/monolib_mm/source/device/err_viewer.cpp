@@ -44,6 +44,27 @@ ErrViewer::~ErrViewer() {
   MTL_SAFE_DELETE(m_criticalSection);
 }
 
+// Inferred role: whether an error with this name or code is already listed; original name unknown. Inlined in both reqError overloads; the wide string one passes no code.
+static inline bool unknown790(ErrViewer *viewer, u32 code, const char *name) {
+  if (name != nullptr) {
+    CS lock(*viewer->m_criticalSection);
+    for (mm::mtl::FixedList<ErrViewer::ERRINFO *, 32>::iterator it = viewer->unknown18.begin(); it != viewer->unknown18.end(); ++it) {
+      if (strcmp((*it)->unknownb8.c_str(), name) == 0) {
+        return true;
+      }
+    }
+  }
+  if (code != 0) {
+    CS lock(*viewer->m_criticalSection);
+    for (mm::mtl::FixedList<ErrViewer::ERRINFO *, 32>::iterator it = viewer->unknown18.begin(); it != viewer->unknown18.end(); ++it) {
+      if ((*it)->unknown00 == code) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 CERR_STRUCT *ErrViewer::reqError(const wchar_t *text, ICBError *callback, ERR_CALL call, const char *name, const wchar_t *title, const wchar_t *message, u32 wait) {
   if (WorkCpu::isShutdown()) {
     return reinterpret_cast<CERR_STRUCT *>(-1);
@@ -58,13 +79,8 @@ CERR_STRUCT *ErrViewer::reqError(const wchar_t *text, ICBError *callback, ERR_CA
   if (!viewer->unknown268) {
     return reinterpret_cast<CERR_STRUCT *>(-1);
   }
-  if (name != nullptr) {
-    CS lock(*viewer->m_criticalSection);
-    for (mm::mtl::FixedList<ERRINFO *, 32>::iterator it = viewer->unknown18.begin(); it != viewer->unknown18.end(); ++it) {
-      if (strcmp((*it)->unknownb8.c_str(), name) == 0) {
-        return reinterpret_cast<CERR_STRUCT *>(-1);
-      }
-    }
+  if (unknown790(viewer, 0, name)) {
+    return reinterpret_cast<CERR_STRUCT *>(-1);
   }
   ERRINFO *info = new (WorkUtil::getWorkMem()) ERRINFO();
   info->m_iCBError = callback;
@@ -79,6 +95,42 @@ CERR_STRUCT *ErrViewer::reqError(const wchar_t *text, ICBError *callback, ERR_CA
   if (message != nullptr) {
     info->unknown64.unknown002(message);
   }
+  info->unknownac = wait;
+  info->unknownb0 = wait;
+  info->unknownb4 = 0;
+  if (name != nullptr) {
+    info->unknownb8 = name;
+  }
+  {
+    CS lock(*viewer->m_criticalSection);
+    viewer->unknown18.push_back(info);
+  }
+  return info->m_CERR_STRUCT;
+}
+
+CERR_STRUCT *ErrViewer::reqError(u32 code, ICBError *callback, ERR_CALL call, const char *name, u32 wait) {
+  if (WorkCpu::isShutdown()) {
+    return reinterpret_cast<CERR_STRUCT *>(-1);
+  }
+  ErrViewer *viewer = get();
+  if (code == 0) {
+    return reinterpret_cast<CERR_STRUCT *>(-1);
+  }
+  if (viewer == nullptr) {
+    return reinterpret_cast<CERR_STRUCT *>(-1);
+  }
+  if (!viewer->unknown268) {
+    return reinterpret_cast<CERR_STRUCT *>(-1);
+  }
+  if (unknown790(viewer, code, name)) {
+    return reinterpret_cast<CERR_STRUCT *>(-1);
+  }
+  ERRINFO *info = new (WorkUtil::getWorkMem()) ERRINFO();
+  info->m_iCBError = callback;
+  info->unknown00 = code;
+  info->unknown04 = call;
+  info->m_CERR_STRUCT = reinterpret_cast<CERR_STRUCT *>(viewer->createHandle());
+  info->unknown18 = nullptr;
   info->unknownac = wait;
   info->unknownb0 = wait;
   info->unknownb4 = 0;
