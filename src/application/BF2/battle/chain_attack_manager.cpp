@@ -276,6 +276,39 @@ void ChainAttackManager::ModifyPosition() {
   }
 }
 
+void ChainAttackManager::AddDropData(gf::GF_OBJ_HANDLE *handle, int gold, int goldNum, u32 *items, int itemNum, int type, const mm::Vec3 &position, f32 angle, f32 spread) {
+  DROP_ITEM_DATA *drop = nullptr;
+  for (DROP_ITEM_DATA &entry : unknown20) {
+    if (entry.unknown00 == handle) {
+      drop = &entry;
+      break;
+    }
+  }
+  DROP_ITEM_DATA data;
+  if (drop == nullptr) {
+    if (unknown20.size() == 32) {
+      return;
+    }
+    drop = &data;
+  }
+  drop->unknown00 = handle;
+  drop->unknown10 = position;
+  drop->unknowna0 = type;
+  drop->unknownac = angle;
+  drop->unknownb0 = spread;
+  for (int i = 0; i < itemNum; i++) {
+    if (drop->unknown20.full()) {
+      drop->unknown20.pop_front();
+    }
+    drop->unknown20.push(items[i]);
+  }
+  drop->unknowna4 += gold;
+  drop->unknowna8 = drop->unknowna8 > goldNum ? drop->unknowna8 : goldNum;
+  if (drop == &data) {
+    unknown20.push_back(data);
+  }
+}
+
 void ChainAttackManager::UpdateDropPos() {
   for (DROP_ITEM_DATA &drop : unknown20) {
     Misc::GetObjectTransform(drop.unknown00, drop.unknown10, Misc::TRANS_TYPE_POSITION);

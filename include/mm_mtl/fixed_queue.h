@@ -12,6 +12,12 @@ template <typename T, size_t N> class FixedQueue {
     typedef u8 Unit;
   };
 
+  template <typename Dummy> struct Storage<1, Dummy> {
+    struct Unit {
+      u8 unknown00; // Inferred role: storage byte; original member name unknown.
+    };
+  };
+
   template <typename Dummy> struct Storage<2, Dummy> {
     typedef u16 Unit;
   };

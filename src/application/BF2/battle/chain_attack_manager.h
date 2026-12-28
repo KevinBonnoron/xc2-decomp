@@ -1,6 +1,9 @@
 #pragma once
 #include "fw/fw_camera.h" // IWYU pragma: keep
+#include "gf/object/gf_obj_handle.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_queue.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/intrusive_ptr.h"
 #include "mm_mtl/singleton.h"
@@ -37,10 +40,18 @@ public:
   };
 
   struct DROP_ITEM_DATA {
-    gf::GF_OBJ_HANDLE *unknown00; // Inferred role: drop handle; original member name unknown.
-    u8 _08[0x10 - 0x08];
-    mm::Vec3 unknown10; // Inferred role: drop position; original member name unknown.
-    u8 _20[0xc0 - 0x20];
+    // The game clears the item queue here; removing this redundant clear changes the queue header store order.
+    DROP_ITEM_DATA() : unknown00(gf::unknown020), unknown10(mm::Vec3::zero), unknowna0(0), unknowna4(0), unknowna8(0), unknownac(0.0f), unknownb0(mm::DEG_TO_RAD * 180.0f) { unknown20.clear(); }
+
+    gf::GF_OBJ_HANDLE *unknown00;           // Inferred role: drop handle; original member name unknown.
+    mm::Vec3 unknown10;                     // Inferred role: drop position; original member name unknown.
+    mm::mtl::FixedQueue<u32, 20> unknown20; // Inferred role: dropped item ids; original member name unknown.
+    mm::mtl::FixedQueue<u8, 12> unknown80;  // Inferred role: healpot levels; original member name unknown.
+    u32 unknowna0;                          // Inferred role: drop type; original member name unknown.
+    int unknowna4;                          // Inferred role: total dropped gold; original member name unknown.
+    int unknowna8;                          // Inferred role: highest dropped gold count; original member name unknown.
+    f32 unknownac;                          // Inferred role: drop angle; original member name unknown.
+    f32 unknownb0;                          // Inferred role: drop spread; original member name unknown.
   };
 
   struct SP_ATTACK_DATA {
@@ -125,6 +136,13 @@ public:
 static_assert(sizeof(ChainAttackManager::DROP_ITEM_DATA) == 0xc0, "");
 static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknown00) == 0x0, "");
 static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknown10) == 0x10, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknown20) == 0x20, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknown80) == 0x80, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknowna0) == 0xa0, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknowna4) == 0xa4, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknowna8) == 0xa8, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknownac) == 0xac, "");
+static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknownb0) == 0xb0, "");
 static_assert(sizeof(ChainAttackManager::SP_ATTACK_DATA) == 0x1c, "");
 static_assert(offsetof(ChainAttackManager, unknown08) == 0x8, "");
 static_assert(offsetof(ChainAttackManager, unknown20) == 0x20, "");
