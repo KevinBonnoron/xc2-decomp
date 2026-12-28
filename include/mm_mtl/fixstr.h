@@ -77,10 +77,9 @@ public:
     return -1;
   }
 
-  // Inferred role: index of the last occurrence of ch, -1 when missing (the game inlines it everywhere, 1.0.0: PathUtil::getFsaPath<FixStr<128>>
-  // 0x7100169e4c, getNoExtName<FixStr<256>> 0x710019e430, changeExt 0x710075bd0c, GfMenuMapInfo::initialize 0x71003c5fb0, the lower-casing
-  // helper of mm::mtl::unknown002, ScriptManager::makeFullPath 0x710019e240, GfDebugUtil::getSaveDataPath 0x71002cf75c...); no game symbol, original
-  // name unknown. Documented exception per decision 55 of work/decisions-2026-11-14.md: the integer round trip below is allowed only in this helper.
+  // Inferred role: index of the last position which satisfies the predicate, -1 when none does; no game symbol, original name unknown. The reverse search of
+  // unknown004 and of gf::GfAssetFiles::AssetFile::AssetFile (1.0.0: 0x71001babf8, which compares with strncmp at each position).
+  // Documented exception per decision 55 of docs/decisions.md: the integer round trip below is allowed only in this helper.
   // The game's loop keeps `mData - 1` hoisted in one register (`sub x11, x19, #1 ; ldrb w13, [x11, x12]`, exit `add w12, w11, w12 ; sub w12, w12, w13`).
   // Three ingredients, each needed (forms tried: work/leftovers/oc-dec-fixstrsearch/FixStrSearch2_report.md, about 700 compiles):
   // 1. The base goes through an integer. The address SCEV `{(-1 + mData),+,-1}` merges the -1, LSR on AArch64 cannot fold reg + reg + imm and
@@ -92,19 +91,27 @@ public:
   // 3. A do-while behind the `length() != 0` guard. The second loop then has a preheader that falls through to its header, so early tail duplication
   //    keeps it and MachineLICM hoists the `mov w12, #-1` of the join phi into it; a for loop gives the `mov` after the loop and another char register.
   // Result, with this one helper: getFsaPath, getNoExtName, changeExt, GfMenuMapInfo::initialize, getMapInfoIndex, normalizeFileName,
-  // makeFullPath and getSaveDataPath match byte for byte.
-  int unknown004(char ch) const {
+  // makeFullPath, getSaveDataPath and the AssetFile constructor match byte for byte.
+  template <typename Predicate> int unknown006(Predicate predicate) const {
     if (length() != 0) {
       const char *base = reinterpret_cast<const char *>(reinterpret_cast<size_t>(c_str()) - 1);
       long i = length();
       do {
         const char *p = base + i;
-        if (*p == ch) {
+        if (predicate(p)) {
           return p - c_str();
         }
       } while (--i != 0);
     }
     return -1;
+  }
+
+  // Inferred role: index of the last occurrence of ch, -1 when missing (the game inlines it everywhere, 1.0.0: PathUtil::getFsaPath<FixStr<128>>
+  // 0x7100169e4c, getNoExtName<FixStr<256>> 0x710019e430, changeExt 0x710075bd0c, GfMenuMapInfo::initialize 0x71003c5fb0, the lower-casing
+  // helper of mm::mtl::unknown002, ScriptManager::makeFullPath 0x710019e240, GfDebugUtil::getSaveDataPath 0x71002cf75c...); no game symbol, original
+  // name unknown.
+  int unknown004(char ch) const {
+    return unknown006([ch](const char *p) { return *p == ch; });
   }
 
   // Inferred role: index of the first occurrence of ch, -1 when missing; no game symbol, original name unknown. The game inlines it into

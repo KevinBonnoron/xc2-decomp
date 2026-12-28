@@ -13,6 +13,7 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/sound/gf_sound.h"
 #include "gf/util/gf_util.h"
+#include "ml/dev_file_th.h"
 #include "ml/fixed_size_alloc.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_list.h" // IWYU pragma: keep
@@ -722,6 +723,16 @@ GfAssetFiles::~GfAssetFiles() {
       delete *it;
       *it = nullptr;
     }
+  }
+}
+
+GfAssetFiles::AssetFile::AssetFile(GfFileIdx index, const char *name) : unknown00(index), unknown10(name) {
+  unknown94 = -2;
+  unknown98 = false;
+  int size = ml::DevFileTh::getFileSize(name, nullptr);
+  unknown94 = size < 0 ? -1 : size;
+  if (unknown10.unknown006([](const char *p) { return strncmp(p, ".wimdo", 6) == 0; }) != -1) {
+    unknown98 = true;
   }
 }
 
