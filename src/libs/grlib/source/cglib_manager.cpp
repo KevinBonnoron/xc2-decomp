@@ -4,6 +4,7 @@
 #include "grlib/cglib_gpu_time_stamp.h"
 #include "grlib/cglib_mem_handle.h"
 #include "grlib/cglib_system_context.h"
+#include "mtl/alloc_handle.h"
 
 namespace grlib {
 
@@ -15,6 +16,34 @@ CGLibManager::~CGLibManager() {
     unknown5028 = nullptr;
   }
   s_nReleaseOk = true;
+}
+
+bool CGLibManager::deviceInit() {
+  if (unknown5028 != nullptr) {
+    return true;
+  }
+  CGLibMemHandle::ArgMemInfo info;
+  // Matches the game's store schedule; offset order gives 71 instructions and first differs at 0x7100790c10.
+  info.unknown08 = 0x2800000;
+  info.unknown0c = 0x1a00000;
+  info.unknown10 = 0x200000;
+  info.unknown14 = 0x40000;
+  info.unknown1c = 0x80000;
+  info.unknown20 = context::CGLibSystemContext::ETCBUFFER_128_SIZE;
+  info.unknown24 = context::CGLibSystemContext::ETCBUFFER_256_SIZE;
+  info.unknown28 = context::CGLibSystemContext::ETCBUFFER_512_SIZE;
+  info.unknown2c = context::CGLibSystemContext::ETCBUFFER_768_SIZE;
+  info.unknown30 = context::CGLibSystemContext::ETCBUFFER_1024_SIZE;
+  info.unknown18 = 0x200000;
+  info.unknown00 = 0x2800000;
+  info.unknown04 = 0x15600000;
+  CGLibMemHandle::setup(info);
+  bool result = CGLibDeviceObj::init();
+  if (unknown5028 == nullptr) {
+    unknown5028 = new (CGLibMemHandle::s_hMemHandle) context::CGLibSystemContext();
+  }
+  unknown5028->setup();
+  return result;
 }
 
 void CGLibManager::begin() {

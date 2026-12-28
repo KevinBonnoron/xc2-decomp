@@ -21,6 +21,13 @@ namespace grlib {
 
 namespace context {
 
+// Game symbols at 0x7100f7e4f8, 0x7100f7e4fc, 0x7100f7e500, 0x7100f7e504 and 0x7100f7e508.
+const u32 CGLibSystemContext::ETCBUFFER_128_SIZE = 0x180000;
+const u32 CGLibSystemContext::ETCBUFFER_256_SIZE = 0x180000;
+const u32 CGLibSystemContext::ETCBUFFER_512_SIZE = 0x300000;
+const u32 CGLibSystemContext::ETCBUFFER_768_SIZE = 0x600000;
+const u32 CGLibSystemContext::ETCBUFFER_1024_SIZE = 0x300000;
+
 ml::CriticalSection &CGLibSystemContext::getCriticalSection() {
   static ml::CriticalSection s_criticalSection;
   return s_criticalSection;

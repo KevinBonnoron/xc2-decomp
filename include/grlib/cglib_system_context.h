@@ -50,10 +50,16 @@ public:
   static int s_nNnumReservedTextures;
   static int s_nNumReservedSamplers;
   static int s_nLinerTextureStride;
+  static const u32 ETCBUFFER_128_SIZE;
+  static const u32 ETCBUFFER_256_SIZE;
+  static const u32 ETCBUFFER_512_SIZE;
+  static const u32 ETCBUFFER_768_SIZE;
+  static const u32 ETCBUFFER_1024_SIZE;
 
   CGLibSystemContext();
   ~CGLibSystemContext();
   static ml::CriticalSection &getCriticalSection();
+  void setup();
   void begin();
   void createMemPool(CGLibMemPool &memPool, mtl::ALLOC_HANDLE handle, u32 flags);
   bool isRelease();
