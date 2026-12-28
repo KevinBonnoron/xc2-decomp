@@ -6,6 +6,7 @@
 #include "framework/memory/framework_memory.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ctrl/ui_ctrl_manager.h"
 #include "ui/plugin/ui_object_plugin_util.h"
 #include "ui/ui_object.h"
@@ -117,6 +118,28 @@ void UIObjectNumberPlugin::setMax(int max) {
   if (max != this->unknown84) {
     this->unknown84 = max;
     unknown18 |= true;
+  }
+}
+
+void UIObjectNumberPlugin::setNumber(int number) {
+  if (number < unknown80) {
+    number = unknown80;
+  }
+  if (number > unknown84) {
+    number = unknown84;
+  }
+  u32 current = unknown98.isBusy() ? static_cast<int>(unknown98.ranges[0].to) : unknown7c;
+  if (current == number) {
+    return;
+  }
+  unknown18 |= true;
+  if ((unknown18 & 2) == 0 && unknown8a && unknowne0 > 0.0f) {
+    f32 from = unknown98.isBusy() ? unknown98.values[0] : current;
+    unknown98.startFromValue(from, number, unknowne0, CURVE_TYPE_LINEAR);
+    unknownc0.ctrl = &unknown98;
+    UICtrlManager::get()->addUpdater(unknownc0);
+  } else {
+    unknown7c = number;
   }
 }
 

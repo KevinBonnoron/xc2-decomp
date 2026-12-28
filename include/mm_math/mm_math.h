@@ -41,6 +41,10 @@ inline f32 clamp(const f32 &value, const f32 &mi, const f32 &ma) {
   return value > ma ? ma : value;
 }
 
+// Name from the assert string `mm::abs(det) > MM_FLOAT_EPSILON` of mm_mat44.h; the signature and the body are inferred. No game symbol (inlined). Used by
+// ui::UIObjectOffsetPlugin::execute (0x71006e7b3c) on two s16 offsets: abs() of the C library and `value < 0 ? -value : value` give other code there.
+template <typename T> T abs(T value) { return value >= 0 ? value : -value; }
+
 template <typename T> const T &min(const T &a, const T &b) { return a < b ? a : b; }
 
 template <typename T> const T &max(const T &a, const T &b) { return a < b ? b : a; }
