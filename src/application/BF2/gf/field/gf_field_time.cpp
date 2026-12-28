@@ -1,5 +1,6 @@
 #include "gf/field/gf_field_time.h"
 
+#include <cstdlib>
 #include <math.h>
 
 #include "gf/data/gf_data_game.h"
@@ -169,6 +170,67 @@ void GfFieldTime::updateElapseTime(const fw::UpdateInfo &) {
     elapseTime.unknown01_4 = diff / SECONDS_PER_UNKNOWN_3600;
     m_elapseTime = unknown10 + elapseTime;
   }
+}
+
+void GfFieldTime::saveSuspendRealTime() {
+  RealTime realTime;
+  getRealTime(realTime);
+  s32 diff = diffRealTimeSec(realTime, unknown18);
+  s32 sign = diff < 0 ? -1 : 1;
+  diff = std::abs(diff);
+  // Declared before the day: the game adjusts the year (`add w15, w15, w13, asr #31`) before it selects the day (`csel w13`); declared with its value after `time` 22 words differ.
+  s32 year;
+  s32 day = diff / static_cast<s32>(SECONDS_PER_UNKNOWN_86400);
+  diff %= static_cast<s32>(SECONDS_PER_UNKNOWN_86400);
+  s32 hour = diff / static_cast<s32>(SECONDS_PER_UNKNOWN_3600);
+  diff %= static_cast<s32>(SECONDS_PER_UNKNOWN_3600);
+  s32 minute = diff / static_cast<s32>(SECONDS_UNKNOWN_60);
+  s32 second = diff % static_cast<s32>(SECONDS_UNKNOWN_60);
+  RealTime time = unknown20;
+  year = time.unknown06_3;
+  day = time.unknown04_6 + day * sign;
+  hour = time.unknown03_4 + hour * sign;
+  minute = time.unknown02_6 + minute * sign;
+  second = time.unknown02_0 + second * sign;
+  if (second < 0) {
+    second += 60;
+    minute--;
+  }
+  if (second > 59) {
+    second -= 60;
+    minute++;
+  }
+  if (minute < 0) {
+    minute += 60;
+    hour--;
+  }
+  if (minute > 59) {
+    minute -= 60;
+    hour++;
+  }
+  if (hour < 0) {
+    hour += 24;
+    day--;
+  }
+  if (hour > 23) {
+    hour -= 24;
+    day++;
+  }
+  if (day < 0) {
+    day += 365;
+    year--;
+  }
+  if (day > 364) {
+    day -= 365;
+    year++;
+  }
+  time.unknown02_6 = minute;
+  time.unknown02_0 = second;
+  time.unknown03_4 = hour;
+  time.unknown06_3 = year;
+  time.unknown04_6 = day;
+  unknown18 = realTime;
+  unknown20 = time;
 }
 
 s32 GfFieldTime::diffRealTimeSec(const RealTime &realTime, const RealTime &baseRealTime) const {
