@@ -72,6 +72,7 @@ import multiprocessing
 import os
 import pickle
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -175,7 +176,9 @@ def demangle(names):
 def tool_key():
     """Anything that changes how sources compile or how functions are compared invalidates every cache entry."""
     digest = hashlib.sha1(open(os.path.abspath(__file__), "rb").read())
-    digest.update("\0".join([os.environ.get("XC2_CXX", CXX), *CXXFLAGS]).encode())
+    cxx = os.environ.get("XC2_CXX", CXX)
+    # The resolved path too: another build of the compiler under the same name has another one in the nix store.
+    digest.update("\0".join([cxx, os.path.realpath(shutil.which(cxx) or cxx), *CXXFLAGS]).encode())
     return digest.hexdigest()
 
 

@@ -4,8 +4,12 @@
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
+#include "dr/dr_mdo_shd_pxl_wrk_tex.h"
+#include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_parm.h"
+#include "dr/dr_pixl_shadow_man.h"
 #include "grlib/cglib_dbl_uniform_block.h"
+#include "grlib/shd_util.h"
 #include "ml/cache_draw.h"
 #include "ml/scn_util.h"
 #include "mm_math/mm_col3.h"
@@ -176,7 +180,7 @@ bool DrPixlShadowObjDir::clipChk(const mm::Vec3 &position, f32 value, bool flag)
 // 0x7100862590: `!(value >= unknown338)` gives the game's b.ls; `value < unknown338` gives b.le (measured, 39 instructions both ways).
 bool DrPixlShadowObjDir::clipAddTypeChk(const mm::Vec3 &position, f32 value) {
   if ((unknown50 & FLAG_UNKNOWN_3) != 0 && !(value >= unknown338) && m_drCalcClipWorkPlane.clipTypeTest(position, value) != 0) {
-    f32 distance = (position.x * unknown270[0] + position.y * unknown270[1] + position.z * unknown270[2]) + unknown280;
+    f32 distance = position.unknown005(unknown270.normal) + unknown270.distance;
     if (distance < -value) {
       return true;
     }
@@ -191,7 +195,7 @@ bool DrPixlShadowObjDir::setAddObjPos(const mm::Vec3 &position, f32 value) {
   if (m_drCalcClipWorkPlane.clipTypeTest(position, value) == 0) {
     return false;
   }
-  f32 distance = (position.x * unknown290[0] + position.y * unknown290[1] + position.z * unknown290[2]) + unknown2a0;
+  f32 distance = position.unknown005(unknown290.normal) + unknown290.distance;
   f32 high = distance + value;
   f32 lowest = distance - value;
   f32 low = !(lowest < 0.1f) ? lowest : 0.1f;
@@ -239,6 +243,53 @@ bool DrPixlShadowObjDir::setAddObjPos(const mm::Vec3 &position, f32 value) {
   }
   unknown50 |= FLAG_UNKNOWN_3;
   return true;
+}
+
+void DrPixlShadowObjDir::calcLgtMat() {
+  DrPixlShadowMan *shadowMan = m_drMan->m_drPixlMan->unknown7f0->m_drPixlShadowMan;
+  if ((unknown50 & FLAG_UNKNOWN_3) == 0) {
+    shadowMan->m_addShadowObj = nullptr;
+    return;
+  }
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  f32 low = unknown330;
+  if (low > unknown334) {
+    unknown330 = 0.1f;
+    unknown334 = 100.0f;
+    low = 0.1f;
+  } else if (low < 0.1f) {
+    low = 0.1f;
+    unknown330 = 0.1f;
+  }
+  s32 top = 0;
+  for (s32 i = 31; i >= 0; i--) {
+    if ((unknown344 & (1u << i)) != 0) {
+      top = i;
+      break;
+    }
+  }
+  f32 high = static_cast<f32>(top + 1) + static_cast<f32>(static_cast<s32>(unknown330));
+  if (high - low > 100.0f) {
+    high = low + 100.0f;
+  }
+  unknown334 = high;
+  unknown340 = getNormalMatrix(unknown300, unknown310, unknown320, low, high, 30.0f);
+  unknown340 = unknown340 / m_mdoShdPxlWrkTex->unknown800;
+  f32 texel = 0.5f / m_mdoShdPxlWrkTex->unknown800;
+  unknown120 = mm::Mat44(0.5f, 0.0f, 0.0f, 0.0f, 0.0f, -0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.0f, texel + 0.5f, texel + 0.5f, 0.5f, 1.0f);
+  mm::Mat44 matrix;
+  matrix.unknown009(viewWork->unknown00, unknown60);
+  matrix.unknown009(matrix, unknowne0);
+  unknown120.unknown009(matrix, unknown120);
+  unknowna0.unknown009(unknown60, unknowne0);
+  m_drCalcClipWorkPlane.setMatrix(unknowna0);
+  grlib::ShdMat44TransposeMat44(static_cast<f32 *>(m_cGLibDblUniformBlock.getBuff()), matrix);
+  m_cGLibDblUniformBlock.updateData();
+  f32 distance = unknown334 + 0.2f;
+  mm::Vec3 point = viewWork->unknown410 * distance + viewWork->unknown400;
+  unknown270.set(point, viewWork->unknown410);
+  shadowMan->m_addShadowObj = this;
+  unknown50 |= FLAG_UNKNOWN_1;
 }
 
 } // namespace ml

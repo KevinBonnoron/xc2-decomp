@@ -4,6 +4,7 @@
 #include "dr/dr_calc_clip_work_plane.h"
 #include "dr/dr_pixl_shadow_obj.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_plane.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -24,15 +25,9 @@ public:
   bool clipAddTypeChk(const mm::Vec3 &position, f32 value);
 
   DrCalcClipWorkPlane m_drCalcClipWorkPlane; // Inferred role: clip planes; original member name unknown.
-  f32 unknown270[3];                         // Inferred role: clip plane normal; original member name unknown.
-  u8 _27c[0x280 - 0x27c];
-  f32 unknown280; // Inferred role: clip plane distance; original member name unknown.
-  u8 _284[0x290 - 0x284];
-  f32 unknown290[3]; // Inferred role: direction of the added object distance; original member name unknown.
-  u8 _29c[0x2a0 - 0x29c];
-  f32 unknown2a0; // Inferred role: offset of the added object distance; original member name unknown.
-  u8 _2a4[0x2b0 - 0x2a4];
-  f32 unknown2b0; // Inferred role: scale; original member name unknown.
+  mm::Plane unknown270;                      // Inferred role: clip plane behind the far distance; original member name unknown.
+  mm::Plane unknown290;                      // Inferred role: plane of the added object distance; original member name unknown.
+  f32 unknown2b0;                            // Inferred role: scale; original member name unknown.
   u8 _2b4[0x2c0 - 0x2b4];
   mm::Mat44 unknown2c0; // Inferred role: view matrix of the debug frustum; original member name unknown.
   mm::Vec3 unknown300;  // Inferred role: clip line start; original member name unknown.
@@ -51,6 +46,7 @@ public:
 };
 
 static_assert(offsetof(DrPixlShadowObjDir, m_drCalcClipWorkPlane) == 0x1a0, "");
+static_assert(offsetof(DrPixlShadowObjDir, unknown290) == 0x290, "");
 static_assert(offsetof(DrPixlShadowObjDir, unknown2b0) == 0x2b0, "");
 static_assert(offsetof(DrPixlShadowObjDir, unknown2c0) == 0x2c0, "");
 static_assert(offsetof(DrPixlShadowObjDir, unknown300) == 0x300, "");

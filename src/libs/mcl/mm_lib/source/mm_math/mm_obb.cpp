@@ -1,6 +1,7 @@
 #include "mm_math/mm_obb.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "mm_math/mm_aabb.h"
 #include "mm_math/mm_line.h"
@@ -79,6 +80,28 @@ void Obb::getVertices(Vec3 *vertices) const {
   vertices[6] += step;
   step = axisZ + step;
   vertices[7] += step;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: a row of the matrix as a Vec3, the row known at compile time, copied like Mat44::unknown004. Its user is mm::Obb::getPlane (0x71009b6644). Forms tried without the template
+// (the row as a parameter, a pointer to the row, the three elements passed to the constructor, with and without the helper), 6, all 352 instructions against 358.
+template <s32 ROW> static inline Vec3 getAxis(const Mat44 &matrix) {
+  Vec3 position;
+  memcpy(&position, matrix.rows[ROW], sizeof(f32) * 3);
+  return Vec3(position);
+}
+
+// 1.0.0: 0x71009b6644. The planes come in pairs, one per axis: through the far corner with the axis as normal, then through the near corner with its negation.
+void Obb::getPlane(Plane *planes) const {
+  Vec3 minSize = -1.0f * size;
+  Vec3 farCorner = matrix.unknown023(size);
+  Vec3 nearCorner = matrix.unknown023(minSize);
+  planes[0].set(farCorner, getAxis<0>(matrix));
+  planes[1].set(nearCorner, -getAxis<0>(matrix));
+  planes[2].set(farCorner, getAxis<1>(matrix));
+  planes[3].set(nearCorner, -getAxis<1>(matrix));
+  planes[4].set(farCorner, getAxis<2>(matrix));
+  planes[5].set(nearCorner, -getAxis<2>(matrix));
 }
 
 void Obb::getAABB(Aabb &aabb) const {
