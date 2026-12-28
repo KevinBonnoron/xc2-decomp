@@ -28,12 +28,12 @@ struct alignas(16) SendParam {
     unknowna0 = 0xffff;
     unknowna6 = 0;
     unknowna7 = 0;
-    unknown90 = -1.0f;
     unknown94 = -1.0f;
-    unknown88 = -1.0f;
+    unknown90 = -1.0f;
     unknown8c = -1.0f;
-    unknown98 = -1.0f;
+    unknown88 = -1.0f;
     unknown9c = 0;
+    unknown98 = -1.0f;
     unknowna8 = 0;
   }
 
