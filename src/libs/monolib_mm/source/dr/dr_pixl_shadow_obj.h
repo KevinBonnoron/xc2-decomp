@@ -48,6 +48,7 @@ public:
   static void getScaleTranslateToFit(mm::Mat44 *mat, const mm::Vec3 &max, const mm::Vec3 &min);
   static void getLightMatrix(mm::Mat44 &matrix, const mm::Vec3 &position, const mm::Vec3 &target, const mm::Vec3 &up);
   static void getLightMatrix(mm::Mat44d &matrix, const mm::Vec3d &position, const mm::Vec3d &target, const mm::Vec3d &up);
+  static void getViewFrustumWorldCoord(mm::Vec3 *corners, const mm::Mat44 &matrix);
   f32 getNormalMatrix(const mm::Vec3 &direction, const mm::Vec3 &max, const mm::Vec3 &min, f32 nearDistance, f32 farDistance, f32 depth);
 
   grlib::CGLibDblUniformBlock m_cGLibDblUniformBlock; // Inferred role: shadow uniform; original member name unknown.

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <math.h>
+#include <sched.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -637,9 +638,31 @@ void DrIrrVolResMan::destroy() {
   MTL_SAFE_FREE(unknown10);
 }
 
+bool DrIrrVolResMan::OnFileEvent(EventFileTh *event) {
+  if (unknown18 == nullptr) {
+    if (m_fileHandleTh != event->unknown08) {
+      return false;
+    }
+    if (event->type == EventFileTh::TYPE_UNKNOWN_2) {
+      setupHeader(event);
+    }
+    return true;
+  }
+  mm::mtl::List<DrIrrVolResObj *>::iterator it = unknown38.begin();
+  for (; it != unknown38.end(); ++it) {
+    if ((*it)->m_fileHandleTh == event->unknown08) {
+      break;
+    }
+  }
+  if (it != unknown38.end() && event->type == EventFileTh::TYPE_UNKNOWN_2) {
+    (*it)->onLoaded(event);
+  }
+  return it != unknown38.end();
+}
+
 void DrIrrVolResMan::setupHeader(EventFileTh *event) {
   const u32 *fileType = static_cast<const u32 *>(unknown10);
-  if (fileType[0] == 0x43415453 && fileType[1] == 0) {
+  if (memcmp(fileType, "STAC", 4) == 0 && fileType[1] == 0) {
     unknown001 *header = static_cast<unknown001 *>(unknown10);
     header->unknown10 = reinterpret_cast<u32 *>(reinterpret_cast<u64>(header->unknown10) + reinterpret_cast<u64>(header));
     header->unknown18 = reinterpret_cast<u32 *>(reinterpret_cast<u64>(header->unknown18) + reinterpret_cast<u64>(header));

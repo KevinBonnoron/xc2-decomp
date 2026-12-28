@@ -14,6 +14,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_dbl.h"
+#include "mm_math/mm_vec3_na.h"
 
 namespace ml {
 
@@ -231,6 +232,27 @@ f32 DrPixlShadowObj::getNormalMatrix(const mm::Vec3 &direction, const mm::Vec3 &
   getLightMatrix(unknown60, center - depth * direction, center, mm::Vec3(0.0f, 0.0f, 1.0f));
   unknown001(unknowne0, -radius, radius, -radius, radius, -depth, depth);
   return size;
+}
+
+void DrPixlShadowObj::getViewFrustumWorldCoord(mm::Vec3 *corners, const mm::Mat44 &matrix) {
+  static mm::Vec3 max(1.0f, 1.0f, 1.0f);
+  static mm::Vec3 min(-1.0f, -1.0f, -1.0f);
+  corners[0] = mm::Vec3NA(min.x, min.y, min.z);
+  corners[1] = mm::Vec3NA(max.x, min.y, min.z);
+  corners[2] = mm::Vec3NA(max.x, max.y, min.z);
+  corners[3] = mm::Vec3NA(min.x, max.y, min.z);
+  corners[4] = mm::Vec3NA(min.x, min.y, max.z);
+  corners[5] = mm::Vec3NA(max.x, min.y, max.z);
+  corners[6] = mm::Vec3NA(max.x, max.y, max.z);
+  corners[7] = mm::Vec3NA(min.x, max.y, max.z);
+  for (int i = 0; i < 8; i++) {
+    mm::Vec3 &corner = corners[i];
+    f32 w = corner.x * matrix.rows[0][3] + corner.y * matrix.rows[1][3] + corner.z * matrix.rows[2][3] + matrix.rows[3][3];
+    matrix.unknown031(corner, corner);
+    if (!(mm::fabs(w) <= 0.000001f)) {
+      corner *= 1.0f / w;
+    }
+  }
 }
 
 } // namespace ml
