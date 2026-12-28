@@ -26,13 +26,16 @@ class GfMenuEnemyList;
 class GfMenuItemList;
 struct MenuItemInfo;
 
-// Inferred role: element of the GfMenuReference object pool; the constructor clears 512 of them in 0x4000 bytes. Members unknown.
+// Inferred role: element of the GfMenuReference object pool; the constructor clears 512 of them in 0x4000 bytes.
 struct MENUREF_OBJ {
   mm::Vec3 unknown00;             // Inferred role: object position; original member name unknown.
   GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: referenced object; original member name unknown.
   u8 _18[0x20 - 0x18];
 };
 
+static_assert(offsetof(MENUREF_OBJ, unknown00) == 0x00, "");
+static_assert(offsetof(MENUREF_OBJ, m_GF_OBJ_HANDLE) == 0x10, "");
+static_assert(offsetof(MENUREF_OBJ, _18) == 0x18, "");
 static_assert(sizeof(MENUREF_OBJ) == 0x20, "");
 
 class GfMenuReference : public mm::mtl::PtrSingleton<GfMenuReference> {
