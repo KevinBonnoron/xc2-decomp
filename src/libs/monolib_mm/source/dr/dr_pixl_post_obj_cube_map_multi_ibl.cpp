@@ -76,9 +76,9 @@ DrPixlPostObjCubeMapMultiIBL::DrPixlPostObjCubeMapMultiIBL(DrMan *drMan, DrPixlM
   // The two textures are written out twice, not looped: the game keeps two ALLOC_HANDLE stack slots (+0x38 and +0x30
   // at 0x71008b9078 and 0x71008b90d0), one per `new`, and a loop would share a single slot.
   unknown5c8[0] = new (drMan->unknown0c) DrPixlRenderCubeMapMipMap(drMan);
-  unknown5c8[0]->setTextureInfo(64.0f, 64.0f, GRL_SURFACE_FORMAT_R11G11B10F, false, 0);
+  unknown5c8[0]->setTextureInfo(64.0f, 64.0f, GRL_SURFACE_FORMAT_UNKNOWN_63, false, 0);
   unknown5c8[1] = new (drMan->unknown0c) DrPixlRenderCubeMapMipMap(drMan);
-  unknown5c8[1]->setTextureInfo(64.0f, 64.0f, GRL_SURFACE_FORMAT_R11G11B10F, false, 0);
+  unknown5c8[1]->setTextureInfo(64.0f, 64.0f, GRL_SURFACE_FORMAT_UNKNOWN_63, false, 0);
   m_premMipCount = 5;
   m_cGLibVtxVertex.createVertexBuff(unknown64c * unknown64c * 6 * 16, 16);
   void *buffer;

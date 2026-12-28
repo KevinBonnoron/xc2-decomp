@@ -25,8 +25,8 @@ LayerFilterGsBlurObj::LayerFilterGsBlurObj(u32 width, u32 height) {
 LayerFilterGsBlurObj::~LayerFilterGsBlurObj() {}
 
 void LayerFilterGsBlurObj::resourceInit() {
-  unknown18.setTextureInfo(static_cast<f32>(unknown7e0), static_cast<f32>(unknown7e4), GRL_SURFACE_FORMAT_RGBA16F, false, 0);
-  unknown3e0.setTextureInfo(static_cast<f32>(unknown7e0), static_cast<f32>(unknown7e4), GRL_SURFACE_FORMAT_RGBA16F, false, 0);
+  unknown18.setTextureInfo(static_cast<f32>(unknown7e0), static_cast<f32>(unknown7e4), GRL_SURFACE_FORMAT_UNKNOWN_41, false, 0);
+  unknown3e0.setTextureInfo(static_cast<f32>(unknown7e0), static_cast<f32>(unknown7e4), GRL_SURFACE_FORMAT_UNKNOWN_41, false, 0);
   m_cGLibDblUniformBlock.setup(LayerObjUtil::getUniformBlockSizeAlOff(LAYER_UNI_TYPE_UNKNOWN_9));
 }
 

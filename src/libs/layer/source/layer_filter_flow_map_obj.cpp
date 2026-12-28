@@ -45,7 +45,7 @@ LayerFilterFlowMapObj::~LayerFilterFlowMapObj() {
 }
 
 void LayerFilterFlowMapObj::resourceInit() {
-  m_cGLibRenderTarget.setTextureInfo(static_cast<f32>(unknown428), static_cast<f32>(unknown42c), GRL_SURFACE_FORMAT_R11G11B10F, false, 0);
+  m_cGLibRenderTarget.setTextureInfo(static_cast<f32>(unknown428), static_cast<f32>(unknown42c), GRL_SURFACE_FORMAT_UNKNOWN_63, false, 0);
   m_cGLibDblUniformBlock.setup(LayerObjUtil::getUniformBlockSizeAlOff(LAYER_UNI_TYPE_UNKNOWN_10));
   m_layerTextureObj->setupResource();
 }

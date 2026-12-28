@@ -150,9 +150,9 @@ void DevGraph::grSetDoubleSide(bool isDoubleSide) {
 void DevGraph::grSetZMode(bool isTest, bool isWrite) {
   if (get() != nullptr) {
     if (isTest) {
-      grlib::CGLibDepthCtl::setDepthControl(true, isWrite, GRL_COMPARE_LEQUAL);
+      grlib::CGLibDepthCtl::setDepthControl(true, isWrite, GRL_COMPARE_UNKNOWN_3);
     } else {
-      grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_ALWAYS);
+      grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_UNKNOWN_7);
     }
   }
 }
@@ -160,9 +160,9 @@ void DevGraph::grSetZMode(bool isTest, bool isWrite) {
 void DevGraph::grSetAlphaBlend(bool isBlend) {
   if (get() != nullptr) {
     if (isBlend) {
-      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     } else {
-      grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+      grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
     }
   }
 }

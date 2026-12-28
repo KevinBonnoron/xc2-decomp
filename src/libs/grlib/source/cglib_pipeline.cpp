@@ -29,18 +29,18 @@ void CGLibPipeline::setDefaults() {
   nvnChannelMaskStateSetDefaults(&unknown10);
   nvnChannelMaskStateSetDefaults(&unknown14);
   nvnChannelMaskStateSetDefaults(&unknown18);
-  for (int i = 0; i < COLOR_TARGET_NUM; i++) {
+  for (int i = 0; i < TARGET_NUM_UNKNOWN_8; i++) {
     nvnChannelMaskStateSetChannelMask(&unknown14, i, true, true, true, true);
     nvnChannelMaskStateSetChannelMask(&unknown18, i, false, false, false, false);
   }
   nvnColorStateSetDefaults(&unknown1c);
   nvnColorStateSetDefaults(&unknown24);
   nvnColorStateSetDefaults(&unknown20);
-  for (int i = 0; i < COLOR_TARGET_NUM; i++) {
+  for (int i = 0; i < TARGET_NUM_UNKNOWN_8; i++) {
     nvnColorStateSetBlendEnable(&unknown24, i, true);
     nvnColorStateSetBlendEnable(&unknown20, i, false);
   }
-  for (int i = 0; i < VERTEX_STREAM_NUM; i++) {
+  for (int i = 0; i < STREAM_NUM_UNKNOWN_8; i++) {
     nvnVertexStreamStateSetDefaults(&unknown50[i]);
   }
   unknown90 = 0;

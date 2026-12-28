@@ -6,26 +6,28 @@ namespace mm {
 struct Col4;
 } // namespace mm
 
+// The original enumerator names are unknown.
 enum GrlCompare {
-  GRL_COMPARE_NEVER,
-  GRL_COMPARE_LESS,
-  GRL_COMPARE_EQUAL,
-  GRL_COMPARE_LEQUAL,
-  GRL_COMPARE_GREATER,
-  GRL_COMPARE_NOTEQUAL,
-  GRL_COMPARE_GEQUAL,
-  GRL_COMPARE_ALWAYS,
+  GRL_COMPARE_UNKNOWN_0, // Inferred role: never.
+  GRL_COMPARE_UNKNOWN_1, // Inferred role: less.
+  GRL_COMPARE_UNKNOWN_2, // Inferred role: equal.
+  GRL_COMPARE_UNKNOWN_3, // Inferred role: less or equal.
+  GRL_COMPARE_UNKNOWN_4, // Inferred role: greater.
+  GRL_COMPARE_UNKNOWN_5, // Inferred role: not equal.
+  GRL_COMPARE_UNKNOWN_6, // Inferred role: greater or equal.
+  GRL_COMPARE_UNKNOWN_7, // Inferred role: always.
 };
 
+// The original enumerator names are unknown.
 enum GrlStencil {
-  GRL_STENCIL_KEEP = 1,
-  GRL_STENCIL_ZERO,
-  GRL_STENCIL_REPLACE,
-  GRL_STENCIL_INCR,
-  GRL_STENCIL_DECR,
-  GRL_STENCIL_INVERT,
-  GRL_STENCIL_INCR_WRAP,
-  GRL_STENCIL_DECR_WRAP,
+  GRL_STENCIL_UNKNOWN_1 = 1, // Inferred role: keep.
+  GRL_STENCIL_UNKNOWN_2,     // Inferred role: zero.
+  GRL_STENCIL_UNKNOWN_3,     // Inferred role: replace.
+  GRL_STENCIL_UNKNOWN_4,     // Inferred role: increment, clamped.
+  GRL_STENCIL_UNKNOWN_5,     // Inferred role: decrement, clamped.
+  GRL_STENCIL_UNKNOWN_6,     // Inferred role: invert.
+  GRL_STENCIL_UNKNOWN_7,     // Inferred role: increment with wrap.
+  GRL_STENCIL_UNKNOWN_8,     // Inferred role: decrement with wrap.
 };
 
 namespace grlib {

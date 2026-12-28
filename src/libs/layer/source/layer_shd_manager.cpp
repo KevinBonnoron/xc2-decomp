@@ -413,36 +413,36 @@ void LayerShdManager::createRenderWork() {
   attributes[0] = {unknown073_22, 0, 0, 0};
   attributes[1] = {unknown073_22, 1, 8, 0};
   unknown70[4].createFetchObj(attributes, 2);
-  unknownc0[0].initSampler(GRL_TEX_CLAMP_REPEAT, GRL_TEX_MAG_FILTER_NEAREST);
+  unknownc0[0].initSampler(GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_MAG_FILTER_UNKNOWN_0);
   unknownc0[0].updateData();
-  unknownc0[1].initSampler(GRL_TEX_CLAMP_REPEAT, GRL_TEX_MAG_FILTER_LINEAR);
+  unknownc0[1].initSampler(GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_MAG_FILTER_UNKNOWN_1);
   unknownc0[1].updateData();
-  unknownc0[3].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
+  unknownc0[3].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_1);
   unknownc0[3].updateData();
-  unknownc0[2].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
+  unknownc0[2].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_0);
   unknownc0[2].updateData();
-  unknownc0[5].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
-  unknownc0[5].setFilter(GRL_TEX_MAG_FILTER_LINEAR, GRL_TEX_MIN_FILTER_UNKNOWN_5, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
+  unknownc0[5].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_1);
+  unknownc0[5].setFilter(GRL_TEX_MAG_FILTER_UNKNOWN_1, GRL_TEX_MIN_FILTER_UNKNOWN_5, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
   unknownc0[5].updateData();
-  unknownc0[4].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
-  unknownc0[4].setFilter(GRL_TEX_MAG_FILTER_NEAREST, GRL_TEX_MIN_FILTER_UNKNOWN_2, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
+  unknownc0[4].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_0);
+  unknownc0[4].setFilter(GRL_TEX_MAG_FILTER_UNKNOWN_0, GRL_TEX_MIN_FILTER_UNKNOWN_2, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
   unknownc0[4].updateData();
-  unknownc0[6].initSampler(GRL_TEX_CLAMP_CLAMP_TO_BORDER, GRL_TEX_MAG_FILTER_LINEAR);
-  unknownc0[6].setBorderType(GRL_TEX_BORDER_TRANSPARENT_BLACK);
+  unknownc0[6].initSampler(GRL_TEX_CLAMP_UNKNOWN_6, GRL_TEX_MAG_FILTER_UNKNOWN_1);
+  unknownc0[6].setBorderType(GRL_TEX_BORDER_UNKNOWN_0);
   unknownc0[6].updateData();
-  unknownc0[7].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
-  unknownc0[7].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
+  unknownc0[7].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_1);
+  unknownc0[7].setClamp(GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_CLAMP_UNKNOWN_2);
   unknownc0[7].updateData();
-  unknownc0[8].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
-  unknownc0[8].setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_CLAMP);
+  unknownc0[8].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_1);
+  unknownc0[8].setClamp(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_CLAMP_UNKNOWN_2);
   unknownc0[8].updateData();
   unknown238[0].createCopyVertexBuff(unknown009, sizeof(unknown009), sizeof(unknown006));
   unknown238[1].createCopyVertexBuff(unknown010, sizeof(unknown010), sizeof(unknown007));
   unknown238[2].createCopyVertexBuff(unknown011, sizeof(unknown011), sizeof(unknown008));
   unknown238[3].createCopyVertexBuff(unknown012, sizeof(unknown012), sizeof(unknown008));
   unknown238[4].createCopyVertexBuff(unknown013, sizeof(unknown013), sizeof(unknown008));
-  unknown300.createCopyIndexBuff(unknown014, 4, GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
-  unknown328.createCopyIndexBuff(unknown014, 5, GRL_PRIMITIVE_UNKNOWN_3, GRL_INDEX_FORMAT_U8);
+  unknown300.createCopyIndexBuff(unknown014, 4, GRL_PRIMITIVE_UNKNOWN_7, GRL_INDEX_FORMAT_UNKNOWN_0);
+  unknown328.createCopyIndexBuff(unknown014, 5, GRL_PRIMITIVE_UNKNOWN_3, GRL_INDEX_FORMAT_UNKNOWN_0);
   unknown68 = true;
 }
 
@@ -637,7 +637,7 @@ void LayerShdManager::setShaderMaskOff() {
 
 void LayerShdManager::setDepthBufferCheckOn() {
   if (!unknown529) {
-    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_LEQUAL);
+    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_UNKNOWN_3);
     unknown529 = true;
   }
   unknown4f4 = 1;
@@ -646,7 +646,7 @@ void LayerShdManager::setDepthBufferCheckOn() {
 
 void LayerShdManager::setDepthBufferCheckOff() {
   if (unknown529) {
-    grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_LESS);
+    grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_UNKNOWN_1);
     unknown529 = false;
   }
   unknown4f4 = 1;
@@ -655,7 +655,7 @@ void LayerShdManager::setDepthBufferCheckOff() {
 
 void LayerShdManager::set3DSpaceMode(grlib::CGLibDblUniformBlock *uniform) {
   if (!unknown529) {
-    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_LEQUAL);
+    grlib::CGLibDepthCtl::setDepthControl(true, false, GRL_COMPARE_UNKNOWN_3);
     unknown529 = true;
   }
   unknown4f4 = 2;
@@ -704,36 +704,39 @@ void LayerShdManager::renderLineQuadsIndex() { unknown328.drawIndex(); }
 
 void LayerShdManager::setupBlendDef() {
   grlib::CGLibColorCtl::setBlendControl(
-      GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+      GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
 void LayerShdManager::setupBlendSwf() {
   grlib::CGLibColorCtl::setBlendControl(
-      GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+      GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
-void LayerShdManager::setupBlendNo() { grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY); }
+void LayerShdManager::setupBlendNo() { grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3); }
 
 void LayerShdManager::setupBlendAdd() {
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(
+      GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
 void LayerShdManager::setupBlendAddSwf() {
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(
+      GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
 void LayerShdManager::setupBlendSub() {
   grlib::CGLibColorCtl::setBlendControl(
-      GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_SUBTRACT, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_SUBTRACT, GRL_LOGIC_TYPE_COPY);
+      GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_2, GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
 void LayerShdManager::setupBlendSubSwf() {
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_SUBTRACT, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE, GRL_BLEND_COMBINE_SUBTRACT, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(
+      GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_2, GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
 void LayerShdManager::setupBlendMul() {
   grlib::CGLibColorCtl::setBlendControl(
-      GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_SRC_COLOR, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ZERO, GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+      GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_3, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
 void LayerShdManager::initFlowMap(u32 index) {}

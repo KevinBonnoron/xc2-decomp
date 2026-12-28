@@ -44,7 +44,7 @@ void DrPixlPostObjGlassBr::setup() {
   unknown4f0 = glass;
   m_cGLibVtlMemPool.setupBuffer(glass->unknown002(glass->unknown10), glass->unknown14);
   m_cGLibVtxVertex.createMemVertexBuff(&m_cGLibVtlMemPool, glass->unknown18, glass->unknown1c, 0xc);
-  m_cGLibVtxIndex.createMemIndexBuff(&m_cGLibVtlMemPool, glass->unknown24, glass->unknown2c, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  m_cGLibVtxIndex.createMemIndexBuff(&m_cGLibVtlMemPool, glass->unknown24, glass->unknown2c, GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_1);
   // Placed before the store of the count: the game loads the count once, shifts it (lsl w1, w8, #6 at 0x71008bab28) and then stores it (0x71008bab2c). Without the
   // local the store comes first (first difference at 0x71008bab28); a local holding the count itself loads it as ldrsw instead of ldr.
   u32 size = glass->unknown0c * sizeof(unknown001);
@@ -96,7 +96,7 @@ void DrPixlPostObjGlassBr::renderGlass() {
   mainTarget->clearTexture(clearColor, static_cast<GrlClaerMask>(0xf));
   grlib::CGLibState::setMainFrameBuffer();
   grlib::CGLibPolygon::setCullingFront();
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   DrShdDataObj *shader = m_drMan->m_drShdMan->m_drShdDataList->getPostShdObj(0x3d);
   shader->setupShader(0u);
   grlib::CGLibCtlVertex::setVertex(m_cGLibVtxVertex);
@@ -107,7 +107,7 @@ void DrPixlPostObjGlassBr::renderGlass() {
   int blockOffset = shader->unknown001()->getUniformBlockOfs("U_POST");
   m_cGLibDblUniformBlock.setUniformBlock(blockOffset);
   m_cGLibVtxIndex.drawIndex();
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
 namespace {

@@ -16,7 +16,7 @@ void CGLibColorCtl::setBlendControl(GrlBlendFunc source, GrlBlendFunc destinatio
   NVNblendState *blend = &context->unknown1070.unknown08;
   nvnBlendStateSetBlendEquation(blend, static_cast<NVNblendEquation>(combine), static_cast<NVNblendEquation>(combine));
   nvnBlendStateSetBlendFunc(blend, static_cast<NVNblendFunc>(source), static_cast<NVNblendFunc>(destination), static_cast<NVNblendFunc>(source), static_cast<NVNblendFunc>(destination));
-  for (int i = 0; i < CGLibPipeline::COLOR_TARGET_NUM; i++) {
+  for (int i = 0; i < CGLibPipeline::TARGET_NUM_UNKNOWN_8; i++) {
     nvnBlendStateSetBlendTarget(blend, i);
     nvnCommandBufferBindBlendState(context->unknown1070.unknown00, blend);
   }
@@ -30,7 +30,7 @@ void CGLibColorCtl::setBlendControl(GrlBlendFunc source, GrlBlendFunc destinatio
   NVNblendState *blend = &context->unknown1070.unknown08;
   nvnBlendStateSetBlendEquation(blend, static_cast<NVNblendEquation>(combine), static_cast<NVNblendEquation>(alphaCombine));
   nvnBlendStateSetBlendFunc(blend, static_cast<NVNblendFunc>(source), static_cast<NVNblendFunc>(destination), static_cast<NVNblendFunc>(alphaSource), static_cast<NVNblendFunc>(alphaDestination));
-  for (int i = 0; i < CGLibPipeline::COLOR_TARGET_NUM; i++) {
+  for (int i = 0; i < CGLibPipeline::TARGET_NUM_UNKNOWN_8; i++) {
     nvnBlendStateSetBlendTarget(blend, i);
     nvnCommandBufferBindBlendState(context->unknown1070.unknown00, blend);
   }
@@ -45,7 +45,7 @@ void CGLibColorCtl::setBlendOffControl(GrlLogicType logic) {
 void CGLibColorCtl::setMrtBlend(u8 mask, GrlLogicType logic) {
   context::CGLibSystemContext *context = context::CGLibSystemContext::get();
   NVNcolorState *color = &context->unknown1070.unknown1c;
-  for (int i = 0; i < CGLibPipeline::COLOR_TARGET_NUM; i++) {
+  for (int i = 0; i < CGLibPipeline::TARGET_NUM_UNKNOWN_8; i++) {
     if (mask & (1 << i)) {
       nvnColorStateSetBlendEnable(color, i, true);
     } else {
@@ -78,7 +78,7 @@ void CGLibColorCtl::setMrtBlendControl(GrlMrtType mrt, GrlBlendFunc source, GrlB
 void CGLibColorCtl::setColorChannelMask(u8 red, u8 green, u8 blue, u8 alpha) {
   context::CGLibSystemContext *context = context::CGLibSystemContext::get();
   NVNchannelMaskState *channelMask = &context->unknown1070.unknown10;
-  for (int i = 0; i < CGLibPipeline::COLOR_TARGET_NUM; i++) {
+  for (int i = 0; i < CGLibPipeline::TARGET_NUM_UNKNOWN_8; i++) {
     nvnChannelMaskStateSetChannelMask(channelMask, i, red, green, blue, alpha);
   }
   nvnCommandBufferBindChannelMaskState(context->unknown1070.unknown00, channelMask);

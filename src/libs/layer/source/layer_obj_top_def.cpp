@@ -197,7 +197,7 @@ void LayerObjTopDef::resourceInit() {
     m_layerTextureObj->setupResource();
     if (m_layerTextureObj->unknown2c != 0) {
       GrlSurfaceFormat format = m_layerTextureObj->getTexture(0)->getFormat();
-      if (format == GRL_SURFACE_FORMAT_BPTC_UNORM || format == GRL_SURFACE_FORMAT_BPTC_SIGNED_FLOAT || format == GRL_SURFACE_FORMAT_BPTC_UNSIGNED_FLOAT) {
+      if (format == GRL_SURFACE_FORMAT_UNKNOWN_77 || format == GRL_SURFACE_FORMAT_UNKNOWN_79 || format == GRL_SURFACE_FORMAT_UNKNOWN_80) {
         unknowna8 |= 0x400000;
       }
     }
@@ -325,7 +325,7 @@ void LayerObjTopDef::updateResCheck() {
   if (m_layerObjResTex.updateTexutre(unknown280, m_layerTextureObj)) {
     unknowna8 &= ~0x400000;
     GrlSurfaceFormat format = unknown280[0]->getFormat();
-    if (format == GRL_SURFACE_FORMAT_BPTC_UNORM || format == GRL_SURFACE_FORMAT_BPTC_SIGNED_FLOAT || format == GRL_SURFACE_FORMAT_BPTC_UNSIGNED_FLOAT) {
+    if (format == GRL_SURFACE_FORMAT_UNKNOWN_77 || format == GRL_SURFACE_FORMAT_UNKNOWN_79 || format == GRL_SURFACE_FORMAT_UNKNOWN_80) {
       unknowna8 |= 0x400000;
     }
   }

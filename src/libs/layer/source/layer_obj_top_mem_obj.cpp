@@ -88,7 +88,7 @@ void LayerObjTopMemObj::releaseWorkBuffer() {
 void LayerObjTopMemObj::resourceInit() {
   if (unknown270 & 0x8) {
     unknown270 &= ~0x8;
-    m_cGLibRenderTarget.setTextureInfo(m_memWidth, m_memHeight, GRL_SURFACE_FORMAT_RGBA8, false, 0);
+    m_cGLibRenderTarget.setTextureInfo(m_memWidth, m_memHeight, GRL_SURFACE_FORMAT_UNKNOWN_37, false, 0);
     m_cGLibRenderTarget.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
     u32 *info = static_cast<u32 *>(unknown678.m_mapping);
     info[0] = m_memWidth;
@@ -170,7 +170,7 @@ void LayerObjTopMemObj::setupRender() {
   shader->setupShader();
   unknown6f0[index].setStorageBuffer(2);
   shader->setupVertex(static_cast<LayerDefVertType>(3));
-  grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_POINTS, 1);
+  grlib::CGLibCtlVertex::renderVertex(GRL_PRIMITIVE_UNKNOWN_0, 1);
   grlib::CGLibCtlShader::setMemoryBarrierBit(0x21);
   shader->getDefRenderTarget()->setRenderTarget();
 }

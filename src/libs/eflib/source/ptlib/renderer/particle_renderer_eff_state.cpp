@@ -5,7 +5,7 @@ namespace renderer {
 
 namespace {
 EffStateManager *unknown001;
-const GrlTexClamp unknown002[3] = {GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_MIRRORED_REPEAT};
+const GrlTexClamp unknown002[3] = {GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_CLAMP_UNKNOWN_1};
 } // namespace
 
 EffStateManager *EffStateManager::get() { return unknown001; }
@@ -40,26 +40,26 @@ void EffStateManager::initSampler() {
     for (int t = 0; t < 3; t++) {
       for (int s = 0; s < 3; s++) {
         grlib::CGLibSampler &sampler = unknown00[s + t * 3 + r * 9];
-        sampler.initSampler(GRL_TEX_CLAMP_REPEAT, GRL_TEX_MAG_FILTER_LINEAR);
+        sampler.initSampler(GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_MAG_FILTER_UNKNOWN_1);
         sampler.setClamp(unknown002[s], unknown002[t], unknown002[r]);
         sampler.updateData();
       }
     }
   }
-  unknown360.initSampler(GRL_TEX_CLAMP_CLAMP_TO_BORDER, GRL_TEX_MAG_FILTER_LINEAR);
+  unknown360.initSampler(GRL_TEX_CLAMP_UNKNOWN_6, GRL_TEX_MAG_FILTER_UNKNOWN_1);
   unknown360.setDepthCompare(static_cast<GrlTexCompare>(3));
-  unknown360.setBorderType(GRL_TEX_BORDER_OPAQUE_WHITE);
+  unknown360.setBorderType(GRL_TEX_BORDER_UNKNOWN_2);
   unknown360.updateData();
-  unknown380.initSampler(GRL_TEX_CLAMP_CLAMP_TO_BORDER, GRL_TEX_MAG_FILTER_LINEAR);
-  unknown380.setBorderType(GRL_TEX_BORDER_OPAQUE_WHITE);
+  unknown380.initSampler(GRL_TEX_CLAMP_UNKNOWN_6, GRL_TEX_MAG_FILTER_UNKNOWN_1);
+  unknown380.setBorderType(GRL_TEX_BORDER_UNKNOWN_2);
   unknown380.updateData();
-  unknown3e0.initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
+  unknown3e0.initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_0);
   unknown3e0.updateData();
-  unknown3a0.initSampler(GRL_TEX_CLAMP_REPEAT, GRL_TEX_MAG_FILTER_NEAREST);
-  unknown3a0.setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
+  unknown3a0.initSampler(GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_MAG_FILTER_UNKNOWN_0);
+  unknown3a0.setClamp(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_CLAMP_UNKNOWN_2);
   unknown3a0.updateData();
-  unknown3c0.initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_NEAREST);
-  unknown3c0.setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
+  unknown3c0.initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_0);
+  unknown3c0.setClamp(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_CLAMP_UNKNOWN_2);
   unknown3c0.updateData();
 }
 

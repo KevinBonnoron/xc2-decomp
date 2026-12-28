@@ -260,7 +260,7 @@ void DrPixlPostObjVolume::calculateSclDown_Temporal() {
   apCache->setTexture(*source->unknown70, currentLocation);
   apCache->setTexture(*previous->unknown70, prevLocation);
   target->setRenderTarget();
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   uniform.updateData();
   uniform.setUniformBlock();
   shdList->renderQuads();

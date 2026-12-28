@@ -19,18 +19,18 @@ void BackBuffer::createAll(StaticAllocObj *allocator, f32 width, f32 height, f32
   new (unknown00) grlib::CGLibRenderTarget();
   new (unknown10) grlib::CGLibRenderTarget();
   new (unknown20) grlib::CGLibRenderTarget();
-  unknown10->setTextureInfo(8.0f, 8.0f, GRL_SURFACE_FORMAT_R8, false, 0);
-  unknown20->setTextureInfo(8.0f, 8.0f, GRL_SURFACE_FORMAT_RGBA8SN, false, 0);
+  unknown10->setTextureInfo(8.0f, 8.0f, GRL_SURFACE_FORMAT_UNKNOWN_1, false, 0);
+  unknown20->setTextureInfo(8.0f, 8.0f, GRL_SURFACE_FORMAT_UNKNOWN_38, false, 0);
   setTextureAll(width, height, width2, height2, offset);
 }
 
 void BackBuffer::setTextureAll(f32 width, f32 height, f32 width2, f32 height2, u32 offset) {
   f32 halfWidth = width * 0.5f;
   f32 halfHeight = height * 0.5f;
-  u32 start = getImgSize(offset, halfWidth, halfHeight, GRL_SURFACE_FORMAT_R11G11B10F);
-  unknown18->setTextureInfo(halfWidth, halfHeight, GRL_SURFACE_FORMAT_R11G11B10F, true, start);
-  start = getImgSize(offset, halfWidth, halfHeight, GRL_SURFACE_FORMAT_R16F);
-  unknown00->setTextureInfo(halfWidth, halfHeight, GRL_SURFACE_FORMAT_R16F, true, start);
+  u32 start = getImgSize(offset, halfWidth, halfHeight, GRL_SURFACE_FORMAT_UNKNOWN_63);
+  unknown18->setTextureInfo(halfWidth, halfHeight, GRL_SURFACE_FORMAT_UNKNOWN_63, true, start);
+  start = getImgSize(offset, halfWidth, halfHeight, GRL_SURFACE_FORMAT_UNKNOWN_5);
+  unknown00->setTextureInfo(halfWidth, halfHeight, GRL_SURFACE_FORMAT_UNKNOWN_5, true, start);
 }
 
 u32 BackBuffer::getImgSize(u32 &offset, u32 width, u32 height, GrlSurfaceFormat format) {

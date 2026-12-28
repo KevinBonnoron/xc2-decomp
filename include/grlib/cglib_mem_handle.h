@@ -14,11 +14,12 @@ class CriticalSection;
 namespace grlib {
 
 struct CGLibMemType {
-  static const u32 TYPE_EXTERNAL = 5;
+  // The original names of these constants are unknown.
+  static const u32 TYPE_UNKNOWN_5 = 5; // Inferred role: external buffer.
   static const u32 TYPE_UNKNOWN_6 = 6;
 
   CGLibMemType() {
-    unknown08 = TYPE_EXTERNAL;
+    unknown08 = TYPE_UNKNOWN_5;
     m_buffer = nullptr;
   }
 

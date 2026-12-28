@@ -181,7 +181,7 @@ void DrIrrVolCascade::createResources() {
   m_uVPerPixl = mm::Vec3(1.0f / width, 1.0f / height, 1.0f / depth);
   for (int i = 0; i < 2; i++) {
     for (int j = 0; j < 3; j++) {
-      grlib::CGLibTexture::createVolumeTextureBuff(unknown5e8[i][j], unknown5c0[0], unknown5c0[1], unknown5c0[2], GRL_SURFACE_FORMAT_RGBA8);
+      grlib::CGLibTexture::createVolumeTextureBuff(unknown5e8[i][j], unknown5c0[0], unknown5c0[1], unknown5c0[2], GRL_SURFACE_FORMAT_UNKNOWN_37);
     }
   }
   unknown550[0] = unknown550[1] = true;

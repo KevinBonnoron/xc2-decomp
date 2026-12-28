@@ -4,25 +4,28 @@
 #include "mm_math/mm_col4.h"
 #include "types.h"
 
+// The original enumerator names are unknown.
 enum GrlTexClamp {
-  GRL_TEX_CLAMP_REPEAT,
-  GRL_TEX_CLAMP_MIRRORED_REPEAT,
-  GRL_TEX_CLAMP_CLAMP,
-  GRL_TEX_CLAMP_CLAMP_TO_EDGE,
-  GRL_TEX_CLAMP_MIRROR_CLAMP,
-  GRL_TEX_CLAMP_MIRROR_CLAMP_TO_EDGE,
-  GRL_TEX_CLAMP_CLAMP_TO_BORDER,
-  GRL_TEX_CLAMP_MIRROR_CLAMP_TO_BORDER,
+  GRL_TEX_CLAMP_UNKNOWN_0, // Inferred role: repeat.
+  GRL_TEX_CLAMP_UNKNOWN_1, // Inferred role: mirrored repeat.
+  GRL_TEX_CLAMP_UNKNOWN_2, // Inferred role: clamp.
+  GRL_TEX_CLAMP_UNKNOWN_3, // Inferred role: clamp to edge.
+  GRL_TEX_CLAMP_UNKNOWN_4, // Inferred role: mirror clamp.
+  GRL_TEX_CLAMP_UNKNOWN_5, // Inferred role: mirror clamp to edge.
+  GRL_TEX_CLAMP_UNKNOWN_6, // Inferred role: clamp to border.
+  GRL_TEX_CLAMP_UNKNOWN_7, // Inferred role: mirror clamp to border.
 };
 
+// The original enumerator names are unknown.
 enum GrlTexMagFilterType {
-  GRL_TEX_MAG_FILTER_NEAREST,
-  GRL_TEX_MAG_FILTER_LINEAR,
+  GRL_TEX_MAG_FILTER_UNKNOWN_0, // Inferred role: nearest.
+  GRL_TEX_MAG_FILTER_UNKNOWN_1, // Inferred role: linear.
 };
 
+// The original enumerator names are unknown.
 enum GrlTexMinFilterType {
-  GRL_TEX_MIN_FILTER_NEAREST,
-  GRL_TEX_MIN_FILTER_LINEAR,
+  GRL_TEX_MIN_FILTER_UNKNOWN_0, // Inferred role: nearest.
+  GRL_TEX_MIN_FILTER_UNKNOWN_1, // Inferred role: linear.
   GRL_TEX_MIN_FILTER_UNKNOWN_2 = 2,
   GRL_TEX_MIN_FILTER_UNKNOWN_5 = 5,
 };
@@ -33,10 +36,11 @@ enum GrlTexTexAnisoRatio {
 
 enum GrlTexCompare {};
 
+// The original enumerator names are unknown.
 enum GrlTexBorderType {
-  GRL_TEX_BORDER_TRANSPARENT_BLACK,
-  GRL_TEX_BORDER_OPAQUE_BLACK,
-  GRL_TEX_BORDER_OPAQUE_WHITE,
+  GRL_TEX_BORDER_UNKNOWN_0, // Inferred role: transparent black.
+  GRL_TEX_BORDER_UNKNOWN_1, // Inferred role: opaque black.
+  GRL_TEX_BORDER_UNKNOWN_2, // Inferred role: opaque white.
 };
 
 namespace grlib {

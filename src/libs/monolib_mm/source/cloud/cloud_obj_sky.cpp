@@ -29,7 +29,7 @@ CloudObjSky::CloudObjSky() {
   unknown58.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_9, 0);
   unknown90.createUniform(CLOUD_UNIFORM_TYPE_UNKNOWN_14, 0);
   unknown4b8 = CloudMan::get()->unknown50->unknown38->unknown358;
-  m_cGLibRenderTarget.setTextureInfo(unknown4b8, unknown4b8, GRL_SURFACE_FORMAT_R8, false, 0);
+  m_cGLibRenderTarget.setTextureInfo(unknown4b8, unknown4b8, GRL_SURFACE_FORMAT_UNKNOWN_1, false, 0);
   unknown490 = mm::Vec3(0.0f, 0.0f, 0.0f);
   unknown4a0 = mm::Vec3(0.0f, 0.0f, 0.0f);
   unknown4b0 = 1.0f;
@@ -87,7 +87,7 @@ void CloudObjSky::updateParams() {
   s32 size = params->unknown358;
   if (size != unknown4b8) {
     unknown4b8 = size;
-    m_cGLibRenderTarget.setTextureInfo(size, size, GRL_SURFACE_FORMAT_R8, false, 0);
+    m_cGLibRenderTarget.setTextureInfo(size, size, GRL_SURFACE_FORMAT_UNKNOWN_1, false, 0);
     unknown4b5 = true;
   }
 }
@@ -120,9 +120,9 @@ void CloudObjSky::renderDetailPoli() {
   }
   m_cGLibRenderTarget.setRenderTarget();
   grlib::CGLibPolygon::setCullingOff();
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   grlib::CGLibColorCtl::setColorBufferOn();
-  grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_ALWAYS);
+  grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_UNKNOWN_7);
   CloudMan *man = CloudMan::get();
   CloudShaderMan *shaderMan = man->unknown48;
   CloudTextureMan *textureMan = man->unknown40;
@@ -144,8 +144,8 @@ void CloudObjSky::renderLastPoli() {
   CloudCalcParams *params = objMan->unknown38;
   params->unknown420->setRenderTarget(*params->unknown438);
   grlib::CGLibPolygon::setCullingOff();
-  grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_LEQUAL);
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   CloudMan *man = CloudMan::get();
   CloudVertexMan *vertexMan = man->unknown38;
   CloudShaderMan *shaderMan = man->unknown48;

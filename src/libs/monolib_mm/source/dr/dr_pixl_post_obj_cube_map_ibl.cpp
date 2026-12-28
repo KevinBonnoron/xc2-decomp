@@ -44,7 +44,7 @@ void (DrPixlPostObjCubeMapIBL::*const DrPixlPostObjCubeMapIBL::s_FuncUpdateUBTab
 DrPixlPostObjCubeMapIBL::DrPixlPostObjCubeMapIBL(DrMan *drMan, DrPixlMan *pixlMan, DrPixlPostMan *postMan) : DrPixlPostObj(drMan, pixlMan, postMan), unknown18(true), unknown210(0), unknown214(0) {
   for (int i = 0; i < 2; i++) {
     m_premTexture[i] = new (drMan->unknown0c) DrPixlRenderCubeMapMipMap(drMan);
-    m_premTexture[i]->setTextureInfo(64.0f, 64.0f, GRL_SURFACE_FORMAT_R11G11B10F, false, 0);
+    m_premTexture[i]->setTextureInfo(64.0f, 64.0f, GRL_SURFACE_FORMAT_UNKNOWN_63, false, 0);
   }
   m_premMipCount = 5;
   m_uniformBlock = new (drMan->unknown10) grlib::CGLibDblUniformBlock();

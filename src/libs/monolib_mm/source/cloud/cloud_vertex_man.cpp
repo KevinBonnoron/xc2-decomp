@@ -106,27 +106,27 @@ void CloudVertexMan::createVertexList() {
   unknown00[0] = new (CloudMan::get()->unknown10) grlib::CGLibVtxVertex();
   unknown00[0]->createCopyVertexBuff(unknown001, 0x30, 0xc);
   unknown48[0] = new (CloudMan::get()->unknown10) grlib::CGLibVtxIndex();
-  unknown48[0]->createCopyIndexBuff(unknown002, 4, GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
+  unknown48[0]->createCopyIndexBuff(unknown002, 4, GRL_PRIMITIVE_UNKNOWN_7, GRL_INDEX_FORMAT_UNKNOWN_0);
   unknown00[1] = new (CloudMan::get()->unknown10) grlib::CGLibVtxVertex();
   unknown00[1]->createCopyVertexBuff(unknown003, 0x60, 0xc);
   unknown48[1] = new (CloudMan::get()->unknown10) grlib::CGLibVtxIndex();
-  unknown48[1]->createCopyIndexBuff(unknown004, 0x14, GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
+  unknown48[1]->createCopyIndexBuff(unknown004, 0x14, GRL_PRIMITIVE_UNKNOWN_7, GRL_INDEX_FORMAT_UNKNOWN_0);
   unknown00[8] = new (CloudMan::get()->unknown10) grlib::CGLibVtxVertex();
   unknown00[8]->createCopyVertexBuff(unknown005, 0x60, 0xc);
   unknown48[8] = new (CloudMan::get()->unknown10) grlib::CGLibVtxIndex();
-  unknown48[8]->createCopyIndexBuff(unknown006, 0x10, GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
+  unknown48[8]->createCopyIndexBuff(unknown006, 0x10, GRL_PRIMITIVE_UNKNOWN_7, GRL_INDEX_FORMAT_UNKNOWN_0);
   unknown00[2] = new (CloudMan::get()->unknown10) grlib::CGLibVtxVertex();
   unknown00[2]->createCopyVertexBuff(unknown007, 0x50, 0x14);
   unknown48[2] = new (CloudMan::get()->unknown10) grlib::CGLibVtxIndex();
-  unknown48[2]->createCopyIndexBuff(unknown008, 4, GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
+  unknown48[2]->createCopyIndexBuff(unknown008, 4, GRL_PRIMITIVE_UNKNOWN_7, GRL_INDEX_FORMAT_UNKNOWN_0);
   unknown00[3] = new (CloudMan::get()->unknown10) grlib::CGLibVtxVertex();
   unknown00[3]->createCopyVertexBuff(unknown009, 0x60, 0xc);
   unknown48[3] = new (CloudMan::get()->unknown10) grlib::CGLibVtxIndex();
-  unknown48[3]->createCopyIndexBuff(unknown010, 0x18, GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
+  unknown48[3]->createCopyIndexBuff(unknown010, 0x18, GRL_PRIMITIVE_UNKNOWN_7, GRL_INDEX_FORMAT_UNKNOWN_0);
   unknown00[7] = new (CloudMan::get()->unknown10) grlib::CGLibVtxVertex();
   unknown00[7]->createCopyVertexBuff(unknown011, 0x60, 0xc);
   unknown48[7] = new (CloudMan::get()->unknown10) grlib::CGLibVtxIndex();
-  unknown48[7]->createCopyIndexBuff(unknown012, 0x14, GRL_PRIMITIVE_QUADS, GRL_INDEX_FORMAT_U8);
+  unknown48[7]->createCopyIndexBuff(unknown012, 0x14, GRL_PRIMITIVE_UNKNOWN_7, GRL_INDEX_FORMAT_UNKNOWN_0);
   createSphere();
   createCapsule();
   createHalfSphere();
@@ -177,7 +177,7 @@ void CloudVertexMan::createSphere() {
   vertex[v + 1] = -1.0f;
   vertex[v + 2] = 0.0f;
   unknown00[4]->unlock();
-  unknown48[4]->createIndexBuff(0x6c0, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown48[4]->createIndexBuff(0x6c0, GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_1);
   unknown48[4]->lock(&buffer, &size);
   u16 *index = static_cast<u16 *>(buffer);
   int n = 0;
@@ -240,7 +240,7 @@ void CloudVertexMan::createCapsule() {
   vertex[2] = 0.0f;
   vertex[3] = 0.0f;
   vertexBuff->unlock();
-  indexBuff->createIndexBuff(0x318, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  indexBuff->createIndexBuff(0x318, GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_1);
   indexBuff->lock(&buffer, &size);
   u16 *index = static_cast<u16 *>(buffer);
   int n = 0;
@@ -297,7 +297,7 @@ void CloudVertexMan::createHalfSphere() {
     }
   }
   unknown00[5]->unlock();
-  unknown48[5]->createIndexBuff(0x2d0, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+  unknown48[5]->createIndexBuff(0x2d0, GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_1);
   unknown48[5]->lock(&buffer, &size);
   u16 *index = static_cast<u16 *>(buffer);
   int n = 0;

@@ -56,7 +56,7 @@ void LayerVertexObj::setupVertex(const u8 *data, LayerManager *manager) {
   }
   for (s32 i = 0; i < unknown2c; i++) {
     unknown50[i].createMemIndexBuff(
-        unknown58, reinterpret_cast<const unknown003 *>(unknown40)[i].unknown00, reinterpret_cast<const unknown003 *>(unknown40)[i].unknown04, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+        unknown58, reinterpret_cast<const unknown003 *>(unknown40)[i].unknown00, reinterpret_cast<const unknown003 *>(unknown40)[i].unknown04, GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_1);
   }
 }
 

@@ -65,7 +65,7 @@ void CloudCalcParams::setMdlReductionTarget() {
   grlib::LibMainStateViewPort viewPort(0.0f, 0.0f, static_cast<f32>(target.unknownbc), static_cast<f32>(target.unknownc0), 0.0f, 1.0f);
   grlib::CGLibState::setViewport(viewPort);
   grlib::CGLibState::beginRegisterRenderTarget();
-  grlib::CGLibState::setRegisterRenderTarget(target, grlib::GRL_MRT_TYPE_0);
+  grlib::CGLibState::setRegisterRenderTarget(target, grlib::GRL_MRT_TYPE_UNKNOWN_0);
   grlib::CGLibState::setRegisterDepthTarget(*reduction->unknown22e8.unknown120);
   grlib::CGLibState::endRegisterRenderTarget();
 }

@@ -31,27 +31,27 @@ void DrResMdoSampler::setupSampler(const u8 *data) {
     new (&unknown30[i]) grlib::CGLibSampler();
     u32 flags = entries[i].unknown00;
     if (flags & 0x80) {
-      unknown30[i].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
-      unknown30[i].setClamp(GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT, GRL_TEX_CLAMP_REPEAT);
+      unknown30[i].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_1);
+      unknown30[i].setClamp(GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_CLAMP_UNKNOWN_0, GRL_TEX_CLAMP_UNKNOWN_0);
     } else if (flags & 0x20) {
-      unknown30[i].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
-      unknown30[i].setClamp(GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP, GRL_TEX_CLAMP_CLAMP);
+      unknown30[i].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_1);
+      unknown30[i].setClamp(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_CLAMP_UNKNOWN_2);
     } else {
-      unknown30[i].initSampler(GRL_TEX_CLAMP_CLAMP, GRL_TEX_MAG_FILTER_LINEAR);
-      GrlTexClamp clampS = GRL_TEX_CLAMP_REPEAT;
+      unknown30[i].initSampler(GRL_TEX_CLAMP_UNKNOWN_2, GRL_TEX_MAG_FILTER_UNKNOWN_1);
+      GrlTexClamp clampS = GRL_TEX_CLAMP_UNKNOWN_0;
       if (!(entries[i].unknown00 & 1)) {
-        clampS = (entries[i].unknown00 & 4) ? GRL_TEX_CLAMP_MIRRORED_REPEAT : GRL_TEX_CLAMP_CLAMP;
+        clampS = (entries[i].unknown00 & 4) ? GRL_TEX_CLAMP_UNKNOWN_1 : GRL_TEX_CLAMP_UNKNOWN_2;
       }
-      GrlTexClamp clampT = GRL_TEX_CLAMP_REPEAT;
+      GrlTexClamp clampT = GRL_TEX_CLAMP_UNKNOWN_0;
       if (!(entries[i].unknown00 & 2)) {
-        clampT = (entries[i].unknown00 & 8) ? GRL_TEX_CLAMP_MIRRORED_REPEAT : GRL_TEX_CLAMP_CLAMP;
+        clampT = (entries[i].unknown00 & 8) ? GRL_TEX_CLAMP_UNKNOWN_1 : GRL_TEX_CLAMP_UNKNOWN_2;
       }
-      unknown30[i].setClamp(clampS, clampT, GRL_TEX_CLAMP_CLAMP);
+      unknown30[i].setClamp(clampS, clampT, GRL_TEX_CLAMP_UNKNOWN_2);
       if (!(entries[i].unknown00 & 0x40)) {
         if (entries[i].unknown00 & 0x10) {
-          unknown30[i].setFilter(GRL_TEX_MAG_FILTER_NEAREST, GRL_TEX_MIN_FILTER_UNKNOWN_2, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
+          unknown30[i].setFilter(GRL_TEX_MAG_FILTER_UNKNOWN_0, GRL_TEX_MIN_FILTER_UNKNOWN_2, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
         } else {
-          unknown30[i].setFilter(GRL_TEX_MAG_FILTER_LINEAR, static_cast<GrlTexMinFilterType>(unknown977[config->unknown04]), static_cast<GrlTexTexAnisoRatio>(config->unknown00));
+          unknown30[i].setFilter(GRL_TEX_MAG_FILTER_UNKNOWN_1, static_cast<GrlTexMinFilterType>(unknown977[config->unknown04]), static_cast<GrlTexTexAnisoRatio>(config->unknown00));
         }
         if (config->unknown08) {
           int level = static_cast<int>(entries[i].unknown04 * 2.001f);
@@ -59,9 +59,9 @@ void DrResMdoSampler::setupSampler(const u8 *data) {
         }
       } else {
         if (entries[i].unknown00 & 0x10) {
-          unknown30[i].setFilter(GRL_TEX_MAG_FILTER_NEAREST, GRL_TEX_MIN_FILTER_NEAREST, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
+          unknown30[i].setFilter(GRL_TEX_MAG_FILTER_UNKNOWN_0, GRL_TEX_MIN_FILTER_UNKNOWN_0, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
         } else {
-          unknown30[i].setFilter(GRL_TEX_MAG_FILTER_LINEAR, GRL_TEX_MIN_FILTER_LINEAR, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
+          unknown30[i].setFilter(GRL_TEX_MAG_FILTER_UNKNOWN_1, GRL_TEX_MIN_FILTER_UNKNOWN_1, GRL_TEX_ANISO_RATIO_UNKNOWN_0);
         }
       }
     }
@@ -84,7 +84,7 @@ void DrResMdoSampler::setup() {
     }
     u8 minFilter = unknown977[config->unknown04];
     if (minFilter != unknown30[i].unknown00.m_minFilter || config->unknown00 != unknown30[i].unknown00.m_anisoRatio || isLodChanged) {
-      unknown30[i].setFilter(GRL_TEX_MAG_FILTER_LINEAR, static_cast<GrlTexMinFilterType>(minFilter), static_cast<GrlTexTexAnisoRatio>(config->unknown00));
+      unknown30[i].setFilter(GRL_TEX_MAG_FILTER_UNKNOWN_1, static_cast<GrlTexMinFilterType>(minFilter), static_cast<GrlTexTexAnisoRatio>(config->unknown00));
       if (!config->unknown08) {
         unknown30[i].setLOD(0.0f);
       }

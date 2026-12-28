@@ -21,8 +21,8 @@ struct Vec3;
 
 namespace ml {
 
-static const GrlPrimitiveType unknown068[] = {GRL_PRIMITIVE_TRIANGLES, GRL_PRIMITIVE_QUADS, GRL_PRIMITIVE_TRIANGLE_STRIP}; // Inferred role: primitive types; original name unknown.
-static const GrlIndexFormat unknown066[] = {GRL_INDEX_FORMAT_U16, GRL_INDEX_FORMAT_U32};                                   // Inferred role: index formats; original name unknown.
+static const GrlPrimitiveType unknown068[] = {GRL_PRIMITIVE_UNKNOWN_4, GRL_PRIMITIVE_UNKNOWN_7, GRL_PRIMITIVE_UNKNOWN_5}; // Inferred role: primitive types; original name unknown.
+static const GrlIndexFormat unknown066[] = {GRL_INDEX_FORMAT_UNKNOWN_1, GRL_INDEX_FORMAT_UNKNOWN_2};                      // Inferred role: index formats; original name unknown.
 
 void DrResMdoVertex::beginVertexSetup() { unknown4e = -1; }
 

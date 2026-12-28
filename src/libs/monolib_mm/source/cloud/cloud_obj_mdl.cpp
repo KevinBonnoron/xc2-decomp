@@ -89,15 +89,15 @@ void CloudObjMdl::renderBaseMdlPoli() {
   CloudObjMan *objMan = CloudMan::get()->unknown50;
   CloudCalcParams *params = objMan->unknown38;
   CloudObjReduction *reduction = objMan->unknown40;
-  grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_LEQUAL);
-  grlib::CGLibColorCtl::setMrtBlend(1, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
+  grlib::CGLibColorCtl::setMrtBlend(1, GRL_LOGIC_TYPE_UNKNOWN_3);
   grlib::CGLibColorCtl::setMrtBlendControl(
-      grlib::GRL_MRT_TYPE_0, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD);
+      grlib::GRL_MRT_TYPE_UNKNOWN_0, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1);
   CloudObjReduction *targetReduction = CloudMan::get()->unknown50->unknown40;
   grlib::LibMainStateViewPort viewPort(0.0f, 0.0f, static_cast<f32>(targetReduction->unknown1358.unknownbc), static_cast<f32>(targetReduction->unknown1358.unknownc0), 0.0f, 1.0f);
   grlib::CGLibState::setViewport(viewPort);
   grlib::CGLibState::beginRegisterRenderTarget();
-  grlib::CGLibState::setRegisterRenderTarget(targetReduction->unknown1358, grlib::GRL_MRT_TYPE_0);
+  grlib::CGLibState::setRegisterRenderTarget(targetReduction->unknown1358, grlib::GRL_MRT_TYPE_UNKNOWN_0);
   grlib::CGLibState::setRegisterDepthTarget(*targetReduction->unknown22e8.unknown120);
   grlib::CGLibState::endRegisterRenderTarget();
   grlib::CGLibPolygon::setCullingBack();
@@ -160,9 +160,9 @@ void CloudObjMdl::renderBaseMdlPoli() {
   grlib::CGLibCtlShader::setMemoryBarrierBit(4);
   CloudObjReduction *endReduction = CloudMan::get()->unknown50->unknown40;
   endReduction->unknown70.setRenderTarget(endReduction->unknown1358);
-  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
   grlib::CGLibPolygon::setCullingOff();
-  grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_ALWAYS);
+  grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_UNKNOWN_7);
   CloudMan *finalMan = CloudMan::get();
   CloudVertexMan *vertexMan = finalMan->unknown38;
   CloudShaderMan *finalShaderMan = finalMan->unknown48;
@@ -189,10 +189,10 @@ void CloudObjMdl::renderLastPoli() {
   CloudObjMan *objMan = CloudMan::get()->unknown50;
   CloudCalcParams *params = objMan->unknown38;
   params->beginTile(CLD_TILE_TYPE_UNKNOWN_2);
-  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_ONE, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   params->unknown420->setRenderTarget(*params->unknown438);
   grlib::CGLibPolygon::setCullingBack();
-  grlib::CGLibDepthCtl::setDepthStencilControl(1, 0, GRL_COMPARE_LEQUAL, 1, GRL_COMPARE_NOTEQUAL, 0x20, 0x20, 0x20, GRL_STENCIL_REPLACE, GRL_STENCIL_KEEP, GRL_STENCIL_KEEP);
+  grlib::CGLibDepthCtl::setDepthStencilControl(1, 0, GRL_COMPARE_UNKNOWN_3, 1, GRL_COMPARE_UNKNOWN_5, 0x20, 0x20, 0x20, GRL_STENCIL_UNKNOWN_3, GRL_STENCIL_UNKNOWN_1, GRL_STENCIL_UNKNOWN_1);
   CloudShaderMan *shaderMan = CloudMan::get()->unknown48;
   CloudObjReduction *reduction = objMan->unknown40;
   grlib::CGLibRenderTarget *target = objMan->unknown67 ? &reduction->unknown1358 : &reduction->unknown1720;

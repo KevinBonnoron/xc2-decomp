@@ -15,13 +15,14 @@ namespace grlib {
 class CGLibColorBuffer;
 class CGLibDepthBuffer;
 
+// The original enumerator names are unknown.
 enum GrlCubeMapFace {
-  GRL_CUBE_MAP_FACE_POSITIVE_X,
-  GRL_CUBE_MAP_FACE_NEGATIVE_X,
-  GRL_CUBE_MAP_FACE_POSITIVE_Y,
-  GRL_CUBE_MAP_FACE_NEGATIVE_Y,
-  GRL_CUBE_MAP_FACE_POSITIVE_Z,
-  GRL_CUBE_MAP_FACE_NEGATIVE_Z,
+  GRL_CUBE_MAP_FACE_UNKNOWN_0, // Inferred role: positive X face.
+  GRL_CUBE_MAP_FACE_UNKNOWN_1, // Inferred role: negative X face.
+  GRL_CUBE_MAP_FACE_UNKNOWN_2, // Inferred role: positive Y face.
+  GRL_CUBE_MAP_FACE_UNKNOWN_3, // Inferred role: negative Y face.
+  GRL_CUBE_MAP_FACE_UNKNOWN_4, // Inferred role: positive Z face.
+  GRL_CUBE_MAP_FACE_UNKNOWN_5, // Inferred role: negative Z face.
   GRL_CUBE_MAP_FACE_NUM,
 };
 

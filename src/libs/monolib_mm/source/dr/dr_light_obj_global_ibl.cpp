@@ -164,7 +164,7 @@ void DrLightObjGlobalIBL::initializeFromBuffer(DrMan *man, const void *buffer, c
     const unknown001 *meshData = unknown007<unknown001>(buffer, data->unknown98 + i * sizeof(unknown001));
     mesh.m_cGLibVtxVertex.createMemVertexBuff(&pack->m_cGLibVtlMemPool, meshData->unknown5c, meshData->unknown60 * meshData->unknown64, meshData->unknown64);
     mesh.m_cGLibVtxIndex.createMemIndexBuff(
-        &pack->m_cGLibVtlMemPool, meshData->unknown68, meshData->unknown6c, GRL_PRIMITIVE_TRIANGLES, meshData->unknown70 == 2 ? GRL_INDEX_FORMAT_U16 : GRL_INDEX_FORMAT_U32);
+        &pack->m_cGLibVtlMemPool, meshData->unknown68, meshData->unknown6c, GRL_PRIMITIVE_UNKNOWN_4, meshData->unknown70 == 2 ? GRL_INDEX_FORMAT_UNKNOWN_1 : GRL_INDEX_FORMAT_UNKNOWN_2);
     memcpy(&mesh.unknown50, meshData->unknown00, sizeof(mesh.unknown50));
     mesh.unknown90.unknown014(mesh.unknown50);
     mesh.unknownd0 = meshData->unknown58;
@@ -255,7 +255,7 @@ void DrLightObjGlobalIBL::initializeFromBuffer(DrMan *man, const void *buffer, c
     const unknown001 *meshData = unknown007<unknown001>(buffer, data->unknown98 + i * sizeof(unknown001));
     mesh.m_cGLibVtxVertex.createMemVertexBuff(&pack->m_cGLibVtlMemPool, meshData->unknown5c, meshData->unknown60 * meshData->unknown64, meshData->unknown64);
     mesh.m_cGLibVtxIndex.createMemIndexBuff(
-        &pack->m_cGLibVtlMemPool, meshData->unknown68, meshData->unknown6c, GRL_PRIMITIVE_TRIANGLES, meshData->unknown70 == 2 ? GRL_INDEX_FORMAT_U16 : GRL_INDEX_FORMAT_U32);
+        &pack->m_cGLibVtlMemPool, meshData->unknown68, meshData->unknown6c, GRL_PRIMITIVE_UNKNOWN_4, meshData->unknown70 == 2 ? GRL_INDEX_FORMAT_UNKNOWN_1 : GRL_INDEX_FORMAT_UNKNOWN_2);
     memcpy(&mesh.unknown50, meshData->unknown00, sizeof(mesh.unknown50));
     mesh.unknown90.unknown014(mesh.unknown50);
     mesh.unknownd0 = meshData->unknown58;

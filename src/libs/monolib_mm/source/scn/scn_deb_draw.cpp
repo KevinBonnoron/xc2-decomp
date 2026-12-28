@@ -443,7 +443,7 @@ void DebDrawCmd::begin(u32 primitive, u32 count) {
   switch (primitive) {
   case 1:
     unknown28 = count;
-    unknown170 = GRL_PRIMITIVE_POINTS;
+    unknown170 = GRL_PRIMITIVE_UNKNOWN_0;
     unknown08 |= 0x10000;
     break;
   case 2:
@@ -465,12 +465,12 @@ void DebDrawCmd::begin(u32 primitive, u32 count) {
     break;
   case 5:
     unknown28 = count * 3;
-    unknown170 = GRL_PRIMITIVE_TRIANGLES;
+    unknown170 = GRL_PRIMITIVE_UNKNOWN_4;
     unknown08 |= 0x200000;
     break;
   case 6:
     unknown28 = count;
-    unknown170 = GRL_PRIMITIVE_TRIANGLE_STRIP;
+    unknown170 = GRL_PRIMITIVE_UNKNOWN_5;
     unknown08 |= 0x80000;
     unknown150 = count - 2;
     break;
@@ -482,13 +482,13 @@ void DebDrawCmd::begin(u32 primitive, u32 count) {
     break;
   case 8:
     unknown28 = count;
-    unknown170 = GRL_PRIMITIVE_TRIANGLE_STRIP;
+    unknown170 = GRL_PRIMITIVE_UNKNOWN_5;
     unknown08 |= 0xc0000;
     unknown150 = count - 2;
     break;
   case 9:
     unknown28 = count * 4;
-    unknown170 = GRL_PRIMITIVE_TRIANGLE_STRIP;
+    unknown170 = GRL_PRIMITIVE_UNKNOWN_5;
     unknown08 |= 0x100000;
     unknown150 = 2;
     break;
@@ -500,13 +500,13 @@ void DebDrawCmd::begin(u32 primitive, u32 count) {
     break;
   case 12:
     unknown28 = count * 4;
-    unknown170 = GRL_PRIMITIVE_QUADS;
+    unknown170 = GRL_PRIMITIVE_UNKNOWN_7;
     unknown08 |= 0x140002;
     unknown150 = 2;
     break;
   case 11:
     unknown28 = count * 4;
-    unknown170 = GRL_PRIMITIVE_TRIANGLE_STRIP;
+    unknown170 = GRL_PRIMITIVE_UNKNOWN_5;
     unknown08 |= 0x180002;
     unknown150 = 2;
     break;
@@ -521,9 +521,9 @@ void DebDrawCmd::begin(u32 primitive, u32 count) {
   unknown2dc = unknown2d8;
   if (DevGraph::get() != nullptr) {
     if (unknown0c.a < 1.0f) {
-      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
     } else {
-      grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_COPY);
+      grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
     }
   }
   grlib::CGLibPolygon::setLineWidth(unknown144);
@@ -537,7 +537,7 @@ void DebDrawCmd::end() {
   }
   if (unknown140 != 0 && unknown170 >= 0) {
     if (!unknown156) {
-      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_SRC_ALPHA, GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA, GRL_BLEND_COMBINE_ADD, GRL_LOGIC_TYPE_COPY);
+      grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
       unknown156 = true;
     }
     u32 start = unknown2d8;
@@ -782,9 +782,9 @@ void DebDraw::setZComp(bool isEnable) {
     unknown154 = isEnable;
     if (DevGraph::get() != nullptr) {
       if (isEnable) {
-        grlib::CGLibDepthCtl::setDepthControl(true, unknown155, GRL_COMPARE_LEQUAL);
+        grlib::CGLibDepthCtl::setDepthControl(true, unknown155, GRL_COMPARE_UNKNOWN_3);
       } else {
-        grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_ALWAYS);
+        grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_UNKNOWN_7);
       }
     }
   }
@@ -795,9 +795,9 @@ void DebDraw::setZWrite(bool isEnable) {
     unknown155 = isEnable;
     if (DevGraph::get() != nullptr) {
       if (unknown154) {
-        grlib::CGLibDepthCtl::setDepthControl(true, isEnable, GRL_COMPARE_LEQUAL);
+        grlib::CGLibDepthCtl::setDepthControl(true, isEnable, GRL_COMPARE_UNKNOWN_3);
       } else {
-        grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_ALWAYS);
+        grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_UNKNOWN_7);
       }
     }
   }

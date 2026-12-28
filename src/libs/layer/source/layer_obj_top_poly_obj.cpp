@@ -93,9 +93,9 @@ void LayerObjTopPolyObj::createVertex(u16 vertexNum, u16 indexNum, LayerPrimitiv
     m_layPolyWork.unknown10[i] = new (LayerManager::get()->unknown2c) grlib::CGLibVtxIndex();
     m_layPolyWork.unknown00[i]->createVertexBuff(vertexSize, sizeof(LayerPolyVertex));
     if (type == LAYER_PRIMITIVE_TYPE_UNKNOWN_0) {
-      m_layPolyWork.unknown10[i]->createIndexBuff(indexNum, GRL_PRIMITIVE_TRIANGLES, GRL_INDEX_FORMAT_U16);
+      m_layPolyWork.unknown10[i]->createIndexBuff(indexNum, GRL_PRIMITIVE_UNKNOWN_4, GRL_INDEX_FORMAT_UNKNOWN_1);
     } else {
-      m_layPolyWork.unknown10[i]->createIndexBuff(indexNum, GRL_PRIMITIVE_UNKNOWN_6, GRL_INDEX_FORMAT_U16);
+      m_layPolyWork.unknown10[i]->createIndexBuff(indexNum, GRL_PRIMITIVE_UNKNOWN_6, GRL_INDEX_FORMAT_UNKNOWN_1);
     }
     m_layPolyWork.unknown20[i] = &memory[vertexSize * i];
     m_layPolyWork.unknown30[i] = &memory[vertexSize * 2 + indexSize * i];

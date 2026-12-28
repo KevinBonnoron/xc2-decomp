@@ -27,8 +27,8 @@ void CGLibSampler::initSampler(GrlTexClamp clamp, GrlTexMagFilterType filter) {
   unknown00.m_value = 0;
   setClamp(clamp, clamp, clamp);
   unknown00.m_magFilter = filter;
-  if (filter != GRL_TEX_MAG_FILTER_NEAREST) {
-    unknown00.m_minFilter = GRL_TEX_MIN_FILTER_LINEAR;
+  if (filter != GRL_TEX_MAG_FILTER_UNKNOWN_0) {
+    unknown00.m_minFilter = GRL_TEX_MIN_FILTER_UNKNOWN_1;
   }
   unknown00.unknown04 = mm::Col4(1.0f, 1.0f, 1.0f, 1.0f);
   unknown00.unknown14 = 0.0f;
@@ -38,7 +38,7 @@ void CGLibSampler::setClamp(GrlTexClamp clampS, GrlTexClamp clampT, GrlTexClamp 
   unknown00.m_clampS = clampS;
   unknown00.m_clampT = clampT;
   unknown00.m_clampR = clampR;
-  if (clampS >= GRL_TEX_CLAMP_CLAMP_TO_BORDER || clampT >= GRL_TEX_CLAMP_CLAMP_TO_BORDER || clampR >= GRL_TEX_CLAMP_CLAMP_TO_BORDER) {
+  if (clampS >= GRL_TEX_CLAMP_UNKNOWN_6 || clampT >= GRL_TEX_CLAMP_UNKNOWN_6 || clampR >= GRL_TEX_CLAMP_UNKNOWN_6) {
     unknown00.m_isBorder = true;
   } else {
     unknown00.m_isBorder = false;
