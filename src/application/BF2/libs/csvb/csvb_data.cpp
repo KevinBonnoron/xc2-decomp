@@ -66,7 +66,7 @@ bool CCsvbData::Load(mtl::ALLOC_HANDLE handle, const void *data, u32 size) {
   }
   m_rowCount = info.unknown00.unknown04;
   if (m_rowCount != 0) {
-    unknown08 = static_cast<unknown001 *>(CCsvbUtility::CreateCsvbRows(handle, info.m_stCsvbRowInfo, m_rowCount, false));
+    unknown08 = CCsvbUtility::CreateCsvbRows(handle, info.m_stCsvbRowInfo, m_rowCount, false);
   }
   unknown10 = info.unknown00.unknown06;
   if (unknown10 != 0) {
@@ -103,7 +103,7 @@ bool CCsvbData::Load(mm::mtl::IAllocator *allocator, const void *data, u32 size)
   unknown30 = allocator;
   m_rowCount = info.unknown00.unknown04;
   if (m_rowCount != 0) {
-    unknown08 = static_cast<unknown001 *>(CCsvbUtility::CreateCsvbRows(allocator, info.m_stCsvbRowInfo, m_rowCount, false));
+    unknown08 = CCsvbUtility::CreateCsvbRows(allocator, info.m_stCsvbRowInfo, m_rowCount, false);
   }
   unknown10 = info.unknown00.unknown06;
   if (unknown10 != 0) {

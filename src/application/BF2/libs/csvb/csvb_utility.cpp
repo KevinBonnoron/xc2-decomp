@@ -3,8 +3,10 @@
 
 #include "ml/dev_file_th.h"
 #include "ml/ml_mem.h"
+#include "mm_mtl/allocator.h"
 #include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_manager.h"
 
 namespace csvb {
 
@@ -73,6 +75,40 @@ bool CCsvbUtility::GetCsvbInfo(stCsvbInfo &info, const void *data, u32 size, boo
   info.unknown20 = reinterpret_cast<const u8 *>(info.m_stCsvbDataInfo + info.unknown00.unknown06);
   info.unknown28 = reinterpret_cast<const char *>(info.unknown20 + info.unknown00.unknown08);
   return static_cast<size_t>(reinterpret_cast<const u8 *>(info.unknown28) + info.unknown00.unknown0c - static_cast<const u8 *>(data)) <= size;
+}
+
+CCsvbData::unknown001 *CCsvbUtility::CreateCsvbRows(mtl::ALLOC_HANDLE handle, const stCsvbRowInfo *rows, u16 count, bool endianSwap) {
+  if (count == 0) {
+    return nullptr;
+  }
+  CCsvbData::unknown001 *result = static_cast<CCsvbData::unknown001 *>(mtl::MemManager::allocate(handle, count * sizeof(CCsvbData::unknown001), 4, false, "no name", 0));
+  u16 offset = 0;
+  for (int i = 0; i < count; i++) {
+    result[i].m_columCount = rows[i].unknown00;
+    result[i].unknown02 = offset;
+    if (endianSwap) {
+      EndianSwap2(&result[i].m_columCount);
+    }
+    offset += result[i].m_columCount;
+  }
+  return result;
+}
+
+CCsvbData::unknown001 *CCsvbUtility::CreateCsvbRows(mm::mtl::IAllocator *allocator, const stCsvbRowInfo *rows, u16 count, bool endianSwap) {
+  if (count == 0) {
+    return nullptr;
+  }
+  CCsvbData::unknown001 *result = static_cast<CCsvbData::unknown001 *>(allocator->allocate(count * sizeof(CCsvbData::unknown001), 8));
+  u16 offset = 0;
+  for (int i = 0; i < count; i++) {
+    result[i].m_columCount = rows[i].unknown00;
+    result[i].unknown02 = offset;
+    if (endianSwap) {
+      EndianSwap2(&result[i].m_columCount);
+    }
+    offset += result[i].m_columCount;
+  }
+  return result;
 }
 
 } // namespace csvb
