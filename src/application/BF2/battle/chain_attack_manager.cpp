@@ -1,5 +1,6 @@
 #include "battle/chain_attack_manager.h"
 
+#include "battle/arts_data.h"
 #include "battle/battle_global.h"
 #include "battle/btl_system_balance_access.h"
 #include "battle/character/battle_character.h"
@@ -65,6 +66,19 @@ void ChainAttackManager::RecoveryRecastOne(int group, f32 recast) {
   }
 }
 
+void ChainAttackManager::TurnButtonChllengeResultProc(TURN_BTN_RESULT_TYPE type) {
+  if (type == TURN_BTN_RESULT_TYPE_UNKNOWN_0) {
+    for (int i = 0; i < 3; i++) {
+      unknown1974[i].unknown18 = mm::clamp<int>(unknown1974[i].unknown18 + 1, 1, 3);
+    }
+    RecoveryRecastAll(0.5f);
+  } else if (type == TURN_BTN_RESULT_TYPE_UNKNOWN_1) {
+    for (int i = 0; i < 3; i++) {
+      unknown1974[i].unknown18 = mm::clamp<int>(unknown1974[i].unknown18 - 1, 1, 3);
+    }
+  }
+}
+
 int ChainAttackManager::GetAttrOrder(int attr) const {
   for (int i = 0; i < 9; i++) {
     u8 order = unknown19d6[i];
@@ -93,6 +107,163 @@ void ChainAttackManager::AddDamageRate(int rate) {
   if (rate != 0 && unknown19ce >= STATE_START_WAIT && unknown19ce < STATE_RESULT) {
     unknown19cc = mm::clamp<int>(unknown19cc + rate, DAMAGE_RATE_MIN, DAMAGE_RATE_MAX);
   }
+}
+
+void ChainAttackManager::ModifyPositionDriver(gf::GF_OBJ_HANDLE *driver) {
+  BattleCharacter *driverCharacter = CharacterManager::get()->GetCharacterConst(driver);
+  if (driverCharacter == nullptr || !driverCharacter->IsBattle()) {
+    return;
+  }
+  driverCharacter->ResetAlphaRate(-1);
+  driverCharacter->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(17), 1.0f, 0.00333333365f, true);
+  mm::Vec3 driverPos = driverCharacter->unknown10;
+  const CharacterParameter *driverParameter = driverCharacter->GetCharacterParameterConst(true);
+  if (driverParameter == nullptr) {
+    return;
+  }
+  BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown08);
+  if (target == nullptr) {
+    return;
+  }
+  const CharacterParameter *targetParameter = target->GetCharacterParameterConst(true);
+  if (targetParameter == nullptr) {
+    return;
+  }
+
+  f32 attackDistance = 0.0f;
+  const ARTS_PALETTE_DATA *palette = driverParameter->GetArtsPaletteDataConst(-1);
+  const ARTS_SLOT_DATA *slot = nullptr;
+  const ARTS_SLOT_DATA *candidate = &palette->GetSlotDataConst(0, false);
+  if (candidate->unknown00_0 != 0) {
+    slot = candidate;
+  } else {
+    candidate = &palette->GetSlotDataConst(1, false);
+    if (candidate->unknown00_0 != 0) {
+      slot = candidate;
+    } else {
+      candidate = &palette->GetSlotDataConst(2, false);
+      if (candidate->unknown00_0 != 0) {
+        slot = candidate;
+      }
+    }
+  }
+  if (slot != nullptr) {
+    ARTS_DATA arts;
+    slot->GetArtsData(arts);
+    attackDistance = driverCharacter->GetArtsAttackDistance(arts);
+  }
+  f32 moveDistance = attackDistance * 0.8f + driverParameter->unknown2c * 2.0f;
+  mm::Vec3 targetPos = target->unknown10;
+
+  if (Misc::CalcLengthXZ(driverPos, targetPos) <= moveDistance && driverCharacter->unknownf90_1) {
+    mm::Vec3 turnDirection;
+    Misc::CalcDirectionXZ(driverPos, targetPos, turnDirection);
+    driverCharacter->TurnDirection(turnDirection, true, false);
+    return;
+  }
+
+  mm::Vec3 direction;
+  direction.x = driverPos.x - targetPos.x;
+  direction.y = driverPos.y - targetPos.y;
+  direction.z = driverPos.z - targetPos.z;
+  if (!Misc::NormalizeXZ(direction)) {
+    return;
+  }
+  mm::Vec3 endPos = direction * moveDistance;
+  endPos += targetPos;
+  f32 landHeight = driverCharacter->GetPosLandHeight(endPos, 0.5f, -1.0f);
+  if (landHeight > endPos.y - 2999.0f) {
+    f32 groundHeight = Misc::GetLandHeight(endPos, 5.0f, true);
+    endPos.y = landHeight > groundHeight ? landHeight : groundHeight;
+  } else {
+    endPos.y = targetPos.y;
+  }
+
+  BattleCharacter::CHECK_VALID_POS_DATA data(endPos, 0.25f);
+  data.unknown20 = targetPos;
+  data.unknown40 = 8.5f;
+  data.unknown44 = 0.5f;
+  data.unknown48 = 0.25f;
+  data.unknown4c = 0.25f;
+  data.unknown50 = 8;
+  data.unknown54 = 6;
+  data.unknown58 = true;
+  bool isValid = driverCharacter->CheckValidPosition(data);
+  if (!isValid) {
+    data.unknown10 = targetPos;
+    data.unknown20 = targetPos;
+    data.unknown40 = 8.5f;
+    data.unknown44 = 0.5f;
+    data.unknown48 = targetParameter->unknown2c + driverParameter->unknown2c;
+    data.unknown4c = 0.25f;
+    data.unknown50 = 8;
+    data.unknown54 = 6;
+    data.unknown58 = false;
+    data.unknown30 = direction;
+    data.unknown59 = true;
+    isValid = driverCharacter->CheckValidPosition(data);
+  }
+  if (isValid) {
+    endPos = data.unknown00;
+    driverCharacter->SetPosition(endPos, true);
+    mm::Vec3 warpDirection;
+    Misc::CalcDirectionXZ(endPos, targetPos, warpDirection);
+    driverCharacter->SetWarpPostureByDir(warpDirection);
+  } else {
+    mm::Vec3 turnDirection;
+    Misc::CalcDirectionXZ(driverPos, targetPos, turnDirection);
+    driverCharacter->TurnDirection(turnDirection, true, false);
+  }
+  // Repeats BattleCharacter::unknown050 (private in battle_character.h); a scratch public call emits the same 255 instructions (ruling 8).
+  driverCharacter->unknownd0 = mm::Vec3::zero;
+  driverCharacter->unknowne0 = 1.0f;
+  driverCharacter->unknowne4 = 1.0f;
+}
+
+void ChainAttackManager::ModifyPositionBlade(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade) {
+  BattleCharacter *driverCharacter = CharacterManager::get()->GetCharacterConst(driver);
+  BattleCharacter *bladeCharacter = CharacterManager::get()->GetCharacterConst(blade);
+  if (bladeCharacter == nullptr) {
+    return;
+  }
+  bladeCharacter->ResetAlphaRate(-1);
+  bladeCharacter->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(17), 1.0f, 0.00333333365f, true);
+  if (driverCharacter == nullptr || !driverCharacter->IsBattle() || !bladeCharacter->IsBattle()) {
+    return;
+  }
+  mm::Vec3 driverPos;
+  if (driverCharacter->unknownf8d_5) {
+    driverPos = driverCharacter->unknown20;
+  } else {
+    driverPos = driverCharacter->unknown10;
+  }
+  BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown08);
+  if (target == nullptr) {
+    return;
+  }
+  mm::Vec3 targetPos = target->unknown10;
+  mm::Vec3 direction;
+  Misc::CalcDirectionXZ(driverPos, targetPos, direction);
+  mm::Vec3 position;
+  BattleCharacter::CALC_BLADE_MOVE_POS_PARAM param;
+  param.unknown00 = driverCharacter;
+  param.unknown08 = bladeCharacter;
+  param.unknown10 = &direction;
+  param.unknown18 = 0;
+  if (bladeCharacter->GetBladeMovePos(position, &param)) {
+    bladeCharacter->SetPosition(position, true);
+    mm::Vec3 warpDirection;
+    Misc::CalcDirectionXZ(position, driverPos, warpDirection);
+    bladeCharacter->SetWarpPostureByDir(warpDirection);
+  } else {
+    mm::Vec3 turnDirection;
+    Misc::CalcDirectionXZ(bladeCharacter->unknown10, driverPos, turnDirection);
+    bladeCharacter->TurnDirection(turnDirection, true, false);
+  }
+  // Repeats BattleCharacter::unknown050 (private in battle_character.h); a scratch public call emits the same 106 instructions (ruling 8).
+  bladeCharacter->unknownd0 = mm::Vec3::zero;
+  bladeCharacter->unknowne0 = 1.0f;
+  bladeCharacter->unknowne4 = 1.0f;
 }
 
 void ChainAttackManager::ModifyPosition() {

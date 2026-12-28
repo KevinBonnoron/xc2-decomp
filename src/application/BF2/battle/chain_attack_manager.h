@@ -26,6 +26,11 @@ public:
     STATE_RESULT = 51,
   };
 
+  enum TURN_BTN_RESULT_TYPE {
+    TURN_BTN_RESULT_TYPE_UNKNOWN_0 = 0, // Inferred role: raises the SP attack level and recovers the recast; original name unknown.
+    TURN_BTN_RESULT_TYPE_UNKNOWN_1 = 1, // Inferred role: lowers the SP attack level; original name unknown.
+  };
+
   struct SP_ATTACK_BLADE_DATA {
     f32 unknown00; // Inferred role: recast; original member name unknown.
     s8 unknown04;  // Inferred role: blade; original member name unknown.
@@ -69,6 +74,7 @@ public:
   void RecoveryRecastOne(int group, f32 recast);
   bool IsProc(bool isExcludeStartWait) const;
   bool IsResult() const;
+  void TurnButtonChllengeResultProc(TURN_BTN_RESULT_TYPE type);
   void AddTotalDamage(u32 damage);
   void AddDropData(gf::GF_OBJ_HANDLE *handle, int gold, int goldNum, u32 *items, int itemNum, int type, const mm::Vec3 &position, f32 angle, f32 spread);
   void AddDropHealpotData(gf::GF_OBJ_HANDLE *handle, int num, int lvMin, int lvMax, int type, const mm::Vec3 &position, f32 angle, f32 spread);
