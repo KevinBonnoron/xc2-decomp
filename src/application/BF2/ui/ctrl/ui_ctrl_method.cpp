@@ -39,6 +39,15 @@ void UICtrlMethodPos::setup(const UIObject *object, const mm::Pnt<s16> &to) {
   this->unknown0c.y -= offset.y;
 }
 
+void UICtrlMethodPos::execute(UIObject *object, f32 rate, const TimeInfo &timeInfo) {
+  mm::Pnt<s16> offset;
+  object->getDisplayOffset(UI_DISPLAY_MODE_TOP_LEFT, offset);
+  int x = static_cast<s16>(unknown0c.x - unknown08.x);
+  int y = static_cast<s16>(unknown0c.y - unknown08.y);
+  mm::Pnt<s16> pos(offset.x + unknown08.x + static_cast<int>(x * rate), offset.y + unknown08.y + static_cast<int>(y * rate));
+  object->setPos(pos);
+}
+
 void UICtrlMethodScale::setup(const UIObject *object, const mm::Vec2 &to) {
   unknown10 = object->unknown20.unknown10;
   this->unknown20 = to;

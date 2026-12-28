@@ -61,10 +61,10 @@ public:
     loop = false;
   }
 
-  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-  // No game symbol (inlined). Used only by unknown002: the game keeps the start value packed from before the getCurve call and adds the end value after it, which needs the end value to
-  // be a parameter of its own here. With the Range assigned directly in unknown002, UICtrlFrame::setScale gets 47 instructions against 45.
-  void setRange(int index, f32 from, f32 to) { ranges[index] = Range(from, to); }
+  // Inferred role: sets the range of one value; original name unknown. No game symbol (inlined). Used by unknown002 and startFromValue: in unknown002 the game keeps the start value packed
+  // from before the getCurve call and adds the end value after it, which needs the end value to be a parameter of its own here. With the Range assigned directly in unknown002,
+  // UICtrlFrame::setScale gets 47 instructions against 45, and in startFromValue UIObjectNumberPlugin::setNumber gets 65 against 62.
+  void unknown003(int index, f32 from, f32 to) { ranges[index] = Range(from, to); }
 
   // Inferred role: starts the interpolation of the first value; original name unknown. No game symbol (inlined). Used by UICtrlFrame::setScale (0x71006ccbdc) and
   // UICtrlRevolveSelect::setIndex (0x71006d05c4). In setScale (45 instructions) the stores written in the caller give 42 or 43, unknown001 43, and the start value passed by value 45 with
@@ -74,7 +74,20 @@ public:
     duration = newDuration;
     speedFactor = 1.0f;
     curve = UIUtil::getCurve(curveType);
-    setRange(0, from, to);
+    unknown003(0, from, to);
+    values[0] = from;
+    loop = false;
+  }
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // No game symbol (inlined). Used only by UIObjectNumberPlugin::setNumber (0x71006e7434): the game packs the range after the getCurve call there. Through unknown002 the start value is
+  // packed before it (65 instructions against 62), and with the start value taken by value in unknown002, UICtrlFrame::setScale packs it after the call (45 instructions, no match).
+  void startFromValue(f32 from, f32 to, f32 newDuration, CURVE_TYPE curveType) {
+    time = 0.0f;
+    duration = newDuration;
+    speedFactor = 1.0f;
+    curve = UIUtil::getCurve(curveType);
+    unknown003(0, from, to);
     values[0] = from;
     loop = false;
   }
