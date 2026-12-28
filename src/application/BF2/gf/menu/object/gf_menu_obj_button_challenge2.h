@@ -36,6 +36,13 @@ public:
     u16 unknown0e; // Role and original member name unknown.
     u16 unknown10; // Role and original member name unknown.
     u16 unknown12; // Role and original member name unknown.
+
+    // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only
+    // the match proves; rename if a sibling build gives a symbol. Role: the ring size under which a challenge with one
+    // threshold succeeds. User: pushChallengeButton (0x7100422710). Without it (the ternary or a limit local at the test,
+    // one arm per threshold, a pointer or a copy of the challenge, about 30 forms) the limit is a select or the add takes
+    // its operands in the other order.
+    int getRingLimit(s16 offset) const { return (unknown06 == 0 ? unknown04 : unknown06) + offset; }
   };
 
   // Inferred role: ring interpolation and its updater; original name unknown.
