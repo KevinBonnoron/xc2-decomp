@@ -3,9 +3,12 @@
 #include "framework/framework.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
+#include "ml/attr_transform.h"
 #include "ml/dev_graph.h"
 #include "ml/micro_thread.h"
 #include "ml/proc_desktop.h"
+#include "ml/scn.h"
+#include "ml/threadval.h"
 #include "ml/work_cpu.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_plane.h"
@@ -22,6 +25,7 @@ mm::Plane GfInfo::m_camPlanes[PLANE_UNKNOWN_6];
 mm::Mat44 GfInfo::m_frustum;
 mm::Mat44 GfInfo::m_projection;
 mm::Mat44 GfInfo::m_viewMat;
+mm::Mat44 GfInfo::m_viewMatInv;
 mm::Mat44 GfInfo::m_viewProj;
 mm::Vec3 GfInfo::m_camPos;
 mm::Vec3 GfInfo::m_camRot;
@@ -80,6 +84,29 @@ void GfInfo::destroy() {
 }
 
 void GfInfo::finalize() { unknown08 = false; }
+
+void GfInfo::apply() {
+  m_nScreenW = ml::DevGraph::getRootWidth();
+  m_nScreenH = ml::DevGraph::getRootHeight();
+  ml::ScnObjCam *camera = GfManager::getSetupParam().unknown00->getCam(-1);
+  for (u32 i = 0; i < PLANE_UNKNOWN_6; i++) {
+    m_camPlanes[i] = *camera->getPlaneGbl(i, true);
+  }
+  m_frustum = camera->unknown70.m_back->unknown160;
+  m_projection = camera->unknown70.m_back->unknown1a0;
+  m_viewMat = camera->unknown70.m_back->unknown00.unknownb0;
+  m_viewMatInv = camera->unknown70.m_back->unknown00.unknown70;
+  m_viewProj.unknown009(m_viewMat, m_projection);
+  m_camPos = camera->unknown70.m_back->unknown00.unknown10;
+  m_camRot = camera->unknown70.m_back->unknown00._100;
+  m_camTgt = camera->unknown70.m_back->m_targetPos;
+  m_camFov = camera->unknown70.m_back->unknown1e8;
+  m_camFar = camera->unknown70.m_back->unknown1f8;
+  m_camNear = camera->unknown70.m_back->unknown1f4;
+  m_camAspect = camera->unknown70.m_back->unknown1f0;
+  m_camSize = camera->unknown70.m_back->unknown1e0;
+  m_camLength = camera->unknown70.m_back->m_targetDist;
+}
 
 bool GfInfo::isInitialized() { return get() != nullptr && get()->unknown08; }
 
