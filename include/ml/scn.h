@@ -110,6 +110,19 @@ public:
   WinView *getView();
   const WinView *getView() const;
 
+  // Inferred role: sets the fov; original name unknown. Users: setDefault and fw::CameraLayer::update (0x7100155d5c, 1246 instructions with the statements written out against 1245).
+  void unknown004(f32 fov) {
+    unknown70.m_back->unknown1e8 = fov;
+    updateViewMatrix(false);
+  }
+
+  // Inferred role: sets the near and the far clip; original name unknown. Users: DrIniSys and fw::CameraLayer::update (1247 instructions with the statements written out against 1245).
+  void unknown005(f32 nearClip, f32 farClip) {
+    unknown70.m_back->unknown1f4 = nearClip;
+    unknown70.m_back->unknown1f8 = farClip;
+    updateFovNearFar();
+  }
+
   s32 m_info; // Inferred role: screen; original member name unknown.
   mm::mtl::FixStr<64> m_name;
   bool unknown5c;                   // Inferred role: view matrix updated; original member name unknown.

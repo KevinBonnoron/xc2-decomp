@@ -269,6 +269,14 @@ __attribute__((always_inline)) static inline void unknown004(Quat &rotation, con
   }
 }
 
+// Inferred helper: the value form of unknown004, as the two forms of quatToEuler; original name unknown. Evidence: fw::CameraLayer::update (1.0.0: 0x7100155d5c, 1245 instructions; with
+// `return rotation;` it has 1216), the skd importer and ml::ScnDebugManipuRot::checkMouseButtonDown, which all copy the quaternion once more.
+__attribute__((always_inline)) static inline Quat unknown004(const Mat44 &matrix) {
+  Quat rotation;
+  unknown004(rotation, matrix);
+  return Quat(rotation);
+}
+
 __attribute__((always_inline)) inline void quatToEuler(const Quat &quat, Vec3 &euler) {
   Mat44 matrix;
   quatToMatrix(matrix, quat);

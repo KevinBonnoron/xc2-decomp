@@ -283,8 +283,7 @@ void ScnObjCam::setSize(const mm::Pnt<int> &size) {
 
 void ScnObjCam::setDefault() {
   setLookAt(unknown002, unknown003, 0.0f);
-  unknown70.m_back->unknown1e8 = 40.0f;
-  updateViewMatrix(false);
+  unknown004(40.0f);
 }
 
 void ScnObjCam::setInfo(int info) {

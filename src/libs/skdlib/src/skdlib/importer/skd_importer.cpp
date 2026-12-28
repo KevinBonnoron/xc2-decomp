@@ -32,13 +32,6 @@ static inline void unknown002(const char *&result, const char *string, mm::mtl::
   dynamics->unknown28.push_back(buffer);
 }
 
-// Inferred helper: the rotation of the matrix; original name unknown.
-static inline mm::Quat unknown003(const mm::Mat44 &matrix) {
-  mm::Quat rotation;
-  mm::unknown004(rotation, matrix);
-  return mm::Quat(rotation);
-}
-
 // Inferred helper: points the array at the elements; original name unknown.
 template <typename T> static inline void unknown004(anm::Array<T> &array, T *elements, u32 size) {
   array.m_pElements = elements;
@@ -271,7 +264,7 @@ void setResCollision(anm::ElementHandle element, anm::XmlInterface &xml, mm::mtl
   matrix.rows[2][3] = atof(array[11].c_str());
   collision->unknown20 = mm::Vec4(atof(array[12].c_str()), atof(array[13].c_str()), atof(array[14].c_str()), atof(array[15].c_str()));
   collision->unknown20.w = 1.0f;
-  mm::Quat rotation = unknown003(matrix);
+  mm::Quat rotation = mm::unknown004(matrix);
   collision->unknown30 = rotation;
 }
 

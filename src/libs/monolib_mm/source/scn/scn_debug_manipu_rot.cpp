@@ -91,9 +91,7 @@ bool ScnDebugManipuRot::checkMouseButtonDown(EventView *event) {
   if (mouseDistance < unknown994 + 9.0f && mouseDistance > unknown994 - 9.0f) {
     unknown970 = atan2f(mouse.x - center.x, mouse.y - center.y);
     const mm::Quat &base = unknownb0.m_back->m_attrTransform._120;
-    mm::Quat rotation;
-    mm::unknown004(rotation, unknown30);
-    unknown960.unknown008(base, mm::Quat(rotation));
+    unknown960.unknown008(base, mm::unknown004(unknown30));
     unknown960.unknown013();
     pick = 7;
   } else {

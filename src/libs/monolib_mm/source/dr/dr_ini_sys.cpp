@@ -1,5 +1,8 @@
 #include "dr/dr_ini_sys.h"
-#include "mtl/mem_release.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "csvb/csvb_data.h"
 #include "dr/dr_calc_gpu_cost.h"
@@ -12,15 +15,12 @@
 #include "ml/file_res_th.h"
 #include "ml/scn.h"
 #include "ml/scn_obj_model.h"
-#include "ml/threadval.h"
 #include "ml/work_util.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include "mtl/mem_release.h"
 
 namespace ml {
 
@@ -1142,9 +1142,7 @@ void DrIniSys::setupIni() {
     }
     if (camNear != -1.0f && camFar != -1.0f) {
       ScnObjCam *cam = m_drMan->unknown68->getCam(0);
-      cam->unknown70.m_back->unknown1f4 = camNear;
-      cam->unknown70.m_back->unknown1f8 = camFar;
-      cam->updateFovNearFar();
+      cam->unknown005(camNear, camFar);
     }
   }
   res->Release();
