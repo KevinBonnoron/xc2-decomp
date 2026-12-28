@@ -1,14 +1,17 @@
 #include "battle/battle_global.h"
 
 #include <float.h>
+#include <math.h>
 
 #include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
+#include "battle/character/elemental_combo_manager.h"
 #include "battle/data_manager_battle.h"
 #include "battle/misc_battle.h"
 #include "battle/shake_camera_manager.h"
+#include "battle/sp_attack_manager.h"
 #include "battle/talk_manager_battle.h"
 #include "battle/ui_manager_battle.h"
 #include "battle/utility_battle.h"
@@ -264,7 +267,11 @@ void BattleGlobal::BattleStartInitialize() {
   unknown868 = 0.0f;
   unknown65d6[1] = 0;
   unknown65d6[2] = 0;
-  Tutorial(static_cast<BTL_TUTORIAL_COND>(0), 0, nullptr);
+  // The list keeps this call out of line: clang computes the inline cost before unrolling the range-for.
+  const BTL_TUTORIAL_COND conditions[] = {static_cast<BTL_TUTORIAL_COND>(0)};
+  for (BTL_TUTORIAL_COND condition : conditions) {
+    Tutorial(condition, 0, nullptr);
+  }
 }
 
 bool BattleGlobal::RegisterUniteComboDirection(gf::GF_OBJ_HANDLE *handle, int unite, int combo, int elementalCombo, int id, int damage, int time, int party, int damageNum, int timeNum, int partyNum) {
@@ -470,6 +477,111 @@ bool BattleGlobal::IsSlowProc(u32 slow) const { return GetSlowProcDataConst(slow
 
 void BattleGlobal::PostUpdate(const fw::UpdateInfo &updateInfo) { get()->PostUpdateProc(updateInfo); }
 
+// Inferred role: tutorial ids; original name unknown.
+static const u8 unknown007[23] = {1, 6, 11, 15, 18, 19, 21, 22, 24, 2, 3, 7, 12, 17, 9, 10, 4, 5, 14, 13, 8, 16, 20};
+
+void BattleGlobal::Tutorial(BTL_TUTORIAL_COND cond, int combo, void *character) {
+  if ((unknown65d6[1 + (cond >> 3)] & (1 << (cond & 7))) != 0) {
+    return;
+  }
+  if (cond == static_cast<BTL_TUTORIAL_COND>(10)) {
+    if (character == nullptr) {
+      return;
+    }
+    BattleCharacter *chr = static_cast<BattleCharacter *>(character);
+    if (chr->unknown180.unknownaa4_0 == 0) {
+      return;
+    }
+    if (GetElementalComboFlowData(combo)->unknown01_0 < 2) {
+      return;
+    }
+    unknown65d6[1 + (cond >> 3)] |= 1 << (cond & 7);
+  } else {
+    unknown65d6[1 + (cond >> 3)] |= 1 << (cond & 7);
+  }
+  const u8 *ids = nullptr;
+  int num = 0;
+  switch (static_cast<int>(cond)) {
+  case 0:
+    ids = unknown007;
+    num = 9;
+    break;
+  case 1:
+    ids = unknown007 + 9;
+    num = 1;
+    break;
+  case 2:
+    ids = unknown007 + 10;
+    num = 1;
+    break;
+  case 3:
+    ids = unknown007 + 11;
+    num = 2;
+    break;
+  case 4:
+    ids = unknown007 + 13;
+    num = 1;
+    break;
+  case 5:
+    ids = unknown007 + 14;
+    num = 1;
+    break;
+  case 6:
+    ids = unknown007 + 15;
+    num = 1;
+    break;
+  case 7:
+    ids = unknown007 + 16;
+    num = 1;
+    break;
+  case 8:
+    ids = unknown007 + 17;
+    num = 1;
+    break;
+  case 9:
+    ids = unknown007 + 18;
+    num = 1;
+    break;
+  case 10:
+    ids = unknown007 + 19;
+    num = 1;
+    break;
+  case 11:
+    ids = unknown007 + 20;
+    num = 2;
+    break;
+  case 12:
+    ids = unknown007 + 22;
+    num = 1;
+    break;
+  }
+  if (static_cast<u32>(cond) < 13) {
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_MNU_TUTORIAL);
+    for (const u8 *it = ids; num != 0; it++, num--) {
+      int id = *it;
+      int enemy = Bdat::getValCheck(bdat, "param1", id, 3);
+      if (enemy != 0 && !CharacterManager::get()->IsExistEnArrange(enemy)) {
+        continue;
+      }
+      f32 time = 1.0f;
+      switch (id) {
+      case 9:
+        break;
+      case 11:
+        time = 1.2f;
+        break;
+      case 22:
+        time = 1.5f;
+        break;
+      default:
+        time = 0.5f;
+        break;
+      }
+      UIManager::get()->RegisterTutorial(id, time, cond == 0);
+    }
+  }
+}
+
 void BattleGlobal::ResetBGM() {
   unknown65d2 = 0;
   unknown65d4 = 0xff;
@@ -498,6 +610,41 @@ void BattleGlobal::NotifyShiftTimeOver() {
 }
 
 int BattleGlobal::GetAttackDamageDataNum() const { return unknown878.size(); }
+
+u32 BattleGlobal::AddAttackDamage(gf::GF_OBJ_HANDLE *handle, u32 attack, u32 damage, bool isForce) {
+  mm::mtl::FixedVector<ATTACK_DAMAGE_DATA, 1000> &attacks = unknown878;
+  if (!isForce) {
+    ATTACK_DAMAGE_DATA *data = const_cast<ATTACK_DAMAGE_DATA *>(GetAttackDamageDataConst(attack));
+    if (data != nullptr) {
+      if (handle != gf::unknown020 && CharacterManager::get()->GetCharacterHandle(data->unknown13) != handle) {
+        return data->unknown04;
+      }
+      data->unknown04 += damage;
+      data->unknown0c_0++;
+      data->unknown10_7 = true;
+      return data->unknown04;
+    }
+  }
+  if (attacks.size() >= 1000) {
+    if (attacks.begin() == attacks.end()) {
+      return 0;
+    }
+    attacks.erase(attacks.begin());
+  }
+  int id = CharacterManager::get()->SearchCharacter(handle);
+  id = id >= 0 ? id : CHARACTER_COUNT;
+  ATTACK_DAMAGE_DATA data = {};
+  data.unknown00 = attack;
+  data.unknown04 = damage;
+  data.unknown08_0 = static_cast<u32>(DAMAGE_RATE_SCALE);
+  data.unknown0b_3 = ATTACK_ATTRIBUTE_NONE;
+  data.unknown0c_0 = 1;
+  data.unknown0f_2 = true;
+  data.unknown12 = 0xff;
+  data.unknown13 = id;
+  attacks.push_back(data);
+  return damage;
+}
 
 const BattleGlobal::ATTACK_DAMAGE_DATA *BattleGlobal::GetAttackDamageDataConst(u32 attack) const {
   if (attack == 0) {
@@ -616,13 +763,13 @@ bool BattleGlobal::IsJustDistanceAttack(u32 attack) const {
 void BattleGlobal::SetEnableAddElementalBall(u32 attack, bool isEnable) {
   ATTACK_DAMAGE_DATA *data = const_cast<ATTACK_DAMAGE_DATA *>(GetAttackDamageDataConst(attack));
   if (data != nullptr) {
-    data->unknown12_0 = isEnable;
+    data->unknown12 = (data->unknown12 & ~1) | (isEnable ? 1 : 0);
   }
 }
 
 bool BattleGlobal::IsEnableAddElementalBall(u32 attack) const {
   const ATTACK_DAMAGE_DATA *data = GetAttackDamageDataConst(attack);
-  return data != nullptr ? data->unknown12_0 : true;
+  return data != nullptr ? (data->unknown12 & 1) != 0 : true;
 }
 
 void BattleGlobal::SetResistantBreakDamageEnd(u32 attack) {
@@ -664,13 +811,13 @@ bool BattleGlobal::IsShootBullet(u32 attack) const {
 void BattleGlobal::SetValidAttackRange(u32 attack, bool isValid) {
   ATTACK_DAMAGE_DATA *data = const_cast<ATTACK_DAMAGE_DATA *>(GetAttackDamageDataConst(attack));
   if (data != nullptr) {
-    data->unknown12_1 = isValid;
+    data->unknown12 = (data->unknown12 & ~2) | ((isValid ? 1 : 0) << 1);
   }
 }
 
 bool BattleGlobal::IsValidAttackRange(u32 attack) const {
   const ATTACK_DAMAGE_DATA *data = GetAttackDamageDataConst(attack);
-  return data != nullptr ? data->unknown12_1 : true;
+  return data != nullptr ? (data->unknown12 & 2) != 0 : true;
 }
 
 void BattleGlobal::SetDamageRate(u32 attack, f32 rate, bool isOverwrite) {
@@ -921,6 +1068,43 @@ bool BattleGlobal::InputLeverGachaButton(LEVER_GACHA_DATA::BUTTON button) {
   return false;
 }
 
+bool BattleGlobal::InputLeverGachaStick(f32 angle) {
+  LEVER_GACHA_DATA &lever = unknown5a88;
+  s16 value;
+  bool isNew = lever.unknown10 == 0xffff;
+  if (!isNew && lever.unknown12 != 0xffff) {
+    f32 prev = static_cast<f32>(lever.unknown12) * 0.0001f;
+    if (fabsf(angle - prev) >= 1.0471976f) {
+      f32 wrapped = prev + (prev < angle ? 6.2831855f : -6.2831855f);
+      if (fabsf(angle - wrapped) >= 1.0471976f) {
+        isNew = true;
+      }
+    }
+  }
+  if (isNew) {
+    value = static_cast<s16>(angle * 10000.0f);
+    lever.unknown12 = value;
+  } else {
+    f32 base = static_cast<f32>(lever.unknown10) * 0.0001f;
+    if (fabsf(angle - base) >= 2.0943952f) {
+      f32 wrapped = base + (base < angle ? 6.2831855f : -6.2831855f);
+      f32 wrappedDiff = angle - wrapped;
+      value = static_cast<s16>(angle * 10000.0f);
+      lever.unknown12 = value;
+      if (!(fabsf(wrappedDiff) >= 2.0943952f)) {
+        return false;
+      }
+    } else {
+      lever.unknown12 = static_cast<s16>(angle * 10000.0f);
+      return false;
+    }
+  }
+  lever.unknown10 = value;
+  lever.unknown15++;
+  lever.unknown16 = true;
+  return true;
+}
+
 void BattleGlobal::PlayJingle(JINGLE_TYPE jingle) {
   StopJingle(true);
   gf::GfSound *sound = gf::GfSound::get();
@@ -937,6 +1121,71 @@ void BattleGlobal::PlayJingle(JINGLE_TYPE jingle) {
     unknown5ab0 = jingle;
     unknown5ab4 = 1;
   }
+}
+
+void BattleGlobal::UpdateJingle(const fw::UpdateInfo &updateInfo) {
+  if (unknown65d5 != 0) {
+    const BattleGlobal *global = BattleGlobal::get();
+    if (global->unknown5b38.get() == nullptr && !global->unknown65df_0 && global->unknown5af0.unknown5b00.get() == nullptr && SpAttackManager::get()->unknown08.get() == nullptr &&
+        (!ChainAttackManager::get()->IsProc(false) || ChainAttackManager::get()->IsResult())) {
+      PlayJingle(static_cast<JINGLE_TYPE>(unknown65d5));
+      unknown65d5 = 0;
+      return;
+    }
+  }
+  if (unknown5aa0 == reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1)) {
+    return;
+  }
+  u32 state = unknown5ab4;
+  switch (state) {
+  case 1:
+    unknown5ab8 = 0.0f;
+    // fallthrough
+  case 2:
+    unknown5ab8 += updateInfo.unknown00;
+    if (!(unknown5ab8 < 0.7f)) {
+      unknown5ab8 = 0.0f;
+      gf::GfSound *sound = gf::GfSound::get();
+      if (sound != nullptr) {
+        unknown5aa8 = sound->playBgm(0x71, 1.0f, false, -1, static_cast<fw::SoundCategory>(3));
+      }
+      CharacterManager::get()->SetupBGM();
+      state = 3;
+    } else {
+      state = 2;
+    }
+    break;
+  case 3:
+    if (gf::GfSound::get() != nullptr && gf::GfSound::get()->isPlaying(unknown5aa8)) {
+      state = 3;
+    } else {
+      StopJingle(false);
+      unknown5ab8 = 0.0f;
+      state = 4;
+    }
+    break;
+  case 4:
+    unknown5ab8 += updateInfo.unknown00;
+    if (!(unknown5ab8 < 0.9f)) {
+      gf::GfSound *sound = gf::GfSound::get();
+      if (sound != nullptr) {
+        sound->releaseCategoryHandle(unknown5aa0);
+        unknown5aa0 = reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1);
+      }
+      unknown5aa8.clear();
+      unknown5ab0 = 0;
+      unknown5ab4 = 0;
+      unknown5ab8 = 0.0f;
+      unknown65d5 = 0;
+      return;
+    } else {
+      state = 4;
+    }
+    break;
+  default:
+    break;
+  }
+  unknown5ab4 = state;
 }
 
 void BattleGlobal::StopJingle(bool isReset) {
