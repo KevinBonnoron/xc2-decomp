@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <string.h>
 
 #include "mm_mtl/fixstr.h"
 #include "skt/command_manager.h"
@@ -6,6 +7,39 @@
 #include "types.h"
 
 namespace skt {
+
+void CommandParam::parseCommand(s8 separator) {
+  memcpy(unknown400, unknown000, sizeof(unknown400));
+  char *p = unknown400;
+  char c = *p;
+  int count = 0;
+  int pos = 0;
+  while (c != '\0') {
+    int length = 0;
+    while (c != separator) {
+      length++;
+      p = &unknown400[pos + length];
+      c = *p;
+      if (c == '\0') {
+        unknown800.push_back(unknown001{&unknown400[pos], 1});
+        return;
+      }
+    }
+    if (length != 0) {
+      *p = '\0';
+      unknown800.push_back(unknown001{&unknown400[pos], 1});
+    } else {
+      unknown800.push_back(unknown001{"", 1});
+    }
+    count++;
+    pos += length + 1;
+    p = &unknown400[pos];
+    c = *p;
+  }
+  if (count != 0) {
+    unknown800.push_back(unknown001{"", 1});
+  }
+}
 
 bool CommandParam::isValid(int index) const { return static_cast<size_t>(index) < unknown800.size(); }
 
