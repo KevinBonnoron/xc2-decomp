@@ -214,10 +214,7 @@ void ChainAttackManager::ModifyPositionDriver(gf::GF_OBJ_HANDLE *driver) {
     Misc::CalcDirectionXZ(driverPos, targetPos, turnDirection);
     driverCharacter->TurnDirection(turnDirection, true, false);
   }
-  // Repeats BattleCharacter::unknown050 (private in battle_character.h); a scratch public call emits the same 255 instructions (ruling 8).
-  driverCharacter->unknownd0 = mm::Vec3::zero;
-  driverCharacter->unknowne0 = 1.0f;
-  driverCharacter->unknowne4 = 1.0f;
+  driverCharacter->unknown050();
 }
 
 void ChainAttackManager::ModifyPositionBlade(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade) {
@@ -260,10 +257,7 @@ void ChainAttackManager::ModifyPositionBlade(gf::GF_OBJ_HANDLE *driver, gf::GF_O
     Misc::CalcDirectionXZ(bladeCharacter->unknown10, driverPos, turnDirection);
     bladeCharacter->TurnDirection(turnDirection, true, false);
   }
-  // Repeats BattleCharacter::unknown050 (private in battle_character.h); a scratch public call emits the same 106 instructions (ruling 8).
-  bladeCharacter->unknownd0 = mm::Vec3::zero;
-  bladeCharacter->unknowne0 = 1.0f;
-  bladeCharacter->unknowne4 = 1.0f;
+  bladeCharacter->unknown050();
 }
 
 void ChainAttackManager::ModifyPosition() {
