@@ -2852,6 +2852,71 @@ f32 BattleCharacter::GetAnimationMoveDistance() {
   return -1.0f;
 }
 
+// Inferred role: frame index of a rate of the animation; original name unknown.
+static int unknown078(f32 rate, f32 frameNum) {
+  if (rate <= 0.0f) {
+    return 0;
+  }
+  if (rate >= 1.0f) {
+    return frameNum;
+  }
+  return frameNum * rate;
+}
+
+f32 BattleCharacter::GetAnimationMoveLength(f32 start, f32 end, bool isCache) {
+  bool isSet = false;
+  if (end == 1.0f && isCache && start == 0.0f) {
+    f32 distance = GetAnimationMoveDistance();
+    if (distance >= 0.0f) {
+      return distance;
+    }
+    isSet = true;
+  }
+
+  f32 move = 0.0f;
+  f32 length = GetAnimationLengthSec();
+  gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+  if (comAsm != nullptr) {
+    const char *state = comAsm->getStateName(gf::ANIM_LAYER_UNKNOWN_0);
+    if (isCache) {
+      f32 frameNum = GetAnimationLengthFrame();
+      if (frameNum >= 1.0f) {
+        int frame = unknown078(start, frameNum);
+        int endFrame = unknown078(end, frameNum);
+        anm::QsTransform transform;
+        f32 sum = 0.0f;
+        f32 maxSum = 0.0f;
+        f32 time = length * (frame / frameNum);
+        while (frame < endFrame) {
+          f32 previous = time;
+          frame++;
+          time = length * (frame / frameNum);
+          if (!comAsm->getLocomotionDeltaReference(state, previous, time, &transform)) {
+            break;
+          }
+          sum += transform.unknown00.z;
+          maxSum = sum > maxSum ? sum : maxSum;
+        }
+        move = maxSum;
+      }
+    } else {
+      anm::QsTransform transform;
+      if (start <= 0.0f) {
+        if (!comAsm->getLocomotionReference(state, length, &transform)) {
+          return move;
+        }
+      } else if (!comAsm->getLocomotionDeltaReference(state, length * start, length * end, &transform)) {
+        return move;
+      }
+      move = transform.unknown00.z;
+    }
+    if (isSet) {
+      SetAnimationMoveDistance(move);
+    }
+  }
+  return move;
+}
+
 void BattleCharacter::SetIKData(const ARTS_DATA &data) {
   unknowndc0_7 = data.unknown15_0;
   unknowndc1_3 = data.unknown15_4;

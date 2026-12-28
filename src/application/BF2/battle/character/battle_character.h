@@ -531,7 +531,7 @@ public:
   void DispEnhanceName(const CharacterParameter::ENHANCE_DATA &data) const;
   void DispEnhanceNameDirect(int text, bool flag) const;
   int GetArtsAttr(const ARTS_DATA &data, u32 attack) const;
-  f32 GetAnimationMoveLength(f32, f32, bool);
+  f32 GetAnimationMoveLength(f32 start, f32 end, bool isCache);
   bool GetObjectNearPosition(gf::GF_OBJ_HANDLE *handle, gf::GF_OBJ_HANDLE *target, mm::Vec3 &position, mm::Vec3 *, mm::Vec3 *) const;
   void GetObjectNearPosition(const mm::Vec3 &, const mm::Vec3 &, f32, mm::Vec3 &, mm::Vec3 *) const;
   void ExitSendPowerProc(f32 time);
