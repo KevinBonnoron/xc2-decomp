@@ -358,13 +358,11 @@ bool GfComEnvSensor::flushGroundSingle(GfEnvProperty *property, const mm::Vec3 &
   ground.unknown10.set(result.getPosition(0), result.getNormal(0));
   ground.unknown30 = result.getMaterial(0).m_materialBit;
   ground.unknown34 = result.getMaterial(0).unknown00;
-  // The game (1.0.0: 0x710051c77c) keeps four ldr b + ucvtf. Through material.unknown18[0] the first load keeps the 4-byte alignment of the member and GVN widens the four loads
-  // into one word load (ldr w + ubfx); through a u8 pointer every load has alignment 1 and stays a byte load.
-  const u8 *color = result.getMaterial(0).unknown18;
-  ground.unknown38.r = color[0];
-  ground.unknown38.g = color[1];
-  ground.unknown38.b = color[2];
-  ground.unknown38.a = color[3];
+  const idcoli::unknown250::unknown254 &color = result.getMaterial(0).unknown18;
+  ground.unknown38.r = color.r;
+  ground.unknown38.g = color.g;
+  ground.unknown38.b = color.b;
+  ground.unknown38.a = color.a;
   ground.unknown48 = 0;
   property->unknown2d0 |= 1 << (index + 1);
   property->unknown00[index] = ground;

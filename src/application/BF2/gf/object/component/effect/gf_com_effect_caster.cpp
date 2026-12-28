@@ -387,10 +387,10 @@ void GfComEffectCaster::procMsgFxFootPrintEv(fw::MessageObject *object, MsgFxFoo
   mm::Vec3 end = matrix.unknown004() - mm::Vec3(0.0f, 10.0f, 0.0f);
   fw::ColiCheck::testLineChara(result, start, end, config);
   if (result.getCount() != 0) {
-    sendParam.unknown40.r = result.getMaterial(0).unknown18[0] / 255.0f;
-    sendParam.unknown40.g = result.getMaterial(0).unknown18[1] / 255.0f;
-    sendParam.unknown40.b = result.getMaterial(0).unknown18[2] / 255.0f;
-    sendParam.unknown40.a = result.getMaterial(0).unknown18[3] / 255.0f;
+    sendParam.unknown40.r = result.getMaterial(0).unknown18.r / 255.0f;
+    sendParam.unknown40.g = result.getMaterial(0).unknown18.g / 255.0f;
+    sendParam.unknown40.b = result.getMaterial(0).unknown18.b / 255.0f;
+    sendParam.unknown40.a = result.getMaterial(0).unknown18.a / 255.0f;
   }
   fw::EffectManager::get()->setParam(effect, &sendParam);
 }

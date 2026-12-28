@@ -16,8 +16,13 @@ struct unknown250 {
   u8 _02[0x04 - 0x02];
   u32 m_materialBit; // Inferred role: material bit, copied by gf::GfComEnvSensor::flushGroundSingle; named after the game accessor idcoli::IDColiParmsBase::getMaterialBit.
   u32 unknown08;     // Inferred role: flags, bit 7 selects the vector table; original member name unknown.
-  u8 _0c[0x18 - 0x0c];
-  u8 unknown18[4]; // Inferred role: color, red, green, blue, alpha; original member name unknown.
+  u16 unknown0c;     // Inferred role: damage id; original member name unknown.
+  u16 unknown0e;     // Inferred role: material attribute; original member name unknown.
+  u8 _10[0x18 - 0x10];
+  // Inferred role: color channels; original type name unknown.
+  struct unknown254 {
+    u8 r, g, b, a;
+  } unknown18; // Inferred role: color; original member name unknown.
 };
 
 static_assert(offsetof(unknown250, m_materialBit) == 0x04, "");

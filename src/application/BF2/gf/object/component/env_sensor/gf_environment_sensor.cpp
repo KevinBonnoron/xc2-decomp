@@ -18,6 +18,7 @@
 #include "mm_math/mm_plane.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/rtti.h"
 #include "types.h"
 
@@ -141,6 +142,128 @@ void EnviromentSensor::check(const fw::Transform &transform, fw::ParamAdapter pa
       unknown260.unknown20 = packet.unknown70.distance + dot;
       unknown260.unknown00 = packet.unknown70;
       unknown260.unknown24 = packet.unknown90;
+    }
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: material color as floats. Its user is searchVertical (1.0.0: 0x710051e1e0, 616 instructions). Forms tried without it: the constructor at the assignment (621), through a
+// local Col4 (621), the four members assigned one by one (626) and divisions by 255 in the constructor (621).
+static mm::Col4 toCol4(const idcoli::unknown250::unknown254 &c) { return mm::Col4(c.r * (1.0f / 255.0f), c.g * (1.0f / 255.0f), c.b * (1.0f / 255.0f), c.a * (1.0f / 255.0f)); }
+
+void EnviromentSensor::searchVertical(const mm::Vec3 &position, VerticalPacket *packet) {
+  packet->unknown28 = 0;
+  if (packet->unknown00 & 3) {
+    fw::ColiCheckConfig config;
+    config.unknown00 = 9;
+    config.unknown10 = 2;
+    config.unknown04 = ((packet->unknown00 & 1) ? 0x800800f6 : 0) | ((packet->unknown00 >> 1) & 1);
+    config.unknown15 = true;
+    mm::Vec3 start = packet->unknown10 * packet->unknown20 + position;
+    mm::Vec3 end = packet->unknown10 * packet->unknown24 + position;
+    fw::TColiCheckResult<256> result;
+    fw::ColiCheck::testLine(result, start, end, config);
+    if (result.getCount() != 0) {
+      std::sort(result.hits.begin(), result.hits.end(), ContactLess(&packet->unknown10));
+      if (packet->unknown00 & 2) {
+        const mm::Vec3 *waterPosition = nullptr;
+        const mm::Vec3 *waterNormal = nullptr;
+        u32 damageId = fw::COLI_INVALID_DAMAGE_ID;
+        u32 unknown34 = 0;
+        u32 unknown38 = 0;
+        for (fw::ContactInfo *hit = result.hits.begin(); hit != result.hits.end(); ++hit) {
+          const idcoli::unknown250 *material = hit->unknown30;
+          if (material->m_materialBit & 1) {
+            waterPosition = &hit->position;
+            waterNormal = &hit->normal;
+            unknown34 = material->unknown00;
+            if (material->m_materialBit & 2) {
+              damageId = material->unknown0c;
+            }
+            unknown38 = material->unknown0e;
+            if (hit->position.y - 0.2f <= position.y) {
+              break;
+            }
+          } else if (material->m_materialBit & 0x80000000) {
+            if (hit->position.y - 0.2f <= position.y) {
+              break;
+            }
+            waterPosition = nullptr;
+            waterNormal = nullptr;
+            unknown38 = 0;
+            damageId = fw::COLI_INVALID_DAMAGE_ID;
+          }
+        }
+        if (waterNormal != nullptr && waterPosition != nullptr) {
+          packet->unknown30->unknown70.unknown00 = waterPosition->y;
+          packet->unknown30->unknown70.unknown10.set(*waterPosition, *waterNormal);
+          packet->unknown30->unknown70.unknown30 = damageId;
+          packet->unknown30->unknown70.unknown34 = unknown34;
+          packet->unknown30->unknown70.unknown38 = unknown38;
+          packet->unknown28 |= 2;
+        }
+      }
+      if (packet->unknown00 & 1) {
+        for (fw::ContactInfo *hit = result.hits.begin(); hit != result.hits.end(); ++hit) {
+          if (hit->position.y - 0.2f > position.y) {
+            continue;
+          }
+          if (hit->normal.unknown005(packet->unknown10) > 0.0f) {
+            continue;
+          }
+          const idcoli::unknown250 *material = hit->unknown30;
+          u32 flags = material->m_materialBit;
+          if (flags & 0x80000000) {
+            u16 type = material->unknown00;
+            idcoli::unknown250::unknown254 color = material->unknown18;
+            fw::ColiUserData *userData = static_cast<fw::ColiUserData *>(hit->unknown38);
+            u16 unknown60 = material->unknown0e;
+            packet->unknown30->unknown00 = hit->position;
+            packet->unknown30->unknown10.set(hit->position, hit->normal);
+            packet->unknown30->unknown30 = flags;
+            packet->unknown30->unknown34 = type;
+            packet->unknown30->unknown50 = toCol4(color);
+            packet->unknown30->m_GF_OBJ_HANDLE = unknown020;
+            packet->unknown30->unknown40 = hit->unknown20;
+            if (userData != nullptr) {
+              GfFieldLodColiAnim::ColiUserData *lodUserData = mm::mtl::dynamicCast<GfFieldLodColiAnim::ColiUserData>(userData);
+              if (lodUserData != nullptr) {
+                packet->unknown30->m_GF_OBJ_HANDLE = lodUserData->m_GF_OBJ_HANDLE;
+              }
+            }
+            packet->unknown30->unknown60 = unknown60;
+            packet->unknown28 |= 1;
+            break;
+          }
+        }
+      }
+      for (fw::ContactInfo *hit = result.hits.begin(); hit != result.hits.end(); ++hit) {
+        if (hit->normal.unknown005(packet->unknown10) > 0.0f) {
+          continue;
+        }
+        if (hit->unknown30->m_materialBit & 4) {
+          packet->unknown30->unknownb0.unknown00 = hit->position;
+          packet->unknown30->unknownb0.unknown10.set(hit->position, hit->normal);
+          packet->unknown28 |= 4;
+          break;
+        }
+      }
+    }
+  }
+  if (packet->unknown00 & 8) {
+    fw::ColiCheckConfig config;
+    config.unknown10 = 1;
+    config.unknown04 = 0x80000012;
+    config.unknown00 = 9;
+    mm::Vec3 start = packet->unknown10 * packet->unknown20 + position;
+    mm::Vec3 end = position - packet->unknown10 * packet->unknown24;
+    fw::TColiCheckResult<256> result;
+    fw::ColiCheck::testLine(result, start, end, config);
+    if (result.getCount() != 0) {
+      packet->unknown30->unknowne0.unknown00 = result.getPosition(0).y;
+      packet->unknown30->unknowne0.unknown10.set(result.getPosition(0), result.getNormal(0));
+      packet->unknown30->unknowne0.unknown30 = result.getMaterial(0).m_materialBit;
+      packet->unknown28 |= 8;
     }
   }
 }
