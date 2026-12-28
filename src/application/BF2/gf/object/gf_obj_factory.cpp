@@ -3206,7 +3206,7 @@ static bool unknown045(GF_ASSET_HANDLE *asset, GfFileIdx modelIndex, GfFileIdx m
       }
       skeletonName = states->unknown48;
       int dot = skeletonName.unknown004('.');
-      if (dot != -1 && dot != 0) {
+      if (!(dot == -1 || dot == 0)) {
         skeletonName = skeletonName.substr(0, dot);
       }
     }

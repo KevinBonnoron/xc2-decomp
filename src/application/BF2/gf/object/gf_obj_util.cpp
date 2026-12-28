@@ -1,5 +1,8 @@
 #include "gf/object/gf_obj_util.h"
 
+#include <stdlib.h>
+#include <string.h>
+
 #include "framework/anim/anim_manager.h"
 #include "framework/effect/effect_manager.h"
 #include "framework/ik/ik_blow_rotate_solver.h"
@@ -603,6 +606,46 @@ GfObj *GfObjUtil::getParentObj(GfObj *obj) {
   }
 
   return mm::mtl::dynamicCast<GfObj>(parent);
+}
+
+bool GfObjUtil::parseFadeParam(const char *param, GfFadeInfo *info) {
+  mm::mtl::FixStr<32> text(param);
+  int first = text.unknown005('_');
+  if (first == -1) {
+    return false;
+  }
+  mm::mtl::FixStr<32> kind = text.substr(0, first);
+  if (strcmp(kind.c_str(), "fadeout") == 0) {
+    info->unknown00 = 1;
+  } else if (strcmp(kind.c_str(), "fadein") == 0) {
+    info->unknown00 = 0;
+  } else {
+    return false;
+  }
+
+  int second = text.unknown005('_', first + 1);
+  if (second == -1) {
+    mm::mtl::FixStr<32> frames = text.substr(first + 1, text.length() - (first + 1));
+    info->unknown04 = atoi(frames.c_str());
+    info->unknown08.push_back(-1);
+  } else {
+    mm::mtl::FixStr<32> frames = text.substr(first + 1, second - first - 1);
+    info->unknown04 = atoi(frames.c_str());
+    mm::mtl::FixStr<32> list = text.substr(second + 4);
+    int begin = 0;
+    int dash;
+    do {
+      dash = list.unknown005('-', begin);
+      if (dash == -1) {
+        info->unknown08.push_back(atoi(list.c_str()));
+      } else {
+        mm::mtl::FixStr<32> token = list.substr(begin, dash - begin);
+        info->unknown08.push_back(atoi(token.c_str()));
+        begin = dash + 1;
+      }
+    } while (dash != -1);
+  }
+  return true;
 }
 
 u32 GfObjUtil::getLayerSection(u32 layer) {

@@ -58,9 +58,15 @@ public:
   // str wzr, [x19, #0x40] at 0x710075b8cc, then strncpy into x19 at 0x710075b90c).
   // Forms tried without the helper, written in getNoPathExtName: a local `head` filled by unknown001 and returned (two returned locals, so the substring is built in a
   // local and copied: 116 instructions, frame 192 against the game's 128).
-  FixStr substr(int s, int len) const {
+  // A length of -1 takes the string up to its end, as in erase, and an empty string gives an empty one: both tests are in gf::GfObjUtil::parseFadeParam (1.0.0: 0x71005b3674).
+  FixStr substr(int s, int len = -1) const {
     FixStr result;
-    unknown001(result, s, len);
+    if (m_nLen != 0) {
+      if (len == -1) {
+        len = m_nLen - s;
+      }
+      unknown001(result, s, len);
+    }
     return result;
   }
 
