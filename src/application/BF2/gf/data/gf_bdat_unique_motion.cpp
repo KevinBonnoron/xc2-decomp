@@ -68,9 +68,9 @@ void GfBdatUniqueMotion::Impl::build() {
     pair.second.unknown02 = probability;
     pair.second.unknown04 = delayMin;
     pair.second.unknown08 = delayMax;
-    pair.second.unknown0c = frequencyA;
-    pair.second.unknown0e = frequencyB;
-    pair.second.unknown10 = frequencyC;
+    pair.second.unknown0c[0] = frequencyA;
+    pair.second.unknown0c[1] = frequencyB;
+    pair.second.unknown0c[2] = frequencyC;
     unknown28.insert(pair);
   }
 }

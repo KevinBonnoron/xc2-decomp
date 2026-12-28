@@ -19,13 +19,11 @@ public:
   // Layout evidence: Impl::build (0x71002862c4) fills it from the bdat columns before
   // Map<u16, CharaInfo>::insert (0x71002874a4), whose node copies the 0x18-byte MapPair (key at 0x00, value at 0x04).
   struct CharaInfo {
-    u16 unknown00; // Inferred role: reference id ("RefID"); original member name unknown.
-    u16 unknown02; // Inferred role: probability ("Probability"); original member name unknown.
-    f32 unknown04; // Inferred role: minimum delay ("DelayMin"); original member name unknown.
-    f32 unknown08; // Inferred role: maximum delay ("DelayMax"); original member name unknown.
-    u16 unknown0c; // Inferred role: first frequency ("FrequencyA"); original member name unknown.
-    u16 unknown0e; // Inferred role: second frequency ("FrequencyB"); original member name unknown.
-    u16 unknown10; // Inferred role: third frequency ("FrequencyC"); original member name unknown.
+    u16 unknown00;    // Inferred role: reference id ("RefID"); original member name unknown.
+    u16 unknown02;    // Inferred role: probability ("Probability"); original member name unknown.
+    f32 unknown04;    // Inferred role: minimum delay ("DelayMin"); original member name unknown.
+    f32 unknown08;    // Inferred role: maximum delay ("DelayMax"); original member name unknown.
+    u16 unknown0c[3]; // Inferred role: frequencies of the three motions ("FrequencyA" to "FrequencyC"); original member name unknown.
   };
 
   struct PresetKey {
@@ -101,7 +99,6 @@ public:
 
 static_assert(offsetof(GfBdatUniqueMotion::CharaInfo, unknown04) == 0x04, "");
 static_assert(offsetof(GfBdatUniqueMotion::CharaInfo, unknown0c) == 0x0c, "");
-static_assert(offsetof(GfBdatUniqueMotion::CharaInfo, unknown10) == 0x10, "");
 static_assert(sizeof(GfBdatUniqueMotion::CharaInfo) == 0x14, "");
 static_assert(offsetof(GfBdatUniqueMotion::PresetInfo, unknown04) == 0x04, "");
 static_assert(offsetof(GfBdatUniqueMotion::PresetInfo, m_presetKey) == 0x34, "");

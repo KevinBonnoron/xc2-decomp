@@ -27,6 +27,7 @@ public:
   enum UNIT_STATE {
     UNIT_STATE_UNKNOWN_0,     // Inferred role: unit state none; original name unknown.
     UNIT_STATE_UNKNOWN_1,     // Inferred role: unit state ready; original name unknown.
+    UNIT_STATE_UNKNOWN_2,     // Inferred role: unit state enabled; original name unknown.
     UNIT_STATE_UNKNOWN_3 = 3, // Inferred role: unit state request; original name unknown.
   };
 
@@ -48,6 +49,7 @@ public:
   static void update(const fw::UpdateInfo &info);
   void executeRequest(const fw::UpdateInfo &info);
   void judge(const fw::UpdateInfo &info);
+  void unknown005(unknown001 &unit);
   static void onReload();
   void rebuildPreset();
   GfGamePlayerUniqueScheduler();

@@ -56,6 +56,8 @@ static_assert(offsetof(MsgPcFieldHighJump, unknown08) == 0x08, "");
 
 // Layout evidence: StateFieldIdle::procMsgPcFieldTestEnableUniqueMotion (0x7100558f88) stores the result of StateFieldIdle::isEnableUnique in the member at 0x8.
 struct MsgPcFieldTestEnableUniqueMotion : fw::Message {
+  MsgPcFieldTestEnableUniqueMotion() : fw::Message(MSG_PC_FIELD_UNKNOWN_16777251, 0x40), unknown08(false) {}
+
   bool unknown08; // Inferred role: unique motion enabled; original member name unknown.
 };
 
