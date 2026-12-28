@@ -49,6 +49,41 @@ void ShakeCameraManager::Update(const fw::UpdateInfo &updateInfo) {
   unknownb0 = false;
 }
 
+void ShakeCameraManager::ApplyShake(mm::Vec3 &position, mm::Vec3 &target) {
+  mm::Vec3 positionShift = mm::Vec3::zero;
+  mm::Vec3 targetShift = mm::Vec3::zero;
+  for (ShakeCameraElement *element : unknown08) {
+    mm::Vec3 elementPositionShift;
+    mm::Vec3 elementTargetShift;
+    element->CalcShift(position, target, elementPositionShift, elementTargetShift);
+    // Each axis adds opposing shifts and otherwise keeps the larger one.
+    for (int i = 0; i < mm::Vec3::MAX_NUM; i++) {
+      f32 shift = elementPositionShift[i];
+      if (shift * positionShift[i] < 0.0f) {
+        positionShift[i] = shift + positionShift[i];
+      } else {
+        f32 current = fabsf(positionShift[i]);
+        if (fabsf(shift) > current) {
+          positionShift[i] = shift;
+        }
+      }
+    }
+    for (int i = 0; i < mm::Vec3::MAX_NUM; i++) {
+      f32 shift = elementTargetShift[i];
+      if (shift * targetShift[i] < 0.0f) {
+        targetShift[i] = shift + targetShift[i];
+      } else {
+        f32 current = fabsf(targetShift[i]);
+        if (fabsf(shift) > current) {
+          targetShift[i] = shift;
+        }
+      }
+    }
+  }
+  position += positionShift;
+  target += targetShift;
+}
+
 ShakeCameraElement::ShakeCameraElement() : unknown08(0), unknown10(0.0f), unknown14(0.0f), unknown18(true) {}
 
 ShakeCameraElement::~ShakeCameraElement() {}
