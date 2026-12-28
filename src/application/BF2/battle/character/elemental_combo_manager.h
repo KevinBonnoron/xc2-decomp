@@ -1,14 +1,16 @@
 #pragma once
+#include <stddef.h>
+
 #include "battle/utility_battle.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
-#include <stddef.h>
 
 namespace gf {
 struct GF_OBJ_HANDLE;
 }
 
 namespace btl {
+class BattleCharacter;
 
 constexpr int ELEMENTAL_COMBO_COUNT = 3;
 constexpr int ELEMENTAL_ATTACK_COUNT = 20;
@@ -144,6 +146,7 @@ public:
   void CheckCharacterID();
   void ResetElement(int attribute);
   void Reset(bool);
+  int ResistantAttrBreakDamage(int attribute, BattleCharacter *attacker, bool isChain);
   int GetResistantAttrBreakDamage(int attribute) const;
   int GetResistantAttrBreakTotalDamage(int attribute) const;
   bool IsEnableElementalCombo(int attribute, int stage, bool isIncludeBurst, bool isAnyAttribute) const;

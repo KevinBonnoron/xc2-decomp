@@ -94,6 +94,15 @@ DataObjDriver::~DataObjDriver() {
 
 SDataDriver *DataObjDriver::get(bool isVirtual) const { return isVirtual ? unknown10 : &GfDataDriver::getSDataDriver(getBdatId()); }
 
+void DataObjDriver::setupVirtualParam() {
+  if (unknown20 == nullptr) {
+#line 95
+    unknown20 = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SDataDriver;
+    *unknown20 = *unknown10;
+    unknown10 = unknown20;
+  }
+}
+
 void DataObjDriver::setVirtualLevel(u32 level) {
   setupVirtualParam();
   SDataDriver &dataDriver = *unknown10;

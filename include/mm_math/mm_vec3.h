@@ -1,6 +1,7 @@
 #pragma once
 #include <math.h>
 
+#include "mm/mm_std_base.h"
 #include "types.h"
 
 namespace mm {
@@ -150,6 +151,17 @@ struct alignas(16) Vec3 {
       result.z = z * (1.0f / length);
     }
     *this = result;
+  }
+
+  enum { MAX_NUM = 3 };
+
+  // Name of the constant and line from the assertion text of ml::ScnDebugManipuRot::checkMouseButtonDown (1.0.0: 0x7100745be0).
+  f32 &operator[](int idx) {
+    // clang-format off
+#line 549
+    MM_ASSERT(idx>=0&&idx<MAX_NUM); // The game's assert string has no spaces.
+    // clang-format on
+    return (&x)[idx];
   }
 
   f32 x;

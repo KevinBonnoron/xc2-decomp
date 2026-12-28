@@ -13,6 +13,7 @@
 namespace gf {
 
 class GfInitParamDriver;
+struct SDataGame;
 
 constexpr u32 DRIVER_UNKNOWN_99 = 99;    // Inferred role: driver level max; original name unknown.
 constexpr u32 DRIVER_ARTS_UNKNOWN_5 = 5; // Inferred role: driver arts level max; original name unknown.
@@ -21,6 +22,8 @@ constexpr u32 POUCH_UNKNOWN_3 = 3;       // Inferred role: pouch count; original
 
 // Inferred role: save data driver weapon; original type name unknown.
 struct unknown114 {
+  unknown114() : unknown00(), m_wp(0), unknown10(0) {}
+
   mm::mtl::FixedArray<u32, 3> unknown00; // Inferred role: slot arts; original member name unknown.
   u32 m_wp;                              // Inferred role: wp; named after the game accessor gf::GfDataDriverArts::getWp.
   u32 unknown10;                         // Inferred role: total wp; original member name unknown.
@@ -79,10 +82,7 @@ struct SDataDriver {
         unknowna4(0), unknowna6(0), unknowna7(0), unknowna8(), m_exp(0), m_battleExp(0), m_skillPoint(0), unknownbc(0), unknown570(0), unknown571(0), unknown572(0), unknown573(0), unknown59c() {
     m_pouchData[0]._06 = 1;
     unknown59c.clear();
-    for (int i = 0; i < unknownc0.size(); i++) {
-      unknown114 &weapon = unknownc0[i];
-      weapon = unknown114();
-    }
+    unknownc0.assign(unknown114());
     memset(unknown2f0, 0, sizeof(unknown2f0));
     for (int i = 0; i < unknown26.size(); i++) {
       unknown26[i] = 0;
@@ -179,6 +179,7 @@ static_assert(sizeof(SDataDriver) == 0x5a0, "");
 class GfDataDriver {
 public:
   static SDataDriver &getSDataDriver(u32 driver);
+  static void initSaveData(SDataGame &dataGame);
   static SDataIdea *getSDataIdea(u32 driver);
   static const char *getName(u32 driver);
   static bool getName(u8 *&bdat, u32 &textId, u32 driver);

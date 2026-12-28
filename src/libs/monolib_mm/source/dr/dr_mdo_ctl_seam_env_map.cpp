@@ -33,12 +33,6 @@ void DrMdoCtlSeamEnvMap::releaseEnvMap() {
   unknownc50 = 0;
 }
 
-// Inferred layout of an entry of the second table of the model data (MdoWrkMatRes::unknown178, stride 0x10); original type name unknown.
-struct unknown739 {
-  u32 unknown00;        // Inferred role: unused here; original member name unknown.
-  mm::Vec3NA unknown04; // Inferred role: position; original member name unknown.
-};
-
 void DrMdoCtlSeamEnvMap::initEnvMapParts(DrResMdoSeamWrkEnv *env) {
   const u8 *data = env->m_drResMdoSeamMemObj->m_buffer;
   const MdsSeamEnvMapHead *head = reinterpret_cast<const MdsSeamEnvMapHead *>(data);

@@ -209,6 +209,7 @@ public:
   static bool isDispMetsuCrystal();
   static void execEquipDriverDefaultAcce(u32 driver);
   static void execDriverDead(u32 driver);
+  static void setPartyChange10010();
   static void setPartyChange10020();
   static bool isBladeInVillage(u32 blade);
   static bool setupSaveAchievementPopup(u32 blade, u32 achievement, u32 level);

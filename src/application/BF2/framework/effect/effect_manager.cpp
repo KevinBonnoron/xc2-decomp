@@ -677,6 +677,63 @@ void EffectManager::es_clearall(bool isForce) {
   }
 }
 
+void EffectManager::KizunaWork::update() {
+  unknown30[0] = unknown10;
+  unknown30[unknown001 - 1] = unknown20;
+  if (unknown45b) {
+    for (int i = 1; i < static_cast<int>(unknown001) - 1; i++) {
+      unknown30[i] = (unknown10 - unknown20) * i * 0.05f;
+      unknown30[i] += unknown20;
+    }
+    for (u32 i = 0; i < unknown001; i++) {
+      unknown170[i] = unknown30[i];
+    }
+    unknown45b = false;
+  }
+  for (u32 i = 0; i < unknown001; i++) {
+    if (unknown30[i].z > 20.0f) {
+      unknown30[i].y += unknown00 * -0.98f;
+    }
+  }
+  for (u32 i = 0; i < unknown001; i++) {
+    mm::Vec3 point = unknown30[i] + unknown2b0[i];
+    unknown30[i] = point;
+  }
+  for (u32 iteration = 0; iteration < 10; iteration++) {
+    unknown30[0] = unknown10;
+    unknown170[0] = unknown10;
+    unknown30[unknown001 - 1] = unknown20;
+    unknown170[unknown001 - 1] = unknown20;
+    for (u32 i = 0; i < unknown001 - 1; i++) {
+      static mm::Vec3 delta;
+      delta = unknown30[i + 1] - unknown30[i];
+      f32 length = delta.unknown007();
+      if (length > 0.0f) {
+        f32 rate = (unknown450 - length) * 0.2f;
+        mm::Vec3 direction = delta * (1.0f / length);
+        mm::Vec3 move(rate * direction.x, rate * direction.y, rate * direction.z);
+        unknown30[i] -= move;
+        unknown30[i + 1] += move;
+      }
+    }
+  }
+  for (u32 i = 0; i < unknown001; i++) {
+    unknown2b0[i] = (unknown30[i] - unknown170[i]) * 0.85f;
+  }
+  unknown30[0].x = unknown10.x;
+  unknown30[0].y = unknown10.y;
+  unknown30[0].z = unknown10.z;
+  unknown30[unknown001 - 1] = unknown20;
+  for (u32 i = 0; i < unknown001; i++) {
+    unknown170[i] = unknown30[i];
+  }
+  unknown454 += 1.0f;
+  if ((unknown458 & 0x7c) >= 20) {
+    return;
+  }
+  unknown458++;
+}
+
 void EffectManager::updateLayerPost(const UpdateInfo &info, u32 layers) {
   for (u32 i = 0; i < LAYER_MAX; i++) {
     if (layers & (1 << i)) {

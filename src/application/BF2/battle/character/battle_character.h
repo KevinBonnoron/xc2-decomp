@@ -87,6 +87,9 @@ public:
     DROP_HEALPOT_TRIGGER_UNKNOWN_3 = 3, // Inferred role: raised by the strike damage; original name unknown.
   };
   enum DROP_ITEM_TYPE {
+    DROP_ITEM_TYPE_UNKNOWN_0 = 0, // Inferred role: gold and items; original name unknown.
+    DROP_ITEM_TYPE_UNKNOWN_1 = 1, // Inferred role: items only; original name unknown.
+    DROP_ITEM_TYPE_UNKNOWN_2 = 2, // Inferred role: gold only; original name unknown.
     DROP_ITEM_TYPE_UNKNOWN_3 = 3, // Inferred role: dropped by the strike damage; original name unknown.
   };
   enum RIMBLOOM_ID {};

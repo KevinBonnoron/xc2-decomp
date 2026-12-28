@@ -1,13 +1,11 @@
 #pragma once
+#include <math.h>
 #include <stddef.h>
 
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
 #include "types.h"
-
-namespace mm {
-struct Vec3;
-} // namespace mm
 
 namespace ml {
 class DrResMdoPos;
@@ -23,6 +21,12 @@ struct MdsPosKeepData {
   u8 _64[0x66 - 0x64];
   u16 unknown66; // Inferred role: clip list index plus one; original member name unknown.
   u8 _68[0x70 - 0x68];
+
+  // Inferred role: true when a point is within the height range of the position; original name unknown.
+  bool unknown001(const mm::Vec3 &point) const {
+    f32 dy = point.y - unknown50[1];
+    return unknown4c * 1.1f > fabsf(dy);
+  }
 };
 
 static_assert(offsetof(MdsPosKeepData, unknown4c) == 0x4c, "");

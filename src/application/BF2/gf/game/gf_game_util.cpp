@@ -16,6 +16,7 @@
 #include "gf/data/gf_bdat_item.h"
 #include "gf/data/gf_bdat_maplist.h"
 #include "gf/data/gf_bdat_quest.h"
+#include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_achievement.h"
 #include "gf/data/gf_data_bdat.h"
@@ -33,6 +34,7 @@
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_mercenaries.h"
 #include "gf/data/gf_data_nanakoori.h"
+#include "gf/data/gf_data_npc.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_party.h"
 #include "gf/data/gf_data_util.h"
@@ -275,6 +277,73 @@ void GfGameUtil::UiActionWindowInfo::create(GF_OBJ_HANDLE *handle) {
   }
   default:
     return;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Used by GfGameUtil::getUiOffsetId (0x71003480c0). Written in the case, as a local reference, or with the object or a reference to it as parameter: 201/202 instructions.
+static u16 getEnemyOffsetId(const GfObjSetupEnemy *const &setup) { return GfBdatRsc::get()->getRscEnoffsetID(setup->unknown10); }
+
+int GfGameUtil::getUiOffsetId(GF_OBJ_HANDLE *handle) {
+  if (!isUiGfObjHandleValid(handle)) {
+    return -1;
+  }
+
+  GfObjAcc objAcc(handle);
+  switch (objAcc.getType()) {
+  case OBJECT_TYPE_ENEMY:
+    return getEnemyOffsetId(mm::mtl::dynamicCast<GfObjSetupEnemy>(GfObjManager::getObjInfo(handle)->unknown30));
+  case OBJECT_TYPE_NPC:
+    return GfDataNpc::getOffsetID(mm::mtl::dynamicCast<GfObjSetupNpc>(GfObjManager::getObjInfo(handle)->unknown30)->unknown10);
+  case OBJECT_TYPE_MOB: {
+    u8 *bdat = GfDataBdat::getFP(BDAT_RSC_MOB_LIST);
+    return static_cast<u16>(Bdat::getValCheck(bdat, "OffsetID", mm::mtl::dynamicCast<GfObjSetupMob>(GfObjManager::getObjInfo(handle)->unknown30)->unknown10, gmk::BDAT_TYPE_UNKNOWN_2));
+  }
+  case OBJECT_TYPE_GIMMICK: {
+    gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(handle);
+    if (gmkInst == nullptr) {
+      return -1;
+    }
+
+    switch (gmkInst->getGmkType()) {
+    case gmk::GMK_TYPE_MAP_GIMMICK:
+    case gmk::GMK_TYPE_JUMP:
+    case gmk::GMK_TYPE_WARP:
+    case gmk::GMK_TYPE_DOOR:
+      return static_cast<u16>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), "offsetID", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    case gmk::GMK_TYPE_TBOX:
+      if (static_cast<gmk::GmkTbox *>(gmkInst)->getBdatInfo()->unknown02 && static_cast<gmk::GmkTbox *>(gmkInst)->getProgress() == gmk::GmkTbox::PROGRESS_UNKNOWN_0) {
+        return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x2c, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+      } else {
+        u8 *bdat = GfDataBdat::getFP(BDAT_RSC_TBOX_LIST);
+        return static_cast<u16>(Bdat::getValCheck(bdat, "offsetID", mm::mtl::dynamicCast<GfObjSetupGimmick>(GfObjManager::getObjInfo(handle)->unknown30)->unknown10, gmk::BDAT_TYPE_UNKNOWN_2));
+      }
+    case gmk::GMK_TYPE_EVENT:
+      return static_cast<u16>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), "UIOffset", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    case gmk::GMK_TYPE_COLLECTION:
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 7, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    case gmk::GMK_TYPE_SALVAGE:
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x20, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    case gmk::GMK_TYPE_SALVAGE_LOCATOR:
+      if (static_cast<gmk::GmkSalvageLocator *>(gmkInst)->getData()->unknown00 == 2) {
+        u8 *bdat = GfDataBdat::getFP(BDAT_RSC_TBOX_LIST);
+        return static_cast<u16>(Bdat::getValCheck(bdat, "offsetID", mm::mtl::dynamicCast<GfObjSetupGimmick>(GfObjManager::getObjInfo(handle)->unknown30)->unknown10, gmk::BDAT_TYPE_UNKNOWN_2));
+      }
+      return -1;
+    case gmk::GMK_TYPE_GRAVE:
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x27, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    case gmk::GMK_TYPE_KIZUNA_TALK:
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x43, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    case gmk::GMK_TYPE_ELEVATOR: {
+      bool isCall = static_cast<gmk::GmkElevator *>(gmkInst)->isCallSwitch(handle);
+      return static_cast<u16>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), isCall ? "call_offsetID" : "lift_offsetID", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    }
+    default:
+      return -1;
+    }
+  }
+  default:
+    return -1;
   }
 }
 
@@ -3021,6 +3090,81 @@ bool GfGameUtil::execBoosterAddForReleaseBlade(mm::mtl::FixedVector<GfItem, 1024
   }
 
   return !items.empty();
+}
+
+// Inferred role: takes a blade out of the party and marks it unselected; original name unknown.
+static void unknown070(u32 blade) {
+  if (!GfDataBlade::isActivateUnuse(blade)) {
+    GfDataBlade::setUnselect(blade, true);
+  }
+  u16 driver = GfDataBlade::getSetDriver(blade);
+  if (driver == DRIVER_UNKNOWN_1) {
+    SCOM_PARTY_ADD::removeBlade(blade, false);
+  }
+}
+
+void GfGameUtil::setPartyChange10010() {
+  u32 count = 0;
+  int slot = 0;
+  while (slot < 3) {
+    u16 blade = GfDataDriver::getBlade(DRIVER_UNKNOWN_1, slot++);
+    switch (blade) {
+    case BLADE_HOMURA:
+    case BLADE_HIKARI:
+    case BLADE_BYAKKO:
+    case BLADE_SUZAKU:
+    case BLADE_KAGUTSUCHI:
+    case BLADE_SAIKA:
+    case BLADE_UNKNOWN_1011:
+      break;
+    default:
+      if (blade != 0) {
+        count++;
+      }
+    }
+  }
+
+  unknown070(BLADE_UNKNOWN_1011);
+  unknown070(BLADE_KAGUTSUCHI);
+  unknown070(BLADE_BYAKKO);
+  unknown070(BLADE_SAIKA);
+  unknown070(BLADE_UNKNOWN_1005);
+  unknown070(BLADE_UNKNOWN_1006);
+  unknown070(BLADE_UNKNOWN_1007);
+
+  SCOM_PARTY_ADD::removeBlade(BLADE_HOMURA, false);
+  GfDataBlade::setUnselect(BLADE_HOMURA, true);
+  SCOM_PARTY_ADD::removeBlade(BLADE_HIKARI, false);
+  GfDataBlade::setUnselect(BLADE_HIKARI, true);
+  SCOM_PARTY_ADD::removeBlade(BLADE_HOMURI, false);
+  GfDataBlade::setUnselect(BLADE_HOMURI, true);
+
+  if (count < 3) {
+    for (u32 blade = BLADE_WADATSUMI; blade < BLADE_UNKNOWN_1042; blade++) {
+      if (!GfDataBlade::isActivateUnuse(blade) && !GfDataBlade::isUnselect(blade) && !GfDataBlade::isActivateMercenaryTeam(blade) && GfDataBlade::getSetDriver(blade) == 0) {
+        SCOM_PARTY_ADD::addBlade(blade, DRIVER_UNKNOWN_1, -1);
+        if (++count >= 3) {
+          break;
+        }
+      }
+    }
+  }
+  if (count < 3) {
+    for (u16 blade = GfDataBlade::getStartCommonBlade(); blade < GfDataBlade::getEndCommonBlade(); blade++) {
+      if (!GfDataBlade::isActivateUnuse(blade) && !GfDataBlade::isUnselect(blade) && !GfDataBlade::isActivateMercenaryTeam(blade) && GfDataBlade::getSetDriver(blade) == 0) {
+        SCOM_PARTY_ADD::addBlade(blade, DRIVER_UNKNOWN_1, -1);
+        if (++count >= 3) {
+          break;
+        }
+      }
+    }
+  }
+
+  SCOM_PARTY_ADD::removeDriver(DRIVER_UNKNOWN_2, false);
+  SCOM_PARTY_ADD::removeDriver(DRIVER_UNKNOWN_4, false);
+  SCOM_PARTY_ADD::removeDriver(DRIVER_UNKNOWN_6, false);
+  SCOM_PARTY_ADD::removeDriver(DRIVER_UNKNOWN_3, false);
+  SCOM_PARTY_ADD::addDriver(DRIVER_UNKNOWN_1, -1);
 }
 
 void GfGameUtil::setPartyChange10020() {

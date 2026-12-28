@@ -30,6 +30,8 @@ enum {
   OWNER_BONUS_UNKNOWN_4 = 4,   // Inferred role: owner bonus idea point; original name unknown.
   OWNER_BONUS_UNKNOWN_5 = 5,   // Inferred role: owner bonus develop point; original name unknown.
   OWNER_BONUS_UNKNOWN_6 = 6,   // Inferred role: experience rate bonus in percent, read by btl::CharacterManager::AddExpWpSp; original name unknown.
+  OWNER_BONUS_UNKNOWN_7 = 7,   // Inferred role: gold drop bonus in percent, read by btl::BattleCharacter::DropItem; original name unknown.
+  OWNER_BONUS_UNKNOWN_8 = 8,   // Inferred role: item drop rate bonus in percent, read by btl::BattleCharacter::DropItem; original name unknown.
   OWNER_BONUS_UNKNOWN_9 = 9,   // Inferred role: reduction of the enemy sight radius in percent; original name unknown.
   OWNER_BONUS_UNKNOWN_10 = 10, // Inferred role: pick up range bonus of the dropitems in percent, read by GfFobjDropitem::canGetItem; original name unknown.
   OWNER_BONUS_UNKNOWN_11 = 11, // Inferred role: bonus in meters added to the access radius of lure targets, read by gf::pc::isActiveRangeLure; original name unknown.

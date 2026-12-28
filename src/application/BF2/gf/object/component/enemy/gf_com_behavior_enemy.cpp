@@ -16,6 +16,7 @@
 #include "framework/coli/coli_object.h"
 #include "framework/memory/allocator.h"
 #include "framework/reference_frame.h"
+#include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_id.h"
@@ -70,10 +71,15 @@
 #include "gmk/gmk_enemy/gmk_routed_enemy.h"
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_manager.h"
+#include "gmk/gmk_salvage.h"
 #include "gmk/gmk_set.h"
+#include "ml/rand.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
+#include "mm_mtl/fixed_vector.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
@@ -185,6 +191,61 @@ void GfComBehaviorEnemy::procMsgObjectNotifyDamage(fw::MessageObject *sender, Ms
       unknown54e2 = true;
     }
   }
+}
+
+void GfComBehaviorEnemy::procMsgObjectNotifyDead(fw::MessageObject *sender, MsgObjectNotifyDead &message) {
+  GF_OBJ_HANDLE *handle = static_cast<GfObj *>(unknown08)->unknownf8;
+  gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(handle);
+  if (gmkInst != nullptr) {
+    switch (gmkInst->getGmkType()) {
+    case gmk::GmkEnemy::GMK_TYPE:
+      static_cast<gmk::GmkEnemy *>(gmkInst)->m_gmkEnemyInsts.onEnemyDead(handle);
+      break;
+    case gmk::GmkRoutedEnemy::GMK_TYPE:
+      static_cast<gmk::GmkRoutedEnemy *>(gmkInst)->onEnemyDead(handle);
+      break;
+    case gmk::GmkSalvageLocator::GMK_TYPE:
+      static_cast<gmk::GmkSalvageLocator *>(gmkInst)->onEnemyDead(handle);
+      break;
+    default:
+      break;
+    }
+  }
+
+  btl::BattleCharacter *character = btl::CharacterManager::get()->GetCharacterConst(static_cast<GfObj *>(unknown08)->unknownf8);
+  if (character != nullptr) {
+    if (character->IsBattle()) {
+      character->NotifyDead(message);
+      return;
+    }
+
+    if (message.unknown08 != DEAD_TYPE_UNKNOWN_1) {
+      character->NotifyDead(message);
+      SCOM_DESTROY_GAME_OBJ::create(static_cast<GfObj *>(unknown08)->unknownf8, 1.0f, 0);
+      return;
+    }
+
+    GF_OBJ_HANDLE *attacker = message.unknown10->m_GF_OBJ_HANDLE;
+    if (attacker == unknown020) {
+      if (message.unknown10->unknown2e) {
+        setStateId(enemy::STATE_ID_UNKNOWN_0);
+        character->NotifyDead(message);
+        return;
+      }
+    } else {
+      btl::BattleCharacter *attackerCharacter = btl::CharacterManager::get()->GetCharacterConst(attacker);
+      if (attackerCharacter != nullptr && attackerCharacter->IsPlayer()) {
+        setStateId(enemy::STATE_ID_UNKNOWN_0);
+        setPropertyTarget(unknown08->getComponent<GfComProperty>(), attacker);
+        character->NotifyDead(message);
+        return;
+      }
+    }
+
+    character->NotifyDead(message);
+  }
+
+  SCOM_DESTROY_GAME_OBJ::create(static_cast<GfObj *>(unknown08)->unknownf8, 1.0f, 0);
 }
 
 GfComBehaviorEnemy::GfComBehaviorEnemy()
@@ -835,6 +896,90 @@ f32 GfComBehaviorEnemy::getCollisionRadius() const {
   f32 dy = max.y - min.y;
   f32 dz = max.z - min.z;
   return sqrtf(dx * dx + dy * dy + dz * dz) * 0.5f;
+}
+
+bool GfComBehaviorEnemy::validatePopPos(const mm::Vec3 &position, const mm::Vec3 &rotation, bool param3, bool param4) {
+  f32 radius = getCollisionRadius();
+  fw::Transform transform;
+  mm::Vec3 offset;
+  if (m_behaviorEnemyField.unknown37 == 2) {
+    mm::Quat yaw;
+    yaw.unknown001(ml::mtRandf1() * 6.2831855f * 0.5f);
+    offset = yaw * mm::Vec3(0.0f, 0.0f, radius * ml::mtRandf1());
+  } else {
+    offset = mm::Vec3::zero;
+  }
+
+  transform.unknown00 = position + offset;
+  mm::unknown005(transform.unknown10, rotation);
+  if (!param3 && param4) {
+    fw::TColiCheckResult<256> result;
+    {
+      fw::ColiCheckConfig config;
+      config.unknown08 = 0.0f;
+      config.unknown0c = 0.0f;
+      config.unknown10 = 2;
+      config.unknown14 = false;
+      config.unknown15 = false;
+      config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_1;
+      config.unknown04 = 0x30000;
+      if (fw::ColiCheck::testSphere(result, transform.unknown00, radius, config)) {
+        result.hits.clear();
+        return false;
+      }
+    }
+  }
+
+  GfObjSetupEnemy *setup = GfObjUtil::getObjSetup<GfObjSetupEnemy>(static_cast<GfObj *>(unknown08)->unknownf8);
+  if (!param3 && setup->unknownb0) {
+    gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(static_cast<GfObj *>(unknown08)->unknownf8);
+    if (gmkInst != nullptr && !gmkInst->getPositionAppliedYSnap(transform.unknown00, transform.unknown00, false)) {
+      return false;
+    }
+
+    if (!gmk::isNaviMeshExist(transform.unknown00)) {
+      return false;
+    }
+  }
+
+  setup->setInitialTransform(transform);
+  GfObjAcc acc(static_cast<GfObj *>(unknown08)->unknownf8);
+  GfObj *obj = acc.getObj();
+  if (obj != nullptr) {
+    GfComTransform *objTransform = obj->getComponent<GfComTransform>();
+    if (objTransform != nullptr) {
+      objTransform->setPosition(transform.unknown00);
+      mm::Quat objRotation;
+      mm::unknown009(objRotation, rotation);
+      objTransform->setRotation(objRotation);
+    }
+
+    GfComCollider *collider = obj->getComponent<GfComCollider>();
+    if (collider != nullptr) {
+      fw::ColiObject *coli = collider->unknown001();
+      if (coli != nullptr) {
+        mm::Mat44 matrix;
+        transform.unknown001(matrix);
+        coli->setInstantlyMatrix(matrix);
+      }
+    }
+
+    GfComEnvSensor *envSensor = unknown08->getComponent<GfComEnvSensor>();
+    if (envSensor != nullptr) {
+      envSensor->setEnableSensor(true);
+    }
+  }
+
+  if (setup->unknown74.length() != 0) {
+    GfComAsm *comAsm = unknown08->getComponent<GfComAsm>();
+    if (comAsm != nullptr) {
+      comAsm->setState(setup->unknown74.c_str(), ANIM_LAYER_UNKNOWN_0);
+    }
+  }
+
+  m_behaviorEnemyField.m_gmkSquadNavi.unknown30 = offset;
+  GfGameInsideBattleLock::updateInfo(static_cast<GfObj *>(unknown08)->unknownf8);
+  return true;
 }
 
 void GfComBehaviorEnemy::createBehField() {

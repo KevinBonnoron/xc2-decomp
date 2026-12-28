@@ -1,6 +1,8 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_mtl/algorithm.h"
+
 namespace mm {
 namespace mtl {
 
@@ -18,10 +20,10 @@ public:
   const T &operator[](size_t index) const { return mData[index]; }
   size_t size() const { return N; }
 
+  // Through for_each and a functor: with a loop written here the constructor of gf::SDataDriver loses a memset which the game keeps (SDataGame::SDataGame, 0x7100143f28, and
+  // DataObjDriver::setupVirtualParam, 0x710028c1f8).
   void assign(const T &value) {
-    for (T *it = begin(); it != end(); ++it) {
-      *it = value;
-    }
+    mtl::for_each(begin(), end(), [&value](T &element) { element = value; });
   }
 
 private:

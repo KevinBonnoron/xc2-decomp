@@ -9,8 +9,10 @@
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "ml/align.h"
+#include "mm_math/mm_aabb.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_array.h"
 
 namespace grlib {
 class CGLibTriUniformBlock;
@@ -28,6 +30,90 @@ static const unknown740 *unknown067(const MdoWrkMatRes *matRes) { return reinter
 
 // Inferred role: node infos of the node table; original name unknown.
 static const unknown741 *unknown065(const unknown740 *table) { return reinterpret_cast<const unknown741 *>(reinterpret_cast<const u8 *>(table) + table->unknown08); }
+
+void DrMdoNode::updateMdlPos() {
+  mm::Vec3 axis(m_matrix.rows[0][0] + m_matrix.rows[1][0] + m_matrix.rows[2][0],
+                m_matrix.rows[0][1] + m_matrix.rows[1][1] + m_matrix.rows[2][1],
+                m_matrix.rows[0][2] + m_matrix.rows[1][2] + m_matrix.rows[2][2]);
+  f32 scale = axis.unknown007() * MDL_SCALE_PARAMS;
+  unknowne8 = scale;
+  mm::Aabb box;
+  box.max = mm::Vec3(-100000.0f, -100000.0f, -100000.0f);
+  box.min = mm::Vec3(100000.0f, 100000.0f, 100000.0f);
+  if (m_nodeMax == 0) {
+    mm::mtl::FixedArray<mm::Vec3, 8> corners;
+    const unknown022 *mesh = unknown30->unknown20;
+    corners[0] = mm::Vec3(mesh->unknown04.x, mesh->unknown04.y, mesh->unknown04.z);
+    corners[1] = mm::Vec3(mesh->unknown04.x, mesh->unknown04.y, mesh->unknown10.z);
+    corners[2] = mm::Vec3(mesh->unknown10.x, mesh->unknown04.y, mesh->unknown04.z);
+    corners[3] = mm::Vec3(mesh->unknown10.x, mesh->unknown04.y, mesh->unknown10.z);
+    corners[4] = mm::Vec3(mesh->unknown04.x, mesh->unknown10.y, mesh->unknown04.z);
+    corners[5] = mm::Vec3(mesh->unknown04.x, mesh->unknown10.y, mesh->unknown10.z);
+    corners[6] = mm::Vec3(mesh->unknown10.x, mesh->unknown10.y, mesh->unknown04.z);
+    corners[7] = mm::Vec3(mesh->unknown10.x, mesh->unknown10.y, mesh->unknown10.z);
+    for (int i = 0; i < 8; i++) {
+      mm::Vec3 position = m_matrix.unknown023(corners[i]);
+      box.max.x = box.max.x > position.x ? box.max.x : position.x;
+      box.max.y = box.max.y > position.y ? box.max.y : position.y;
+      box.max.z = box.max.z > position.z ? box.max.z : position.z;
+      box.min.x = box.min.x < position.x ? box.min.x : position.x;
+      box.min.y = box.min.y < position.y ? box.min.y : position.y;
+      box.min.z = box.min.z < position.z ? box.min.z : position.z;
+    }
+  } else {
+    f32 nodeScale = scale * MDL_SCALE_PARAMS;
+    const unknown740 *table = unknown067(unknown30);
+    const mm::Mat44 *nodes = unknown60[DrMan::s_nDblMemIdx];
+    const unknown742 *boxes = reinterpret_cast<const unknown742 *>(reinterpret_cast<const u8 *>(table) + table->unknown14);
+    const unknown741 *infos = unknown065(table);
+    for (int i = 0; i < m_nodeMax; i++, nodes++, infos++) {
+      if (infos->unknown04 <= 0.0f) {
+        continue;
+      }
+      const mm::Mat44 &node = *nodes;
+      mm::Vec3 local;
+      if ((infos->unknown08 & unknown741::FLAG_UNKNOWN_1) == 0) {
+        local = node.unknown004();
+      } else {
+        node.unknown031(local, mm::Vec3(boxes[infos->unknown0c].unknown00.x, boxes[infos->unknown0c].unknown00.y, boxes[infos->unknown0c].unknown00.z));
+      }
+      mm::Vec3 position = m_matrix.unknown023(local);
+      mm::Vec3 nodeAxis(node.rows[0][0] + node.rows[1][0] + node.rows[2][0], node.rows[0][1] + node.rows[1][1] + node.rows[2][1], node.rows[0][2] + node.rows[1][2] + node.rows[2][2]);
+      f32 radius = nodeScale * nodeAxis.unknown007() * infos->unknown04;
+      mm::Vec3 lo(position.x - radius, position.y - radius, position.z - radius);
+      mm::Vec3 hi(position.x + radius, position.y + radius, position.z + radius);
+      box.max.x = box.max.x > hi.x ? box.max.x : hi.x;
+      box.max.y = box.max.y > hi.y ? box.max.y : hi.y;
+      box.max.z = box.max.z > hi.z ? box.max.z : hi.z;
+      box.min.x = box.min.x < lo.x ? box.min.x : lo.x;
+      box.min.y = box.min.y < lo.y ? box.min.y : lo.y;
+      box.min.z = box.min.z < lo.z ? box.min.z : lo.z;
+    }
+  }
+  m_AABBMax = box.max;
+  m_AABBMin = box.min;
+  unknown140 = box.max;
+  unknown140 -= box.min;
+  unknown140 *= 0.5f;
+  mm::Vec3 half = unknown140;
+  f32 length = half.unknown007();
+  mm::Vec3 center = unknown140 + m_AABBMin;
+  mm::Vec3 delta = m_center - center;
+  m_length = length;
+  if (delta.unknown005(delta) >= length * length) {
+    unknown168 |= 1;
+  }
+  m_center = center;
+  if (m_nodeMax == 0) {
+    unknown150 = center;
+    unknown164 = m_length;
+  } else {
+    unknown164 = half.unknown007();
+    unknown150 = half;
+    unknown150 += box.min;
+  }
+  calcMdlNodeCheck();
+}
 
 // The node count is stored first and the work size read from it before the size is read again (0x7100805384..0x71008053b8): with `size += getNodeWorkSize() + 0x48` the reload of
 // the size ranks below the sum and the game's `add w8, w8, w9` (sum first) comes out as `add w8, w9, w8`.

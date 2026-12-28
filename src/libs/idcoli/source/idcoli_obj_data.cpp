@@ -187,4 +187,33 @@ void IDColiObjData::primset_subbase(void *work, IDColiBaseType &type, const CHCL
   IDColiPrimitive::createSubBaseCharacter(work, type, matrix, data->unknown00, (unknown1c & (1 << 11)) == 0);
 }
 
+void IDColiObjData::primUpdate() {
+  const unknown022 *info = reinterpret_cast<const unknown022 *>(reinterpret_cast<const u8 *>(unknown1d0) + unknown1d0->unknown0c);
+  m_max = mm::Vec3(-100000.0f, -100000.0f, -100000.0f);
+  m_min = mm::Vec3(100000.0f, 100000.0f, 100000.0f);
+  const CHCLBaseData *data = reinterpret_cast<const CHCLBaseData *>(reinterpret_cast<const u8 *>(unknown1d0) + info->unknown00);
+  // The records follow the data. Their address is computed as an integer: from a pointer LLVM builds it again from its parts for the two loops (144 and 147 instructions against 137).
+  const CHCLBaseInfo *primInfo = reinterpret_cast<const CHCLBaseInfo *>(reinterpret_cast<size_t>(data) + info->unknown04 * sizeof(CHCLBaseData));
+  if (!(unknown1c & 0x100)) {
+    (this->*s_pCallPrimiteve[primInfo->unknown00])(unknownd0, unknownc4, data, primInfo);
+    IDColiPrimitive::s_CallAaBb[unknownc4](m_max, m_min, unknownd0);
+    return;
+  }
+
+  for (int i = 0; i < unknown1fc; i++) {
+    (this->*s_pCallPrimiteve[primInfo[i].unknown00])(&unknown1e8[i], unknown1e8[i].unknownb0, &data[i], &primInfo[i]);
+  }
+  for (int i = 0; i < unknown1fc; i++) {
+    IDColiPrimitive::s_CallAaBb[unknown1e8[i].unknownb0](m_max, m_min, &unknown1e8[i]);
+    if (primInfo[i].unknown00 == 4) {
+      unknownc4 = unknown1e8[i].unknownb0;
+      if (unknownc4 == IDColiBaseType_UNKNOWN_4) {
+        memcpy(unknownd0, &unknown1e8[i], 0x20);
+      } else {
+        memcpy(unknownd0, &unknown1e8[i], 0x60);
+      }
+    }
+  }
+}
+
 } // namespace idcoli

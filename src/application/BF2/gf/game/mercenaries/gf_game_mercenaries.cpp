@@ -3,6 +3,8 @@
 
 #include "gf/data/gf_bdat_btl.h"
 #include "gf/data/gf_bdat_quest.h"
+#include "gf/data/gf_data_achievement.h"
+#include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_mercenaries.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_quest.h"
@@ -11,7 +13,10 @@
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/game/kizunaring/gf_kizunaring_manager.h"
+#include "gf/game/quest/gf_achiev_quest.h"
 #include "gf/game/quest/gf_quest_id.h"
+#include "gf/game/quest/gf_quest_info.h"
 #include "gf/game/quest/gf_quest_manager.h"
 #include "gf/game/quest/gf_quest_task.h"
 #include "gf/game/quest/gf_quest_task_param.h"
@@ -20,7 +25,9 @@
 #include "gf/object/gf_obj_handle.h"
 #include "gf/request/gf_req_scom.h"
 #include "gf/scom/gf_scom_achiev.h"
+#include "ml/rand.h"
 #include "mm_mtl/fixed_array.h"
+#include "mm_mtl/fixed_vector.h"
 
 namespace gf {
 
@@ -654,6 +661,106 @@ void GfGameMercenaries::applyDestroyMission() {
       u32 condition = questListAcc->getListCancelCondition(GfDataMercenaries::getMissionQuestID(mission));
       if (condition != 0 && GfGameCond::isGameCond(condition)) {
         setMissionFlag(mission, 0);
+      }
+    }
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build
+// gives a symbol. Inferred role: advances up to `bonus` achievement counts of one mercenaries level, chosen at random; true when none is left to give.
+// User: execMissionRewardAchievementBonusForBlade (0x710036684c). Tried without it: the body written in the level loop (246 and 244 instructions for 238).
+static bool execAchievementBonus(u32 blade, u32 level, int &bonus) {
+  mm::mtl::FixedVector<AchievQuest *, 10> candidates;
+  u32 ratio = GfDataMercenaries::getRewardAchievmentRatio();
+  for (u32 candidate = 0; candidate < ACHIEVEMENT_UNKNOWN_10; candidate++) {
+    SDataBladeAchievement *achievement = GfDataBlade::getAchievInfo(blade, candidate);
+    if (achievement->unknown00 == 0) {
+      continue;
+    }
+    AchievQuest &achievQuest = achievement->m_achievQuest[level - 1];
+    u32 count;
+    u32 limit;
+    if (GfQuestUtil::getDispCount(count, limit, achievQuest) && limit >= 2 && count < limit && !achievQuest.isCountComplete() && GfQuestInfo::isQuestOrder(achievQuest.m_questID) &&
+        GfDataAchievement::isAddAchievementBonusCount(achievQuest) && GfKizunaringBlade::isNetabareOK(blade, candidate, level) && GfKizunaringBlade::isCompleteLevel(achievQuest)) {
+      candidates.push_back(&achievQuest);
+    }
+  }
+  while (static_cast<int>(candidates.size()) > bonus) {
+    int index = ml::mtRand(candidates.size());
+    for (AchievQuest **it = candidates.begin(); it != candidates.end(); ++it) {
+      if (index == 0) {
+        candidates.erase(it);
+        break;
+      }
+      index--;
+    }
+  }
+  if (candidates.begin() == candidates.end()) {
+    return false;
+  }
+  for (AchievQuest *const &achievQuest : candidates) {
+    u32 count;
+    u32 limit;
+    if (GfQuestUtil::getDispCount(count, limit, *achievQuest)) {
+      u32 add = limit * ratio / 100 + (limit * ratio % 100 != 0);
+      achievQuest->incleseCount(add);
+      if (achievQuest->isCountComplete()) {
+        QuestTaskParam param(GfDataQuest::getListNextQuestA(achievQuest->m_questID), 0, TASK_STATE_UNKNOWN_0);
+        GfQuestTask::setCompleteFlag(param, true);
+      }
+      bonus--;
+    }
+  }
+
+  return bonus < 1;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build
+// gives a symbol. Inferred role: gives a blade up to three achievement counts, level by level. User: execMissionRewardAchievementBonusForBlade (0x710036684c).
+// Tried without it (all 238/238 with blade and level in swapped registers, or worse): the level loop in the caller in 30 forms (line search nested, inverted or in
+// a helper, blade and counter types, declaration places, loop kinds).
+static inline void execBladeAchievementBonus(u32 blade) {
+  int bonus = 3;
+  for (u32 level = 1; level <= ACHIEVEMENT_UNKNOWN_5; level++) {
+    u32 line;
+    for (line = 0; line < ACHIEVEMENT_UNKNOWN_10; line++) {
+      SDataBladeAchievement *achievement = GfDataBlade::getAchievInfo(blade, line);
+      if (achievement->unknown00 == 0) {
+        continue;
+      }
+      AchievQuest &achievQuest = achievement->m_achievQuest[level - 1];
+      if (achievQuest.getTargetCount() == 0 || achievQuest.isCountComplete() || !GfQuestInfo::isQuestOrder(achievQuest.m_questID)) {
+        continue;
+      }
+      if (!GfQuestInfo::isQuestFin(achievQuest.m_questID)) {
+        break;
+      }
+    }
+    if (line >= ACHIEVEMENT_UNKNOWN_10) {
+      continue;
+    }
+    if (bonus < 1) {
+      break;
+    }
+    if (execAchievementBonus(blade, level, bonus)) {
+      break;
+    }
+  }
+}
+
+void GfGameMercenaries::execMissionRewardAchievementBonusForBlade(u32 mission) {
+  unknown120 *team = GfDataMercenaries::getTeamByMissionID(mission);
+  if (team != nullptr) {
+    for (u16 &member : team->unknown00) {
+      u32 blade = member;
+      if (blade != 0) {
+        execBladeAchievementBonus(blade);
+      }
+      for (u32 skill = 0; skill < 3; skill++) {
+        u32 fieldSkill = GfDataMercenaries::getFieldSkill(mission, skill);
+        if (fieldSkill != 0) {
+          SCOM_FIELD_SKILL::createWithBlade(fieldSkill, member);
+        }
       }
     }
   }

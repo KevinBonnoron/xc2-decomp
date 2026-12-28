@@ -6,6 +6,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <utility>
 
 #include "anm/anm_asm_listener.h"
 #include "anm/anm_qs_transform.h"
@@ -49,11 +50,13 @@
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_en_book.h"
 #include "gf/data/gf_data_enemy.h"
+#include "gf/data/gf_data_item.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_weapon.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/field/gf_fobj_dropitem.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_inside_battle_lock.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
@@ -87,6 +90,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
 #include "gf/scom/gf_scom_obj.h"
+#include "gf/util/gf_item_util.h"
 #include "ml/dev_pad.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
@@ -3194,6 +3198,304 @@ void BattleCharacter::StrikeDamageProc() {
 }
 
 void BattleCharacter::NotifyStrikeDamage(int) { TalkManager::get()->NotifyTrigger(unknownf7d, TalkManager::TRIGGER_STRIKE_DAMAGE, 0, 0); }
+
+// Inferred role: values of the SelectType column of BTL_EN_DropItem; original names unknown.
+enum class unknown077 : u8 {
+  SELECT_TYPE_UNKNOWN_1 = 1, // Inferred role: shuffle the candidates; original name unknown.
+};
+
+void BattleCharacter::DropItem(DROP_ITEM_TYPE type, bool isDead) {
+  if (m_player) {
+    return;
+  }
+
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr) {
+    return;
+  }
+  gf::DataParamAcc acc(unknown118);
+  const gf::SDataEnemy *data = acc.getSDataEnemy();
+  if (data == nullptr) {
+    return;
+  }
+
+  bool isItem = false;
+  bool isGold = false;
+  switch (type) {
+  case DROP_ITEM_TYPE_UNKNOWN_0:
+  case DROP_ITEM_TYPE_UNKNOWN_3:
+    isGold = true;
+    isItem = true;
+    break;
+  case DROP_ITEM_TYPE_UNKNOWN_1:
+    isItem = true;
+    break;
+  case DROP_ITEM_TYPE_UNKNOWN_2:
+    isGold = true;
+    break;
+  }
+  const BattleCharacter *attacker = CharacterManager::get()->GetCharacterConst(unknown10fc);
+  if (isItem && isDead) {
+    u32 precious = data->unknown1a;
+    if (precious != 0 && gf::GfItemUtil::isPrecious(precious)) {
+      gf::SCOM_ADD_ITEM::createForBattle(precious, 1);
+    }
+  }
+
+  int gold = 0;
+  int goldNum = 0;
+  if (isGold) {
+    gold = acc.getLevelGold();
+    f32 typeRate = 1.0f;
+    if (type == DROP_ITEM_TYPE_UNKNOWN_3) {
+      typeRate = static_cast<f32>(BtlSystemBalanceAccess::get()->unknowne4) * 0.01f;
+    }
+    f32 ownerRate = gf::GfGameManager::getOwnerBonus()->unknown00[gf::OWNER_BONUS_UNKNOWN_7] * 0.01f + 1.0f;
+    mm::clampRef(ownerRate, 1.0f, 2.0f);
+    f32 chainRate = 0.0f;
+    f32 friendRate = attacker != nullptr ? attacker->GetFriendEnhanceRate(216, false) : 0.0f;
+    if (ChainAttackManager::get()->IsProc(true) && IsDead(0)) {
+      chainRate = ChainAttackManager::get()->GetBonusRate();
+    }
+    f32 rate = typeRate * (ownerRate + friendRate + chainRate);
+    f32 value = gold * rate;
+    gold = value;
+    if (gold > 0) {
+      int divide = acc.getGoldDivide() + acc.getGoldDivideRev();
+      const CharacterParameter *current = GetCharacterParameterConst(true);
+      if (current != nullptr && current->IsNamed()) {
+        f32 rate = BtlSystemBalanceAccess::get()->unknownd8 * divide;
+        divide = static_cast<int>(rate);
+        if (rate - divide >= 0.3f) {
+          divide++;
+        }
+      }
+      goldNum = mm::max(1, mm::min(divide, gold));
+    }
+  }
+
+  int itemNum = 0;
+  u32 items[20];
+  if (isItem) {
+    f32 dropRate = gf::GfGameManager::getOwnerBonus()->unknown00[gf::OWNER_BONUS_UNKNOWN_8] * 0.01f;
+    mm::clampRef(dropRate, 0.0f, 1.0f);
+    dropRate += 1.0f;
+    if (attacker != nullptr) {
+      dropRate += attacker->GetFriendEnhanceRate(217, false);
+    }
+    dropRate += SatisfyEnhanceCondition(335, 0, 0.0f, nullptr, true);
+    if (type == DROP_ITEM_TYPE_UNKNOWN_3) {
+      f32 rate = static_cast<f32>(BtlSystemBalanceAccess::get()->unknowne5) * 0.01f;
+      dropRate *= rate;
+    }
+    bool isKakusei = BattleGlobal::get()->unknown65df_4;
+    bool isCondition = Utility::IsSatisfyCondition(14);
+
+    for (int i = 0; i < 2; i++) {
+      u32 table = 0;
+      f32 luckRate = 1.0f;
+      switch (i) {
+      case 0:
+        table = data->unknown14;
+        break;
+      case 1: {
+        if (!Utility::IsSatisfyCondition(10)) {
+          continue;
+        }
+        table = data->unknown18;
+        u32 luck = 0;
+        {
+          mm::mtl::FixedVector<u8, 90> list;
+          Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_ENEMY, Utility::CHARACTER_LIST_BATTLE | Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+          CharacterManager *manager = CharacterManager::get();
+          for (u8 id : list) {
+            const CharacterParameter *member = manager->GetCharacterConst(id)->GetCharacterParameterConst(true);
+            if (member != nullptr) {
+              luck += member->GetLUK();
+            }
+          }
+        }
+        if (luck != 0) {
+          luckRate = fmaxf(sqrtf(luck) * 2.0f * 0.01f + 0.85f, 1.0f);
+        }
+        break;
+      }
+      }
+      if (table == 0) {
+        continue;
+      }
+
+      u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_EN_DROP_ITEM);
+      bool isFirst = isDead && gf::GfDataEnBook::getDefeatNum(unknowncc8) == 0;
+      // Inferred role: candidate of a drop table and its probability; original names unknown.
+      struct unknown060 {
+        u32 unknown00;
+        f32 unknown04;
+      } entries[8];
+      int entryNum = 0;
+      bool isAnyType = isCondition || i != 0;
+      for (int k = 0; k < 8; k++) {
+        mm::mtl::FixStr<32> name;
+        u16 itemId = Bdat::getValCheck(bdat, name.format("ItemID%d", k + 1).c_str(), table, 2);
+        u32 item = itemId;
+        if (itemId) {
+          if (entryNum >= 8) {
+            break;
+          }
+          if (!isAnyType && gf::GfDataItem::getItemType(item) == gf::ItemType::ITEM_TYPE_UNKNOWN_9) {
+            continue;
+          }
+        }
+        if (itemId) {
+          entries[entryNum].unknown00 = item;
+          f32 prob;
+          if (isFirst && static_cast<u8>(Bdat::getValCheck(bdat, name.format("FirstNamed%d", k + 1).c_str(), table, 1))) {
+            prob = -1.0f;
+          } else {
+            prob = static_cast<f32>(static_cast<u16>(Bdat::getValCheck(bdat, name.format("DropProb%d", k + 1).c_str(), table, 2))) * 0.001f;
+          }
+          entries[entryNum].unknown04 = prob;
+          entryNum++;
+        }
+      }
+
+      u8 limit = Bdat::getValCheck(bdat, "LimitNum", table, 1);
+      bool isShuffle = false;
+      if (limit != 0 && entryNum > limit) {
+        isShuffle = static_cast<unknown077>(Bdat::getValCheck(bdat, "SelectType", table, 1)) == unknown077::SELECT_TYPE_UNKNOWN_1;
+      }
+      for (int k = 0; k < entryNum; k++) {
+        if (isShuffle) {
+          int remain = entryNum - k;
+          if (remain >= 2) {
+            int j = ml::mtRand() % remain;
+            if (j != 0) {
+              std::swap(entries[k], entries[k + j]);
+            }
+          }
+        }
+        f32 prob = luckRate * entries[k].unknown04;
+        if (!(prob < 0.0f)) {
+          prob = dropRate * prob;
+          if (isKakusei) {
+            prob = mm::min(prob * 1.5f, (prob + 1.0f) * 0.5f);
+          }
+          if (!(ml::mtRandf1() <= prob)) {
+            continue;
+          }
+        }
+        if (itemNum >= 20) {
+          break;
+        }
+        items[itemNum++] = entries[k].unknown00;
+        if (itemNum >= limit) {
+          bool isUnlimited = !limit || entryNum <= limit;
+          if (!isUnlimited) {
+            break;
+          }
+        }
+      }
+    }
+
+    if (itemNum < 20) {
+      u32 table = data->unknown16;
+      if (table != 0) {
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_EN_DROP_QUEST);
+        for (int k = 0; k < 4; k++) {
+          int number = k + 1;
+          mm::mtl::FixStr<32> name;
+          name.format("ItemID%d", number);
+          u16 item = Bdat::getValCheck(bdat, name.c_str(), table, 2);
+          if (item) {
+            name.format("GetConditon%d", number);
+            u16 condition = Bdat::getValCheck(bdat, name.c_str(), table, 2);
+            if (condition && !gf::GfGameCond::isGameCond(condition)) {
+              continue;
+            }
+            name.format("DropProb%d", number);
+            f32 rate = static_cast<f32>(static_cast<u16>(Bdat::getValCheck(bdat, name.c_str(), table, 2))) * 0.001f;
+            f32 prob = dropRate * rate;
+            if (isKakusei) {
+              prob = mm::min(prob * 1.5f, (prob + 1.0f) * 0.5f);
+            }
+            if (!(ml::mtRandf1() <= prob)) {
+              item = 0;
+            } else if (itemNum >= 20) {
+              break;
+            }
+          }
+          if (item) {
+            items[itemNum++] = item;
+          }
+        }
+      }
+    }
+  }
+
+  int total = itemNum + (gold > 0);
+  if (total > 0) {
+    int dropType;
+    if (parameter->IsInvalidWarp()) {
+      dropType = 3;
+    } else {
+      CharacterParameter::unknown008 kind = parameter->unknown5a7Data;
+      dropType = kind.unknown5a8_0 == 0 ? 0 : kind.unknown5a8_0 == 1 ? 1 : 2;
+    }
+    mm::Vec3 position = unknown10;
+    position.y += parameter->unknown38;
+    f32 angle = 0.0f;
+    f32 spread = mm::DEG_TO_RAD * 180.0f;
+    {
+      gf::DataParamAcc param(unknown118);
+      bool isFront = false;
+      const gf::SDataEnemy *enemy = param.getSDataEnemy();
+      if (gf::GfBdatChrEnArrange::get()->isChrEnArrangeFlagDropFront(enemy->unknown00)) {
+        gf::GF_OBJ_HANDLE *leader = Utility::GetLeader();
+        const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(leader);
+        mm::Vec3 direction;
+        if (character != nullptr && Misc::CalcDirectionXZ(unknown10, character->unknown10, direction)) {
+          angle = Misc::CalcRotY(direction);
+          spread = 0.0f;
+          isFront = true;
+        }
+      }
+      if (!isFront) {
+        angle = (ml::mtRandf1() - 0.5f) * (mm::DEG_TO_RAD * 360.0f);
+        if (total > 1) {
+          f32 minSpread = total * (mm::DEG_TO_RAD * 30.0f);
+          f32 randSpread = ml::mtRandf1() * (mm::DEG_TO_RAD * 180.0f);
+          spread = fminf(randSpread > minSpread ? randSpread : minSpread, mm::DEG_TO_RAD * 180.0f);
+        }
+      }
+    }
+    if (ChainAttackManager::get()->IsProc(false) && !ChainAttackManager::get()->IsResult()) {
+      ChainAttackManager::get()->AddDropData(unknown118, gold, goldNum, items, itemNum, dropType, position, angle, spread);
+    } else {
+      gf::GfFobjDropitem::EmitInfo info;
+      info.unknown00 = position;
+      info.unknown28.setAllocator(fw::FrameworkMemory::getAllocator(5));
+      info.unknown28.reserve(total);
+      info.unknown54 = dropType;
+      info.unknown10 = angle;
+      info.unknown14 = spread;
+      if (gold > 0) {
+        gf::GfDropitemInfo item;
+        item.unknown04.unknown00 = mm::min(goldNum, gold);
+        item.unknown04.unknown01 = 100;
+        item.unknown08 = gold;
+        info.unknown28.push_back(item);
+      }
+      for (int i = 0; i < itemNum; i++) {
+        gf::GfDropitemInfo item;
+        item.unknown00 = items[i];
+        item.unknown04.unknown00 = 1;
+        item.unknown04.unknown01 = 100;
+        info.unknown28.push_back(item);
+      }
+      gf::GfFobjDropitem::emitDropitems(info);
+    }
+  }
+}
 
 void BattleCharacter::HealDirect(u32 value, int type, BattleCharacter *healer) {
   DIRECT_DAMAGE_DATA data;
@@ -14718,6 +15020,74 @@ void BattleCharacter::AfterUpdate() {
       coli->clearState(static_cast<fw::ColiState>(3));
     }
   }
+}
+
+bool BattleCharacter::ExternalForceProc() {
+  if (!IsDisp() || unknownf8d_5) {
+    return false;
+  }
+
+  mm::Vec3 force = unknownd0;
+  mm::Vec3 move = mm::Vec3::zero;
+  if (Misc::CalcLengthXZ(force) > 0.0f) {
+    f32 count = GetSyncCount(true);
+    int num = static_cast<int>(count);
+    f32 fraction = count - num;
+    f32 rate;
+    if (unknownf90_1 && !(force.y > 0.0f)) {
+      rate = 0.8f;
+    } else {
+      rate = unknownf8f_7 ? 0.87f : 0.98f;
+    }
+    for (int i = 0; i < num; i++) {
+      move.x += force.x;
+      move.z += force.z;
+      force.x *= rate;
+      force.z *= rate;
+    }
+    if (fraction > 0.000001f) {
+      move.x += fraction * force.x;
+      move.z += fraction * force.z;
+      f32 lastRate = 1.0f - fraction * (1.0f - rate);
+      force.x *= lastRate;
+      force.z *= lastRate;
+    }
+    if (unknownf91_0) {
+      f32 damping = powf(0.98f, fraction);
+      force.x *= damping;
+      force.z *= damping;
+    }
+    fw::ColiObject *coli = GetObject()->getComponent<gf::GfComCollider>()->unknown001();
+    if (coli != nullptr && coli->isContactWall()) {
+      force.x *= 0.85f;
+      force.z *= 0.85f;
+    }
+    if (Misc::CalcLengthXZ(force) <= 0.0001f) {
+      force.z = 0.0f;
+      force.x = 0.0f;
+    }
+  }
+
+  f32 vertical = 0.0f;
+  if (unknownf90_7 && !unknownf8f_7 && !unknownf91_6 && !(unknownf91_7 && unknownf92_1) && !(IsBlade() && BladeChangeManager::get()->IsRegister(unknown118)) && !(force.y == 0.0f && unknownf90_1)) {
+    f32 dt = GetDt(true, true);
+    f32 gravity = unknowne4;
+    move.y += gravity * (-9.80665f * 0.5f) * dt * dt + force.y * dt;
+    vertical = force.y + gravity * -9.80665f * dt;
+  }
+  force.y = vertical;
+
+  bool isUnder = false;
+  if (!move.unknown003()) {
+    mm::Vec3 position(unknown10.x + move.x, unknown10.y + move.y, unknown10.z);
+    position.z += move.z;
+    f32 radius = fmaxf(Misc::CalcLengthXZ(move), 0.5f);
+    f32 height = GetPosLandHeight(position, radius, -1.0f);
+    isUnder = position.y < height;
+  }
+  unknownb0 += move;
+  unknownd0 = force;
+  return isUnder;
 }
 
 void BattleCharacter::ActionBladeChange() {

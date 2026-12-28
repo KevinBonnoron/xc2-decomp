@@ -7,6 +7,7 @@
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_man.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_vec3_na.h"
 
 namespace ml {
 
@@ -255,10 +256,11 @@ void DrLightObjSpt::setMat(const mm::Mat44 &matrix) {
   m_pos = mm::Vec3(unknown30.rows[3][0], unknown30.rows[3][1], unknown30.rows[3][2]);
 }
 
-void DrLightObjSpt::setMat(const f32 *matrix) {
+inline void DrLightObjSpt::setMat(const f32 *matrix) {
   unknown031(unknown30, matrix);
   unknown032(unknown90, unknown30);
-  m_pos = unknown30.unknown004();
+  // A 12 byte vector: setupOfsPos (0x71007e1f3c) computes the address of m_pos before it loads the translation.
+  m_pos = mm::Vec3NA(unknown30.rows[3][0], unknown30.rows[3][1], unknown30.rows[3][2]);
 }
 
 // The translation row is set from a Vec3 copy of the position, as in setDir and event::EffectCtrl: the game loads x and y as one 64-bit

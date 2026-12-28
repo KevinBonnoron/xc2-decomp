@@ -1,13 +1,14 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_math/mm_quat.h"
+#include "mm_math/mm_vec3.h"
 #include "scn/scn_debug_manipu_obj.h"
 #include "types.h"
 
 namespace mm {
 struct Col3;
 struct Mat44;
-struct Vec3;
 } // namespace mm
 
 namespace ml {
@@ -27,12 +28,13 @@ public:
   void render(DebDraw *debDraw) override;
   void renderHalfCircle(DebDraw *debDraw, int axis, const mm::Col3 &color);
 
-  u8 _360[0x970 - 0x360];
-  s32 unknown970; // Inferred role: unknown, cleared by the constructor; original member name unknown.
-  u8 _974[0x990 - 0x974];
-  f32 unknown990; // Inferred role: unknown, 70.0f set by the constructor; original member name unknown.
-  f32 unknown994; // Inferred role: unknown, 80.0f set by the constructor; original member name unknown.
-  u8 _998[0x9b0 - 0x998];
+  mm::Vec3 unknown360[3][32]; // Inferred role: screen positions of the points of the three rotation circles; original member name unknown.
+  mm::Quat unknown960;        // Inferred role: rotation at the button press; original member name unknown.
+  f32 unknown970;             // Inferred role: angle of the pick at the button press; original member name unknown.
+  mm::Vec3 unknown980;        // Inferred role: axis of the picked circle; original member name unknown.
+  f32 unknown990;             // Inferred role: unknown, 70.0f set by the constructor; original member name unknown.
+  f32 unknown994;             // Inferred role: unknown, 80.0f set by the constructor; original member name unknown.
+  mm::Vec3 unknown9a0;        // Inferred role: last point of the pick sphere; original member name unknown.
 };
 
 static_assert(offsetof(ScnDebugManipuRot, unknown970) == 0x970, "");

@@ -3,7 +3,7 @@
     "name": "gf",
     "code": {
       "total": 4282796,
-      "matching": 4213796,
+      "matching": 4229000,
       "non_matching": 0
     }
   },
@@ -11,7 +11,7 @@
     "name": "monolib_mm",
     "code": {
       "total": 1737844,
-      "matching": 1577640,
+      "matching": 1606056,
       "non_matching": 0
     }
   },
@@ -35,7 +35,7 @@
     "name": "battle",
     "code": {
       "total": 577708,
-      "matching": 449408,
+      "matching": 464148,
       "non_matching": 0
     }
   },
@@ -43,7 +43,7 @@
     "name": "framework",
     "code": {
       "total": 490296,
-      "matching": 442176,
+      "matching": 443168,
       "non_matching": 0
     }
   },
@@ -59,7 +59,7 @@
     "name": "ui",
     "code": {
       "total": 202704,
-      "matching": 148852,
+      "matching": 150512,
       "non_matching": 0
     }
   },
@@ -67,7 +67,7 @@
     "name": "grlib",
     "code": {
       "total": 141956,
-      "matching": 124056,
+      "matching": 124344,
       "non_matching": 0
     }
   },
@@ -83,7 +83,7 @@
     "name": "idcoli",
     "code": {
       "total": 132992,
-      "matching": 118992,
+      "matching": 119540,
       "non_matching": 0
     }
   },
@@ -91,7 +91,7 @@
     "name": "ssd",
     "code": {
       "total": 104804,
-      "matching": 87692,
+      "matching": 101640,
       "non_matching": 0
     }
   },
@@ -99,7 +99,7 @@
     "name": "eflib",
     "code": {
       "total": 175688,
-      "matching": 84696,
+      "matching": 85140,
       "non_matching": 0
     }
   },

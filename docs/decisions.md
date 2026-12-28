@@ -404,7 +404,7 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 
 - **Rule.** Accepted as a documented exception confined to one `FixStr` helper (`unknownNNN`, with a comment holding the evidence and the forms tried): a base computed through an integer round trip (`reinterpret_cast<const char *>(reinterpret_cast<size_t>(c_str()) - 1)`), with `c_str()` and `length()` accessors and a `do { } while (--i != 0)` loop behind `length() != 0`.
 - **Why.** The inlined `FixStr` reverse search keeps `mData - 1` hoisted. Only that base reproduces it (loop strength reduction; about 600 natural forms were tried). The helper matches 17 functions byte for byte across four libraries and the search loops of nine more, with no contradicting case.
-- **Scope.** Not a precedent: integer round trips stay refused everywhere else (decision 53). The nine `ui::UIUtil` users wait for the contributor of `ui`.
+- **Scope.** Not a precedent: integer round trips stay refused everywhere else (decision 53). The nine `ui::UIUtil` users wait for the contributor of `ui`. The one helper takes a predicate (`unknown006`), because the constructor of `gf::GfAssetFiles::AssetFile` (0x71001babf8) runs the same search with `strncmp`; `unknown004` calls it for a character.
 - **Evidence.** About 33 game functions: `PathUtil`, `GfMenuMapInfo`, `ui::UIUtil::make*FileName`, `normalizeFileName`, `makeFullPath`...; commit `1576fa595`.
 
 ### 56. Assert-free container templates for `skt`

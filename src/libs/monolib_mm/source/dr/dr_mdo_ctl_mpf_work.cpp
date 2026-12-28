@@ -517,8 +517,9 @@ void DrMdoCtlMpfWork::createPosMdlRenderList(_wkMpfObjSelect *select, grlib::CGL
   }
 }
 
+// `inline`: createAutoMdlRenderList matches only with it.
 // 0x71008031d8: shortest rotation from Y to the direction (mm::unknown005), then Quat::mul with the rotation about Y of half the angle (unknown001), as a scaled 3x4 matrix with the position.
-void SetMpfBuffPosData(_wkMpfInsMdlVertex *vertex, f32, f32, f32 scale, f32 posX, f32 posY, f32 posZ, f32 dirX, f32 dirY, f32 dirZ, f32 angle) {
+inline void SetMpfBuffPosData(_wkMpfInsMdlVertex *vertex, f32, f32, f32 scale, f32 posX, f32 posY, f32 posZ, f32 dirX, f32 dirY, f32 dirZ, f32 angle) {
   mm::Quat first;
   mm::unknown005(first, mm::Vec3::unitY, mm::Vec3(dirX, dirY, dirZ));
   mm::Quat second;
@@ -985,6 +986,207 @@ void DrMdoCtlMpfWork::createAutoBillRenderList(_wkMpfObjSelect *select, DrCalcVi
     if (hasFade) {
       select->unknown22 |= 8;
     }
+  }
+}
+
+// Inferred role: type (0 to 15) of a point of an auto work list, taken from the address of the point; original name unknown.
+static s32 unknown033(const unknown513 *point) {
+  u32 address = reinterpret_cast<size_t>(point);
+  return ((address >> 8) + (address >> 16) + (address >> 24)) & 0xf;
+}
+
+// Inferred role: angle of a point of an auto work list, taken from the address of the point; original name unknown.
+static f32 unknown034(const unknown513 *point) {
+  u32 address = reinterpret_cast<size_t>(point);
+  return ((address + (address >> 1) + (address >> 2)) & 0xff) * (6.2831855f / 256.0f);
+}
+
+void DrMdoCtlMpfWork::createAutoMdlRenderList(_wkMpfObjSelect *select, DrCalcViewWork *view, grlib::CGLibVtxInstans *instans, f32 scale, _wkMpfObjBuff *buff, _wkMpfAlphaObjBuff *alphaBuff) {
+  if (select->m_objChk == 0) {
+    return;
+  }
+  u32 offset = instans->unknown08;
+  if ((offset & 0x1f) != 0) {
+    offset += -offset & 0x1f;
+    instans->unknown08 = offset;
+  }
+  void *buffer = instans->getNextInstansBuff();
+  unknown738 *layout = static_cast<unknown738 *>(buffer);
+  f32 step = (scale + scale) * 0.03125f;
+  _wkMpfInsMdlVertex *posVertex[32];
+  u16 posIndex[32];
+  _wkMpfInsMdlVertex *fadeVertex[32];
+  s16 fadeSlot[32];
+  bool isSingle;
+  s32 listSize;
+  if ((select->unknown22 & 4) == 0) {
+    select->unknown26 = 1;
+    select->unknown28 = 0;
+    select->unknown2c = 0;
+    s32 posTotal = 0;
+    s32 alphaTotal = 0;
+    select->unknown08[0] = offset;
+    for (int i = 0; i < 32; i++) {
+      posTotal += select->unknown00[i];
+      alphaTotal += select->unknown10[i];
+    }
+    _wkMpfInsMdlVertex *vertex = static_cast<_wkMpfInsMdlVertex *>(buffer);
+    posVertex[0] = vertex;
+    select->unknown00[0] = posTotal;
+    size_t usedSize = (posTotal + alphaTotal) * sizeof(_wkMpfInsMdlVertex);
+    fadeVertex[0] = reinterpret_cast<_wkMpfInsMdlVertex *>(static_cast<u8 *>(buffer) + usedSize);
+    select->unknown10[0] = 0;
+    select->unknown18[0] = usedSize + offset;
+    isSingle = true;
+    listSize = 0;
+    select->unknown26 = 1;
+  } else {
+    select->unknown2e = 4;
+    select->unknown2c = 0x80;
+    select->unknown28 = offset;
+    select->unknown26 = 0;
+    u32 used = 0;
+    u32 dataOffset = offset + 0x80;
+    u8 *data = layout->unknown80;
+    u32 *list = layout->unknown00;
+    for (int i = 0; i < 32; i++) {
+      posIndex[i] = 0;
+      fadeSlot[i] = 0;
+      if (select->unknown00[i] != 0 || select->unknown10[i] != 0) {
+        posVertex[i] = reinterpret_cast<_wkMpfInsMdlVertex *>(data + used);
+        select->unknown08[select->unknown26] = used + dataOffset;
+        select->unknown00[select->unknown26] = select->unknown00[i];
+        used += (select->unknown00[i] + select->unknown10[i]) * sizeof(_wkMpfInsMdlVertex);
+        fadeVertex[i] = reinterpret_cast<_wkMpfInsMdlVertex *>(data + used);
+        select->unknown18[select->unknown26] = used + dataOffset;
+        select->unknown10[select->unknown26] = 0;
+        fadeSlot[i] = select->unknown26;
+        select->unknown26++;
+        *list++ = i * 2;
+      }
+    }
+    isSingle = false;
+    listSize = 0x80;
+  }
+  instans->unknown08 += listSize + select->m_objChk * sizeof(_wkMpfInsMdlVertex);
+  f32 fadeRadius = m_mdsMpfObjData[select->unknown24].unknown08;
+  fadeRadius = DrMan::getIns()->unknown1dfc ? fadeRadius * 2.5f : 0.0f;
+  bool hasFade = false;
+  if (isSingle) {
+    _wkMpfInsMdlVertex *solid = posVertex[0];
+    for (; buff != nullptr; buff = buff->m_wkMpfObjBuff) {
+      s32 count = buff->unknown00;
+      for (int i = 0; i < count; i++) {
+        const _MPFWorkAutoInf *work = static_cast<const _MPFWorkAutoInf *>(buff->unknown08[i]);
+        u32 pointCount = work->unknown00;
+        if (pointCount != 0) {
+          const unknown513 *point = reinterpret_cast<const unknown513 *>(work + 1);
+          for (u32 k = 0; k < pointCount; k++, point++, solid++) {
+            f32 size = step * unknown033(point) + 1.0f - scale;
+            f32 angle = unknown034(point);
+            f32 sine = sinf(angle) * size;
+            f32 cosine = cosf(angle) * size;
+            SetMpfBuffPosData(solid, cosine, sine, size, point->unknown00.x, point->unknown00.y, point->unknown00.z, point->unknown10, point->unknown14, point->unknown18, angle);
+            solid->unknown30_1 = point->unknown0c;
+          }
+        }
+      }
+    }
+    _wkMpfInsMdlVertex *fade = fadeVertex[0];
+    for (; alphaBuff != nullptr; alphaBuff = alphaBuff->m_wkMpfAlphaObjBuff) {
+      s32 count = alphaBuff->unknown00;
+      for (int i = 0; i < count; i++) {
+        _MPFWorkAutoInf *work = static_cast<_MPFWorkAutoInf *>(const_cast<void *>(alphaBuff->unknown08[i]));
+        u32 pointCount = work->unknown00;
+        if (pointCount != 0) {
+          f32 range = work->unknown10 * work->unknown10;
+          unknown513 *point = reinterpret_cast<unknown513 *>(work + 1);
+          for (u32 k = 0; k < pointCount; k++, point++) {
+            f32 size = step * unknown033(point) + 1.0f - scale;
+            f32 angle = unknown034(point);
+            f32 sine = sinf(angle) * size;
+            f32 cosine = cosf(angle) * size;
+            f32 alpha = unknown1052(point, view, fadeRadius, range);
+            if (alpha != 0.0f) {
+              if (alpha >= 1.0f && work->unknown20 >= 1.0f) {
+                SetMpfBuffPosData(solid, cosine, sine, size, point->unknown00.x, point->unknown00.y, point->unknown00.z, point->unknown10, point->unknown14, point->unknown18, angle);
+                solid->unknown30_1 = point->unknown0c;
+                select->unknown00[0]++;
+                solid++;
+              } else {
+                select->unknown10[0]++;
+                select->unknown18[0] -= sizeof(_wkMpfInsMdlVertex);
+                _wkMpfInsMdlVertex *vertex = --fade;
+                SetMpfBuffPosData(vertex, cosine, sine, size, point->unknown00.x, point->unknown00.y, point->unknown00.z, point->unknown10, point->unknown14, point->unknown18, angle);
+                vertex->unknown30_1 = (point->unknown0c & 0xffffff) | (static_cast<s32>(alpha * 255.0f * work->unknown20) << 24);
+                hasFade = true;
+              }
+            }
+          }
+        }
+      }
+    }
+  } else {
+    for (; buff != nullptr; buff = buff->m_wkMpfObjBuff) {
+      s32 count = buff->unknown00;
+      for (int i = 0; i < count; i++) {
+        const _MPFWorkAutoInf *work = static_cast<const _MPFWorkAutoInf *>(buff->unknown08[i]);
+        u32 pointCount = work->unknown00;
+        if (pointCount != 0) {
+          const unknown513 *point = reinterpret_cast<const unknown513 *>(work + 1);
+          for (u32 k = 0; k < pointCount; k++, point++) {
+            s32 type = unknown033(point);
+            f32 size = step * type + 1.0f - scale;
+            _wkMpfInsMdlVertex *vertex = posVertex[type] + posIndex[type];
+            posIndex[type]++;
+            f32 angle = unknown034(point);
+            f32 sine = sinf(angle) * size;
+            f32 cosine = cosf(angle) * size;
+            SetMpfBuffPosData(vertex, cosine, sine, size, point->unknown00.x, point->unknown00.y, point->unknown00.z, point->unknown10, point->unknown14, point->unknown18, angle);
+            vertex->unknown30_1 = point->unknown0c;
+          }
+        }
+      }
+    }
+    for (; alphaBuff != nullptr; alphaBuff = alphaBuff->m_wkMpfAlphaObjBuff) {
+      s32 count = alphaBuff->unknown00;
+      for (int i = 0; i < count; i++) {
+        _MPFWorkAutoInf *work = static_cast<_MPFWorkAutoInf *>(const_cast<void *>(alphaBuff->unknown08[i]));
+        u32 pointCount = work->unknown00;
+        if (pointCount != 0) {
+          f32 range = work->unknown10 * work->unknown10;
+          unknown513 *point = reinterpret_cast<unknown513 *>(work + 1);
+          for (u32 k = 0; k < pointCount; k++, point++) {
+            s32 type = unknown033(point);
+            s16 slot = fadeSlot[type];
+            f32 size = step * type + 1.0f - scale;
+            f32 angle = unknown034(point);
+            f32 sine = sinf(angle) * size;
+            f32 cosine = cosf(angle) * size;
+            f32 alpha = unknown1052(point, view, fadeRadius, range);
+            if (alpha != 0.0f) {
+              if (alpha >= 1.0f && work->unknown20 >= 1.0f) {
+                _wkMpfInsMdlVertex *vertex = posVertex[type] + posIndex[type];
+                posIndex[type]++;
+                SetMpfBuffPosData(vertex, cosine, sine, size, point->unknown00.x, point->unknown00.y, point->unknown00.z, point->unknown10, point->unknown14, point->unknown18, angle);
+                vertex->unknown30_1 = point->unknown0c;
+                select->unknown00[slot]++;
+              } else {
+                hasFade = true;
+                _wkMpfInsMdlVertex *vertex = --fadeVertex[type];
+                SetMpfBuffPosData(vertex, cosine, sine, size, point->unknown00.x, point->unknown00.y, point->unknown00.z, point->unknown10, point->unknown14, point->unknown18, angle);
+                vertex->unknown30_1 = (point->unknown0c & 0xffffff) | (static_cast<s32>(alpha * 255.0f * work->unknown20) << 24);
+                select->unknown18[slot] -= sizeof(_wkMpfInsMdlVertex);
+                select->unknown10[slot]++;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  if (hasFade) {
+    select->unknown22 |= 8;
   }
 }
 

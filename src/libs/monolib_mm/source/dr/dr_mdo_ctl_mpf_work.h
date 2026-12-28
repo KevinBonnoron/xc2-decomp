@@ -131,8 +131,12 @@ static_assert(sizeof(unknown735) == 0x90, "");
 // Name from the game symbol of SetMpfBuffPosData; layout inferred: a 3x4 matrix (the scaled rotation in the first three columns, the position in the last), a colour and padding; original member
 // names unknown.
 struct _wkMpfInsMdlVertex {
-  f32 unknown00[3][4];  // Inferred role: rows of the matrix; original member name unknown.
-  unknown737 unknown30; // Inferred role: colour; original member name unknown.
+  f32 unknown00[3][4]; // Inferred role: rows of the matrix; original member name unknown.
+  // Inferred role: colour; createAutoMdlRenderList composes the whole word, the store functions write its alpha byte.
+  union {
+    unknown737 unknown30; // Inferred role: colour bytes; original member name unknown.
+    u32 unknown30_1;      // Inferred role: colour word; original member name unknown.
+  };
   u8 _34[0x38 - 0x34];
 };
 

@@ -41,9 +41,13 @@ static_assert(sizeof(unknown742) == 0x20, "");
 
 // Inferred role: node info of the model data; original type name unknown.
 struct unknown741 {
+  enum Flag {
+    FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: the node sits at the center of its box; original name unknown.
+  };
+
   u32 unknown00; // Inferred role: name offset from the node table; original member name unknown.
   f32 unknown04; // Inferred role: radius; original member name unknown.
-  u8 _08[0x0c - 0x08];
+  u32 unknown08; // Inferred role: flags; original member name unknown.
   u16 unknown0c; // Inferred role: index of the box; original member name unknown.
   u8 _0e[0x18 - 0x0e];
 };
