@@ -2,13 +2,16 @@
 #include "gf/game/gf_game_target.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "battle/battle_global.h"
 #include "battle/ui_manager_battle.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/memory/allocator.h"
 #include "framework/memory/framework_memory.h"
 #include "framework/reference_frame.h"
 #include "framework/reflection.h"
+#include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_inside_battle_lock.h"
@@ -29,6 +32,12 @@
 #include "gf/object/gf_obj_property.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
+#include "mm_math/mm_quat_impl_nx.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/vector.h"
 
@@ -625,6 +634,52 @@ void GfGameTarget::StateBattleTarget::update(GfGameTarget *target, const fw::Upd
     target->setTargetNearestEnemy(*list);
   }
   target->selectTarget(*list);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: the matrix of the debug sight from its position and rotation. User: GfGameTarget::procMsgGameDebugTarget (0x7100343a5c), 556 instructions; written out in the caller
+// (with or without the memcpy) or through a local fw::Transform: 554.
+static inline void calcSightMatrix(mm::Mat44 &matrix, const mm::Vec3 &position, const mm::Quat &rotation) {
+  mm::unknown001(matrix, rotation);
+  mm::Vec3 translation;
+  memcpy(&translation, &position, sizeof(f32) * 3);
+  matrix.setTrans(translation);
+}
+
+void GfGameTarget::procMsgGameDebugTarget(fw::MessageObject *, MsgGameDebugTarget &) {
+  const Param *param = getParam();
+  GfGameSearchObj::GFSEARCH_INFO *info = GfGameSearchObj::getInfo(unknowna8);
+  info->m_searchParam.unknown3c = param->nearRadius;
+  fw::ReferenceFrame *frame = GfGameSearchObj::getInfo(unknowna8)->m_searchParam.unknown48.operator->();
+  mm::Vec3 position = mm::Vec3::unitY + frame->unknown40.unknown00;
+  mm::Quat rotation = frame->unknown40.unknown10;
+  mm::Mat44 matrix;
+  calcSightMatrix(matrix, position, rotation);
+  fw::debug::drawCircleLine(matrix, param->nearRadius, mm::Col4::green);
+  mm::Quat offset = mm::unknown025(mm::Vec3::unitY, param->nearAngle * mm::DEG_TO_RAD);
+  mm::Vec3 end = param->nearRadius * mm::Vec3::unitZ;
+  mm::Quat::mul(rotation, offset).unknown006(end, end);
+  end += position;
+  fw::debug::drawLine(position, end, mm::Col4::red);
+  end = param->nearRadius * mm::Vec3::unitZ;
+  mm::Quat::inverse(offset);
+  mm::Quat::mul(rotation, offset).unknown006(end, end);
+  end += position;
+  fw::debug::drawLine(position, end, mm::Col4::red);
+  const ai::State *state = m_fsm.getState();
+  if (state != nullptr) {
+    switch (state->m_state) {
+    case STATE_UNKNOWN_1:
+      fw::debug::drawFont(30, 30, "target_mode:auto_target");
+      break;
+    case STATE_UNKNOWN_2:
+      fw::debug::drawFont(30, 30, "target_mode:enemy_target");
+      break;
+    case STATE_UNKNOWN_3:
+      fw::debug::drawFont(30, 30, "target_mode:battle_target");
+      break;
+    }
+  }
 }
 
 } // namespace gf

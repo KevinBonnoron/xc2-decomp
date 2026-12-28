@@ -171,6 +171,7 @@ public:
   void ResetBGM();
   void InitializeConditionParameter();
   void InitializeDebuffFlag();
+  void InitializeNormalAttackArtsID();
   void DeleteElementalComboSlow();
   void DeleteDelayElementalComboSlow(f32 delay);
   void DeleteElementalComboCamera();
@@ -191,6 +192,7 @@ public:
   const ATTACK_DAMAGE_DATA *GetAttackDamageDataConst(u32 attack) const;
   void UpdateAttackData(u32 attack);
   u32 CreateAttackData(gf::GF_OBJ_HANDLE *handle);
+  u32 AddAttackDamage(gf::GF_OBJ_HANDLE *handle, u32 attack, u32 damage, bool isForce);
   int GetAttackDamage(u32 attack) const;
   gf::GF_OBJ_HANDLE *GetAttackMainTargetHandle(u32 attack) const;
   void SetAttackAttr(u32 attack, int attribute);

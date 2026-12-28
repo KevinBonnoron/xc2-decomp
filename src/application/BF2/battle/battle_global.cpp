@@ -2,6 +2,7 @@
 
 #include <float.h>
 
+#include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
@@ -201,6 +202,69 @@ void BattleGlobal::InitializeDebuffFlag() {
     }
   }
   unknown5b88 = flags;
+}
+
+void BattleGlobal::InitializeNormalAttackArtsID() {
+  __builtin_memset(unknown5b90, 0, sizeof(unknown5b90));
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ARTS_DR);
+  int top = Bdat::getIdTop(bdat);
+  int count = Bdat::getIdCount(bdat);
+  int end = top + count;
+  int size = (end + 6) / 8;
+  u8 *bits = static_cast<u8 *>(gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0)->allocate(size, 4));
+  __builtin_memset(bits, 0, size);
+  if (count >= 1) {
+    for (int id = top; id < end; id++) {
+      if (Bdat::getFlagVal(bdat, "Flag", id, "Normal") == 0) {
+        continue;
+      }
+      if ((bits[id >> 3] & (1 << (id & 7))) != 0) {
+        continue;
+      }
+      u8 driver = static_cast<u8>(Bdat::getValCheck(bdat, "Driver", id, 1));
+      u8 weapon = static_cast<u8>(Bdat::getValCheck(bdat, "WpnType", id, 1));
+      int current = id;
+      int slot = 0;
+      while (unknown5b90[driver][weapon][slot] == 0) {
+        unknown5b90[driver][weapon][slot] = static_cast<u16>(current);
+        bits[current >> 3] |= static_cast<u8>(1 << (current & 7));
+        slot++;
+        int next = static_cast<u16>(Bdat::getValCheck(bdat, "NextArts", current, 2));
+        if (next == 0) {
+          break;
+        }
+        current = next;
+      }
+    }
+  }
+  gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0)->deallocate(bits);
+}
+
+void BattleGlobal::BattleStartInitialize() {
+  unknown65de_0 = true;
+  if (unknown65e2_1) {
+    DataManager::get()->FluctuatePartyGauge(10003, -1);
+    unknown65e2_1 = false;
+  }
+  unknown5b68 = -1.0f;
+  unknown65de_2 = false;
+  unknown65df_3 = false;
+  unknown65df_4 = false;
+  unknown65df_5 = false;
+  unknown65df_6 = false;
+  unknown65de_10 = CharacterManager::get()->IsExistAlwaysKakusei();
+  unknown5ae8.unknown5ae8 = 0;
+  unknown5ae8.unknown5aec = 0;
+  unknown5b8c = 0;
+  unknown5b8e = 0;
+  unknown65e1_0 = false;
+  unknown65e1_1 = false;
+  unknown65e1_6 = false;
+  unknown65e1_7 = false;
+  unknown868 = 0.0f;
+  unknown65d6[1] = 0;
+  unknown65d6[2] = 0;
+  Tutorial(static_cast<BTL_TUTORIAL_COND>(0), 0, nullptr);
 }
 
 bool BattleGlobal::RegisterUniteComboDirection(gf::GF_OBJ_HANDLE *handle, int unite, int combo, int elementalCombo, int id, int damage, int time, int party, int damageNum, int timeNum, int partyNum) {
@@ -451,6 +515,30 @@ const BattleGlobal::ATTACK_DAMAGE_DATA *BattleGlobal::GetAttackDamageDataConst(u
 }
 
 void BattleGlobal::UpdateAttackData(u32 attack) { GetAttackDamageDataConst(attack); }
+
+u32 BattleGlobal::CreateAttackData(gf::GF_OBJ_HANDLE *handle) {
+  u32 attack = unknown870;
+  u32 next = attack + 1;
+  // Only -1 and 0 enter the loop; advancing them steps through 0 to 1.
+  while (next == static_cast<u32>(-1) || next == 0) {
+    if (next == static_cast<u32>(-1)) {
+      next = 0;
+    } else {
+      next = 1;
+    }
+  }
+  unknown870 = next;
+  AddAttackDamage(handle, attack, 0, true);
+  ATTACK_DAMAGE_DATA *data = const_cast<ATTACK_DAMAGE_DATA *>(GetAttackDamageDataConst(attack));
+  if (data != nullptr) {
+    int character = CharacterManager::get()->SearchCharacter(handle);
+    if (character >= 0) {
+      data->unknown13 = static_cast<u8>(character);
+    }
+    data->unknown10_1 = !ChainAttackManager::get()->IsProc(true);
+  }
+  return attack;
+}
 
 int BattleGlobal::GetAttackDamage(u32 attack) const {
   const ATTACK_DAMAGE_DATA *data = GetAttackDamageDataConst(attack);
