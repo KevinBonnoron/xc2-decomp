@@ -80,8 +80,9 @@ static_assert(offsetof(unknown050, unknown0e) == 0xe, "");
 struct unknown137 {
   u8 _00[0x04 - 0x00];
   u32 unknown04; // Inferred role: first mof blend uniform index; original member name unknown.
-  u8 _08[0x10 - 0x08];
-  s8 unknown10; // Inferred role: declaration index; original member name unknown.
+  s32 unknown08; // Inferred role: morph weight count; original member name unknown.
+  u32 unknown0c; // Inferred role: offset of the morph indices; original member name unknown.
+  s8 unknown10;  // Inferred role: declaration index; original member name unknown.
   u8 _11[0x14 - 0x11];
 };
 
