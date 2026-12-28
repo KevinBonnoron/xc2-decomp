@@ -8,6 +8,7 @@
 #include "cloud/cloud_mdl_data_obj.h"
 #include "cloud/cloud_obj_man.h"
 #include "dr/dr_ap_cache.h"
+#include "dr/dr_calc_clip_man.h"
 #include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_stm_list_obj.h"
@@ -23,8 +24,10 @@
 #include "dr/dr_mdo_sml_shadow_man.h"
 #include "dr/dr_mdo_texture_man.h"
 #include "dr/dr_mdo_vertex_man.h"
+#include "dr/dr_mdo_zsort.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_occ_query.h"
+#include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_cache_obj.h"
@@ -45,6 +48,7 @@
 #include "dr/dr_res_mdo_tex_list.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_mdo_vtx_mesh_obj.h"
+#include "dr/dr_res_query_acc.h"
 #include "dr/dr_shd_man.h"
 #include "dr/dr_shd_mdo_ext_tbl_obj.h"
 #include "dr/dr_shd_mdo_man.h"
@@ -61,6 +65,7 @@
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -1222,6 +1227,405 @@ void DrMdoCtlNom::calcMdlUniformBlock() {
     updateMdlUniformBlock();
     unknown168 |= 8;
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// True when the clip test must test every plane; user DrMdoCtlNom::createRenderList (0x71008079a8), two calls. Forms tried: the expression written as the argument (1041 instructions
+// against 1036), in a local before the call (1044 and 1039), and both helpers removed (1040).
+static inline bool isClipForced(u32 flags, u8 isForce) { return flags != 0 || isForce != 0; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The clip test with the plane choice evaluated first; user DrMdoCtlNom::createRenderList (0x71008079a8), two calls. Forms tried: DrResClip::clipChk called directly (1035
+// instructions against 1036), with the choice in a local (1039, 1044).
+static inline bool checkClip(bool isAll, DrResClip *clip, DrCalcViewWork *viewWork, const mm::Vec3 &center, const mm::Vec3 &size, f32 length) {
+  return clip->clipChk(viewWork, center, size, length, isAll);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// True when a translucency flag is not set; user DrMdoCtlNom::createRenderList (0x71008079a8), two calls. Forms tried: `!isNone && ...`, `hasBit14 && ...`, the two tests nested
+// under `if (hasBit14)` and `!(isNone || ...)` written out (1033 instructions against 1036).
+static inline bool isSkipped(bool isNone, bool isOpaque) { return isNone || isOpaque; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// True when the value is under the limit, with the limit read first; user DrMdoCtlNom::createRenderList (0x71008079a8). Forms tried: the comparison written out in both directions
+// and negated (1036 instructions, one or two blocks differ) and a local for the limit (41 rows in other registers).
+static inline bool isBelow(u32 limit, u32 value) { return value < limit; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Sets or clears a flag; user DrMdoCtlNom::createRenderList (0x71008079a8). Forms tried: the if / else written out and the ternary (1036 instructions, one and two blocks in another
+// order).
+static inline void setFlag(u32 &flags, u32 bit, bool isOn) {
+  if (isOn) {
+    flags |= bit;
+  } else {
+    flags &= ~bit;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The flags which every mdl info adds; user DrMdoCtlNom::createRenderList (0x71008079a8). The material table and the index by reference keep the first tail of the render lists in the
+// game's register. Forms tried: the block written out at its call (1036 instructions with 41 rows in other registers, after about 400 forms of the locals, their scopes and the
+// conditions), parameters by value and a reference to the material (41 rows each), an inline member function, which clang leaves out of line (953 instructions).
+static inline void setInfoFlags(DrMdoCtlNom &ctl, const MdsMdlInfoHeader &info, const MdsMatInfoHeader *const &mats, const int &matIndex, bool isTransparent) {
+  if ((info.unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_3) != 0) {
+    if (isTransparent) {
+      ctl.unknownf8 |= DrMdoCtlNom::unknown028_16;
+    } else {
+      ctl.unknownf8 |= DrMdoCtlNom::unknown028_15;
+    }
+  }
+  if ((info.unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_5) != 0) {
+    ctl.unknownf8 |= DrMdoCtlNom::unknown028_17;
+    const unknown739 *volume = reinterpret_cast<const unknown739 *>(ctl.unknown30->unknown178) + info.unknown1a;
+    mm::Vec3 position;
+    ctl.m_matrix.unknown031(position, mm::Vec3(volume->unknown04));
+    ctl.m_drMan->m_drPixlMan->unknown7f0->m_drPixlPostMan->setVolumePos(position);
+    ctl.m_drMan->m_drMdlMan->unknown230->unknown02 = true;
+  }
+  if ((info.unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_25) != 0) {
+    ctl.unknownf8 |= DrMdoCtlNom::unknown028_18;
+  }
+  if ((mats[matIndex].unknown08 & MdsMatInfoHeader::unknown030_14) != 0) {
+    ctl.unknownf8 |= DrMdoCtlNom::unknown028_19;
+  }
+  if ((mats[matIndex].unknown04 & MdsMatInfoHeader::unknown015_23) != 0) {
+    if ((info.unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_6) == 0) {
+      ctl.unknownf8 |= DrMdoCtlNom::unknown028_8;
+    } else {
+      ctl.unknownf8 |= DrMdoCtlNom::unknown028_9;
+    }
+  }
+}
+
+bool DrMdoCtlNom::createRenderList() {
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  unknown724 *query = unknown30->unknown160;
+  int queryCount = query != nullptr ? query->unknown18 : 0;
+  if (queryCount > 0) {
+    DrResQueryObj *obj = query->m_drResQueryAcc->m_drResQueryObj;
+    u32 index = 0;
+    for (int i = 0; i != queryCount; i++, index++) {
+      f32 ratio = 0.0f;
+      if (obj != nullptr && (query->unknown30[i >> 5] & (1 << (i & 0x1f))) != 0) {
+        int pass = obj->getOccZPassCount();
+        DrResQueryObj *next = obj->unknown30;
+        obj = nullptr;
+        if (next != nullptr) {
+          int total = next->getOccZPassCount();
+          obj = next->unknown30;
+          if (pass != 0) {
+            ratio = static_cast<f32>(total) / static_cast<f32>(pass);
+          }
+        }
+      }
+      query->unknown28[static_cast<int>(index)] = ratio;
+    }
+  }
+  unknown023 *avatar = unknown30->unknown110;
+  if (avatar != nullptr) {
+    if ((avatar->unknown00 & 0x30000) != 0) {
+      if ((avatar->unknown00 & (1 << 16)) != 0 && (avatar->unknown18[0]->unknown8c & 1) != 0) {
+        avatar->unknown08[0] = &avatar->unknown18[0]->m_cGLibTextureBuffer;
+        avatar->unknown00 &= ~(1 << 16);
+        m_disp &= ~0x60;
+      }
+      if ((avatar->unknown00 & (1 << 17)) != 0 && (avatar->unknown18[1]->unknown8c & 1) != 0) {
+        avatar->unknown08[1] = &avatar->unknown18[1]->m_cGLibTextureBuffer;
+        avatar->unknown00 &= ~(1 << 17);
+        m_disp &= ~0x60;
+      }
+    }
+    if ((avatar->unknown00 & (1 << 18)) != 0 && (avatar->unknown30->unknown8c & 1) != 0) {
+      avatar->unknown28 = &avatar->unknown30->m_cGLibTextureBuffer;
+      avatar->unknown00 &= ~(1 << 18);
+      m_disp &= ~0x60;
+    }
+  }
+  if ((unknownfc & (unknown027_27 | unknown027_8)) == 0 && m_drMan->m_drCalcMan->m_drCalcClipMan->testObjectClip(m_center, m_length)) {
+    unknown168 |= 0x10;
+  }
+  updateAnimFast(m_frameSpd * m_drMan->unknown1c8c, m_drResEtcPamObj);
+  updateTimerCalc();
+  int bitBytes = unknown990<32>((unknown30->unknown30 / 32) * 4 + 4);
+  memset(unknown30->unknown108, 0, bitBytes);
+  bool hasBit14 = false;
+  bool hasWeakBit14 = false;
+  bool isStocked = false;
+  bool hasCldBackAlpha = false;
+  bool hasLastAlpha = false;
+  bool hasFastAlpha = false;
+  const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader;
+  for (int i = 0; i < unknown30->unknown170; i++, top++) {
+    DrResChkList **lists = &unknown190[i << 3];
+    for (int k = 0; k < 8; k++) {
+      lists[k] = nullptr;
+    }
+    if (unknown1b8 != nullptr) {
+      if (unknown1b8->m_drResMdoSortNomLastApha != nullptr) {
+        unknown1b8->unknown20[i] = nullptr;
+      }
+      if (unknown1b8->m_drResMdoSortNomFastApha != nullptr) {
+        unknown1b8->unknown18[i] = nullptr;
+      }
+      if (unknown1b8->m_drResMdoSortNomCldBackApha != nullptr) {
+        unknown1b8->unknown28[i] = nullptr;
+      }
+    }
+    if (unknowne0 > 0.02f && top->unknown04 > 0) {
+      const MdsMdlInfoHeader *info = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+      DrResChkList *tails[8] = {};
+      DrResChkList *fastTail = nullptr;
+      DrResChkList *lastTail = nullptr;
+      DrResChkList *cldBackTail = nullptr;
+      int infoNum = top->unknown04;
+      for (int j = 0; j < infoNum; j++, info++) {
+        int matIndex = info->unknown0e;
+        f32 materialAlpha = unknown30->m_materialRes[matIndex].unknown08.a;
+        f32 alpha = m_drResMdoAlpTbl->unknown30[info->unknown20];
+        if (materialAlpha * alpha <= 0.001f) {
+          continue;
+        }
+        const MdsMatInfoHeader *mats = unknown30->unknown28;
+        f32 vanish = 0.0f;
+        if (unknown30->m_mdoWrkVanishEffect != nullptr) {
+          u32 effect = 0;
+          if ((info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_8) != 0) {
+            effect = m_drResMdoMeshObj->getParts(info->unknown16)->m_extVolumeFadeEffect;
+          }
+          vanish = getVanishEffectWrk(effect, 2)->unknowna4;
+        }
+        const bool isInvertedAlpha = m_drResMdoAlpTbl->unknown006(info->unknown20);
+        bool isTransparent;
+        if ((info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_0) != 0) {
+          unknownf8 |= unknown028_0;
+          tails[0] = stockRenderList(lists[0], tails[0], j);
+          if ((info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_13) != 0) {
+            if ((info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_1) != 0) {
+              tails[4] = stockRenderList(lists[4], tails[4], j);
+              unknownf8 |= unknown028_4;
+            }
+          } else if ((info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15) != 0) {
+            tails[7] = stockRenderList(lists[7], tails[7], j);
+            unknownf8 |= unknown028_6;
+          }
+          isStocked = true;
+          bool isFade = (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_14) != 0;
+          bool isGlow = (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_14) != 0;
+          isTransparent = false;
+          if (alpha <= 0.99f && isFade) {
+            hasWeakBit14 = true;
+          }
+          if (isFade) {
+            hasBit14 = true;
+          }
+          if (!isInvertedAlpha && isGlow) {
+            if (unknowne0 >= 0.5f && vanish < 0.5f) {
+              unknown168 |= 0x20;
+              tails[6] = stockRenderList(lists[6], tails[6], j);
+            }
+          }
+        } else {
+          if (isInvertedAlpha) {
+            continue;
+          }
+          if ((info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_3) != 0) {
+            unknownf8 |= unknown028_1;
+            tails[1] = stockRenderList(lists[1], tails[1], j);
+            isTransparent = false;
+            isStocked = true;
+          } else if ((info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_1) != 0) {
+            if ((info->unknown00 & 0x4480000) == 0) {
+              tails[4] = stockRenderList(lists[4], tails[4], j);
+              unknownf8 |= unknown028_4;
+              isStocked = true;
+            } else if ((info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_19) == 0) {
+              if ((info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_22) == 0) {
+                cldBackTail = stockRenderList(unknown1b8->unknown28[i], cldBackTail, j);
+                hasCldBackAlpha = true;
+                unknownf8 |= unknown028_27;
+              } else {
+                fastTail = stockRenderList(unknown1b8->unknown18[i], fastTail, j);
+                hasFastAlpha = true;
+                unknownf8 |= unknown028_26;
+              }
+            } else {
+              lastTail = stockRenderList(unknown1b8->unknown20[i], lastTail, j);
+              hasLastAlpha = true;
+              unknownf8 |= unknown028_25;
+            }
+            isTransparent = true;
+          } else {
+            isTransparent = false;
+            if ((info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_6) != 0) {
+              tails[5] = stockRenderList(lists[5], tails[5], j);
+              unknownf8 |= unknown028_5;
+              isStocked = true;
+              isTransparent = true;
+            }
+          }
+        }
+        ML_BIT_SET(unknown30->unknown108, info->unknown0e);
+        if ((info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_5) != 0) {
+          unknownf8 |= unknown028_3;
+          tails[3] = stockRenderList(lists[3], tails[3], j);
+          isStocked = true;
+        }
+        if ((info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_2) != 0) {
+          unknownf8 |= unknown028_2;
+          tails[2] = stockRenderList(lists[2], tails[2], j);
+          isStocked = true;
+        }
+        setInfoFlags(*this, *info, mats, matIndex, isTransparent);
+      }
+    }
+  }
+  DrMdoSmlShadowObj *shadow = m_drMdoSmlShadowObj;
+  if (shadow != nullptr) {
+    if (unknowne0 <= 0.2f || (unknownfc & unknown027_10) == 0) {
+      shadow->unknown28 &= ~DrMdoSmlShadowObj::FLAG_UNKNOWN_0;
+    } else {
+      shadow->setNodeInfo(unknowne0, unknown60[DrMan::s_nDblMemIdx], hasBit14, m_matrix, viewWork);
+    }
+  }
+  bool isVisible = true;
+  u32 occOff = unknownfc & unknown027_18;
+  if ((m_disp & 2) == 0) {
+    if (!occOff) {
+      if (checkClip(isClipForced(unknownfc & unknown027_23, viewWork->unknown9aa), m_drResClip, viewWork, m_center, unknown140, m_length)) {
+        if ((m_drResClip->unknown08 & 0x80) != 0) {
+          unknownec = 0;
+          isVisible = false;
+        } else {
+          unknownec = m_drResClip->unknown10;
+          if ((m_drResClip->unknown08 & 1) != 0) {
+            unknown168 |= 2;
+          }
+        }
+      } else if ((m_drResClip->unknown08 & 1) != 0) {
+        unknownec = m_drResClip->unknown10;
+        unknown168 |= 2;
+      } else {
+        unknownec = 80000000;
+      }
+    } else {
+      if (m_drResClip->clipChkOccOff(viewWork, m_center, m_length)) {
+        unknownec = 0;
+        isVisible = false;
+      } else {
+        unknownec = 80000000;
+      }
+    }
+  } else if (occOff) {
+    if (m_drResClip->clipChkOccOff(viewWork, m_center, m_length)) {
+      unknownec = 0;
+      isVisible = false;
+    } else {
+      unknownec = 80000000;
+    }
+  } else {
+    if (checkClip(isClipForced(unknownfc & unknown027_23, viewWork->unknown9aa), m_drResClip, viewWork, m_center, unknown140, m_length)) {
+      unknownec = 0;
+      isVisible = false;
+      if ((m_drResClip->unknown08 & 0x80) == 0) {
+        if ((m_drResClip->unknown08 & 1) != 0) {
+          unknown168 |= 2;
+        }
+        isVisible = (unknownfc & unknown027_16) != 0;
+      }
+      if (!isVisible) {
+        m_gpuRender = false;
+        unknown16b = 0;
+      }
+    } else if ((m_drResClip->unknown08 & 1) != 0) {
+      unknownec = m_drResClip->unknown10;
+      unknown168 |= 2;
+    } else {
+      unknownec = 80000000;
+    }
+  }
+  oneTextureStream();
+  if (!isVisible) {
+    return false;
+  }
+  if (unknowne0 <= 0.02f || (unknown168 & 0x10) != 0 || (unknownfc & unknown027_0) == 0) {
+    return false;
+  }
+  setFlag(unknownfc, unknown027_23, viewWork->unknown9aa);
+  const bool isNone = !hasBit14;
+  if (!isSkipped(isNone, !((unknowne0 < 1.0f) || hasWeakBit14))) {
+    unknownf8 |= unknown028_24;
+  }
+  if (!isSkipped(isNone, (unknownfc & unknown027_8) != 0)) {
+    if (isBelow(static_cast<u32>(m_drMan->unknown1ce0[m_drMan->unknown1ccc] * 1000), unknownec) || !m_drMan->unknown1cc2) {
+      if ((unknownf8 & unknown028_24) != 0) {
+        unknownf8 |= unknown028_22;
+      }
+    } else {
+      unknownf8 |= unknown028_21 | unknown028_22;
+    }
+  }
+  if (unknown30->m_mdoWrkVanishEffect != nullptr) {
+    for (u32 i = 0; i < getVanishEffectMax(); i++) {
+      if (getVanishEffectWrk(i, 2)->unknowna4 > 0.0f) {
+        unknownf8 &= ~unknown028_22;
+        break;
+      }
+    }
+  }
+  if ((unknownfc & unknown027_22) == 0) {
+    unknown168 |= 0x200;
+  }
+  if ((unknownfc & unknown027_12) != 0) {
+    unknownf8 |= unknown028_20;
+  }
+  if ((unknownf8 & unknown028_22) == 0) {
+    if ((unknownfc & unknown027_11) != 0) {
+      m_disp &= ~0x60;
+    }
+    unknownfc &= ~unknown027_11;
+  } else {
+    unknownf8 |= unknown028_20;
+    if ((unknownfc & unknown027_11) == 0) {
+      m_disp &= ~0x60;
+    }
+    unknownfc |= unknown027_11;
+  }
+  if ((unknownf8 & unknown028_24) == 0) {
+    if ((unknownfc & unknown027_19) != 0) {
+      m_disp &= ~0x60;
+      unknownfc &= ~unknown027_19;
+    }
+  } else if ((unknownfc & unknown027_19) == 0) {
+    m_disp &= ~0x60;
+    unknownfc |= unknown027_19;
+  }
+  bool isChanged = false;
+  if (isStocked) {
+    unknownf8 |= unknown028_7;
+    if ((m_disp & 4) == 0) {
+      DrMdoZSortMan *zSortMan = m_drMan->m_drMdlMan->unknown218;
+      if ((unknownfc & unknown027_8) != 0) {
+        zSortMan->setViewLast(m_drResMdoSortNom);
+      } else {
+        zSortMan->setViewWorldPos(m_drResMdoSortNom, m_center);
+      }
+    }
+    isChanged = true;
+  }
+  if (hasLastAlpha) {
+    m_drMan->m_drMdlMan->unknown218->setViewWorldPosLastAlpha(unknown1b8->m_drResMdoSortNomLastApha, m_center);
+    isChanged = true;
+  }
+  if (hasFastAlpha) {
+    m_drMan->m_drMdlMan->unknown218->setViewWorldPosFastAlpha(unknown1b8->m_drResMdoSortNomFastApha, m_center);
+    isChanged = true;
+  }
+  if (hasCldBackAlpha) {
+    m_drMan->m_drMdlMan->unknown218->setViewCloudBack(unknown1b8->m_drResMdoSortNomCldBackApha);
+    isChanged = true;
+  }
+  m_drMan->m_drMdlMan->unknown230->unknown0c = isChanged;
+  return true;
 }
 
 // Fills the model uniform block (0x710080d468): the model view matrix is the rotation part of the model matrix times the view, with the translation of the model position through the view.

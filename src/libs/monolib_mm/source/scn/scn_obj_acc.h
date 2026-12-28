@@ -5,10 +5,6 @@
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
-namespace grlib {
-class CGLibTextureBuffer;
-} // namespace grlib
-
 namespace mm {
 struct Col4;
 struct Mat44;
@@ -24,6 +20,7 @@ class DrResMdoInstAnmObj;
 class DrResMdoInstPartsObj;
 class DrResMdoMeshObj;
 class DrResMdoShdObj;
+class DrResMdoTexSimple;
 class DrResMdoVtxMeshObj;
 class DrStmReadObj;
 class ScnObjModel;
@@ -119,7 +116,7 @@ static_assert(offsetof(DrMdlAfterImageParams, unknown24) == 0x24, "");
 static_assert(offsetof(DrMdlAfterImageParams, unknown38) == 0x38, "");
 
 struct ScnObjModelDrTexutre {
-  grlib::CGLibTextureBuffer *texture;
+  DrResMdoTexSimple *texture;
 };
 
 class ScnObjAccResMdlInfo {

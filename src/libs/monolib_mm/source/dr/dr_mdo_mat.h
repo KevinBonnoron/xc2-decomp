@@ -21,6 +21,7 @@ class CGLibOneUniformArray;
 
 namespace ml {
 
+class DrResMdoTexSimple;
 class DrResQueryAcc;
 class DrResMdoMat;
 class DrShdMdoExtTblObj;
@@ -454,9 +455,9 @@ struct unknown023 {
   u32 unknown00; // Inferred role: flags; original member name unknown.
   u8 _04[0x08 - 0x04];
   grlib::CGLibTextureBuffer *unknown08[2]; // Inferred role: base textures; original member name unknown.
-  void *unknown18[2];                      // Inferred role: textures; original member name unknown.
+  DrResMdoTexSimple *unknown18[2];         // Inferred role: textures; original member name unknown.
   grlib::CGLibTextureBuffer *unknown28;    // Inferred role: eye base texture; original member name unknown.
-  void *unknown30;                         // Inferred role: eye texture; original member name unknown.
+  DrResMdoTexSimple *unknown30;            // Inferred role: eye texture; original member name unknown.
   bool m_avatarDollMat;                    // Inferred role: doll mat; named after the game accessor ml::ScnObjAccResAvatar::setAvatarDollMat.
   u8 _39[0x40 - 0x39];
   grlib::CGLibOneUniformBlock *unknown40; // Inferred role: char colors; original member name unknown.
@@ -507,12 +508,19 @@ struct unknown016 {
 
 static_assert(sizeof(unknown016) == 0x04, "");
 
+// Inferred layout of an entry of the second table of the model data (MdoWrkMatRes::unknown178, stride 0x10); original type name unknown.
+struct unknown739 {
+  u32 unknown00;        // Inferred role: unused; original member name unknown.
+  mm::Vec3NA unknown04; // Inferred role: position; original member name unknown.
+};
+
 struct MdsMdlInfoHeader {
   // Inferred role: mdl info flag; original type name unknown.
   enum Flag {
     FLAG_UNKNOWN_2 = 1 << 2,   // Inferred role: uses the billboard matrix uniform of the base map; original name unknown.
     FLAG_UNKNOWN_3 = 1 << 3,   // Inferred role: unknown, tested by DrMdoCtlSeamInstMap::createInstMapDisplayList (0x7100823b60); original name unknown.
     FLAG_UNKNOWN_4 = 1 << 4,   // Inferred role: uses the billboard uniform of the base map; original name unknown.
+    FLAG_UNKNOWN_5 = 1 << 5,   // Inferred role: has a volume light, tested by DrMdoCtlNom::createRenderList (0x71008079a8); original name unknown.
     FLAG_UNKNOWN_8 = 1 << 8,   // Inferred role: has mesh parts; original name unknown.
     FLAG_UNKNOWN_9 = 1 << 9,   // Inferred role: unknown, with the textures of the work and the material field at 0x24 selects the alpha test shaders (0x1b/0x1c, 0x1e/0x1f) of
                                // partsInstanceZPrepassBillRender (0x71007f3734); original name unknown.
@@ -521,7 +529,9 @@ struct MdsMdlInfoHeader {
     FLAG_UNKNOWN_15 = 1 << 15, // Inferred role: puts the mesh into the alpha render list, tested by DrResMdoSeamWrkBase::callRenderListBaseMap (0x710087e1a8); original name unknown.
     FLAG_UNKNOWN_16 = 1 << 16, // Inferred role: tested with FLAG_UNKNOWN_15 by DrMdoCtlNom::zPrePassRender (0x710080e448); original name unknown.
     FLAG_UNKNOWN_17 = 1 << 17, // Inferred role: skinned mesh, excluded from the base shadow render; original name unknown.
+    FLAG_UNKNOWN_19 = 1 << 19, // Inferred role: sorted last among the translucent lists, tested by DrMdoCtlNom::createRenderList (0x71008079a8); original name unknown.
     FLAG_UNKNOWN_20 = 1 << 20, // Inferred role: unknown, selects the second group of pre pass shaders (0x1d-0x1f) of partsInstanceZPrepassBillRender (0x71007f3734); original name unknown.
+    FLAG_UNKNOWN_22 = 1 << 22, // Inferred role: sorted first among the translucent lists, tested by DrMdoCtlNom::createRenderList (0x71008079a8); original name unknown.
     FLAG_UNKNOWN_23 = 1 << 23, // Inferred role: has etc vertices; original name unknown.
     FLAG_UNKNOWN_24 = 1 << 24, // Inferred role: has mof blend vertices; original name unknown.
     FLAG_UNKNOWN_25 = 1 << 25, // Inferred role: unknown, tested by DrMdoCtlSeamInstMap::createInstMapDisplayList (0x7100823b60); original name unknown.
@@ -1028,6 +1038,7 @@ public:
     unknown027_16 = 1 << 16,  // Inferred role: gpu clip off; original name unknown.
     unknown027_17 = 1 << 17,  // Inferred role: always middle tex stm; original name unknown.
     unknown027_18 = 1 << 18,  // Inferred role: occlusion query off; original name unknown.
+    unknown027_19 = 1 << 19,  // Inferred role: translucency flag of the last render list, set by DrMdoCtlNom::createRenderList; original name unknown.
     unknown027_20 = 1 << 20,  // Inferred role: express draw mode; original name unknown.
     unknown027_22 = 1 << 22,  // Inferred role: updated render list; original name unknown.
     unknown027_23 = 1 << 23,  // Inferred role: unknown, cleared while the display is off; original name unknown.
@@ -1057,7 +1068,9 @@ public:
     unknown028_12 = 1 << 12, // Inferred role: shadow map of the second cascade; original name unknown.
     unknown028_13 = 1 << 13, // Inferred role: shadow map of the third cascade; original name unknown.
     unknown028_21 = 1 << 21, // Inferred role: no z pre pass before the opaque render; original name unknown.
+    unknown028_22 = 1 << 22, // Inferred role: unknown, set by DrMdoCtlNom::createRenderList; original name unknown.
     unknown028_23 = 1 << 23, // Inferred role: unknown, tested by getSetupMaterial; original name unknown.
+    unknown028_24 = 1 << 24, // Inferred role: unknown, set by DrMdoCtlNom::createRenderList; original name unknown.
     unknown028_15 = 1 << 15, // Inferred role: bloom; original name unknown.
     unknown028_16 = 1 << 16, // Inferred role: alpha bloom; original name unknown.
     unknown028_17 = 1 << 17, // Inferred role: volume; original name unknown.
