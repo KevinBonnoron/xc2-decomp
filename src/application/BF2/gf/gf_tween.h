@@ -12,6 +12,16 @@ public:
   TGfTween() : unknown10(0.5f), unknown14(0.0f) {}
   virtual ~TGfTween() {}
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives
+  // a symbol. Role: restarts the tween. User: gf::GfFieldLocalSteer::update (1.0.0: 0x710033f9a8), which calls it twice; the four stores written at both calls
+  // give 318 of 319 aligned instructions.
+  void start(T from, T to, f32 duration) {
+    unknown08 = from;
+    unknown0c = to;
+    unknown10 = duration;
+    unknown14 = 0.0f;
+  }
+
   T unknown08;   // Inferred role: start value; original member name unknown.
   T unknown0c;   // Inferred role: end value; original member name unknown.
   f32 unknown10; // Role and original member name unknown.
