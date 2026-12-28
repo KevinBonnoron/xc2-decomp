@@ -16,6 +16,7 @@
 #include "gf/data/gf_bdat_item.h"
 #include "gf/data/gf_bdat_maplist.h"
 #include "gf/data/gf_bdat_quest.h"
+#include "gf/data/gf_bdat_rsc.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_achievement.h"
 #include "gf/data/gf_data_bdat.h"
@@ -33,6 +34,7 @@
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_mercenaries.h"
 #include "gf/data/gf_data_nanakoori.h"
+#include "gf/data/gf_data_npc.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_party.h"
 #include "gf/data/gf_data_util.h"
@@ -275,6 +277,73 @@ void GfGameUtil::UiActionWindowInfo::create(GF_OBJ_HANDLE *handle) {
   }
   default:
     return;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Used by GfGameUtil::getUiOffsetId (0x71003480c0). Written in the case, as a local reference, or with the object or a reference to it as parameter: 201/202 instructions.
+static u16 getEnemyOffsetId(const GfObjSetupEnemy *const &setup) { return GfBdatRsc::get()->getRscEnoffsetID(setup->unknown10); }
+
+int GfGameUtil::getUiOffsetId(GF_OBJ_HANDLE *handle) {
+  if (!isUiGfObjHandleValid(handle)) {
+    return -1;
+  }
+
+  GfObjAcc objAcc(handle);
+  switch (objAcc.getType()) {
+  case OBJECT_TYPE_ENEMY:
+    return getEnemyOffsetId(mm::mtl::dynamicCast<GfObjSetupEnemy>(GfObjManager::getObjInfo(handle)->unknown30));
+  case OBJECT_TYPE_NPC:
+    return GfDataNpc::getOffsetID(mm::mtl::dynamicCast<GfObjSetupNpc>(GfObjManager::getObjInfo(handle)->unknown30)->unknown10);
+  case OBJECT_TYPE_MOB: {
+    u8 *bdat = GfDataBdat::getFP(BDAT_RSC_MOB_LIST);
+    return static_cast<u16>(Bdat::getValCheck(bdat, "OffsetID", mm::mtl::dynamicCast<GfObjSetupMob>(GfObjManager::getObjInfo(handle)->unknown30)->unknown10, gmk::BDAT_TYPE_UNKNOWN_2));
+  }
+  case OBJECT_TYPE_GIMMICK: {
+    gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(handle);
+    if (gmkInst == nullptr) {
+      return -1;
+    }
+
+    switch (gmkInst->getGmkType()) {
+    case gmk::GMK_TYPE_MAP_GIMMICK:
+    case gmk::GMK_TYPE_JUMP:
+    case gmk::GMK_TYPE_WARP:
+    case gmk::GMK_TYPE_DOOR:
+      return static_cast<u16>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), "offsetID", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    case gmk::GMK_TYPE_TBOX:
+      if (static_cast<gmk::GmkTbox *>(gmkInst)->getBdatInfo()->unknown02 && static_cast<gmk::GmkTbox *>(gmkInst)->getProgress() == gmk::GmkTbox::PROGRESS_UNKNOWN_0) {
+        return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x2c, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+      } else {
+        u8 *bdat = GfDataBdat::getFP(BDAT_RSC_TBOX_LIST);
+        return static_cast<u16>(Bdat::getValCheck(bdat, "offsetID", mm::mtl::dynamicCast<GfObjSetupGimmick>(GfObjManager::getObjInfo(handle)->unknown30)->unknown10, gmk::BDAT_TYPE_UNKNOWN_2));
+      }
+    case gmk::GMK_TYPE_EVENT:
+      return static_cast<u16>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), "UIOffset", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    case gmk::GMK_TYPE_COLLECTION:
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 7, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    case gmk::GMK_TYPE_SALVAGE:
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x20, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    case gmk::GMK_TYPE_SALVAGE_LOCATOR:
+      if (static_cast<gmk::GmkSalvageLocator *>(gmkInst)->getData()->unknown00 == 2) {
+        u8 *bdat = GfDataBdat::getFP(BDAT_RSC_TBOX_LIST);
+        return static_cast<u16>(Bdat::getValCheck(bdat, "offsetID", mm::mtl::dynamicCast<GfObjSetupGimmick>(GfObjManager::getObjInfo(handle)->unknown30)->unknown10, gmk::BDAT_TYPE_UNKNOWN_2));
+      }
+      return -1;
+    case gmk::GMK_TYPE_GRAVE:
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x27, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    case gmk::GMK_TYPE_KIZUNA_TALK:
+      return Bdat::getValCheck(GfDataBdat::getFP(BDAT_FLD_WILDCARD_DATA), 1, 0x43, gmk::BDAT_TYPE_UNKNOWN_2).valueU16;
+    case gmk::GMK_TYPE_ELEVATOR: {
+      bool isCall = static_cast<gmk::GmkElevator *>(gmkInst)->isCallSwitch(handle);
+      return static_cast<u16>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), isCall ? "call_offsetID" : "lift_offsetID", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_2));
+    }
+    default:
+      return -1;
+    }
+  }
+  default:
+    return -1;
   }
 }
 
