@@ -27,6 +27,9 @@ struct alignas(16) Quat {
   bool unknown003() const;
   // Inferred helper: unknown006() returned by value; original name unknown.
   Vec3 rotate(const Vec3 &vector) const;
+  // Inferred role: the vector rotated by this quaternion, the returned vector constructed from the four products. Evidence: inlined 20 times in ml::DebDraw::renderRealSphereFill
+  // (1.0.0: 0x7100709510), where rotate() differs in 142 rows; making rotate() construct its result breaks 8 other functions.
+  Vec3 operator*(const Vec3 &vector) const;
   // Inferred helper: the vector rotated by this quaternion into result, each component stored before the next one is computed; original name unknown. result may be the
   // vector itself: the game then reloads the quaternion after each store where the two can alias (gf::ChainAttackCamera::updateParam, 1.0.0: 0x71001d3ce8).
   void unknown006(const Vec3 &vector, Vec3 &result) const;
@@ -140,6 +143,14 @@ inline void Quat::unknown014(const Vec3 &axis, f32 angle) {
   x = normal.x * sine;
   y = normal.y * sine;
   z = normal.z * sine;
+}
+
+inline Vec3 Quat::operator*(const Vec3 &vector) const {
+  f32 tx = y * vector.z - z * vector.y + w * vector.x;
+  f32 ty = z * vector.x - vector.z * x + vector.y * w;
+  f32 tz = vector.y * x - y * vector.x + vector.z * w;
+  f32 tw = -vector.x * x - y * vector.y - vector.z * z;
+  return Vec3(-(z * ty) + y * tz - x * tw + w * tx, -(x * tz) + z * tx - y * tw + w * ty, -(y * tx) + x * ty - z * tw + w * tz);
 }
 
 inline Vec3 Quat::rotate(const Vec3 &vector) const {

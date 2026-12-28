@@ -32,6 +32,7 @@
 #include "mm_math/mm_obb.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_prim_base.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_sphere.h"
 #include "mm_math/mm_vec3.h"
@@ -1960,6 +1961,98 @@ void DebDraw::renderCapsule(f32 radius, f32 height, u32 division) {
         add(mm::Vec3(point.x, -fabsf(point.y), point.z) - offset);
       }
       end();
+    }
+  }
+}
+
+void DebDraw::renderCapsuleFill(f32 radius, f32 height, u32 division) {
+  if (!m_cacheDraw->renderCapsuleFill(radius, height, division)) {
+    u32 count = 8;
+    if (division >= 8) {
+      count = division;
+    }
+    mm::Vec3 offset(0.0f, radius * 0.5f, 0.0f);
+    mm::Vec3 axis(0.0f, height, 0.0f);
+    begin(5, count * 34);
+    for (u32 i = 0; i < count; i++) {
+      f32 angle = (6.2831855f / count) * i;
+      f32 nextIndex = i + 1 == count ? 0 : i + 1;
+      f32 nextAngle = (6.2831855f / count) * nextIndex;
+      for (int j = 0; j < 8; j++) {
+        f32 pitch = j * 1.5707964f * 0.125f;
+        f32 nextPitch = (j + 1) * 1.5707964f * 0.125f;
+        mm::Mat44 rotation;
+        rotation.setRotXYZ(mm::Vec3(pitch, angle, 0.0f));
+        mm::Mat44 nextRotation;
+        nextRotation.setRotXYZ(mm::Vec3(nextPitch, angle, 0.0f));
+        mm::Mat44 turnedRotation;
+        turnedRotation.setRotXYZ(mm::Vec3(pitch, nextAngle, 0.0f));
+        mm::Mat44 turnedNextRotation;
+        turnedNextRotation.setRotXYZ(mm::Vec3(nextPitch, nextAngle, 0.0f));
+        mm::Vec3 first = mm::unknown019(rotation, axis);
+        mm::Vec3 second = mm::unknown019(nextRotation, axis);
+        mm::Vec3 third = mm::unknown019(turnedRotation, axis);
+        mm::Vec3 fourth = mm::unknown019(turnedNextRotation, axis);
+        first += offset;
+        second += offset;
+        third += offset;
+        fourth += offset;
+        add(second, third, first);
+        add(fourth, third, second);
+        add(first * -1.0f, third * -1.0f, second * -1.0f);
+        add(second * -1.0f, third * -1.0f, fourth * -1.0f);
+      }
+      mm::Vec3 side(height, 0.0f, 0.0f);
+      mm::Mat44 rotation;
+      rotation.setRotXYZ(mm::Vec3(0.0f, angle, 0.0f));
+      mm::Mat44 nextRotation;
+      nextRotation.setRotXYZ(mm::Vec3(0.0f, nextAngle, 0.0f));
+      mm::Vec3 point = mm::unknown019(rotation, side);
+      mm::Vec3 nextPoint = mm::unknown019(nextRotation, side);
+      add(point - offset, offset + nextPoint, offset + point);
+      add(nextPoint - offset, offset + nextPoint, point - offset);
+    }
+    end();
+  }
+}
+
+void DebDraw::renderRealSphereFill(f32 radius, int division) {
+  if (!m_cacheDraw->renderRealSphereFill(radius, division)) {
+    mm::Vec3 top(0.0f, radius, 0.0f);
+    mm::Vec3 bottom(0.0f, -radius, 0.0f);
+    for (int i = 0; i < division; i++) {
+      mm::Quat first = mm::unknown005(mm::Vec3(6.2831855f / division, i * 6.2831855f / division, 0.0f));
+      f32 nextIndex = i + 1 == division ? 0 : i + 1;
+      mm::Quat second = mm::unknown005(mm::Vec3(6.2831855f / division, nextIndex * 6.2831855f / division, 0.0f));
+      begin(6, 3);
+      add(top);
+      add(first * top);
+      add(second * top);
+      end();
+      begin(6, 3);
+      add(bottom);
+      add(first * bottom);
+      add(second * bottom);
+      end();
+    }
+    for (int i = 1; i < division / 2 - 1; i++) {
+      for (int j = 0; j < division; j++) {
+        f32 angle = i * 6.2831855f / division;
+        f32 nextAngle = (i + 1) * 6.2831855f / division;
+        f32 turn = j * 6.2831855f / division;
+        f32 nextIndex = j + 1 == division ? 0 : j + 1;
+        f32 nextTurn = nextIndex * 6.2831855f / division;
+        mm::Quat first = mm::unknown005(mm::Vec3(angle, turn, 0.0f));
+        mm::Quat second = mm::unknown005(mm::Vec3(angle, nextTurn, 0.0f));
+        mm::Quat third = mm::unknown005(mm::Vec3(nextAngle, turn, 0.0f));
+        mm::Quat fourth = mm::unknown005(mm::Vec3(nextAngle, nextTurn, 0.0f));
+        begin(6, 4);
+        add(first * top);
+        add(second * top);
+        add(third * top);
+        add(fourth * top);
+        end();
+      }
     }
   }
 }
