@@ -9,7 +9,12 @@
 #include "battle/data_manager_battle.h"
 #include "battle/group_data.h"
 #include "battle/misc_battle.h"
+#include "battle/talk_manager_battle.h"
+#include "bdat.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_party.h"
+#include "gf/menu/object/gf_menu_obj_chain_attack.h"
 #include "mm_math/mm_math.h"
 
 namespace btl {
@@ -340,6 +345,55 @@ f32 ChainAttackManager::GetSpAttackRecast(int group, int blade) const {
   }
 
   return 0.0f;
+}
+
+void ChainAttackManager::ElementalBurst(int attribute, bool isBurst) {
+  if (unknown19ce == STATE_NONE || unknown19ce == STATE_UNKNOWN_22 || unknown19ce >= STATE_RESULT || attribute == 0) {
+    return;
+  }
+  u16 attrMask = static_cast<u16>(unknown19ca | (1 << attribute));
+  unknown19ca = attrMask;
+  int attrCount = 0;
+  for (int i = 1; i < 9; i++) {
+    if (attrMask & (1 << i)) {
+      attrCount++;
+    }
+  }
+  if (attrCount < 1) {
+    return;
+  }
+  if (unknown19e0 == 0 && unknown19cf <= 8) {
+    gf::GfMenuObjChainAttack::openRoundExtend();
+    unknown19e4_7 = true;
+  }
+  if (unknown19df != 0xff) {
+    unknown19df++;
+  }
+  if (unknown19e0 != 0xff) {
+    unknown19e0++;
+  }
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BALL_BREAK);
+  u16 damageRate = static_cast<u16>(Bdat::getValCheck(bdat, "DamageRate", attrCount, 2));
+  if (damageRate != 0 && unknown19ce >= STATE_START_WAIT && unknown19ce < STATE_RESULT) {
+    unknown19cc = mm::clamp<int>(unknown19cc + damageRate, DAMAGE_RATE_MIN, DAMAGE_RATE_MAX);
+  }
+  u16 fbGauge = static_cast<u16>(Bdat::getValCheck(bdat, "FBGauge", unknown19e0, 2));
+  int gauge = unknown19c8 + fbGauge;
+  if (gauge > 300) {
+    gauge = 300;
+  }
+  unknown19c8 = static_cast<u16>(gauge);
+  unknown19e4_2 = gauge >= 300;
+  RecoveryRecastAll(0.5f);
+  if (!unknown19e4_4) {
+    TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_3, 2, 0);
+    unknown19e4_4 = true;
+  }
+  if (isBurst) {
+    f32 rate = BtlSystemBalanceAccess::get()->unknown7e * 0.01f;
+    f32 time = BtlSystemBalanceAccess::get()->unknown7f * (1.0f / 30.0f);
+    unknown1934 = BattleGlobal::get()->RegisterSlow(rate, time, 0.0f);
+  }
 }
 
 int ChainAttackManager::GetOrderAttr(int order) const {
