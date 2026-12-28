@@ -12,6 +12,41 @@ Stream::Stream(File *file) : m_file(file) {
 
 Stream::~Stream() {}
 
+bool Stream::read_bool() { return read_uint(1) != 0; }
+
+u32 Stream::read_uint(int bits) {
+  u32 value = 0;
+  while (bits > 0) {
+    if (unknown09 == 0) {
+      unknown08 = m_file->read_byte();
+      unknown09 = 8;
+      continue;
+    }
+    const u32 data = unknown08;
+    if (bits >= unknown09) {
+      bits -= unknown09;
+      value |= data << bits;
+      unknown08 = 0;
+      unknown09 = 0;
+    } else {
+      const int shift = unknown09 - bits;
+      value |= data >> shift;
+      unknown08 &= (1 << shift) - 1;
+      unknown09 -= bits;
+      bits = 0;
+    }
+  }
+  return value;
+}
+
+u32 Stream::read_sint(int bits) {
+  u32 value = read_uint(bits);
+  if (value & (1u << (bits - 1))) {
+    value |= ~0u << bits;
+  }
+  return value;
+}
+
 float Stream::read_fixed() {
   unknown09 = 0;
   int value = m_file->read_le32();
