@@ -1067,6 +1067,18 @@ int GfDataDriver::getWeaponSwtFileIdx(int slot) { return mm::max(slot, 0) + FILE
 
 int GfDataDriver::getWeaponAnmFileIdx(int slot) { return mm::max(slot, 0) + FILE_INDEX_UNKNOWN_48; }
 
+bool GfDataDriver::isNeedAttributeResource(u32 driver, u32 blade) {
+  u32 weaponType = GfDataBlade::getBladeWpnType(blade);
+  bool isNeed = !GfDataBlade::isRegularBlade(blade);
+  if (blade != 0) {
+    // One ternary: with the two driver checks as separate terms of the chain the game's join block is laid out before the driver 6 test.
+    isNeed = driver == DRIVER_UNKNOWN_4 || isNeed ||
+             (driver == DRIVER_UNKNOWN_1 ? blade == BLADE_HOMURA || blade == BLADE_HIKARI || blade == BLADE_HOMURI : (driver == DRIVER_UNKNOWN_2 || driver == DRIVER_UNKNOWN_3) && weaponType == 3) ||
+             (driver == DRIVER_UNKNOWN_6 && weaponType != 7);
+  }
+  return isNeed && blade != BLADE_SAIKA;
+}
+
 bool GfDataDriver::isNeedAttributeResourceDeathBlow(u32 driver, u32 blade) { return GfDataBlade::isNeedAttributeResourceDeathBlow(blade, driver); }
 
 const char *GfDataDriver::getBelongingMountBone() { return "MT_wire"; }
