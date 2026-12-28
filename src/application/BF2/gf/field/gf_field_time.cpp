@@ -6,7 +6,10 @@
 #include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_manager.h"
 #include "gf/data/gf_data_map.h"
+#include "gf/event/gf_event.h"
+#include "gf/game/gf_game_speed.h"
 #include "gf/gf_allocator.h"
+#include "gf/gf_pause.h"
 #include "ml/time_util.h"
 #include "mm_mtl/fixstr.h"
 
@@ -32,6 +35,8 @@ constexpr f32 unknown041 = 1800.0f;                  // Inferred role: game time
 constexpr f32 unknown042 = 30.0f;                    // Inferred role: game time per minute; original name unknown.
 constexpr f32 unknown043 = 43200.0f;                 // Inferred role: game time per day; original name unknown.
 constexpr f32 unknown044 = 60.0f;                    // Inferred role: game time scale; original name unknown.
+constexpr f32 unknown045 = 0.000001f;                // Inferred role: play speed below which the time stands still; original name unknown.
+constexpr f32 unknown046 = 1000.0f;                  // Inferred role: milliseconds per second; original name unknown.
 
 static unknown131 s_rangeData[TIME_RANGE_UNKNOWN_6_2] = {
     {7, 0, 11, 59},
@@ -158,6 +163,53 @@ void GfFieldTime::finalize() { unknown08 = false; }
 bool GfFieldTime::isTimeStop() const { return (unknown0c & (TIME_STOP_BIT_UNKNOWN_0 | TIME_STOP_BIT_UNKNOWN_1)) != 0; }
 
 void GfFieldTime::saveRealTime() { getRealTime(unknown18); }
+
+void GfFieldTime::update(const fw::UpdateInfo &info) {
+  bool isStop = GfPause::isPause(PAUSE_BIT_UNKNOWN_4) || m_debugStop;
+  bool isHold = GfGameSpeed::getPlaySpeed() < unknown045 || isStop;
+  unknown34 = unknown30;
+  updateElapseTime(info);
+  if (!isTimeStop()) {
+    RealTime base = unknown18;
+    RealTime realTime;
+    getRealTime(realTime);
+    saveRealTime();
+    s32 diff = diffRealTimeSec(realTime, base);
+    if (diff >= 1) {
+      unknown18 = realTime;
+      if (!isHold) {
+        u32 day = m_gameTime.m_day;
+        s32 hour = m_gameTime.m_hour;
+        s32 minute = m_gameTime.m_min + diff;
+        if (minute >= 60) {
+          hour += minute / MINUTES_PER_UNKNOWN_60;
+          minute %= MINUTES_PER_UNKNOWN_60;
+          day += hour / HOURS_UNKNOWN_24;
+          hour %= HOURS_UNKNOWN_24;
+          if (day >= 0x7fff) {
+            day = 0x7fff;
+          }
+        }
+        unknown30 = calcGameTime(hour, minute);
+        unknown38 = 0.0f;
+        m_gameTime.m_day = day;
+        m_gameTime.m_hour = hour;
+        m_gameTime.m_min = minute;
+        m_gameTime.m_sec = 0;
+      }
+    } else if (!isHold) {
+      unknown30 += fabsf((static_cast<f32>(realTime.unknown00_6) - static_cast<f32>(base.unknown00_6)) * unknown042 / unknown046);
+    }
+    m_timeRange = getTimeRange(m_gameTime.m_hour, m_gameTime.m_min);
+    unknown48 = getTimeRangeDN();
+    if (unknown44 != m_timeRange) {
+      GfEvent::callChangeTimeRange(m_timeRange);
+      unknown44 = m_timeRange;
+    }
+  } else {
+    saveRealTime();
+  }
+}
 
 void GfFieldTime::updateElapseTime(const fw::UpdateInfo &) {
   RealTime realTime;
@@ -412,7 +464,7 @@ GameTime operator+(const GameTime &gameTime, const GameTime &otherGameTime) {
     second -= SECONDS_UNKNOWN_60;
     minute++;
   }
-  if (minute >= MINUTES_PER_UNKNOWN_60) {
+  if (minute >= 60) {
     minute -= MINUTES_PER_UNKNOWN_60;
     hour++;
   }
