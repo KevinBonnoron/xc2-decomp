@@ -875,6 +875,48 @@ ARTS_DATA *DataManager::CacheArtsData(ARTS_DATA::DATA_TYPE type, int id, ARTS_DA
   return data;
 }
 
+// Inferred macro name; macros leave no trace in the binary. Binary search of one arts cache for the id. Written as a function or a template the four
+// copies are alike, while the game reverses the operands in the last one (0x7100076428); 8 helper signatures and 10 loop forms tried.
+#define SEARCH_ARTS_CACHE(ids, cache)                                                                                                                                                                  \
+  {                                                                                                                                                                                                    \
+    int left = 0;                                                                                                                                                                                      \
+    int right = static_cast<int>((ids).size()) - 1;                                                                                                                                                    \
+    while (left <= right) {                                                                                                                                                                            \
+      int center = (left + right) >> 1;                                                                                                                                                                \
+      u8 index = (ids)[center];                                                                                                                                                                        \
+      ARTS_DATA &data = (cache)[index];                                                                                                                                                                \
+      int key = data.unknown00_0;                                                                                                                                                                      \
+      if (key == id) {                                                                                                                                                                                 \
+        return &data;                                                                                                                                                                                  \
+      }                                                                                                                                                                                                \
+      if (key > id) {                                                                                                                                                                                  \
+        right = center - 1;                                                                                                                                                                            \
+      } else {                                                                                                                                                                                         \
+        left = center + 1;                                                                                                                                                                             \
+      }                                                                                                                                                                                                \
+    }                                                                                                                                                                                                  \
+  }
+
+ARTS_DATA *DataManager::GetCacheArtsDataConst(ARTS_DATA::DATA_TYPE type, int id) const {
+  switch (type) {
+  case ARTS_DATA::DATA_TYPE_DRIVER:
+    SEARCH_ARTS_CACHE(unknown7588, unknown75d8);
+    break;
+  case ARTS_DATA::DATA_TYPE_BLADE:
+    SEARCH_ARTS_CACHE(unknownb0c0, unknownb0f0);
+    break;
+  case ARTS_DATA::DATA_TYPE_ENEMY:
+    SEARCH_ARTS_CACHE(unknownd0a8, unknownd0d0);
+    break;
+  case ARTS_DATA::DATA_TYPE_BLADE_SPECIAL:
+    SEARCH_ARTS_CACHE(unknownec00, unknownec28);
+    break;
+  }
+  return nullptr;
+}
+
+#undef SEARCH_ARTS_CACHE
+
 void DataManager::GetArtsData(ARTS_DATA::DATA_TYPE type, int id, ARTS_DATA &data) const {
   if (id == 0) {
     return;
