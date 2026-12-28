@@ -27,7 +27,7 @@ struct alignas(16) Quat {
   bool unknown003() const;
   // Inferred helper: unknown006() returned by value; original name unknown.
   Vec3 rotate(const Vec3 &vector) const;
-  // Inferred role: the vector rotated by this quaternion, the returned vector constructed from the four products. Evidence: inlined 20 times in ml::DebDraw::renderRealSphereFill
+  // Inferred role: the vector rotated by this quaternion, the returned vector constructed from the four products. Evidence: inlined 8 times in ml::DebDraw::renderRealSphereFill
   // (1.0.0: 0x7100709510), where rotate() differs in 142 rows; making rotate() construct its result breaks 8 other functions.
   Vec3 operator*(const Vec3 &vector) const;
   // Inferred helper: the vector rotated by this quaternion into result, each component stored before the next one is computed; original name unknown. result may be the

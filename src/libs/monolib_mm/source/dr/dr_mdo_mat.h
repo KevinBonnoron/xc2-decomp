@@ -6,6 +6,7 @@
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "types.h"
 
 namespace grlib {
@@ -309,10 +310,11 @@ struct unknown022 {
     FLAG_UNKNOWN_20 = 1 << 20, // Inferred role: has the cld back alpha sort object; original name unknown.
   };
 
-  u32 unknown00; // Inferred role: flags; original member name unknown.
-  u8 _04[0x1c - 0x04];
-  u32 unknown1c; // Inferred role: mdl entry offset; original member name unknown.
-  u32 unknown20; // Inferred role: mdl entry count; original member name unknown.
+  u32 unknown00;        // Inferred role: flags; original member name unknown.
+  mm::Vec3NA unknown04; // Inferred role: minimum of the model bounding box; original member name unknown.
+  mm::Vec3NA unknown10; // Inferred role: maximum of the model bounding box; original member name unknown.
+  u32 unknown1c;        // Inferred role: mdl entry offset; original member name unknown.
+  u32 unknown20;        // Inferred role: mdl entry count; original member name unknown.
   u8 _24[0x28 - 0x24];
   u32 unknown28; // Inferred role: offset of the node table; original member name unknown.
   u8 _2c[0x30 - 0x2c];
