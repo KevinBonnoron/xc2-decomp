@@ -8,7 +8,9 @@ struct Col3;
 } // namespace mm
 
 namespace ml {
+class DrFogObjGbl;
 class DrMan;
+struct LgtGlbFogObj;
 
 // Light file header; layout from DrEnvironmentObjLgt::setupLgt (1.0.0: 0x71007e0388) and changeMemCall (0x71007e1890).
 struct LgtFileHeader {
@@ -43,6 +45,7 @@ public:
   void changeMemEnvTimeData(const LgtFileHeader *header, const u8 *data);
   void setWeatherNum(DrMan *drMan, bool isChange, int screen);
   void calcTimeInfo(mm::Col3 &color, f32 &rate, f32 scale, int index);
+  void calcTimeInfo(DrFogObjGbl *fog, int index, const LgtGlbFogObj *data);
 
   const u8 *unknown00; // Inferred role: time data; original member name unknown.
   const u8 *unknown08; // Inferred role: time table; original member name unknown.

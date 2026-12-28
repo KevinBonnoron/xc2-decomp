@@ -23,6 +23,7 @@ struct Col3 {
   Col3 operator-(const Col3 &color) const { return Col3(r - color.r, g - color.g, b - color.b); }
 
   friend Col3 operator*(f32 scale, const Col3 &color) { return Col3(scale * color.r, scale * color.g, scale * color.b); }
+  Col3 operator*(f32 scale) const { return Col3(r * scale, g * scale, b * scale); }
   Col3 &operator*=(f32 scale) {
     r *= scale;
     g *= scale;
