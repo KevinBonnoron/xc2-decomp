@@ -9,7 +9,9 @@
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
 #include "gf/data/gf_data_item.h"
+#include "gf/data/gf_data_mercenaries.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_data_party.h"
 #include "gf/data/gf_data_quest.h"
 #include "gf/data/gf_data_util.h"
 #include "gf/data/gf_game_flag.h"
@@ -364,6 +366,158 @@ bool GfGameCond::isGameCondParam(u32 condition, u32 index, u32 &conditionType, u
 
   conditionParam = s_bdatCond->getConditionListCondition(condition, index);
   return conditionParam != 0;
+}
+
+// Inferred role: the other form of a character (Homura and Hikari, and so on); original name unknown.
+static u32 unknown004(u32 chara) {
+  switch (chara) {
+  case BLADE_UNKNOWN_1050:
+    return BLADE_UNKNOWN_1022;
+  case BLADE_HIKARI:
+    return BLADE_HOMURA;
+  case BLADE_HOMURA:
+    return BLADE_HIKARI;
+  case BLADE_UNKNOWN_1011:
+    return 2;
+  case 2:
+    return BLADE_UNKNOWN_1011;
+  default:
+    return chara == BLADE_UNKNOWN_1022 ? BLADE_UNKNOWN_1050 : chara;
+  }
+}
+
+// Inferred role: whether the character leads a mercenary team; original name unknown.
+static bool unknown005(u32 chara) {
+  u32 team = GfDataMercenaries::getTeamID(chara);
+  if (team != 0 && GfDataMercenaries::getTeamLeader(team) == chara) {
+    return true;
+  }
+  return false;
+}
+
+// Inferred role: whether the driver or the blade is marked unused; original name unknown.
+static bool unknown006(u32 chara) {
+  if (chara < BLADE_ID_UNKNOWN_1001) {
+    if (GfDataDriver::isActivateUnuse(chara)) {
+      return true;
+    }
+  } else if (GfDataBlade::isActivateUnuse(chara)) {
+    return true;
+  }
+  return false;
+}
+
+// Inferred role: whether the blade counts for its creator; original name unknown.
+static bool unknown007(u32 chara) {
+  if (!GfDataBlade::isBladeID(chara)) {
+    return false;
+  }
+  u32 creator = GfDataBlade::getCreator(chara);
+  if (creator == 0) {
+    return false;
+  }
+  return !(GfDataDriver::isActivateUnuse(creator) && !(chara - BLADE_UNKNOWN_1043 < 7));
+}
+
+// Inferred role: whether an attached regular or rare blade is unused; original name unknown.
+static bool unknown008(u32 chara) { return (GfDataBlade::isRegularBlade(chara) || GfDataBlade::isRareBlade(chara)) && GfDataBlade::isAttachedParty(chara) && GfDataBlade::isActivateUnuse(chara); }
+
+// Inferred role: whether the blade is still free to join; original name unknown.
+static bool unknown009(u32 chara) {
+  return GfDataBlade::isBladeID(chara) && !GfDataBlade::isActivateUnuse(chara) && !GfDataBlade::isActivateParty(chara) && !GfDataBlade::isActivateMercenaryTeam(chara);
+}
+
+// Inferred role: either form of the character is an active member; original name unknown.
+static bool unknown010(u32 chara, u32 other) { return GfDataParty::isActivateMember(chara) || GfDataParty::isActivateMember(other); }
+
+// Inferred role: either form of the character is the leader; original name unknown.
+static bool unknown011(u32 chara, u32 other) { return GfDataParty::isLeader(chara) || GfDataParty::isLeader(other); }
+
+bool GfGameCond::isParty(u32 condition, mm::mtl::FixedArray<bool, 3> *results) {
+  if (results != nullptr) {
+    results->assign(false);
+  }
+
+  u32 category = s_bdatCond->getConditionPTCategory(condition);
+  bool isFailed = false;
+  for (u32 i = 0; i < 3; i++) {
+    u32 chara = s_bdatCond->getConditionPTPCID(condition, i);
+    u32 other = unknown004(chara);
+    if (chara == 0) {
+      break;
+    }
+    switch (category) {
+    case 0:
+      if (!unknown010(chara, other)) {
+        isFailed = true;
+      } else if (results != nullptr) {
+        (*results)[i] = true;
+      }
+      break;
+    case 1:
+      if (GfDataParty::isPartyMember(chara)) {
+        isFailed = true;
+      } else if (results != nullptr) {
+        (*results)[i] = true;
+      }
+      break;
+    case 2:
+      if (!unknown011(chara, other)) {
+        isFailed = true;
+      } else if (results != nullptr) {
+        (*results)[i] = true;
+      }
+      break;
+    case 3:
+      if (!(GfDataParty::isPartyBattleMember(chara) || GfDataParty::isPartyBattleMember(other))) {
+        isFailed = true;
+      } else if (results != nullptr) {
+        (*results)[i] = true;
+      }
+      break;
+    case 4:
+      if (!(unknown005(chara) || unknown005(other))) {
+        isFailed = true;
+      } else if (results != nullptr) {
+        (*results)[i] = true;
+      }
+      break;
+    case 5:
+      if (unknown006(chara) && unknown006(other)) {
+        isFailed = true;
+      } else if (results != nullptr) {
+        (*results)[i] = true;
+      }
+      break;
+    case 6:
+      if (!(unknown007(chara) || unknown007(other))) {
+        isFailed = true;
+      } else if (results != nullptr) {
+        (*results)[i] = true;
+      }
+      break;
+    case 7:
+      if (!(unknown008(chara) || unknown008(other))) {
+        isFailed = true;
+      } else if (results != nullptr) {
+        (*results)[i] = true;
+      }
+      break;
+    case 8:
+      // The game evaluates the condition of chara once more and drops the result (0x7100312830 to 0x7100312888).
+      unknown009(chara);
+      if (!(unknown009(chara) || unknown009(other))) {
+        isFailed = true;
+      } else if (results != nullptr) {
+        (*results)[i] = true;
+      }
+      break;
+    default:
+      isFailed = true;
+      break;
+    }
+  }
+  return !isFailed;
 }
 
 bool GfGameCond::isLevel(u32 condition) {
