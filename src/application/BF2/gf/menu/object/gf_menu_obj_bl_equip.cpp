@@ -307,13 +307,9 @@ void GfMenuObjBlEquip::refreshSlot(ui::UIObjectAcc &acc) {
   ui::UIObjectAcc noSlot(acc.searchChild("TXT_no_slot"));
   mm::mtl::FixStr<32> name;
   if (equipOrbMax != 0) {
-    // Game 0x7100413978: the parameter shares its stack slot with the slot accessor (frame 160; a plain declaration gives a separate slot), and the handle is copied to a temporary
+    // Game 0x7100413978: the parameter is a temporary, which shares its stack slot with the slot accessor (frame 160; a named parameter gives a separate slot), and the handle is copied to a temporary
     // before addContents (`ldr w8, [sp, #40]; str w8, [sp, #16]`); passed by reference to the member it is 205 instructions against the game's 207.
-    ui::UISelectObjList *list;
-    {
-      ui::UISelectObjList::CreateParam param = {getAllocator(ALLOCATOR_UNKNOWN_0)};
-      list = ui::UISelectObjList::create(param);
-    }
+    ui::UISelectObjList *list = ui::UISelectObjList::create({getAllocator(ALLOCATOR_UNKNOWN_0)});
     for (u32 i = 0; i < 3; i++) {
       name.format("LAY_slot@%02d", i + 1);
       ui::UIObjectAcc slot(acc.searchChild(name.c_str()));

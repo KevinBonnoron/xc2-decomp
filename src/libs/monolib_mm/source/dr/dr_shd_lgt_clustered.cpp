@@ -224,10 +224,7 @@ void DrShdLgtClustered::createPlaneEquation(mm::Vec3 &result, const mm::Vec3 &fi
 }
 
 bool DrShdLgtClustered::planeVsCone(const mm::Vec3 &first, const mm::Vec3 &normal, const mm::Vec3 &second, const mm::Vec3 &direction, f32 range, f32 angle) const {
-  // The two vector locals place the loads as the game does (0x71008923d8-0x71008923e0: the normal is loaded whole before the direction); the 99
-  // instructions are the same with the plain member expressions but scheduled differently.
-  mm::Vec3 offset = second - first;
-  f32 distance = offset.unknown005(normal);
+  f32 distance = (second - first).unknown005(normal);
   if (distance > range) {
     return false;
   }
@@ -235,6 +232,8 @@ bool DrShdLgtClustered::planeVsCone(const mm::Vec3 &first, const mm::Vec3 &norma
     return true;
   }
   f32 planeAngle = mm::acos(distance / range);
+  // The copy of the normal places the loads as the game does (0x71008923d8-0x71008923e0: the normal is loaded whole before the direction); through a reference
+  // the 99 instructions are scheduled differently (6 words).
   mm::Vec3 axis = normal;
   f32 directionAngle = mm::acos(-(axis.y * direction.y) - axis.x * direction.x - axis.z * direction.z);
   return planeAngle + angle >= directionAngle - 0.052;

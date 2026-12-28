@@ -194,9 +194,7 @@ void GfMenuObjHanaSubmenu::SubmenuListener::reciveEvent(const ui::EventData &eve
         }
       }
     } else if (event.unknown0c == 2) {
-      // The game calls searchChild before it loads the UIManager instance (0x7100475624).
-      u32 main = owner.searchChild("LAY_main");
-      unknown189(main, GfMenuTypes::unknown003_34);
+      unknown189(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34);
       GfMenuObject::disableInput(handle);
     }
     break;

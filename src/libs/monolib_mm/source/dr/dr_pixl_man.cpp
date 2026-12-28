@@ -1369,12 +1369,8 @@ void DrPixlMan::debugDeferredRender(int type, int x, int y, int width, int heigh
   u32 gUvOfs = uniform.unknown001("gUvOfs");
   int location = shader->unknown001()->getTextureLocation("s0");
   f32 vec[4];
-  // The game pairs both members in one `ldp s2, s3, [x8, #24]` and converts the height first (0x7100848600); with the members read inside the divisions the loads
-  // come between the stores of vec[0] and vec[1] (501 instructions, 45 differing lines).
-  int screenWidth = m_drMan->unknown5b8->unknown18;
-  int screenHeight = m_drMan->unknown5b8->unknown1c;
-  vec[0] = static_cast<f32>(width) / static_cast<f32>(screenWidth);
-  vec[1] = static_cast<f32>(height) / static_cast<f32>(screenHeight);
+  vec[0] = static_cast<f32>(width) / static_cast<f32>(m_drMan->unknown5b8->unknown18);
+  vec[1] = static_cast<f32>(height) / static_cast<f32>(m_drMan->unknown5b8->unknown1c);
   vec[2] = 1.0f;
   vec[3] = 1.0f;
   if (y == 0 && x == 0 && width == 0 && height == 0) {
@@ -1383,12 +1379,10 @@ void DrPixlMan::debugDeferredRender(int type, int x, int y, int width, int heigh
   }
   uniform.setF32SetVec4(gMul, vec);
   // The game reads the old x scale before the screen size (`ldr s3, [sp, #56]` before `ldp s1, s2, [x8, #24]`, 0x7100848664); `vec[0]` read inside the expression gives
-  // 6 differing lines. The size is read into locals for the same `ldp` pair (members inside the divisions: 500 instructions, 40 differing lines).
+  // 6 differing lines.
   f32 oldX = vec[0];
-  int targetWidth = m_drMan->unknown5b8->unknown18;
-  int targetHeight = m_drMan->unknown5b8->unknown1c;
-  vec[0] = static_cast<f32>(x) / static_cast<f32>(targetWidth) * 2.0f - (1.0f - oldX);
-  vec[1] = (1.0f - vec[1]) - static_cast<f32>(y) / static_cast<f32>(targetHeight) * 2.0f;
+  vec[0] = static_cast<f32>(x) / static_cast<f32>(m_drMan->unknown5b8->unknown18) * 2.0f - (1.0f - oldX);
+  vec[1] = (1.0f - vec[1]) - static_cast<f32>(y) / static_cast<f32>(m_drMan->unknown5b8->unknown1c) * 2.0f;
   vec[2] = 0.0f;
   vec[3] = 0.0f;
   if (y == 0 && x == 0 && width == 0 && height == 0) {
