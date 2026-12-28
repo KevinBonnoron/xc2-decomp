@@ -4,6 +4,7 @@
 
 #include "bdat.h"
 #include "framework/debug/debug_draw.h"
+#include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_rsc.h"
@@ -258,6 +259,63 @@ void GfRelSmnEnemy::debugDraw() const {
       fw::debug::drawCircleLine(matrix, unknown44, mm::Col4::red);
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: the matrix of the created position, or of the object of the create info; false without a transform. User: GfRelSmnEnemy::getPopPos (0x710038b38c), 223 instructions;
+// written out in the caller: 223 instructions, 29 rows of register differences.
+static inline bool calcCreateMatrix(const GfRelSmnEnemy::CreateInfo &createInfo, mm::Mat44 &matrix) {
+  if (createInfo.unknown20) {
+    matrix.unknown007(createInfo.unknown10);
+  } else {
+    GfObjAcc acc(createInfo.m_GF_OBJ_HANDLE);
+    if (!acc.isValidTransform()) {
+      return false;
+    }
+    acc.getWorldTransform().unknown001(matrix);
+  }
+  return true;
+}
+
+bool GfRelSmnEnemy::getPopPos(mm::Vec3 &position, const PopInfo &info) const {
+  mm::Vec3 offset;
+  if (!info.unknown10.unknown003()) {
+    offset = info.unknown10;
+  } else {
+    mm::Quat rotation;
+    rotation.unknown001(ml::mtRandf1(-3.1415927f, 3.1415927f) * 0.5f);
+    offset = rotation * mm::Vec3(0.0f, 0.0f, ml::mtRandf1(unknown40, unknown44));
+  }
+  mm::Mat44 matrix;
+  if (!calcCreateMatrix(m_createInfo, matrix)) {
+    return false;
+  }
+  position = matrix.unknown023(offset);
+  {
+    gmk::PopPosSafeCond::CreateInfo createInfo;
+    createInfo.unknown00 = position;
+    createInfo.unknown00.y += 0.5f;
+    createInfo.unknown10 = info.unknown04;
+    createInfo.unknown14 = info.unknown08;
+    gmk::PopPosSafeCond safeCond(&createInfo);
+    if (!safeCond.isMatch(position)) {
+      return false;
+    }
+  }
+  fw::TColiCheckResult<256> result;
+  result.clear();
+  fw::ColiCheckConfig config;
+  config.unknown08 = 0.0f;
+  config.unknown0c = 0.0f;
+  config.unknown14 = false;
+  config.unknown15 = false;
+  config.unknown04 = 0x80000040;
+  config.unknown10 = 0;
+  config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
+  mm::Vec3 height(0.0f, info.unknown08, 0.0f);
+  mm::Vec3 start = matrix.unknown004() + height;
+  mm::Vec3 end = position + height;
+  return !fw::ColiCheck::testLineChara(result, start, end, config);
 }
 
 void GfRelSmnEnemy::updatePopEnemy() {
