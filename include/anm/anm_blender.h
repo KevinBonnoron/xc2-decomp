@@ -35,6 +35,7 @@ public:
   void sampleTrucks(u32 count, QsTransform *transforms);
   void sampleTrucksMS(u32 count, QsTransform *transforms);
   void sampleExtraTrucks(u16 slot, u32 count, f32 *values);
+  void getDeltaExtractMotion(f32 deltaTime, QsTransform *pDst) const;
 
   mm::mtl::Vector<Control *> unknown18; // Inferred role: controls; original member name unknown.
   const Skeleton *unknown40;            // Inferred role: p skeleton; original member name unknown.

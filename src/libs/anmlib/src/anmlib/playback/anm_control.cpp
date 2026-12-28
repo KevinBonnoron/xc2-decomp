@@ -110,11 +110,11 @@ bool Control::sampleExtraTrucks(u16 slot, u32 count, f32 *values) {
   return false;
 }
 
-void Control::getDeltaExtractMotion(f32 time, QsTransform *transform) const {
+bool Control::getDeltaExtractMotion(f32 time, QsTransform *transform) const {
   MM_ASSERT(m_pBinding);
   const Animation *pAnimation = m_pBinding->m_pAnimation;
   MM_ASSERT(pAnimation);
-  pAnimation->getDeltaExtractMotion(unknown48, time, pAnimation->unknown22 == PLAY_MODE_LOOP, transform);
+  return pAnimation->getDeltaExtractMotion(unknown48, time, pAnimation->unknown22 == PLAY_MODE_LOOP, transform);
 }
 
 const char *Control::getName() const {

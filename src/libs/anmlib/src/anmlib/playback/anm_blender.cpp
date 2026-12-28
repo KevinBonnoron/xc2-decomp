@@ -15,6 +15,8 @@
 #include "anm/anm_transform_util.h"
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
+#include "mm_math/mm_vec4.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/allocator.h"
 
@@ -299,6 +301,61 @@ void Blender::sampleExtraTrucks(u16 slot, u32 count, f32 *values) {
   for (u32 i = 0; i < count; i++) {
     const unknown00f &limit = extraTruckSlot.unknown28[i];
     values[i] = mm::clamp(values[i], limit.unknown00, limit.unknown04);
+  }
+}
+
+void Blender::getDeltaExtractMotion(f32 deltaTime, QsTransform *pDst) const {
+// __LINE__ must be 502 as in the original: it is the line argument of the assert.
+#line 502
+  MM_ASSERT(pDst);
+  pDst->unknown001();
+  f32 weightSum = 0.0f;
+  bool found = false;
+  for (u32 i = 0; i < unknown18.size(); i++) {
+    f32 weight = unknown18[i]->unknown4c;
+    Control *const &control = unknown18[i];
+    QsTransform motion;
+    if (weight > FLT_EPSILON && control->m_pBinding->m_pAnimation->unknown23 != 1) {
+      weightSum += weight;
+      if (unknown18[i]->getDeltaExtractMotion(deltaTime, &motion)) {
+        mm::Vec4 translation = motion.unknown00;
+        pDst->unknown00.x += weight * translation.x;
+        pDst->unknown00.y += weight * translation.y;
+        pDst->unknown00.z += weight * translation.z;
+        pDst->unknown00.w += weight * translation.w;
+        mm::Vec4 scale = motion.unknown20;
+        pDst->unknown20.x += weight * scale.x;
+        pDst->unknown20.y += weight * scale.y;
+        pDst->unknown20.z += weight * scale.z;
+        pDst->unknown20.w += weight * scale.w;
+        mm::Quat rotation = motion.unknown10;
+        f32 sign = rotation.x * pDst->unknown10.x + rotation.y * pDst->unknown10.y + rotation.z * pDst->unknown10.z + rotation.w * pDst->unknown10.w >= 0.0f ? 1.0f : -1.0f;
+        pDst->unknown10.x += weight * (rotation.x * sign);
+        pDst->unknown10.y += weight * (rotation.y * sign);
+        pDst->unknown10.z += weight * (rotation.z * sign);
+        pDst->unknown10.w += weight * (rotation.w * sign);
+        found = true;
+      }
+    }
+  }
+  if (!(found && weightSum > FLT_EPSILON)) {
+    pDst->unknown00 = mm::Vec4::zero;
+    pDst->unknown10 = mm::Quat::identity;
+    pDst->unknown20 = mm::Vec4::unit;
+  } else {
+    f32 inverse = 1.0f / weightSum;
+    pDst->unknown00.x *= inverse;
+    pDst->unknown00.y *= inverse;
+    pDst->unknown00.z *= inverse;
+    pDst->unknown00.w *= inverse;
+    pDst->unknown20.x *= inverse;
+    pDst->unknown20.y *= inverse;
+    pDst->unknown20.z *= inverse;
+    pDst->unknown20.w *= inverse;
+    pDst->unknown10.x *= inverse;
+    pDst->unknown10.y *= inverse;
+    pDst->unknown10.z *= inverse;
+    pDst->unknown10.w *= inverse;
   }
 }
 
