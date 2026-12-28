@@ -83,86 +83,43 @@ MCURSOR WinViewFrame::getMove2MCursor(FMOVE move) const {
 MCURSOR WinViewFrame::getFrameSelect(const mm::Pnt<int> &pos) const { return getMove2MCursor(getFramePick(pos)); }
 
 bool WinViewFrame::checkLTFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
-  mm::Rect<int> r(rect);
-  s16 border = unknown60;
-  int right = r.x + border;
-  if (pos.x >= r.x && pos.x < right && pos.y >= r.y && pos.y < r.y + 0x10) {
+  mm::Rect<int> corner(rect.x, rect.y, unknown60, 0x10);
+  mm::Rect<int> edge(rect.x, rect.y, 0x10, unknown60);
+  if (corner.unknown001(pos)) {
     return true;
   }
-  if (pos.x >= r.x && pos.x < r.x + 0x10) {
-    if (pos.y < r.y) {
-      return false;
-    }
-    return pos.y < border + r.y;
-  }
-  return false;
+  return edge.unknown001(pos);
 }
 
 bool WinViewFrame::checkTFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
-  int top = rect.y;
-  int left = static_cast<s16>(rect.x + 0x10);
-  int right = left + static_cast<s16>(rect.width - 0x20);
-  if (pos.x >= right || pos.x < left) {
-    return false;
-  }
-  if (pos.y < top) {
-    return false;
-  }
-  return pos.y < unknown60 + top;
+  mm::Rect<int> frame(static_cast<s16>(rect.x + 0x10), rect.y, static_cast<s16>(rect.width - 0x20), unknown60);
+  return frame.unknown001(pos);
 }
 
 bool WinViewFrame::checkBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
-  int top = static_cast<s16>(rect.y + rect.height - unknown60);
-  int left = static_cast<s16>(rect.x + 0x10);
-  int right = left + static_cast<s16>(rect.width - 0x20);
-  if (pos.x >= right || pos.x < left) {
-    return false;
-  }
-  if (pos.y < top) {
-    return false;
-  }
-  return pos.y < top + unknown60;
+  mm::Rect<int> frame(static_cast<s16>(rect.x + 0x10), static_cast<s16>(rect.y + rect.height - unknown60), static_cast<s16>(rect.width - 0x20), unknown60);
+  return frame.unknown001(pos);
 }
 
 bool WinViewFrame::checkRTFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
-  int left = static_cast<s16>(rect.x + rect.width - unknown60);
-  int top = rect.y;
-  if (pos.x >= left && pos.x < left + unknown60 && pos.y >= top && pos.y < top + 0x10) {
+  mm::Rect<int> corner(static_cast<s16>(rect.x + rect.width - unknown60), rect.y, unknown60, 0x10);
+  mm::Rect<int> edge(static_cast<s16>(rect.width + rect.x - 0x10), rect.y, 0x10, unknown60);
+  if (corner.unknown001(pos)) {
     return true;
   }
-  int edge = static_cast<s16>(rect.width + rect.x - 0x10);
-  if (pos.x < edge || pos.x >= edge + 0x10) {
-    return false;
-  }
-  if (pos.y < top) {
-    return false;
-  }
-  return pos.y < unknown60 + top;
+  return edge.unknown001(pos);
 }
 
 bool WinViewFrame::checkMFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
   // 0x7100769fa4: the game reads the border with `ldrh` here, after `ldr w9, [x1]` (rect.x): the member is converted to u16 at each use. A `u16 border`
-  // local loads it first (25 instructions, `ldrh` at 0x7100769fa4 where the game has the rect load) and does not match. The member stays s16 (P1): in
-  // this unit the game reads offset 0x60 with `ldrsh` at 36 places (the other frame checks, getFrame2ViewRect, getFrameRect...) and with `ldrh` at 10
-  // (renderSplitFrame, renderTitle, renderFrame, getFramePick and here; renderSplitFrame and getFramePick also read it with `ldrsh`), so the `ldrh`
-  // readers convert.
-  // Declaring `top` before the early return keeps the two y tests as branches (25 instructions); with `int top = ...` after it SimplifyCFG folds them
-  // into `cset; cset; and` (24). Every path assigns `top` before it is read.
-  int top;
-  s16 left = rect.x + static_cast<u16>(unknown60);
-  int right = left + static_cast<s16>(rect.width - static_cast<u16>(unknown60) * 2);
-  if (pos.x >= right || pos.x < left) {
-    return false;
-  }
-  top = static_cast<s16>(rect.y + static_cast<u16>(unknown60));
-  if (pos.y < top) {
-    return false;
-  }
-  return pos.y < top + 0x16;
+  // local does not match. The member stays s16 (P1): in this unit the game reads offset 0x60 with `ldrsh` at 36 places (the other frame checks,
+  // getFrame2ViewRect, getFrameRect...) and with `ldrh` at 10 (renderSplitFrame, renderTitle, renderFrame, getFramePick and here; renderSplitFrame
+  // and getFramePick also read it with `ldrsh`), so the `ldrh` readers convert.
+  mm::Rect<int> frame(
+      static_cast<s16>(rect.x + static_cast<u16>(unknown60)), static_cast<s16>(rect.y + static_cast<u16>(unknown60)), static_cast<s16>(rect.width - static_cast<u16>(unknown60) * 2), 0x16);
+  return frame.unknown001(pos);
 }
 
-// The corner and the edge of the bottom frames are both built before the first test: with the edge built after it the pass that merges compares pairs (ccmp) joins the x pair of
-// the corner in checkLBFrame (36 instructions against 37) and the y pair in checkRBFrame (43 against 44, 25 rows).
 bool WinViewFrame::checkRBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
   mm::Rect<int> corner(static_cast<s16>(rect.x + rect.width - static_cast<u16>(unknown60)), static_cast<s16>(rect.y + rect.height - 0x10), unknown60, 0x10);
   mm::Rect<int> edge(static_cast<s16>(rect.x + rect.width - 0x10), static_cast<s16>(rect.y + rect.height - static_cast<u16>(unknown60)), 0x10, unknown60);
@@ -181,7 +138,6 @@ bool WinViewFrame::checkLBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &p
   return edge.unknown001(pos);
 }
 
-// The strip is tested through Rect::unknown001; written out as a chain of compares the sra of the height folds into the final add (28 instructions).
 bool WinViewFrame::checkLFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
   mm::Rect<int> frame(rect.x, static_cast<s16>(rect.y + 0x10), unknown60, static_cast<s16>(rect.height - 0x20));
   return frame.unknown001(pos);
