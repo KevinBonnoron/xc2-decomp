@@ -1,8 +1,9 @@
 #include "gmk/gmk_warp.h"
-
 #include "bdat.h"
+#include "eflib/effect_send_param.h"
 #include "framework/debug/debug_draw.h"
 #include "framework/effect/effect_manager.h"
+#include "fw/fw_coli_check.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
@@ -15,6 +16,8 @@
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/rtti.h"
 
 namespace fw {
@@ -147,15 +150,15 @@ void GmkWarp::update(f32 deltaTime) {
   int id = m_createInfo.unknown18;
   bool isDepop[POINT_UNKNOWN_2];
   bool isPop[POINT_UNKNOWN_2];
-  checkPointCond(unknown50[0], *info, points[0], isPop[0], isDepop[0]);
-  checkPointCond(unknown50[1], *info, points[1], isPop[1], isDepop[1]);
+  checkPointCond(unknown50[0], *info, points->unknown00, isPop[0], isDepop[0]);
+  checkPointCond(unknown50[1], *info, points->unknown10, isPop[1], isDepop[1]);
   if (isPop[0] || isPop[1]) {
     if (canCreateGameEntity()) {
       gf::GF_OBJ_HANDLE *handle = gf::GfObjFactory::createGmkCollection(bdat, id);
       bindToGameObj(handle);
       gmk::unknown002(handle, true);
       setEventDisp(handle, debugIsDispGmkType(getGmkType()));
-      setSetupTransform(mm::mtl::dynamicCast<gf::GfObjSetupGimmick>(gf::GfObjManager::getObjInfo(handle)->unknown30), points[0], mm::Vec3(0.0f, points[0].unknown0c, 0.0f));
+      setSetupTransform(mm::mtl::dynamicCast<gf::GfObjSetupGimmick>(gf::GfObjManager::getObjInfo(handle)->unknown30), points->unknown00, mm::Vec3(0.0f, points->unknown0c, 0.0f));
       unknown50[0] = handle;
     }
     if (canCreateGameEntity()) {
@@ -163,7 +166,7 @@ void GmkWarp::update(f32 deltaTime) {
       bindToGameObj(handle);
       gmk::unknown002(handle, true);
       setEventDisp(handle, debugIsDispGmkType(getGmkType()));
-      setSetupTransform(mm::mtl::dynamicCast<gf::GfObjSetupGimmick>(gf::GfObjManager::getObjInfo(handle)->unknown30), points[1], mm::Vec3(0.0f, points[1].unknown0c, 0.0f));
+      setSetupTransform(mm::mtl::dynamicCast<gf::GfObjSetupGimmick>(gf::GfObjManager::getObjInfo(handle)->unknown30), points->unknown10, mm::Vec3(0.0f, points->unknown1c, 0.0f));
       unknown50[1] = handle;
     }
   } else if (isDepop[0] && isDepop[1]) {
@@ -177,7 +180,7 @@ void GmkWarp::update(f32 deltaTime) {
     }
   }
   if (!unknown6c) {
-    if (m_distCond.unknown001(points[0]) || m_distCond.unknown001(points[1])) {
+    if (m_distCond.unknown001(points->unknown00) || m_distCond.unknown001(points->unknown10)) {
       for (u32 i = 0; i < POINT_UNKNOWN_2; i++) {
         if (unknown60[i] == 0) {
           createIcon(i);
@@ -199,9 +202,10 @@ void GmkWarp::debugDraw() const {
   mm::Vec3 offset(0.0f, 0.05f, 0.0f);
   for (u32 i = 0; i < POINT_UNKNOWN_2; i++) {
     // With the rotation written into `end` the start is computed before sinf and cosf (129 instructions, no match).
-    mm::Vec3 direction = unknown017(mm::Vec3::unitZ, points[i].unknown0c);
-    mm::Vec3 start = points[i] + offset;
-    mm::Vec3 end = direction + points[i] + offset;
+    mm::Vec3 direction = unknown017(mm::Vec3::unitZ, i == 0 ? points->unknown0c : points->unknown1c);
+    const mm::Vec3 &point = i == 0 ? points->unknown00 : points->unknown10;
+    mm::Vec3 start = point + offset;
+    mm::Vec3 end = direction + point + offset;
     mm::Col4 color;
     color.r = mm::Col3::green.r;
     color.g = mm::Col3::green.g;
@@ -290,6 +294,30 @@ void GmkWarp::onGobEvent(gf::IGfObjListener::OBJEVT event, gf::GF_OBJ_HANDLE *ha
     if (unknown50[i] == handle) {
       unknown50[i] = gf::unknown020;
       break;
+    }
+  }
+}
+
+void GmkWarp::validateIconPos() {
+  fw::ColiCheckConfig config;
+  config.unknown14 = true;
+  config.unknown10 = 1;
+  config.unknown04 = 0x80000021;
+  config.unknown00 = 9;
+  for (u32 i = 0; i < POINT_UNKNOWN_2; i++) {
+    if (unknown60[i] != 0) {
+      effect::SendParam param;
+      const unknown004 *points = unknown005();
+      param.unknown00.setRotY(i == 0 ? points->unknown0c : points->unknown1c);
+      mm::Vec3 position;
+      mm::Vec3 start = i == 0 ? points->unknown00 : points->unknown10;
+      start.y += 3.0f;
+      if (!getYSnapPos(position, start, 6.0f, config)) {
+        position = mm::Vec3(start.x, start.y - 3.0f, start.z);
+      }
+      param.unknown00.unknown025(position);
+      param.unknowna3 = unknown6d && debugIsDispGmkType(getGmkType());
+      fw::EffectManager::get()->setParam(unknown60[i], &param);
     }
   }
 }
