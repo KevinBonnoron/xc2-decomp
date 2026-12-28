@@ -1,6 +1,7 @@
 #include "dr/dr_pixl_post_obj_bloom.h"
 
 #include <math.h>
+#include <string.h>
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
@@ -19,6 +20,7 @@
 #include "dr/dr_shd_man.h"
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_ctl_shader.h"
+#include "grlib/cglib_etc_uniform_block.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_uni_base_utility.h"
@@ -213,6 +215,78 @@ void DrPixlPostObjBloom::calculateGaussBlur() {
     calculateFlareBuff();
     calculateLensFlare();
     bloomLensFlare();
+  }
+}
+
+void DrPixlPostObjBloom::calculateGaussBlurImplPS() {
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getPostShdObj(0x11);
+  shdList->unknown002(shader);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  int location = shader->unknown001()->getTextureLocation("s0");
+  f32 offsets[20];
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  apCache->beginBorderBlack();
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  u32 radius = postParm->unknownc4;
+  f32 rho[5];
+  for (int i = 0; i < 5; i++) {
+    rho[i] = postParm->m_blmStr[2][i];
+  }
+  f32 width = unknown88;
+  f32 height = unknown8c;
+  grlib::CGLibCtlShader::setMemoryBarrierBit(2);
+  if (postParm->unknownfb3) {
+    const f32 scaleX = postParm->unknownfc0;
+    const f32 scaleY = postParm->unknownfc4;
+    width = width / scaleX;
+    height = height / scaleY;
+  }
+  for (int i = 0; i < 5; i++) {
+    DrPixlRenderTarget *source = i == 0 ? unknown18 : unknown38[i - 1];
+    unknown60[i]->setRenderTarget();
+    apCache->setTexture(*source->unknown70, location);
+    u32 count = radius >> 1;
+    memset(offsets, 0, sizeof(offsets));
+    f32 scale[4];
+    u32 scaleOffset = uniform.unknown001("gScal");
+    scale[0] = 1.0f;
+    scale[1] = 1.0f;
+    scale[2] = 0.0f;
+    scale[3] = 0.0f;
+    uniform.setF32SetVec4(scaleOffset, scale);
+    u32 ofsOffset = uniform.unknown001("ofs[0]");
+    DrPixlPostObj::getSampleOffsets_GaussBlur_Horizontally(width * postParm->m_blmStr[1][i], height, count, offsets, postParm->m_blmStr[0][i], rho[i]);
+    uniform.setF32SetF32Array(ofsOffset, offsets, 20);
+    uniform.updateData();
+    uniform.setUniformBlock();
+    uniform.unknown20.Rebuilding();
+    static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
+    shdList->renderQuads();
+    unknown60[i]->setColorInvalidate();
+    grlib::CGLibCtlShader::setMemoryBarrierBit(2);
+    unknown38[i]->setRenderTarget();
+    apCache->setTexture(*unknown60[i]->unknown70, location);
+    memset(offsets, 0, sizeof(offsets));
+    scaleOffset = uniform.unknown001("gScal");
+    scale[0] = 1.0f;
+    scale[1] = 1.0f;
+    scale[2] = 0.0f;
+    scale[3] = 0.0f;
+    uniform.setF32SetVec4(scaleOffset, scale);
+    ofsOffset = uniform.unknown001("ofs[0]");
+    DrPixlPostObj::getSampleOffsets_GaussBlur_Verticaly(width, height * postParm->m_blmStr[1][i], count, offsets, postParm->m_blmStr[0][i], rho[i]);
+    uniform.setF32SetF32Array(ofsOffset, offsets, 20);
+    uniform.updateData();
+    uniform.setUniformBlock();
+    uniform.unknown20.Rebuilding();
+    static_cast<grlib::CGLibUniBaseUtility &>(uniform).setMoveMem();
+    shdList->renderQuads();
+    unknown38[i]->setColorInvalidate();
+    grlib::CGLibCtlShader::setMemoryBarrierBit(2);
+    width = width * 0.5f;
+    height = height * 0.5f;
   }
 }
 

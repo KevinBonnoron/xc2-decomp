@@ -90,11 +90,12 @@ static f32 unknown001(f32 x, f32 y, f32 rho) {
 // 0x7100851d9c. The weight is bound by reference before the call because the game computes the address `index | 2` before calling sqrtf/expf and
 // keeps it in x24 (writing offsets[index + 2] directly, or a value local, fails to match).
 void DrPixlPostObj::getSampleOffsets_GaussBlur_Horizontally(f32 width, f32 height, int count, f32 *offsets, f32 multiplier, f32 rho) {
+  f32 texel = 1.0f / width;
   f32 sum = 0.0f;
   int taps = 0;
   int index = 0;
   for (int i = -count; i <= count; i++) {
-    offsets[index] = 1.0f / width * static_cast<f32>(i);
+    offsets[index] = texel * static_cast<f32>(i);
     offsets[index + 1] = 0.0f;
     f32 &weight = offsets[index + 2];
     weight = unknown001(static_cast<f32>(i), 0.0f, rho);
@@ -109,12 +110,13 @@ void DrPixlPostObj::getSampleOffsets_GaussBlur_Horizontally(f32 width, f32 heigh
 
 // Same as getSampleOffsets_GaussBlur_Horizontally, 0x7100851ed8.
 void DrPixlPostObj::getSampleOffsets_GaussBlur_Verticaly(f32 width, f32 height, int count, f32 *offsets, f32 multiplier, f32 rho) {
+  f32 texel = 1.0f / height;
   f32 sum = 0.0f;
   int taps = 0;
   int index = 0;
   for (int i = -count; i <= count; i++) {
     offsets[index] = 0.0f;
-    offsets[index + 1] = 1.0f / height * static_cast<f32>(i);
+    offsets[index + 1] = texel * static_cast<f32>(i);
     f32 &weight = offsets[index + 2];
     weight = unknown001(static_cast<f32>(i), 0.0f, rho);
     sum += weight;
