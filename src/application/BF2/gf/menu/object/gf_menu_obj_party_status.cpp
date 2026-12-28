@@ -194,9 +194,10 @@ static const u32 unknown004[] = {4, 0x40, 0x80};
 // The game's first parameter (x1) is never read. `slot` and `params` are the game's two loads of the event (ldr w21 / ldr x20, 0x71004aebd0), made before the
 // isExitDriver call (0x71004aebe0): without `slot` the shifts reload event.unknown10 after the call (32 instructions), without `params` the parameters are
 // loaded after the call and `flags` is stored twice.
+// `params` is declared first: the copy inlined in MainListener::reciveEvent loads it first (0x71004aea00).
 void GfMenuObjPartyStatus::reciveHpEvent(u32 handle, const ui::EventData &event, int &flags) {
-  u32 slot = event.unknown10;
   u64 params = event.unknown08_u64;
+  u32 slot = event.unknown10;
   if (GfMenuObjUtil::isExitDriver(slot - 1)) {
     flags |= 1 << slot;
   } else {
@@ -529,6 +530,94 @@ void GfMenuObjPartyStatus::setupComboReq(const ui::UIObjectAcc &acc, u16 index, 
   if (index == 0) {
     bool isDisp = GfDataParty::getDriver(index) == 1 && GfDataDriver::getBlade(1, -1) == BLADE_HOMURI;
     ui::UIObjectAcc(acc.unknown10, "IMG_combo_req2_sp@01").setDisp(isDisp);
+  }
+}
+
+void GfMenuObjPartyStatus::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    unknown0c = -1;
+    unknown10.unknown00 = 0;
+    break;
+  case 0xd: {
+    if ((event.unknown0c & 0x1000) == 0) {
+      break;
+    }
+    m_menuObjPartyStatus->reciveHpEvent(acc.unknown10, event, unknown18);
+    if (unknown18 != 0) {
+      if (unknown10.unknown007() != 0 && unknown14 == 0) {
+        int member = m_menuObjPartyStatus->openPartyStatus(acc.unknown10, unknown0c);
+        if (member != -1) {
+          unknown0c = member;
+        }
+        unknown14 = 1;
+      }
+      break;
+    }
+    if (unknown10.unknown006(2) || unknown14 == 0) {
+      break;
+    }
+    if (!m_menuObjPartyStatus->unknown3c) {
+      m_menuObjPartyStatus->closePartyStatus(acc.unknown10, unknown0c);
+      unknown14 = 0;
+    }
+    break;
+  }
+  case 0x21: {
+    int type = event.unknown08;
+    if (unknown14 == 0) {
+      if (type != 1 && unknown18 == 0) {
+        unknown10.unknown00 = 1;
+      } else {
+        int member = m_menuObjPartyStatus->openPartyStatus(acc.unknown10, unknown0c);
+        if (member != -1) {
+          unknown0c = member;
+        }
+        unknown14 = 1;
+      }
+    }
+    if (unknown14 != 0) {
+      unknown10.unknown00 = type == 1 ? 3 : 1;
+    }
+    unknown10.unknown008(4, false);
+    break;
+  }
+  case 0x22: {
+    int type = event.unknown08;
+    if (unknown14 == 1 && (type == 1 || (unknown18 == 0 && !m_menuObjPartyStatus->unknown3c))) {
+      m_menuObjPartyStatus->closePartyStatus(acc.unknown10, unknown0c);
+      unknown14 = 0;
+    }
+    if (type == 1) {
+      unknown10.unknown00 = 0;
+    } else {
+      unknown10.unknown00 = (unknown10.unknown007() & ~6) | 4;
+    }
+    break;
+  }
+  case 0x109: {
+    u32 slot = event.unknown08;
+    if (event.unknown0c == 0 || GfGameParty::getHandleDriver(slot - 1) == unknown020) {
+      unknown18 &= ~(1 << slot);
+    }
+    break;
+  }
+  case 0x110: {
+    int type = event.unknown08;
+    m_menuObjPartyStatus->unknown3c = type == 1;
+    if (type == 1 || !unknown10.unknown006(4) || unknown14 != 1 || unknown18 != 0) {
+      break;
+    }
+    if (!m_menuObjPartyStatus->unknown3c) {
+      m_menuObjPartyStatus->closePartyStatus(acc.unknown10, unknown0c);
+      unknown14 = 0;
+    }
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
   }
 }
 

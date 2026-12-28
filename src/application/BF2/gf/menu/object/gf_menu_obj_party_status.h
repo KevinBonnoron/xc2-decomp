@@ -18,10 +18,29 @@ class GfMenuObjPartyStatus : public GfMenuObject {
 public:
   class MainListener : public ui::UIObjectListener {
   public:
-    MainListener(GfMenuObjPartyStatus *owner) : _0c(), m_menuObjPartyStatus(owner) {}
+    MainListener(GfMenuObjPartyStatus *owner) : unknown0c(0), unknown10(), unknown14(0), unknown18(0), m_menuObjPartyStatus(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x1c - 0x0c];                        // Actively zero-initialized unknown byte range, NOT padding; original name/role unknown.
+    int unknown0c; // Inferred role: handle returned by openPartyStatus; original member name unknown.
+    // Inferred role: state bits, a type of its own as event::AreaeffManager::Flags; original names unknown. The game reads unknown10 and unknown14 with two loads (0x71004aeb50, 0x71004aeb60);
+    // as a u32 or read without a method, clang merges them (4 wrong targets).
+    struct unknown005 {
+      bool unknown006(u32 flag) const { return (unknown00 & flag) != 0; } // Inferred role: tells whether a bit is set; original name unknown.
+      u32 unknown007() const { return unknown00; }                        // Inferred role: gives the bits; original name unknown.
+
+      // Inferred role: sets or clears a bit; original name unknown.
+      void unknown008(u32 flag, bool isSet) {
+        if (isSet) {
+          unknown00 |= flag;
+        } else {
+          unknown00 &= ~flag;
+        }
+      }
+
+      u32 unknown00; // Inferred role: bits; original member name unknown.
+    } unknown10;
+    int unknown14;                              // Inferred role: opened; original member name unknown.
+    int unknown18;                              // Inferred role: bit set of the slots whose driver is out; original member name unknown.
     GfMenuObjPartyStatus *m_menuObjPartyStatus; // Inferred role: owner; original member name unknown.
   };
 
@@ -73,6 +92,10 @@ static_assert(offsetof(GfMenuObjPartyStatus, unknown30) == 0x30, "");
 static_assert(offsetof(GfMenuObjPartyStatus, unknown3c) == 0x3c, "");
 static_assert(offsetof(GfMenuObjPartyStatus, unknown40) == 0x40, "");
 static_assert(sizeof(GfMenuObjPartyStatus) == 0x50, "");
+static_assert(offsetof(GfMenuObjPartyStatus::MainListener, unknown0c) == 0x0c, "");
+static_assert(offsetof(GfMenuObjPartyStatus::MainListener, unknown10) == 0x10, "");
+static_assert(offsetof(GfMenuObjPartyStatus::MainListener, unknown14) == 0x14, "");
+static_assert(offsetof(GfMenuObjPartyStatus::MainListener, unknown18) == 0x18, "");
 static_assert(offsetof(GfMenuObjPartyStatus::MainListener, m_menuObjPartyStatus) == 0x20, "");
 static_assert(sizeof(GfMenuObjPartyStatus::MainListener) == 0x28, "");
 static_assert(offsetof(GfMenuObjPartyStatus::ComboReqListener, unknown0c) == 0x0c, "");
