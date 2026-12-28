@@ -296,6 +296,69 @@ bool BattleCharacter::GetTargetPosDirection(const mm::Vec3 &position, mm::Vec3 &
   return true;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: gives the parameter of the character of the same side which shows the kizuna line; false when there is no other character or no parameter. Its user is
+// BattleCharacter::IsDead (0x7100021aac). Forms tried: written in IsDead (10 wrong targets), a static function (the handle is read before the list is cleared, 2 rows),
+// about 60 forms of the result, of the search and of the function around it.
+inline bool BattleCharacter::findKizunaLineParameter(const CharacterParameter *&parameter) const {
+  mm::mtl::FixedVector<u8, 90> list;
+  Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_EXCLUDE_BLADE | Utility::CHARACTER_LIST_EXCLUDE_SELF);
+  if (list.empty()) {
+    return false;
+  }
+  parameter = nullptr;
+  CharacterManager *characterManager = CharacterManager::get();
+  for (u8 id : list) {
+    const BattleCharacter *character = characterManager->GetCharacterConst(id);
+    if (character->unknownf92_5) {
+      parameter = character->GetCharacterParameterConst(true);
+      break;
+    }
+  }
+  return parameter != nullptr;
+}
+
+bool BattleCharacter::IsDead(u32 flags) const {
+  if (!(flags & DEAD_CHECK_IGNORE_CHAIN_ATTACK) && ChainAttackManager::get()->IsProc(true) && !ChainAttackManager::get()->IsResult() && ChainAttackManager::get()->unknown08 == unknown118) {
+    return false;
+  }
+
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter != nullptr) {
+    if (m_battle) {
+      if ((unknown1106_7 && IsEnemy()) || unknownf8f_0 || unknownf8f_2 || unknownf8f_4 || unknownf93_2) {
+        return true;
+      }
+      if (unknownf85 != 0) {
+        return false;
+      }
+    }
+    if (parameter->m_invalidTarget) {
+      if (parameter->unknown5df_6 || BladeChangeManager::get()->IsRegister(unknown118)) {
+        return false;
+      }
+      const BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+      if (buddy == nullptr || buddy->IsDead(0)) {
+        return true;
+      }
+    } else {
+      if (parameter->IsInvalidTarget() && !findKizunaLineParameter(parameter)) {
+        return true;
+      }
+      u32 hp = parameter->GetHP();
+      u32 limit = 0;
+      if (!(flags & 1) && parameter->unknown5a4 != 0) {
+        limit = static_cast<u32>(parameter->GetMaxHP() * (parameter->unknown5a4 * 0.01f));
+      }
+      if (hp <= limit) {
+        return true;
+      }
+    }
+    return false;
+  }
+  return true;
+}
+
 bool BattleCharacter::IsControlCharacterGroup() const {
   if (unknownf8c_3) {
     return unknownf8c_2;

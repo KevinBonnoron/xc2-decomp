@@ -1279,6 +1279,7 @@ private:
   void unknown016();
   void unknown017();
   int unknown018() const;
+  bool findKizunaLineParameter(const CharacterParameter *&parameter) const;
 };
 
 static_assert(sizeof(BattleCharacter::DIRECT_DAMAGE_DATA) == 0x18, "");
