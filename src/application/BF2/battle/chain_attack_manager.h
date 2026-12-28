@@ -26,6 +26,7 @@ public:
     STATE_NONE = 0,
     STATE_START_WAIT = 1,
     STATE_SELECT_ACTION = 9,
+    STATE_UNKNOWN_22 = 22, // Inferred role: state rejected by ElementalBurst; original name unknown.
     STATE_RESULT = 51,
   };
 
@@ -101,36 +102,38 @@ public:
   u8 _10[0x20 - 0x10];
   mm::mtl::FixedVector<DROP_ITEM_DATA, 32> unknown20; // Inferred role: drop items; original member name unknown.
   u8 _1830[0x192c - 0x1830];
-  f32 unknown192c; // Inferred role: bonus rate time; original member name unknown.
-  u32 unknown1930; // Inferred role: total damage; original member name unknown.
-  u8 _1934[0x1938 - 0x1934];
+  f32 unknown192c;                               // Inferred role: bonus rate time; original member name unknown.
+  u32 unknown1930;                               // Inferred role: total damage; original member name unknown.
+  u32 unknown1934;                               // Inferred role: elemental burst slow id; original member name unknown.
   mm::mtl::IntrusivePtr<fw::Camera> unknown1938; // Inferred role: direction camera; original member name unknown.
   u8 _1940[0x1958 - 0x1940];
   mm::mtl::IntrusivePtr<fw::Camera> unknown1958; // Inferred role: result camera; original member name unknown.
   u8 _1960[0x1974 - 0x1960];
   SP_ATTACK_DATA unknown1974[3]; // Inferred role: SP attacks; original member name unknown.
-  u16 unknown19c8;               // Inferred role: party gauge shown by the result; original member name unknown.
-  u8 _19ca[0x19cc - 0x19ca];
-  u16 unknown19cc; // Inferred role: damage rate; original member name unknown.
-  u8 unknown19ce;  // Inferred role: state; original member name unknown.
-  u8 _19cf[0x19d1 - 0x19cf];
+  u16 unknown19c8;               // Inferred role: party gauge, accumulated by ElementalBurst and shown by the result; original member name unknown.
+  u16 unknown19ca;               // Inferred role: elemental burst attribute flags; original member name unknown.
+  u16 unknown19cc;               // Inferred role: damage rate; original member name unknown.
+  u8 unknown19ce;                // Inferred role: state; original member name unknown.
+  u8 unknown19cf;                // Role and original member name unknown; compared with 8 before opening the round extend menu.
+  u8 _19d0;
   u8 unknown19d1;    // Inferred role: group index; original member name unknown.
   u8 unknown19d2[3]; // Inferred role: groups; original member name unknown.
   u8 unknown19d5;    // Inferred role: group count; original member name unknown.
   u8 unknown19d6[9]; // Inferred role: order attributes; original member name unknown.
   u8 unknown19df;    // Inferred role: burst count; original member name unknown.
-  u8 _19e0[0x19e1 - 0x19e0];
-  u8 unknown19e1; // Role and original member name unknown.
-  u8 unknown19e2; // Role and original member name unknown.
-  u8 unknown19e3; // Role and original member name unknown.
+  u8 unknown19e0;    // Inferred role: elemental burst count used for the Bdat row and the round extend check; original member name unknown.
+  u8 unknown19e1;    // Role and original member name unknown.
+  u8 unknown19e2;    // Role and original member name unknown.
+  u8 unknown19e3;    // Role and original member name unknown.
   u16 : 1;
   u16 unknown19e4_1 : 1; // Inferred role: the bonus was applied; original member name unknown.
-  u16 unknown19e4_2 : 1; // Role and original member name unknown.
+  u16 unknown19e4_2 : 1; // Inferred role: party gauge is full (300); original member name unknown.
   u16 : 1;
-  u16 unknown19e4_4 : 1; // Inferred role: start full burst; original member name unknown.
+  u16 unknown19e4_4 : 1; // Inferred role: the elemental burst narration was played this update; original member name unknown.
   u16 : 1;
   u16 unknown19e4_6 : 1; // Inferred role: the SP gauges come from the chain attack; original member name unknown.
-  u16 : 9;
+  u16 unknown19e4_7 : 1; // Inferred role: round extend menu opened; original member name unknown.
+  u16 : 8;
 };
 
 static_assert(sizeof(ChainAttackManager::DROP_ITEM_DATA) == 0xc0, "");
@@ -148,11 +151,16 @@ static_assert(offsetof(ChainAttackManager, unknown08) == 0x8, "");
 static_assert(offsetof(ChainAttackManager, unknown20) == 0x20, "");
 static_assert(offsetof(ChainAttackManager, unknown192c) == 0x192c, "");
 static_assert(offsetof(ChainAttackManager, unknown1930) == 0x1930, "");
+static_assert(offsetof(ChainAttackManager, unknown1934) == 0x1934, "");
 static_assert(offsetof(ChainAttackManager, unknown1938) == 0x1938, "");
 static_assert(offsetof(ChainAttackManager, unknown1958) == 0x1958, "");
 static_assert(offsetof(ChainAttackManager, unknown1974) == 0x1974, "");
+static_assert(offsetof(ChainAttackManager, unknown19ca) == 0x19ca, "");
 static_assert(offsetof(ChainAttackManager, unknown19cc) == 0x19cc, "");
 static_assert(offsetof(ChainAttackManager, unknown19ce) == 0x19ce, "");
+static_assert(offsetof(ChainAttackManager, unknown19cf) == 0x19cf, "");
+static_assert(offsetof(ChainAttackManager, unknown19df) == 0x19df, "");
+static_assert(offsetof(ChainAttackManager, unknown19e0) == 0x19e0, "");
 static_assert(offsetof(ChainAttackManager, unknown19d1) == 0x19d1, "");
 static_assert(offsetof(ChainAttackManager, unknown19d2) == 0x19d2, "");
 static_assert(offsetof(ChainAttackManager, unknown19d5) == 0x19d5, "");
