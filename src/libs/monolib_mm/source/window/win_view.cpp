@@ -459,6 +459,21 @@ mm::Pnt<int> WinView::getAbsPos(bool isBack) const {
   return mm::Pnt<int>(framePos.x + offset.x, framePos.y + offset.y);
 }
 
+mm::Pnt<int> WinView::getClientAbsPos(bool isBack) const {
+  if (unknown3b8 & 1) {
+    const mm::Pnt<int> &origin = unknown1b8.m_front->m_winViewPort.unknown18;
+    return mm::Pnt<int>(origin.x, origin.y);
+  }
+  const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
+  mm::Pnt<int> pos = getFrameAbsPos(isBack);
+  mm::Pnt<int> offset = info->m_winViewFrame.getFrame2ViewOffset();
+  int x = pos.x + offset.x;
+  int y = pos.y + offset.y;
+  pos.x = x;
+  pos.y = y;
+  return mm::Pnt<int>(pos.x + info->m_winViewPort.unknown18.x, pos.y + info->m_winViewPort.unknown18.y);
+}
+
 // Intersects the rect with the view rect, then with every ancestor (tail call). The result is filled field by field: assigning a whole mm::Rect<int> measures 27 schedule rows
 // apart from the game (1.0.0: 0x7100767328, 121 instructions).
 void WinView::normalizeAbsRect(mm::Rect<int> &rect, bool isBack) const {

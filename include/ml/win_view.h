@@ -89,6 +89,7 @@ public:
   mm::Rect<int> getScissorAbsRect(bool isBack) const;
   mm::Rect<int> getSplitRect(const WinView *view, bool isBack) const;
   mm::Rect<int> getClientSplitRect(const WinView *view, bool isBack) const;
+  mm::Pnt<int> getClientAbsPos(bool isBack) const;
   mm::Rect<int> getClientAbsRect(bool isBack) const;
   mm::Rect<int> getClientScissorAbsRect(bool isBack) const;
   mm::Rect<int> getClientScissorRect(bool isBack) const;
