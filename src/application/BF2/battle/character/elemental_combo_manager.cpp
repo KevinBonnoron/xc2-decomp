@@ -534,6 +534,136 @@ void ElementalComboManager::MoveBallEffect(int attribute, f32 time) {
   ball.unknown00 = position;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: adds the damage to the resistant attribute, breaks it at the maximum and returns the new total.
+// Single user: ResistantAttrBreakDamage (0x710006d6e8). Forms tried: returning int (15 shapes of the body, 368/368, 4 to 7 words), the element by reference (6 shapes, 164
+// words or worse).
+static u8 addResistantAttrDamage(int total, int attribute, int damage, int maximum, int &flags, CharacterParameter *parameter, int isAll, bool &isDamaged, int &count) {
+  int value = total + damage;
+  if (value >= maximum) {
+    parameter->unknown59e &= ~(1 << attribute);
+    flags = parameter->unknown59e;
+    ChainAttackManager::get()->ElementalBurst(attribute, !isAll);
+    count++;
+    value = 0;
+  } else {
+    isDamaged = true;
+  }
+  return value;
+}
+
+int ElementalComboManager::ResistantAttrBreakDamage(int attribute, BattleCharacter *attacker, bool isChain) {
+  int first = attribute;
+  int last = attribute;
+  int damage = 1;
+  bool isEvery = false;
+  u8 isAll = 0;
+  if (attribute < 0) {
+    isAll = 1;
+    last = ATTRIBUTE_COUNT;
+    damage = 0xffffff;
+    isEvery = true;
+    first = 1;
+  } else if (attribute == ATTRIBUTE_COUNT + 1) {
+    last = ATTRIBUTE_COUNT;
+    isEvery = true;
+    first = 1;
+  } else if (isChain) {
+    if (static_cast<u32>(attribute) > ATTRIBUTE_COUNT || !ChainAttackManager::get()->IsProc(true)) {
+      return 0;
+    }
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+    if (character == nullptr) {
+      return 0;
+    }
+    const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+    if (parameter == nullptr) {
+      return 0;
+    }
+    int anti = Utility::GetAntiAttribute(attribute);
+    if (anti >= 0) {
+      damage = (parameter->unknown59e & (1 << anti)) != 0 ? 2 : 1;
+    }
+  }
+
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+  CharacterParameter *parameter = character->GetCharacterParameter(true);
+  bool isDamaged = false;
+  int count = 0;
+  int maximum = BtlSystemBalanceAccess::get()->unknown40;
+  int flags = parameter->unknown59e;
+  for (int i = first; i <= last; i++) {
+    int target = i;
+    if (!isEvery) {
+      if (damage == 2) {
+        target = Utility::GetAntiAttribute(i);
+      } else {
+        if (flags == 0) {
+          continue;
+        }
+        u8 list[ATTRIBUTE_COUNT + 1];
+        int num = 0;
+        if (attacker->SatisfyEnhanceCondition(366, 0, 0.0f, nullptr, true) > 0.0f) {
+          int most = 0;
+          for (int k = 1; k <= ATTRIBUTE_COUNT; k++) {
+            if ((flags & (1 << k)) != 0) {
+              if (unknownaa7[k - 1] != most) {
+                if (unknownaa7[k - 1] > most) {
+                  list[0] = k;
+                  num = 1;
+                  most = unknownaa7[k - 1];
+                }
+              } else {
+                list[num] = k;
+                num++;
+              }
+            }
+          }
+        } else {
+          for (int k = 1; k <= ATTRIBUTE_COUNT; k++) {
+            if ((flags & (1 << k)) != 0) {
+              list[num] = k;
+              num++;
+            }
+          }
+        }
+        if (num == 1) {
+          target = list[0];
+        } else {
+          target = num >= 1 ? list[ml::mtRand(num)] : 0;
+        }
+      }
+    }
+    if (target < 1) {
+      continue;
+    }
+
+    int amount = damage;
+    if (damage == 2 && attacker->SatisfyEnhanceCondition(364, 0, 0.0f, nullptr, true) > 0.0f) {
+      amount = maximum;
+    }
+    if ((flags & (1 << target)) != 0) {
+      unknownaa7[target - 1] = addResistantAttrDamage(unknownaa7[target - 1], target, amount, maximum, flags, parameter, isAll, isDamaged, count);
+    }
+    if (attacker != nullptr && isAll == 0 && attacker->CheckRandSatisfyEnhanceCondition(365, 0, 0.0f, nullptr)) {
+      int order = ChainAttackManager::get()->GetAttrOrder(target);
+      int other = ChainAttackManager::get()->GetOrderAttr(order - 1);
+      if (other != 0 && (flags & (1 << other)) != 0) {
+        unknownaa7[other - 1] = addResistantAttrDamage(unknownaa7[other - 1], other, amount, maximum, flags, parameter, isAll, isDamaged, count);
+      }
+      other = ChainAttackManager::get()->GetOrderAttr(order + 1);
+      if (other != 0 && (flags & (1 << other)) != 0) {
+        unknownaa7[other - 1] = addResistantAttrDamage(unknownaa7[other - 1], other, amount, maximum, flags, parameter, isAll, isDamaged, count);
+      }
+    }
+  }
+
+  if (isDamaged && ChainAttackManager::get()->IsProc(true) && ChainAttackManager::get()->unknown08 == unknown08) {
+    character->PlaySE(BTL_SE_HIT, 133, nullptr, true);
+  }
+  return count;
+}
+
 void ElementalComboManager::DeleteBallEffect(int attribute) {
   fw::EffectManager *effectManager = fw::EffectManager::get();
   if (effectManager == nullptr) {

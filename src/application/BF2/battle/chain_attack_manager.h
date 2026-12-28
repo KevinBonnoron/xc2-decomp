@@ -62,6 +62,7 @@ public:
   f32 GetDamageRate() const;
   int GetSpAttackLevel(int group) const;
   f32 GetSpAttackRecast(int group, int blade) const;
+  void ElementalBurst(int attribute, bool isBurst);
   int GetOrderAttr(int order) const;
   int GetAttrOrder(int attr) const;
   void RecoveryRecastAll(f32 recast);
