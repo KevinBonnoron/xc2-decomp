@@ -245,10 +245,10 @@ __attribute__((always_inline)) static inline void unknown004(Quat &rotation, con
     *components[largest] = root * 0.5f;
     f32 scale = 0.25f / (root * 0.5f);
     switch (largest) {
-    case 3:
-      rotation.x = scale * (matrix.rows[1][2] - matrix.rows[2][1]);
-      rotation.y = scale * (matrix.rows[2][0] - matrix.rows[0][2]);
-      rotation.z = scale * (matrix.rows[0][1] - matrix.rows[1][0]);
+    case 0:
+      rotation.y = scale * (matrix.rows[0][1] + matrix.rows[1][0]);
+      rotation.z = scale * (matrix.rows[2][0] + matrix.rows[0][2]);
+      rotation.w = scale * (matrix.rows[1][2] - matrix.rows[2][1]);
       break;
     case 1:
       rotation.x = scale * (matrix.rows[0][1] + matrix.rows[1][0]);
@@ -260,10 +260,10 @@ __attribute__((always_inline)) static inline void unknown004(Quat &rotation, con
       rotation.y = scale * (matrix.rows[1][2] + matrix.rows[2][1]);
       rotation.w = scale * (matrix.rows[0][1] - matrix.rows[1][0]);
       break;
-    default:
-      rotation.y = scale * (matrix.rows[0][1] + matrix.rows[1][0]);
-      rotation.z = scale * (matrix.rows[2][0] + matrix.rows[0][2]);
-      rotation.w = scale * (matrix.rows[1][2] - matrix.rows[2][1]);
+    case 3:
+      rotation.x = scale * (matrix.rows[1][2] - matrix.rows[2][1]);
+      rotation.y = scale * (matrix.rows[2][0] - matrix.rows[0][2]);
+      rotation.z = scale * (matrix.rows[0][1] - matrix.rows[1][0]);
       break;
     }
   }
