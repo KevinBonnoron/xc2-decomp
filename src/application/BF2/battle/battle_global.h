@@ -157,6 +157,7 @@ public:
   void UpdateProc(const fw::UpdateInfo &updateInfo);
   bool IsSlowProc(u32 slow) const;
   bool RegisterUniteComboDirection(gf::GF_OBJ_HANDLE *handle, int unite, int combo, int elementalCombo, int id, int damage, int time, int party, int damageNum, int timeNum, int partyNum);
+  void UpdateUniteComboDirection(const fw::UpdateInfo &updateInfo);
   void StartUniteComboDirection();
   void DeleteUniteComboDirection();
   void DeleteSlowAll();
@@ -285,11 +286,27 @@ public:
     u32 unknown5b18[2];                            // Inferred role: slow effect ids; original member name unknown.
     u32 unknown5b20;                               // Inferred role: elemental combo slow id; original member name unknown.
   };
-  unknown005 unknown5af0;         // Inferred role: elemental combo state; original member name unknown.
-  gf::GF_OBJ_HANDLE *unknown5b28; // Inferred role: unite combo target; original member name unknown.
-  u8 _5b30[0x5b38 - 0x5b30];
+  unknown005 unknown5af0;                        // Inferred role: elemental combo state; original member name unknown.
+  gf::GF_OBJ_HANDLE *unknown5b28;                // Inferred role: unite combo target; original member name unknown.
+  gf::GF_OBJ_HANDLE *unknown5b30;                // Inferred role: unite combo direction character handle; original member name unknown.
   mm::mtl::IntrusivePtr<fw::Camera> unknown5b38; // Inferred role: unite combo camera; original member name unknown.
-  u8 _5b40[0x5b5f - 0x5b40];
+  u32 unknown5b40;                               // Inferred role: unite combo direction slow id; original member name unknown.
+  f32 unknown5b44;                               // Inferred role: unite combo direction timer; original member name unknown.
+  f32 unknown5b48;                               // Inferred role: unite combo direction wait time; original member name unknown.
+  f32 unknown5b4c;                               // Inferred role: unite combo direction start wait timer; original member name unknown.
+  s16 unknown5b50;                               // Inferred role: unite combo direction target id; original member name unknown.
+  u16 unknown5b52;                               // Inferred role: unite combo damage bonus; original member name unknown.
+  u16 unknown5b54;                               // Inferred role: unite combo time bonus; original member name unknown.
+  u16 unknown5b56;                               // Inferred role: unite combo party bonus; original member name unknown.
+  u16 unknown5b58_0 : 5;                         // Inferred role: unite combo damage bonus count; original member name unknown.
+  u16 unknown5b58_5 : 5;                         // Inferred role: unite combo time bonus count; original member name unknown.
+  u16 unknown5b58_10 : 5;                        // Inferred role: unite combo party bonus count; original member name unknown.
+  u16 : 1;
+  u8 unknown5b5a;   // Inferred role: combo id; original member name unknown.
+  u8 unknown5b5b;   // Inferred role: elemental combo id; original member name unknown.
+  u8 unknown5b5c;   // Inferred role: unite combo id; original member name unknown.
+  u8 unknown5b5d;   // Inferred role: unite combo direction bdat row; original member name unknown.
+  u8 unknown5b5e;   // Inferred role: unite combo direction shown flags; original member name unknown.
   bool unknown5b5f; // Inferred role: unite combo direction; original member name unknown.
   f32 unknown5b60;  // Inferred role: rate added by enhance 321; original member name unknown.
   u8 _5b64[0x5b68 - 0x5b64];
@@ -389,8 +406,12 @@ static_assert(offsetof(BattleGlobal, unknown5aa8) == 0x5aa8, "");
 static_assert(offsetof(BattleGlobal, unknown5ab0) == 0x5ab0, "");
 static_assert(offsetof(BattleGlobal, unknown5ac0) == 0x5ac0, "");
 static_assert(offsetof(BattleGlobal, unknown5b28) == 0x5b28, "");
+static_assert(offsetof(BattleGlobal, unknown5b30) == 0x5b30, "");
 static_assert(sizeof(BattleGlobal::unknown005) == 0x38, "");
 static_assert(offsetof(BattleGlobal, unknown5b38) == 0x5b38, "");
+static_assert(offsetof(BattleGlobal, unknown5b40) == 0x5b40, "");
+static_assert(offsetof(BattleGlobal, unknown5b50) == 0x5b50, "");
+static_assert(offsetof(BattleGlobal, unknown5b5a) == 0x5b5a, "");
 static_assert(offsetof(BattleGlobal, unknown5b5f) == 0x5b5f, "");
 static_assert(offsetof(BattleGlobal, unknown5b68) == 0x5b68, "");
 static_assert(offsetof(BattleGlobal, unknown5b88) == 0x5b88, "");

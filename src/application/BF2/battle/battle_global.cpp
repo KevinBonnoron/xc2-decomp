@@ -10,9 +10,12 @@
 #include "battle/shake_camera_manager.h"
 #include "battle/talk_manager_battle.h"
 #include "battle/ui_manager_battle.h"
+#include "battle/utility_battle.h"
 #include "bdat.h"
 #include "framework/dynamics/dynamics_updater.h"
 #include "framework/effect/effect_manager.h"
+#include "fw/fw_update_info.h"
+#include "gf/camera/fusion_combo/gf_camera_fusion_combo.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_manager.h"
@@ -23,8 +26,10 @@
 #include "gf/object/component/gf_com_dynamics.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_handle.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/rtti.h"
 
 namespace fw {
 enum SoundCategory : int;
@@ -196,6 +201,201 @@ void BattleGlobal::InitializeDebuffFlag() {
     }
   }
   unknown5b88 = flags;
+}
+
+bool BattleGlobal::RegisterUniteComboDirection(gf::GF_OBJ_HANDLE *handle, int unite, int combo, int elementalCombo, int id, int damage, int time, int party, int damageNum, int timeNum, int partyNum) {
+  if (!BattleGlobal::get()->unknown65de_0 || unknown08 != handle) {
+    return false;
+  }
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(id);
+  if (character == nullptr) {
+    return false;
+  }
+  if (unknown65df_0 || unknown5af0.unknown5b00.get() != nullptr) {
+    if (unknown5af0.unknown5af0 != handle) {
+      return false;
+    }
+    if (DataManager::get()->unknown132a0 != character->GetGroupIndex()) {
+      return false;
+    }
+  } else if (!character->IsControlCharacterGroup()) {
+    return false;
+  }
+  BattleCharacter *handleCharacter = CharacterManager::get()->GetCharacterConst(handle);
+  if (handleCharacter == nullptr || handleCharacter->GetCharacterParameterConst(true) == nullptr) {
+    return false;
+  }
+  DeleteUniteComboDirection();
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_UNITE_COMBO);
+  u8 direction = static_cast<u8>(Bdat::getValCheck(bdat, "Direction", unite, 1));
+  unknown5b50 = static_cast<s16>(id);
+  unknown5b52 = static_cast<u16>(damage);
+  unknown5b54 = static_cast<u16>(time);
+  unknown5b56 = static_cast<u16>(party);
+  unknown5b58_0 = damageNum;
+  unknown5b58_5 = timeNum;
+  unknown5b58_10 = partyNum;
+  unknown5b5c = static_cast<u8>(unite);
+  unknown5b5a = static_cast<u8>(combo);
+  unknown5b5b = static_cast<u8>(elementalCombo);
+  unknown5b5d = direction;
+  unknown5b28 = handle;
+  return true;
+}
+
+void BattleGlobal::StartUniteComboDirection() {
+  if (unknown5b5f) {
+    return;
+  }
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown5b50);
+  if (character == nullptr) {
+    DeleteUniteComboDirection();
+    return;
+  }
+  DeleteElementalComboCamera();
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_UCDIRECT);
+  u8 direction = unknown5b5d;
+  u8 cameraType = static_cast<u8>(Bdat::getValCheck(bdat, "Camera", direction, 1));
+  gf::GF_OBJ_HANDLE *cameraHandle = nullptr;
+  gf::GF_OBJ_HANDLE *handle = nullptr;
+  gf::FusionComboCamera::Mode mode = gf::FusionComboCamera::MODE_UNKNOWN_0;
+  bool createCamera = false;
+  if (cameraType == 1) {
+    cameraHandle = character->unknown118;
+    handle = unknown5b28;
+    createCamera = true;
+  } else if (cameraType == 2) {
+    handle = unknown5b28;
+    cameraHandle = handle;
+    mode = gf::FusionComboCamera::MODE_UNKNOWN_1;
+    createCamera = true;
+  }
+  if (createCamera) {
+    mm::mtl::IntrusivePtr<fw::Camera> camera = gf::FusionComboCamera::create(cameraHandle, handle, mode);
+    if (camera.get() != nullptr) {
+      fw::CameraManager::get()->unknown20[0].push(camera, 0.0f);
+      unknown5b38 = camera;
+      unknown5b48 = static_cast<f32>(static_cast<u8>(Bdat::getValCheck(bdat, "Waitf", direction, 1))) * (1.0f / 30.0f);
+      BattleCharacter *target = CharacterManager::get()->GetCharacterConst(handle);
+      if (target != nullptr) {
+        target->unknownf83 |= 1;
+        unknown5b30 = handle;
+      }
+    }
+  }
+  f32 slow = mm::max(0.01f, static_cast<f32>(static_cast<u8>(Bdat::getValCheck(bdat, "Slow", direction, 1))) * 0.01f);
+  int slowf = static_cast<u8>(Bdat::getValCheck(bdat, "Slowf", direction, 1));
+  s16 time = static_cast<s16>(slowf);
+  if (slowf == 0 && unknown5b38.get() == nullptr) {
+    slowf = static_cast<u8>(Bdat::getValCheck(bdat, "Waitf", direction, 1));
+    time = static_cast<s16>(slowf);
+  }
+  f32 slowTime = time != 0 ? static_cast<f32>(time) * (1.0f / 30.0f) : -1.0f;
+  unknown5b40 = RegisterSlow(slow, slowTime, 0.0f);
+  unknown5b5f = true;
+}
+
+void BattleGlobal::UpdateUniteComboDirection(const fw::UpdateInfo &updateInfo) {
+  if (unknown5b28 == gf::unknown020) {
+    return;
+  }
+  if (unknown5b5f) {
+    unknown5b44 += updateInfo.unknown00 * 30.0f;
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_UCDIRECT);
+    u8 direction = unknown5b5d;
+    f32 times[3];
+    times[0] = static_cast<f32>(static_cast<u8>(Bdat::getValCheck(bdat, "UIStartf", direction, 1)));
+    times[1] = static_cast<f32>(static_cast<u8>(Bdat::getValCheck(bdat, "UIEndf", direction, 1)));
+    times[2] = static_cast<f32>(static_cast<u8>(Bdat::getValCheck(bdat, "Voicef", direction, 1)));
+    times[1] += times[0];
+    for (int stage = 0; stage < 3; stage++) {
+      u8 mask = static_cast<u8>(1 << stage);
+      if ((mask & unknown5b5e) != 0) {
+        continue;
+      }
+      if (unknown5b44 < times[stage]) {
+        continue;
+      }
+      if (stage == 0) {
+        u8 cameraType = static_cast<u8>(Bdat::getValCheck(bdat, "Camera", direction, 1));
+        if (!cameraType) {
+          BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown5b28);
+          const CharacterParameter *parameter = character != nullptr ? character->GetCharacterParameterConst(true) : nullptr;
+          if (parameter != nullptr) {
+            mm::Vec3 position;
+            Misc::GetObjectTransform(unknown5b28, position, Misc::TRANS_TYPE_POSITION);
+            position.y += parameter->unknown38;
+            UIManager::get()->DispUniteComboUI(position, unknown5b5a, unknown5b5b);
+          }
+        } else {
+          UIManager::get()->DispUniteComboUI(unknown5b5a, unknown5b5b, unknown5b52, unknown5b54, unknown5b56, unknown5b58_0, unknown5b58_5, unknown5b58_10);
+        }
+      } else if (stage == 2) {
+        TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_1, unknown5b5b, unknown5b5a);
+      }
+      unknown5b5e |= mask;
+    }
+    bool deleteDirection = false;
+    if (unknown5b38.get() != nullptr) {
+      if (!mm::mtl::dynamicCast<gf::FusionComboCamera>(unknown5b38.get())->isPlayEnd()) {
+        return;
+      }
+      unknown5b48 -= updateInfo.unknown00;
+      deleteDirection = unknown5b48 <= 0.0f;
+    } else {
+      deleteDirection = unknown5b40 == 0 || GetSlowProcDataConst(unknown5b40) == nullptr;
+    }
+    if (!deleteDirection) {
+      return;
+    }
+  } else {
+    if (unknown65df_0 || unknown5af0.unknown5b00.get() != nullptr) {
+      return;
+    }
+    unknown5b4c += updateInfo.unknown04;
+    if (unknown5b4c >= 6.0f) {
+      StartUniteComboDirection();
+    }
+    return;
+  }
+  if (unknown5b5c >= 3) {
+    Utility::SomebodyPraise(unknown5b50, false, false);
+  }
+  DeleteUniteComboDirection();
+}
+
+void BattleGlobal::DeleteUniteComboDirection() {
+  if (unknown5b38.get() != nullptr) {
+    fw::CameraManager::get()->unknown20[0].pop(unknown5b38, 0.0f);
+    unknown5b38 = nullptr;
+  }
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown5b30);
+  if (character != nullptr) {
+    character->unknownf83 &= 0xfe;
+  }
+  if (unknown5b40 != 0) {
+    DeleteSlow(unknown5b40);
+  }
+  unknown5b28 = gf::unknown020;
+  unknown5b30 = gf::unknown020;
+  unknown5b38 = nullptr;
+  unknown5b40 = 0;
+  unknown5b44 = 0.0f;
+  unknown5b48 = 0.0f;
+  unknown5b4c = 0.0f;
+  unknown5b50 = -1;
+  unknown5b52 = 0;
+  unknown5b54 = 0;
+  unknown5b56 = 0;
+  unknown5b58_0 = 0;
+  unknown5b58_5 = 0;
+  unknown5b58_10 = 0;
+  unknown5b5a = 0;
+  unknown5b5b = 0;
+  unknown5b5c = 0;
+  unknown5b5d = 0;
+  unknown5b5e = 0;
+  unknown5b5f = 0;
 }
 
 void BattleGlobal::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUpdateProc(updateInfo); }
