@@ -22,6 +22,7 @@
 #include "gf/gf_allocator.h"
 #include "gf/gf_pause.h"
 #include "gf/object/component/gf_com_transform.h"
+#include "gf/object/component/pc/gf_com_behavior_pc.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_append.h"
 #include "gf/object/gf_init_param.h"
@@ -1409,6 +1410,40 @@ void GfGameParty::setDebugData(u32, bool, bool) {}
 bool GfGameParty::isBtlLeaderDirver() { return GfObjUtil::isBattle(getLeaderDriver()); }
 
 GF_OBJ_HANDLE *GfGameParty::getLeaderDriver() { return getHandleDriver(getPartyId(getHandleByHierarchy(1))); }
+
+void GfGameParty::judgeRandomTalkWarp() {
+  GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
+  if (formation == nullptr) {
+    return;
+  }
+
+  bool isFar[GfGamePlayerFormation::PLAYER_UNKNOWN_6] = {};
+  GF_OBJ_HANDLE *leader = formation->unknown1a0[0].m_playerHandle;
+  for (u32 i = 1; i < GfGamePlayerFormation::PLAYER_UNKNOWN_6; i++) {
+    u32 follow = formation->unknown1a0[i].unknown00;
+    if (follow != PLAYER_ID_UNKNOWN_4294967295) {
+      if (formation->unknown1a0[follow].m_playerHandle == leader) {
+        isFar[i] = formation->isFarRandomTalk(formation->unknown1a0[i].m_playerHandle);
+      } else {
+        isFar[i] = isFar[follow];
+      }
+    }
+  }
+
+  for (u32 i = 1; i < GfGamePlayerFormation::PLAYER_UNKNOWN_6; i++) {
+    const mm::Vec3 &position = formation->unknown80[i];
+    if (isFar[i]) {
+      GfObj *obj = GfObjUtil::getObj(formation->unknown1a0[i].m_playerHandle);
+      if (obj != nullptr) {
+        MsgPcFieldWarp message;
+        message.m_transform = formation->getFollowTransform(formation->unknown1a0[i].unknown00);
+        message.m_transform.unknown00 = position;
+        message.unknown30 = false;
+        obj->sendMessage(obj, message);
+      }
+    }
+  }
+}
 
 bool GfGameParty::isExistMismatchScenarioMask(u32 partyId) {
   for (u32 memberPartyId = 0; memberPartyId < PARTY_UNKNOWN_3; memberPartyId++) {
