@@ -228,11 +228,11 @@ void DrPixlPostObj::setScaleShader(DrPixlRenderTarget *source) {
 }
 
 void DrPixlPostObj::setShaderBloom(DrShdDataObj *shader, grlib::CGLibUniformEtcUtility &uniform) {
-  int location0 = (shader->unknown38 + shader->unknown58)->getTextureLocation("b0");
-  int location1 = (shader->unknown38 + shader->unknown58)->getTextureLocation("b1");
-  int location2 = (shader->unknown38 + shader->unknown58)->getTextureLocation("b2");
-  int location3 = (shader->unknown38 + shader->unknown58)->getTextureLocation("b3");
-  int location4 = (shader->unknown38 + shader->unknown58)->getTextureLocation("b4");
+  int location0 = shader->unknown001()->getTextureLocation("b0");
+  int location1 = shader->unknown001()->getTextureLocation("b1");
+  int location2 = shader->unknown001()->getTextureLocation("b2");
+  int location3 = shader->unknown001()->getTextureLocation("b3");
+  int location4 = shader->unknown001()->getTextureLocation("b4");
   u32 ratOffset = uniform.unknown001("rat[0]");
   DrAPCache *apCache = m_drMan->m_drAPCache;
   apCache->beginTexSampling(2, 1);

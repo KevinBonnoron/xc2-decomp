@@ -48,6 +48,9 @@ public:
   static_assert(sizeof(block) == 0x14, "");
   static_assert(sizeof(result_triple_type) == 0x18, "");
 
+  DevFileDictionary(ALLOC *allocator)
+      : unknown00(nullptr), unknown08(nullptr), unknown10(nullptr), unknown18(nullptr), unknown20(nullptr), unknown28(0), unknown2c(0), unknown30(0), unknown34(0), unknown38(0), unknown3c(0),
+        unknown40(0), unknown44(false), unknown48(allocator) {}
   ~DevFileDictionary() { clear(false); }
 
   void clear(bool reuse);
