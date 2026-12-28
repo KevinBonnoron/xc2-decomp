@@ -1,9 +1,14 @@
 #include "gf/menu/adapter/gf_menu_pos_adapter.h"
 
+#include "fw/fw_transform.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/gf_menu_bdat.h"
+#include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_util.h"
+#include "gf/util/gf_util.h"
+#include "mm_math/mm_quat.h"
 #include "ui/ui_object_plugin.h"
 
 namespace gf {
@@ -124,6 +129,46 @@ GfMenuPosAdapter *GfMenuPosAdapter::createFixedPoint(u32 handle, const mm::Vec3 
 void GfMenuPosAdapter::changeReference(GF_OBJ_HANDLE *objHandle, const MenuOffset *menuOffset) { setup(objHandle, menuOffset); }
 
 void GfMenuPosAdapter::changeFixedPoint(const mm::Vec3 &pos) { unknown70 = pos; }
+
+void GfMenuPosAdapter::update(const fw::UpdateInfo &) {
+  GF_OBJ_HANDLE *handle = m_partyDriverConverter == nullptr ? m_GF_OBJ_HANDLE : m_partyDriverConverter->getGfObjHandle();
+  GfObjAcc acc(GfObjUtil::getObj(handle));
+  bool isDisp;
+  if (acc.isValid() && acc.isDisp(static_cast<OBJDISP>(0)) && acc.isValidTransform()) {
+    mm::Vec3 offset = unknown40;
+    mm::Vec3 rotated = acc.getWorldTransform().unknown10.rotate(offset);
+    fw::Transform transform;
+    if (unknown50.empty() || !acc.getBoneTransform(transform, unknown50.c_str())) {
+      transform = acc.getWorldTransform();
+    }
+    rotated *= acc.getModelScale();
+    unknown70 = rotated + transform.unknown00;
+    isDisp = true;
+  } else {
+    isDisp = unknown81;
+  }
+  mm::Vec3 screenPos;
+  bool isScreen = util::getScreenPos(screenPos, unknown70);
+  screenPos.x += unknown84.x;
+  screenPos.y += unknown84.y;
+  bool isVisible = false;
+  if (mm::isValidFloat(screenPos.x) && mm::isValidFloat(screenPos.y)) {
+    isVisible = isDisp && isScreen;
+    if (unknown82) {
+      setOffsetTargetPos(mm::Pnt<s16>(screenPos.x, screenPos.y));
+    } else {
+      setPos(mm::Pnt<s16>(screenPos.x, screenPos.y));
+    }
+  }
+  if (unknown80) {
+    setPosWorld(unknown70);
+  }
+  if (!unknown82 && isPosScreenAdjust()) {
+    setDisp(true);
+  } else {
+    setDisp(isVisible);
+  }
+}
 
 GF_OBJ_HANDLE *GfMenuPosAdapter::PartyDriverConverter::getGfObjHandle() { return GfGameParty::getHandleDriver(partyIndex); }
 
