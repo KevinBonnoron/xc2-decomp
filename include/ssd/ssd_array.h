@@ -50,6 +50,15 @@ public:
     unknown08++;
   }
 
+  // Inferred role: remove the element at index by shifting count - 1 elements down, past the end of the used ones when index is not 0; the caller decrements the count. Original name unknown.
+  void unknown005(int index) {
+    int count = unknown08;
+    size_t next = index + 1;
+    for (int i = 1; i != count; i++, index++, next++) {
+      unknown10[index] = unknown10[next];
+    }
+  }
+
   int unknown08; // Inferred role: element count; original member name unknown.
   int unknown0c; // Inferred role: capacity; original member name unknown.
   T *unknown10;  // Inferred role: elements; original member name unknown.

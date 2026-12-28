@@ -657,6 +657,17 @@ void SystemCore::AddSoundListener(SoundListener *listener) {
   unknown708.Unlock();
 }
 
+void SystemCore::RemoveSoundListener(SoundListener *listener) {
+  unknown708.Lock();
+  for (int i = 0; i < unknown4b0.unknown08; i++) {
+    if (unknown4b0.unknown10[i] == listener) {
+      unknown4b0.unknown005(i);
+      unknown4b0.unknown08--;
+    }
+  }
+  unknown708.Unlock();
+}
+
 const void *SystemCore::GetDebugInfo() const { return &debugInfo_; }
 
 void SystemCore::UpdateGameFrame(f32 deltaTime) {
