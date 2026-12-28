@@ -697,6 +697,32 @@ void BattleCharacter::StopEnd() {
   unknownf93_6 = false;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: copies a velocity, x and y read before the first store. Its user is BattleCharacter::ResetWarp (0x710001f6b0). Forms tried without it: the assignment written
+// in the function or through unknown050() (Vec3, Vec3NA, component by component, memcpy, temporaries and references, every order of the statements around it, about 6000
+// forms), and this body inside unknown050(), which breaks NotifyBattleStart.
+static inline void copyVelocity(mm::Vec3 &out, const mm::Vec3 &velocity) {
+  f32 x = velocity.x;
+  f32 y = velocity.y;
+  out.x = x;
+  out.y = y;
+  out.z = velocity.z;
+}
+
+void BattleCharacter::ResetWarp() {
+  copyVelocity(unknownd0, mm::Vec3::zero);
+  unknowne0 = 1.0f;
+  unknowne4 = 1.0f;
+  unknownb0 = mm::Vec3::zero;
+  unknownf8d_5 = false;
+  unknownf8d_6 = false;
+  unknownf8d_7 = false;
+  unknown11d0 = 0;
+  unknown11dc = 0;
+  unknownf8e_0 = false;
+  unknown11e3_6 = false;
+}
+
 bool BattleCharacter::StartBackHome() {
   unknownf8f_1 = true;
   return true;

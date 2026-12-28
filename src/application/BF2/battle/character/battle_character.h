@@ -568,6 +568,7 @@ public:
   void AnimationSpecialProc();
   void ModifyDirection();
   void TurnProc();
+  void ResetWarp();
   void DropHeadPotTrigger(DROP_HEALPOT_TRIGGER trigger);
   void DropHeadPot(f32 rate, int numMin, int numMax, int lvMin, int lvMax, int num);
   void DropItem(DROP_ITEM_TYPE type, bool);
