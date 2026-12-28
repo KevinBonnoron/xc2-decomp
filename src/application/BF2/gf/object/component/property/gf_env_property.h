@@ -77,6 +77,9 @@ struct GfEnvProperty {
   // Inferred helper: ground sample, null when it is not valid; original name unknown.
   const unknown002 *unknown004(int index) const { return unknown003(index) ? &unknown00[index] : nullptr; }
 
+  // Inferred helper: water sample, null when it is not valid; original name unknown.
+  const GfCharaWaterInfo *unknown005() const { return (unknown2d0 & 1) ? &unknown280 : nullptr; }
+
   unknown002 unknown00[8];     // Inferred role: ground samples; original member name unknown.
   GfCharaWaterInfo unknown280; // Inferred role: water sample; original member name unknown.
   u32 unknown2d0;              // Inferred role: valid samples; original member name unknown.

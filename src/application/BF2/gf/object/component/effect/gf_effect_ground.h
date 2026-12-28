@@ -1,8 +1,8 @@
 #pragma once
+#include "mm_math/mm_mat44.h"
 #include "types.h"
 
 namespace mm {
-struct Mat44;
 struct Vec3;
 } // namespace mm
 
@@ -27,6 +27,13 @@ public:
     SWIM_EFFECT_STATE_UNKNOWN_3 = 3,
   };
 
+  struct GroundEffectParam {
+    mm::Mat44 unknown00; // Inferred role: ground matrix; original member name unknown.
+    u32 unknown40;       // Inferred role: foot step effect of the object; original member name unknown.
+    u32 unknown44;       // Inferred role: ground material; original member name unknown.
+  };
+
+  static bool getGroundEffectParam(const GfComEffectCaster *caster, int index, const char *&fileName, GroundEffectParam &param);
   static void calcGroundMtx(const mm::Vec3 &position, const mm::Vec3 &normal, mm::Vec3 &forward, mm::Mat44 &matrix);
   static u32 getWaterHeightState(const GfComEffectCaster *caster);
   static bool getGroundEffectFileName(const GfComEffectCaster *caster, u32 type, const char *&fileName);
