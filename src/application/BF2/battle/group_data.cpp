@@ -82,6 +82,42 @@ void KIZUNA_GAUGE_DATA::SetKizunaMax(int kizunaMax) {
   }
 }
 
+void KIZUNA_GAUGE_DATA::AddGauge(f32 value, bool isRevise) {
+  if (unknown19_3 && value > 0.0f) {
+    return;
+  }
+  u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_BL_KIZUNA_BASE);
+  if (isRevise) {
+    s8 rate;
+    if (value < 0.0f) {
+      rate = static_cast<s8>(Bdat::getValCheck(bdat, "KizunaDownRev", unknown18, 4));
+    } else {
+      rate = static_cast<s8>(Bdat::getValCheck(bdat, "KizunaUpRev", unknown18, 4));
+    }
+    f32 factor = static_cast<f32>(rate + 100) * 0.01f;
+    value *= factor;
+  }
+  if (unknown00 >= KIZUNA_GAUGE_MAX) {
+    unknown04 += value;
+    if (value >= 0.0f) {
+      unknown04 = unknown04 < KIZUNA_GAUGE_MAX ? unknown04 : KIZUNA_GAUGE_MAX;
+    } else if (unknown04 <= 800.0f) {
+      SetGauge(unknown04, false);
+    }
+    return;
+  }
+  if (unknown00 <= 0.0f) {
+    unknown04 += value;
+    if (value < 0.0f) {
+      unknown04 = unknown04 > 0.0f ? unknown04 : 0.0f;
+    } else if (unknown04 >= 300.0f) {
+      SetGauge(unknown04, false);
+    }
+    return;
+  }
+  SetGauge(unknown00 + value, false);
+}
+
 int KIZUNA_GAUGE_DATA::GetKizunaStage(f32 *rate) const {
   if (unknown16 >= KIZUNA_STAGE_INVALID) {
     unknown16 = Misc::GetKizunaStage(unknown00, &unknown10);
@@ -100,6 +136,39 @@ void KIZUNA_GAUGE_DATA::UpdateCommon(f32) {
   if (unknown00 < KIZUNA_GAUGE_MAX) {
     unknown19_0 = false;
   }
+}
+
+void KIZUNA_GAUGE_DATA::UpdateBuddy(f32 time, int target, bool isBattle) {
+  UpdateCommon(time);
+  int timerType;
+  if (isBattle) {
+    timerType = TIMER_TYPE_BUDDY_BATTLE;
+  } else {
+    int stage = GetKizunaStage(nullptr);
+    timerType = stage == 0 ? TIMER_TYPE_BUDDY_LOW : TIMER_TYPE_BUDDY;
+  }
+  static const struct {
+    f32 interval;
+    int id;
+  } timerTable[] = {
+      {0.0f, 0},
+      {1.0f, 6},
+      {1.0f, 19},
+      {1.0f, 22},
+  };
+  if (unknown17 != timerType) {
+    unknown17 = timerType;
+    unknown0c = 0.0f;
+  }
+  const auto &entry = timerTable[timerType];
+  unknown0c += time;
+  if (!(unknown0c >= entry.interval)) {
+    return;
+  }
+  unknown0c -= entry.interval;
+  KIZUNA_FLUCTUATE data;
+  Utility::GetFluctuateKizunaData(data, entry.id, target);
+  AddGauge(static_cast<f32>(data.unknown00), false);
 }
 
 void KIZUNA_GAUGE_DATA::UpdateReserve(f32 time) {
