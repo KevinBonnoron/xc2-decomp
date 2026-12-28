@@ -9,5 +9,4 @@
 # an empty reason and keeps the other reasons. Every line needs a reason, reviewed like a code change.
 
 DATA _ZTVN2gf12GfSpeedTweenE +0x10  # weak destructor: our slot at +0x10 points to TGfTween<float>::~TGfTween, the game's to GfSpeedTween::~GfSpeedTween
-DATA _ZTVN2ui15UIShapeParticleE +0x28  # known when the baseline was added, in an area of an outside contributor: slot at +0x28 points to UIShape::update, the game's UIShapeParticle::update
-DATA _ZTVN2ui21UIObjectArrangePluginE +0x30  # known when the baseline was added, in an area of an outside contributor: slot at +0x30 points to UIObjectDispPlugin::execute, the game's UIObjectArrangePlugin::execute
+PREFIX _ZN2mm3mtl6VectorIN2ui12_GLOBAL__N_110unknown001EE6expandEmm @0x71006e5850  # the function is complete: the game's ends at the ret of 0x71006e596c (72 instructions); the other 9, from 0x71006e5970, are the static initializer of the file (m_rtti), which has no symbol and no bl to it

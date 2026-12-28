@@ -19,6 +19,7 @@ public:
   UIObjectArrangePlugin();
   virtual ~UIObjectArrangePlugin();
   static UIObjectArrangePlugin *create(u32 handle);
+  virtual void execute(UIObjectAcc &acc);
   virtual const mm::mtl::RTTI *getRTTI() const;
   virtual bool isNeedUpdate(UIObjectAcc &acc);
 
