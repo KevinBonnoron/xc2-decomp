@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "battle/battle_global.h"
 #include "bdat.h"
 #include "framework/framework.h"
 #include "framework/memory/allocator.h"
@@ -9,6 +10,7 @@
 #include "framework/reflection.h"
 #include "fw/fw_param_manager.h"
 #include "fw/fw_transform.h"
+#include "fw/fw_update_info.h"
 #include "gf/camera/gf_camera_player_target.h"
 #include "gf/camera/gf_camera_utilities.h"
 #include "gf/data/gf_bdat_id.h"
@@ -17,19 +19,20 @@
 #include "gf/data/gf_data_option.h"
 #include "gf/data/gf_data_util.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
 #include "ml/dev_graph.h"
 #include "ml/scn_cam_util.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 
 namespace fw {
 enum CAMERA_PRIO : int;
-struct UpdateInfo;
 } // namespace fw
 
 namespace gf {
@@ -781,6 +784,136 @@ void PlayerCamera::updateSlope(const mm::Vec3 &) {
     }
   }
   unknown042(*this, 0.0f);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The pitch follows at the yaw rate, except on a slope. User: PlayerCamera::update (1.0.0: 0x71001db768). Tried without it, 596 of 609 instructions aligned each: two forms of the
+// conditional expression, an if which overwrites the rate, an if with else.
+static f32 getPitchRate(bool isFlat, f32 rate, f32 slopeRate) { return isFlat ? rate : slopeRate; }
+
+void PlayerCamera::update(const fw::UpdateInfo &info) {
+  if (GfGameManager::isPlayerCameraPause()) {
+    return;
+  }
+  PlayerCameraTarget *target = PlayerCameraTarget::get();
+  if (target == nullptr) {
+    return;
+  }
+
+  if (unknown124) {
+    unknownf0 -= info.unknown04;
+    if (unknownf0 <= 0.0f) {
+      unknown124 = false;
+      if (isResetClimb()) {
+        resetClimb();
+      }
+    }
+  }
+
+  const unknown002 *param = m_paramAdapter.get<unknown002>();
+  const fw::Transform &transform = target->m_transform;
+  const bool state = target->unknown45;
+  if (unknown52c8 != state) {
+    if (state) {
+      if (m_manual) {
+        SCOM_SET_CAMTYPE::create(0);
+      } else {
+        SCOM_SET_CAMTYPE::create(1);
+      }
+      if (param->flags & 0x80) {
+        unknown127 = true;
+        unknownf4 = 1.0f;
+      }
+    } else {
+      SCOM_SET_CAMTYPE::create(0);
+    }
+    unknown52c8 = state;
+  }
+
+  bool isPause = false;
+  if (unknown127) {
+    unknownf4 -= info.unknown04;
+    if (unknownf4 <= 0.0f) {
+      unknown127 = false;
+    }
+    isPause = true;
+  }
+
+  unknown110 = transform.unknown00;
+  unknown100 = unknown110;
+  updateTracking(target->unknown40, target->unknown41);
+  updatePadControl(info, transform);
+  updateSlope(transform.unknown00);
+  updateTarget(transform, isPause);
+
+  f32 difference = m_saveYaw - unknownb8;
+  if (fabsf(difference) > 3.1415927f) {
+    if (difference < 0.0f) {
+      unknownb8 += -6.2831855f;
+    } else {
+      unknownb8 += 6.2831855f;
+    }
+  }
+  if (unknown121 && fabsf(difference) < 0.1f) {
+    unknown121 = false;
+  }
+
+  f32 rate = getRotateRevise();
+  f32 pitchRate = getPitchRate(!unknown123, rate, param->rotate_revise_at_slope);
+  unknownb8 += (m_saveYaw - unknownb8) * rate;
+  unknownc0 += (m_savePitch - unknownc0) * pitchRate;
+  unknownd0 += (m_saveDistance - unknownd0) * param->distance_revise;
+  unknownd8 += (m_saveHeight - unknownd8) * param->distance_revise;
+  unknowne0 += (unknowne4 - unknowne0) * param->distance_revise;
+
+  const unknown002 *base = static_cast<const unknown002 *>(m_paramAdapter.unknown00->param);
+  f32 height = ((unknownd0 - base->distance_minimum) / (base->distance_maximum - base->distance_minimum)) * base->height_max;
+  f32 offset = unknownd8;
+  if (target->unknown46) {
+    if (unknown51a0.y < target->unknown4c) {
+      f32 eye = offset + (unknown51a0.y + (height + param->look_height));
+      f32 limit = target->unknown4c + 0.2f;
+      if (eye < limit) {
+        offset += limit - eye;
+      }
+    }
+  }
+  f32 lift = offset + (height + param->look_height);
+
+  f32 pitch = unknownc0;
+  mm::Quat pitchRotation = unknown169(-unknownc8 - pitch, unknownb8, 0.0f);
+  mm::Vec3 position = pitchRotation.rotate(mm::Vec3::unitZ * unknownd0);
+  position += unknown51a0;
+  mm::Vec3 lookTarget = unknown51a0;
+  position.y += lift;
+  lookTarget.y += lift;
+  if (fabsf(unknowne0) >= 0.01f) {
+    updateCollisionSide(position, lookTarget);
+  }
+  if (lift >= 1.0f) {
+    mm::Vec3 start(lookTarget.x, unknown51a0.y + 1.0f, lookTarget.z);
+    f32 limit = transform.unknown00.y + 1.0f;
+    if (start.y < limit) {
+      start.y = limit;
+    }
+    updateCollisionUp(start, position, lookTarget);
+  }
+  updateCollision2(position, lookTarget);
+
+  mm::Quat rotation = unknown169(0.0f, unknownb8, 0.0f);
+  unknown5180 = rotation.rotate(mm::Vec3::unitZ * m_saveDistance);
+  unknown5180 += transform.unknown00;
+  unknownd0 = m_saveDistance;
+  unknownd8 = m_saveHeight;
+  m_fov = param->fov;
+  setLookAt(position, lookTarget, unknowncc);
+
+  btl::BattleGlobal *battle = btl::BattleGlobal::get();
+  if (battle != nullptr) {
+    battle->ApplyBattleCameraAdjustment(position, lookTarget);
+  }
+
+  unknown60.unknown030(position, lookTarget, unknowncc);
 }
 
 // The camera position of resetClimb(), reset() and resetLoad() is the product of unitZ * unknownd0 rotated by the yaw quaternion, stored in unknown5180 and then added to unknown100
