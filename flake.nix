@@ -8,14 +8,15 @@
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
 
-      mkClang = { version, major, hash }: pkgs.stdenv.mkDerivation {
+      mkClang = { version, major, hash, postInstall ? "" }: pkgs.stdenv.mkDerivation {
         pname = "clang-nx";
         inherit version;
         src = pkgs.fetchurl {
           url = "https://releases.llvm.org/${version}/clang+llvm-${version}-x86_64-linux-gnu-debian8.tar.xz";
           inherit hash;
         };
-        nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+        nativeBuildInputs = [ pkgs.autoPatchelfHook pkgs.python3 ];
+        inherit postInstall;
         buildInputs = [ pkgs.ncurses5 pkgs.zlib pkgs.libxml2 pkgs.stdenv.cc.cc.lib ];
         autoPatchelfIgnoreMissingDeps = true;
         installPhase = ''
@@ -23,13 +24,23 @@
           cp -r lib/clang $out/lib/
           cp bin/clang-${major} $out/bin/clang-${version}
           ln -s clang-${version} $out/bin/clang++-${version}
+          runHook postInstall
         '';
       };
+
+      # The function which msvc-load-clustering.py puts into clang 3.9.1: it must hold no call, table, unwind information or relocation.
+      loadClusteringSort = pkgs.runCommandCC "msvc-load-clustering.o" { hardeningDisable = [ "all" ]; } ''
+        $CXX -Oz -ffreestanding -fPIC -fomit-frame-pointer -fno-exceptions -fno-rtti -fno-stack-protector -fno-jump-tables \
+          -fno-tree-loop-distribute-patterns -fno-asynchronous-unwind-tables -fcf-protection=none \
+          -c ${./nix/msvc-load-clustering.cpp} -o $out
+      '';
 
       clang391 = mkClang {
         version = "3.9.1";
         major = "3.9";
         hash = "sha256-2+KtmM2cK3GP37Xcctz5z7kQCdBaWys3RXzMyVhVmyo=";
+        # The sort of the clustered loads depends on the C++ library which built clang: decision 66 of docs/decisions.md.
+        postInstall = "python3 ${./nix/msvc-load-clustering.py} $out/bin/clang-3.9.1 ${loadClusteringSort}";
       };
 
       clang401 = mkClang {

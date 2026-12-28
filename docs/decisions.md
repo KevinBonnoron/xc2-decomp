@@ -8,7 +8,7 @@ Source comments cite these texts: `ruling 2`, `P2`, `decision 48`, `decision 202
 
 - **Rulings 1 to 9** are the base rules, about single-use locals, scopes, orders, statements without effect, erased arguments, bit helpers, duplicated source and one-user helpers. Each decision cites them as `ruling N`.
 - **Principles P1 to P5** generalise the rulings. A question that a ruling answers is answered by the ruling; a question that only a principle covers is answered by the principle.
-- **Decisions 1 to 63** apply the rulings and principles to a specific form in a specific function, or settle a case that no ruling covers.
+- **Decisions 1 to 66** apply the rulings and principles to a specific form in a specific function, or settle a case that no ruling covers.
 - A form that no ruling, principle or decision covers is not extended from the nearest one by analogy: it is reported with its evidence (assembly, addresses, forms tried).
 - **Reserved areas.** The `ui` namespace (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and the libraries `battle`, `eflib`, `grlib`, `anmlib`, `wnd` and the SDK declarations of `nn` are reserved for the contributor who works on them. A function that needs a change there is left alone and the needed change is reported to that contributor; no file of a reserved area is edited for a match, because the edit would conflict with that work (principle P5).
 
@@ -83,7 +83,7 @@ Derived from rulings 1 to 9; they cover every question after them.
 - Defects of the game that are reproduced: 5, 62.
 - Embedded public libraries (zlib, utf8.h, FastLZ): 59.
 - Changes needed in a reserved area: 22, 37, 52.
-- Build environment (the libc++ headers): 63.
+- Build environment (the libc++ headers, the compiler): 63, 66.
 - SDK code compiled into the game (nn::gfx): 64.
 
 ## The decisions
@@ -482,6 +482,14 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Why.** `UICtrlObject::getEventParam` reads the slot of a given number (0x71006cfacc: `add x8, x0, w1, uxtw #2; ldr w8, [x8, #8]`), and `GfMenuObjOperationInfo::MainListener::reciveEvent` (0x71004a0820) loops over the four slots. Both need an array.
 - **Scope.** The view is for access by number; a slot that is read by name keeps its own member.
 - **Evidence.** The descending order (`unknown14` to `unknown00`), once requested for `GfMenuObjDropItem::open`, was measured on 2026-12-27: `open` matches (174) with both orders, and with the descending one nine functions stop matching (`GfMenuScriptManager::regist`, `GfMenuObjBladeCreate::changePage`, `GfMenuObjOtherCursor::update`, `GfMenuObjTargetCursor::update`, `GfMenuObjPartyForm2::DrSelListener::reciveEvent`, `GfMenuObjQuestReward::create`, the constructor of `UIInputLayer` and both constructor symbols of `UIInputPointer`). The request is dropped.
+
+### 66. The sort of the clustered loads in clang 3.9.1
+
+- **Rule.** The project's clang is the official 3.9.1 binary with one function replaced (`nix/msvc-load-clustering.py`, `nix/msvc-load-clustering.cpp`): the sort in `BaseMemOpClusterMutation::clusterNeighboringMemOps` (`MachineScheduler.cpp:1411`) is the one of Visual C++. Nothing else in the compiler may be changed without the same kind of evidence.
+- **Why.** That function sorts the loads of a scheduling region with `std::sort`, by base register and offset only. `std::sort` gives no guarantee about two loads with the same key, so their order depends on the C++ library that built the compiler, and it decides which loads become an `ldp`. The official Linux binary was built with libstdc++. The game fits the algorithm of Visual C++ 2013 to 2017: insertion sort up to 32 elements, above it a quicksort with a pivot of nine above 40 elements and the equal elements gathered in the middle.
+- **Scope.** Regions with more than 16 loads. The original compiler ran on Windows: the file names in the assertions of the game start with `C:/MonolithSoft/BF2/`, and the headers found through an include directory are joined to it by a backslash (`../../source\mm_math/mm_mat44.h`), the separator of the system the compiler runs on. That this Windows clang was itself built with Visual C++ is an inference from the order of the loads. The versions 2013 to 2017 share the algorithm and are not told apart. The heap sort of very uneven lists is never reached by our sources.
+- **Evidence.** All the functions which matched before still match. `mm::Obb::getPlane` (0x71009b6644, 358 instructions, 17 loads) matches from plain source; with the official binary that source has 355 instructions, and no form matched in 77 tries. `ml::DrPixlShadowObjDir::calcLgtMat` (0x7100860884, 982 instructions, a group of 64 loads) matches from plain source too; with the official binary 277 words differ. A draft of it with 2 differing words tells the algorithms apart: a stable sort gives 272, libc++ 189, Visual C++ without the pivot of nine 186, with a limit of 16 instead of 32 285, a heap sort 279. The drafts of `Dir::update` and `ml::DrPixlShadowObjSpt::update` go from 283 to 40 and from 158 to 6. A clang built from source with this sort at its 164 places in LLVM and clang gives the same code: only this place shows.
+- **Origin of the code.** Written from a description of the algorithm; no Microsoft code is copied.
 
 ### Everything else
 
