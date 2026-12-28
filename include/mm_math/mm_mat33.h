@@ -59,6 +59,21 @@ struct alignas(16) Mat33 {
     result.y = value.y;
   }
 
+  // Inferred role: multiplies this by the rotation of an angle (radians) about z. No game symbol (inlined). Evidence: ui::UIShapeParticle::update (1.0.0: 0x71006e9de8) copies `identity`, calls
+  // sinf before cosf and keeps every product with the zeros of the rotation matrix, which a 2D rotation does not have.
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  void rotateZ(f32 angle) {
+    f32 sine = sinf(angle);
+    f32 cosine = cosf(angle);
+    Mat33 result;
+    for (s32 i = 0; i < 3; i++) {
+      result.rows[i][0] = rows[i][0] * cosine + rows[i][1] * -sine + rows[i][2] * 0.0f;
+      result.rows[i][1] = rows[i][0] * sine + rows[i][1] * cosine + rows[i][2] * 0.0f;
+      result.rows[i][2] = rows[i][0] * 0.0f + rows[i][1] * 0.0f + rows[i][2] * 1.0f;
+    }
+    *this = result;
+  }
+
   f32 rows[3][3];
 };
 

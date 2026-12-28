@@ -23,7 +23,7 @@ public:
   UIShape();
   virtual const mm::mtl::RTTI *getRTTI() const;
   virtual ~UIShape();
-  virtual void update(u32 frame);
+  virtual void update(u32 handle);
 
   void setupBuffer(u32 vertexNum, u32 indexNum);
   void writeVertex(const layer::LayerPolyVertex *vertex, u32 num, u32 offset);

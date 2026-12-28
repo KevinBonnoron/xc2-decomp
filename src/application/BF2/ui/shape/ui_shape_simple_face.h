@@ -24,7 +24,7 @@ public:
   UIShapeSimpleFace(u32 vertexNum);
   virtual const mm::mtl::RTTI *getRTTI() const;
   virtual ~UIShapeSimpleFace();
-  virtual void update(u32 frame);
+  virtual void update(u32 handle);
 
   void writeFaceVertex(const layer::LayerPolyVertex *vertex, u32 num, u32 offset);
 

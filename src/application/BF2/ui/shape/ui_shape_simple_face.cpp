@@ -50,7 +50,7 @@ static bool isCross(const layer::LayerPolyVertex &a, const layer::LayerPolyVerte
   return tc * td < 0.0f && ta * tb < 0.0f;
 }
 
-void UIShapeSimpleFace::update(u32 frame) {
+void UIShapeSimpleFace::update(u32 handle) {
   if (!unknown58) {
     return;
   }
