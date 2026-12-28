@@ -6648,6 +6648,80 @@ void BattleCharacter::SuccessChain(int chain, bool isUnknown) {
   unknown10d0 = -1.0f;
 }
 
+int BattleCharacter::IsActBladeArts(int arts, bool isUnknown) const {
+  if (gf::GfDataBlade::isDummyBlade(unknowncc8)) {
+    return -1;
+  }
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (!parameter->unknown5df_1) {
+    return -1;
+  }
+  if (!isUnknown) {
+    if (IsControlCharacter() && (UIManager::get()->unknown28 || UIManager::get()->unknown20 != gf::unknown020)) {
+      return -1;
+    }
+  }
+
+  gf::GF_OBJ_HANDLE *buddy = parameter->unknown10;
+  gf::GF_OBJ_HANDLE *handle = unknown118;
+  const BattleCharacter *character = CharacterManager::get()->GetCharacterConst(buddy);
+  if (character == nullptr) {
+    return -1;
+  }
+  if (BladeArtsManager::get()->IsRegister(buddy) || BladeArtsManager::get()->IsRegister(handle)) {
+    return -1;
+  }
+  if (BladeChangeManager::get()->IsRegister(buddy)) {
+    if (unknown10c6_5 == 2 || !BladeChangeManager::get()->IsReceiveLater(unknown118)) {
+      return -1;
+    }
+  }
+  if (SpAttackManager::get()->IsRegister(buddy) || SpAttackManager::get()->IsRegister(handle)) {
+    return -1;
+  }
+  if (parameter->IsBuff(14)) {
+    return -1;
+  }
+  const CharacterParameter *buddyParameter = character->GetCharacterParameterConst(true);
+  if (buddyParameter != nullptr && buddyParameter->IsBuff(13)) {
+    return -1;
+  }
+  if (character->unknown10c6_0 != 0) {
+    return -1;
+  }
+  if (character->IsRescue()) {
+    return -1;
+  }
+  if (IsOnSlide() || character->IsOnSlide()) {
+    return -1;
+  }
+
+  if (arts < 0) {
+    arts = -1;
+    for (int i = 0; i < 3; i++) {
+      const ARTS_SLOT_DATA &slot = GetArtsSlotData(i, false, -1);
+      if (slot.unknown00_0 == 0 || (!isUnknown && slot.unknown04 < 1.0f)) {
+        break;
+      }
+      arts = i;
+    }
+  }
+
+  bool isEnable = false;
+  if (arts >= 0) {
+    int result = IsEnableArts(-1, arts, 1, CharacterManager::get()->GetCharacterConst(buddy)->unknown120);
+    result = ChainAttackManager::get()->unknown19e4_2 ? result & ~0x180 : result;
+    if (isUnknown) {
+      result &= ~0x1c0;
+    }
+    isEnable = result == 0;
+  }
+  if (isEnable) {
+    return arts;
+  }
+  return -1;
+}
+
 void BattleCharacter::ManagerUpdate_Attack() {
   f32 dt = unknownf93_6 ? 0.0f : unknowncc0 * unknownf58;
   if (unknown10e0 > 0.0f) {
