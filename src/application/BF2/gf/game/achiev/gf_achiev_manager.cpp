@@ -1,11 +1,17 @@
 #include "gf/game/achiev/gf_achiev_manager.h"
 
+#include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_achievement.h"
 #include "gf/data/gf_data_blade.h"
+#include "gf/data/gf_data_driver.h"
+#include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_quest.h"
 #include "gf/game/quest/gf_achiev_quest.h"
+#include "gf/game/quest/gf_quest_info.h"
 #include "gf/game/quest/gf_quest_manager.h"
+#include "gf/game/quest/gf_quest_task.h"
+#include "gf/game/quest/gf_quest_task_param.h"
 #include "gf/gf_allocator.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
@@ -31,6 +37,87 @@ void GfAchievManager::update(const fw::UpdateInfo &) {
   for (s32 count = unknown002; !unknown08.empty() && count > 0; count--) {
     flushEventIncAchiev(unknown08.front());
     unknown08.pop_front();
+  }
+}
+
+// Inferred role: adds a stats increase to the unfinished quest of each achievement line of a blade; original name unknown (0x71002fc228).
+static void unknown005(u32 stats, int count, u32 blade) {
+  for (int line = 9; line >= 0; line--) {
+    for (int level = 0; level < 5; level++) {
+      SDataBladeAchievement *achievInfo = GfDataBlade::getAchievInfo(blade, line);
+      if (achievInfo->unknown00 == 0 || achievInfo->m_achievQuest[level].m_questID.empty()) {
+        continue;
+      }
+      AchievQuest &achievQuest = achievInfo->m_achievQuest[level];
+      if (!GfQuestInfo::isQuestFin(achievQuest.m_questID)) {
+        if (GfQuestInfo::isQuestOrder(achievQuest.m_questID) && achievQuest.unknown0e == stats) {
+          u32 addCount;
+          u32 totalCount;
+          GfAchievStats::getAchievementAddCount(addCount, totalCount, stats, count, achievQuest.getCount(), achievQuest.getTargetCount());
+          if (addCount == 0 && totalCount != 0) {
+            if (achievQuest.getCount() < totalCount) {
+              achievQuest.setCount(totalCount);
+            }
+          } else {
+            achievQuest.incleseCount(addCount);
+            GfQuestManager::eventAchievementCount(achievQuest.m_questID);
+          }
+        }
+        break;
+      }
+      if (!(achievQuest.unknown0c & 1)) {
+        break;
+      }
+    }
+  }
+}
+
+// Inferred role: counts a stats increase for one achievement task; original name unknown.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Forms tried without it in GfAchievManager::incAchiev (0x71002fbff4, 141 instructions): the body in the task loop (144, the QuestID argument is merged with its previous upper half), only the
+// QuestTaskParam or the setCompleteFlag call in a helper (141 with 8 and 6 differing blocks, the two counts below the list on the stack).
+static void incTaskAchieve(unknown106 &task, u32 stats, int count) {
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  u32 taskId = questListAcc->getTaskTaskID(task.unknown02, task.unknown04);
+  if (taskId != 0 && questListAcc->getAchievementStatsID(taskId) == stats) {
+    u32 goal = questListAcc->getAchievementCount(taskId);
+    u32 current = task.unknown08;
+    if (current < goal) {
+      u32 addCount;
+      u32 totalCount;
+      GfAchievStats::getAchievementAddCount(addCount, totalCount, stats, count, current, questListAcc->getAchievementCount(taskId));
+      if (addCount != 0) {
+        task.unknown08 += addCount;
+        if (task.unknown08 >= goal) {
+          GfQuestTask::setCompleteFlag(QuestTaskParam(QuestID(task.unknown00, 0), task.unknown04, TASK_STATE_UNKNOWN_1), true);
+        }
+      }
+    }
+  }
+}
+
+void GfAchievManager::incAchiev(u32 stats, int count) {
+  mm::mtl::FixedVector<u16, 422> blades;
+  GfDataBlade::getListParty(blades, true, false);
+  for (u16 *it = blades.begin(); it != blades.end();) {
+    u32 driver = GfDataBlade::getSetDriver(*it);
+    if (driver != 0 && GfDataDriver::isActivateUnuse(driver)) {
+      it = blades.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  for (const u16 *it = blades.begin(); it != blades.end(); ++it) {
+    unknown005(stats, count, *it);
+  }
+  for (unknown106 *it = GfDataQuest::getTaskAchieve().begin(); it != GfDataQuest::getTaskAchieve().end(); ++it) {
+    incTaskAchieve(*it, stats, count);
+  }
+}
+
+void GfAchievManager::incAchievWithBlade(u32 stats, int count, const mm::mtl::FixedVector<u16, 422> &blades) {
+  for (const u16 *it = blades.begin(); it != blades.end(); ++it) {
+    unknown005(stats, count, *it);
   }
 }
 
