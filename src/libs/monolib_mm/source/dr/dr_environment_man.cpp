@@ -712,6 +712,33 @@ void DrEnvironmentObjLgt::update() {
   }
 }
 
+void DrEnvironmentObjLgt::setupOfsPos() {
+  const u8 *base = reinterpret_cast<const u8 *>(m_lgtFileHeader);
+  const LgtFileHeader *header = m_lgtFileHeader;
+  const unknown010 *objTable = reinterpret_cast<const unknown010 *>(base + header->unknown08);
+  const unknown011 *posTable = reinterpret_cast<const unknown011 *>(base + header->unknown0c);
+  int lightNum = posTable->unknown00;
+  const LgtPosData *pos = reinterpret_cast<const LgtPosData *>(base + posTable->unknown04);
+  const LgtObjData *data = reinterpret_cast<const LgtObjData *>(base + objTable->unknown04);
+  int pntNum = 0;
+  int sptNum = 0;
+  for (int i = 0; i < lightNum; i++, data++) {
+    if (data->unknown04 == 2) {
+      mm::Mat44 matrix;
+      matrix = pos[i].unknown00;
+      matrix.unknown025(m_offsetPos);
+      m_drLightObjPnt[pntNum].setMat(&matrix.rows[0][0]);
+      pntNum++;
+    } else if (data->unknown04 == 3) {
+      mm::Mat44 matrix;
+      matrix = pos[i].unknown00;
+      matrix.unknown025(m_offsetPos);
+      m_drLightObjSpt[sptNum].setMat(&matrix.rows[0][0]);
+      sptNum++;
+    }
+  }
+}
+
 void DrEnvironmentObjLgt::setupCalcMatrix() {
   const LgtFileHeader *header = m_lgtFileHeader;
   const u8 *base = reinterpret_cast<const u8 *>(header);
