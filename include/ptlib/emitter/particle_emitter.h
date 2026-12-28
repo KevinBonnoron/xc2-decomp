@@ -345,7 +345,9 @@ public:
   u16 _26c_3 : 1;
   u16 unknown26c_4 : 1; // Inferred role: dead; original member name unknown.
   u16 _26c_5 : 11;
-  u8 _26e[0x274 - 0x26e];
+  u8 unknown26e; // Inferred role: draw kind selected by RenderManager::setEmitterDraw; original member name unknown.
+  u8 unknown26f; // Inferred role: draw mode selected by RenderManager::setEmitterDraw; original member name unknown.
+  u8 _270[0x274 - 0x270];
   u8 unknown274; // Inferred role: prio idx; original member name unknown.
   u8 _275[0x27a - 0x275];
   u16 unknown27a; // Inferred role: compute particle offset; original member name unknown.
@@ -388,6 +390,8 @@ static_assert(offsetof(EmitterObj, unknown250) == 0x250, "");
 static_assert(offsetof(EmitterObj, unknown260) == 0x260, "");
 static_assert(offsetof(EmitterObj, unknown264) == 0x264, "");
 static_assert(offsetof(EmitterObj, unknown268) == 0x268, "");
+static_assert(offsetof(EmitterObj, unknown26e) == 0x26e, "");
+static_assert(offsetof(EmitterObj, unknown26f) == 0x26f, "");
 static_assert(offsetof(EmitterObj, unknown274) == 0x274, "");
 static_assert(offsetof(EmitterObj, unknown27a) == 0x27a, "");
 static_assert(offsetof(EmitterObj, unknown27c) == 0x27c, "");
