@@ -104,10 +104,9 @@ struct MsgFxForceCancel : fw::Message {
 
 // Layout evidence: GfComEffectCaster::recieveMessage (0x7100503300) passes it on; procMsgFxHit (0x71005039bc, not defined yet) reads members up to 0x3e of it, which are not declared.
 struct MsgFxHit : fw::Message {
-  MsgFxHit() : fw::Message(MSG_FX_UNKNOWN_16777290, 0x80), unknown30(0), unknown34(0), unknown38(0), unknown39(0), unknown3a(0), unknown3b(0), unknown3c(0), unknown3d(0), unknown3e(0), unknown40(0) {
-    unknown10 = mm::Vec3::zero;
-    unknown20 = mm::Vec3::zero;
-  }
+  MsgFxHit()
+      : fw::Message(MSG_FX_UNKNOWN_16777290, 0x80), unknown10(mm::Vec3::zero), unknown20(mm::Vec3::zero), unknown30(0), unknown34(0), unknown38(0), unknown39(0), unknown3a(0), unknown3b(0),
+        unknown3c(0), unknown3d(0), unknown3e(0), unknown40(0) {}
 
   mm::Vec3 unknown10; // Inferred role: position; original member name unknown.
   mm::Vec3 unknown20; // Inferred role: rotation of the hit effect; original member name unknown.

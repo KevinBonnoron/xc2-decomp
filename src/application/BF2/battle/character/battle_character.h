@@ -254,7 +254,7 @@ public:
     u8 unknown0d;         // Inferred role: kind of direct damage; original member name unknown.
     u8 unknown0e;         // Inferred role: effect type of the hit; original member name unknown.
     u8 unknown0f_0 : 1;   // Inferred role: the arts targets the own side; original member name unknown.
-    u8 unknown0f_1 : 1;   // Inferred role: status damage; original member name unknown.
+    bool unknown0f_1 : 1; // Inferred role: status damage; original member name unknown.
     u8 unknown0f_2 : 1;   // Role and original member name unknown.
     u8 unknown0f_3 : 1;   // Role and original member name unknown.
     bool unknown0f_4 : 1; // Inferred role: fixed damage, set when the hit fails; original member name unknown.

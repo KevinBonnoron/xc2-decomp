@@ -209,8 +209,8 @@ struct MsgObjectDamage : fw::Message {
     FLAG_UNKNOWN_5 = 1 << 5, // Role and original name unknown.
   };
 
-  MsgObjectDamage(u32 damage, u32 type)
-      : fw::Message(MSG_OBJECT_UNKNOWN_16777266, 0x20), unknown08(damage), unknown0c(damage), unknown10(type), unknown18(nullptr), m_GF_OBJ_HANDLE(unknown020), unknown28(0), unknown29(0),
+  MsgObjectDamage(u32 damage, u32 type, u8 flags = 0, const mm::Vec3 *position = nullptr)
+      : fw::Message(MSG_OBJECT_UNKNOWN_16777266, 0x20), unknown08(damage), unknown0c(damage), unknown10(type), unknown18(position), m_GF_OBJ_HANDLE(unknown020), unknown28(flags), unknown29(0),
         unknown2a(0), unknown2b(0), unknown2c(0), unknown2d(false), unknown2e(false), unknown2f(true), unknown30(false), unknown34(0.0f), unknown38(false) {}
 
   u32 unknown08;                  // Inferred role: damage; original member name unknown.
@@ -272,8 +272,8 @@ static_assert(offsetof(MsgObjectNotifyDead, unknown28) == 0x28, "");
 static_assert(sizeof(MsgObjectNotifyDead) == 0x30, "");
 
 struct MsgObjectHealHp : fw::Message {
-  MsgObjectHealHp(u32 hp, u32 healType)
-      : fw::Message(0x1000033, 0x20), unknown08(hp), unknown0c(healType), unknown10(nullptr), m_GF_OBJ_HANDLE(reinterpret_cast<GF_OBJ_HANDLE *>(-1)), unknown20(false), unknown21(false),
+  MsgObjectHealHp(u32 hp, u32 healType, bool isRevive = false, const mm::Vec3 *position = nullptr)
+      : fw::Message(0x1000033, 0x20), unknown08(hp), unknown0c(healType), unknown10(position), m_GF_OBJ_HANDLE(reinterpret_cast<GF_OBJ_HANDLE *>(-1)), unknown20(false), unknown21(isRevive),
         unknown22(false), unknown23(false) {}
 
   u32 unknown08;                  // Inferred role: hp; original member name unknown.
