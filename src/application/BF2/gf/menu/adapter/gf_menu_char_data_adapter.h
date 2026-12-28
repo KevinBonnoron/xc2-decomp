@@ -96,6 +96,7 @@ public:
 
   class EnBookListConverter : public IConverter {
   public:
+    EnBookListConverter(const GfMenuIDList *list, int index) : m_menuIDList(list), unknown10(index) {}
     void getCharData(u8 &type, u32 &id) override;
 
     const GfMenuIDList *m_menuIDList; // Inferred role: enemy book list; original member name unknown.

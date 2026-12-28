@@ -1,6 +1,7 @@
 #include "ui/plugin/ui_object_disp_plugin.h"
 
 #include "framework/memory/framework_memory.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
 #include "ui/ctrl/ui_ctrl_manager.h"
 #include "ui/plugin/ui_object_plugin_util.h"
 #include "ui/ui_object_acc.h"
@@ -39,6 +40,20 @@ void UIObjectDispPlugin::setSuspendMode(bool suspendMode) {
   if (unknown20.test(MODE_SUSPEND) != suspendMode) {
     unknown20.set(MODE_SUSPEND, suspendMode);
     unknown18 |= true;
+  }
+}
+
+void UIObjectDispPlugin::setDisp(bool disp) {
+  if (unknown1c && m_followObjHandle == 0 && unknown1d != disp) {
+    unknown1d = disp;
+    unknown18 |= true;
+    if (unknown20.test(MODE_FADE) && unknown28 != nullptr) {
+      f32 from = unknown30.isBusy() ? unknown30.values[0] : unknown28->unknown1c;
+      bool visible = disp ^ unknown20.test(MODE_REVERSE);
+      unknown30.unknown002(from, visible ? 1.0f : 0.0f, unknown78, CURVE_TYPE_LINEAR);
+      unknown58.ctrl = &unknown30;
+      UICtrlManager::get()->addUpdater(unknown58);
+    }
   }
 }
 

@@ -19,7 +19,7 @@ public:
   UIShapeRing(u32 num, f32 weight);
   virtual const mm::mtl::RTTI *getRTTI() const;
   virtual ~UIShapeRing();
-  virtual void update(u32 frame);
+  virtual void update(u32 handle);
 
   void buildVertex();
   void setScale(f32 scale);

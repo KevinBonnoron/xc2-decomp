@@ -39,6 +39,7 @@
 #include "gmk/gmk_warp.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/array.h"
 #include "mm_mtl/vector.h"
 
@@ -618,11 +619,11 @@ void GfFieldWarp::onFsSucceeded() {
       if (self != nullptr) {
         MsgPcFieldNotifyWarp message;
         const gmk::GmkWarp::unknown004 *points = warp->unknown005();
-        const mm::Vec3 &position = m_GF_OBJ_HANDLE == warp->unknown50[0] ? points[1] : points[0];
+        const mm::Vec3 &position = m_GF_OBJ_HANDLE == warp->unknown50[0] ? points->unknown10 : points->unknown00;
         message.unknown10.x = position.x;
         message.unknown10.y = position.y;
         message.unknown10.z = position.z;
-        message.unknown20 = m_GF_OBJ_HANDLE == warp->unknown50[0] ? points[1].unknown0c : points[0].unknown0c;
+        message.unknown20 = m_GF_OBJ_HANDLE == warp->unknown50[0] ? points->unknown1c : points->unknown0c;
         message.unknown28 = warp->getBindedBdatFp();
         message.unknown30 = warp->m_createInfo.unknown18;
         message.unknown34 = warp->m_createInfo.unknown18;

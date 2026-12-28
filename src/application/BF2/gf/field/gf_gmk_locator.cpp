@@ -22,6 +22,7 @@
 #include "gmk/gmk_tbox.h"
 #include "gmk/gmk_warp.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 
 namespace gf {
 
@@ -166,7 +167,7 @@ const mm::Vec3 *GfGmkLocator::getPos(u32 index) const {
   case gmk::GMK_TYPE_JUMP:
     return &static_cast<const gmk::GmkJump *>(gmk)->getData()->position;
   case gmk::GMK_TYPE_WARP:
-    return static_cast<const gmk::GmkWarp *>(gmk)->unknown005();
+    return &static_cast<const mm::Vec3 &>(static_cast<const gmk::GmkWarp *>(gmk)->unknown005()->unknown00);
   default:
     return &mm::Vec3::zero;
   }

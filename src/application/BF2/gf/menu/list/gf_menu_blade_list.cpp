@@ -242,6 +242,66 @@ void GfMenuBladeList::setMercenaries(mm::mtl::FixedVector<u16, 422> &blades) {
   }
 }
 
+// The four searches are written in place, as in the game (ruling 8): with a helper which tells whether the list holds a blade the function has 140 instructions against 143.
+void GfMenuBladeList::applyBladeSetFilter(u32 driver, mm::mtl::FixedVector<u16, 422> &blades) {
+  mm::mtl::FixedVector<u16, 422> driverBlades;
+  getBladeFromDriver(driver, driverBlades, false);
+  GfGameManager::isClearGame();
+  for (u16 *it = blades.begin(); it != blades.end();) {
+    bool erase = false;
+    if (driver == 1) {
+      switch (*it) {
+      case 1001: {
+        bool isFound = false;
+        for (u32 i = 0; i < driverBlades.size(); i++) {
+          if (driverBlades[i] == 1001) {
+            isFound = true;
+            break;
+          }
+        }
+        if (!isFound) {
+          for (u32 i = 0; i < driverBlades.size(); i++) {
+            if (driverBlades[i] == 1002) {
+              erase = true;
+              break;
+            }
+          }
+        }
+        break;
+      }
+      case 1002: {
+        bool isFound = false;
+        for (u32 i = 0; i < driverBlades.size(); i++) {
+          if (driverBlades[i] == 1002) {
+            isFound = true;
+            break;
+          }
+        }
+        if (!isFound) {
+          for (u32 i = 0; i < driverBlades.size(); i++) {
+            if (driverBlades[i] == 1001) {
+              erase = true;
+              break;
+            }
+          }
+        }
+        break;
+      }
+      case 1003:
+        erase = true;
+        break;
+      }
+    } else {
+      erase = *it >= 1001 && *it <= 1003;
+    }
+    if (erase) {
+      it = blades.erase(it);
+    } else {
+      ++it;
+    }
+  }
+}
+
 void GfMenuBladeList::getBladeFromDriver(u32 driver, mm::mtl::FixedVector<u16, 422> &blades, bool option) {
   DataParamAcc acc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
   if (acc.isValid()) {

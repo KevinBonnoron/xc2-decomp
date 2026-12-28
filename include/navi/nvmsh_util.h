@@ -270,6 +270,7 @@ public:
   NvmshUtilColi();
   void setAttr(bool enable, u32 attr);
   bool testPointRay(NvmshColiResult *result);
+  bool testPointWideArea(NvmshColiResult *result);
   bool testPointRadius(NvmshColiResult *result);
   int testMeshVectorRay(mm::Vec3 &result, NvmshColiResult *coliResult, const _NaviStMeshId &meshId, const mm::Vec3 &begin, const mm::Vec3 &end);
   bool testMeshVectorRay(const _NaviCalcResTbl *resTable, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, const mm::Vec3 &beginPos, const mm::Vec3 &endPos);

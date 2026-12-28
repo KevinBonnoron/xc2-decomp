@@ -12,10 +12,12 @@
 #include "gf/game/mercenaries/gf_game_mercenaries.h"
 #include "gf/game/quest/gf_quest_util.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_enhance_adapter.h"
 #include "gf/menu/gf_menu_item_util.h"
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/util/gf_equip_util.h"
 #include "gf/util/gf_item_util.h"
+#include "gf/util/gf_recipe_orb_util.h"
 #include "mm_mtl/fixstr.h"
 #include "ui/plugin/ui_object_time_plugin.h"
 #include "ui/ui_object_acc.h"
@@ -96,6 +98,97 @@ bool GfMenuItemAdapter::update_Name(const MenuItemInfo &info) {
     }
   }
   return result;
+}
+
+bool GfMenuItemAdapter::update_Caption(const MenuItemInfo &info) {
+  if (m_menuItemInfo.unknown04 == 0 || m_menuItemInfo.unknown00 == ItemType::ITEM_TYPE_UNKNOWN_0) {
+    return false;
+  }
+  switch (info.unknown00) {
+  case ItemType::ITEM_TYPE_UNKNOWN_5:
+  case ItemType::ITEM_TYPE_UNKNOWN_6:
+  case ItemType::ITEM_TYPE_UNKNOWN_14:
+  case ItemType::ITEM_TYPE_UNKNOWN_15: {
+    u8 *bdat = nullptr;
+    u32 textId = 0;
+    if (GfDataItem::getCaption(bdat, textId, info.unknown04)) {
+      setText(ui::UIStr(bdat, textId));
+      return true;
+    }
+    break;
+  }
+  // The same statements are written apart for these types and the next two (ruling 8): the game keeps one copy of the property read per case.
+  case ItemType::ITEM_TYPE_UNKNOWN_18:
+  case ItemType::ITEM_TYPE_UNKNOWN_20: {
+    ItemProperty property;
+    if (!GfItemUtil::getProperty(property, info.unknown04, 0)) {
+      return false;
+    }
+    ui::UIStr caption;
+    if (GfMenuEnhanceAdapter::getEnhanceCaption(property.unknown4a, caption)) {
+      setText(caption);
+      return true;
+    }
+    break;
+  }
+  case ItemType::ITEM_TYPE_UNKNOWN_2: {
+    ItemProperty property;
+    if (!GfItemUtil::getProperty(property, info.unknown04, 0)) {
+      return false;
+    }
+    ui::UIStr caption;
+    if (GfMenuEnhanceAdapter::getEnhanceCaption(property.unknown4a, caption)) {
+      setText(caption);
+      return true;
+    }
+    break;
+  }
+  case ItemType::ITEM_TYPE_UNKNOWN_3: {
+    ItemProperty property;
+    if (!GfItemUtil::getProperty(property, info.unknown04, 0)) {
+      return false;
+    }
+    ui::UIStr caption;
+    if (GfMenuEnhanceAdapter::getEnhanceCaption(property.unknown4a, caption)) {
+      setText(caption);
+      return true;
+    }
+    break;
+  }
+  case ItemType::ITEM_TYPE_UNKNOWN_9: {
+    u32 orb = GfRecipeOrbUtil::getEquipOrb(info.unknown04);
+    ItemProperty property;
+    if (!GfItemUtil::getProperty(property, orb, 0)) {
+      return false;
+    }
+    ui::UIStr caption;
+    if (GfMenuEnhanceAdapter::getEnhanceCaption(property.unknown4a, caption)) {
+      setText(caption);
+      return true;
+    }
+    break;
+  }
+  case ItemType::ITEM_TYPE_UNKNOWN_17: {
+    u8 caption = Bdat::getVal(GfDataBdat::getFP(BDAT_ITM_HANA_ATR), "Caption", info.unknown04).valueU8;
+    if (caption != 0) {
+      setText(ui::UIStr(GfDataBdat::getFP(BDAT_ITM_HANA_ATR_MS), caption));
+      return true;
+    }
+    break;
+  }
+  case ItemType::ITEM_TYPE_UNKNOWN_19: {
+    u32 arts = Bdat::getVal(GfDataBdat::getFP(BDAT_ITM_HANA_NARTS_SET), "NArts", info.unknown04).valueU8;
+    u8 caption = Bdat::getVal(GfDataBdat::getFP(BDAT_BTL_BUFF), "Caption", arts).valueU8;
+    if (caption != 0) {
+      setText(ui::UIStr(GfDataBdat::getFP(BDAT_BTL_BUFF_CAP), caption));
+      return true;
+    }
+    break;
+  }
+  default:
+    break;
+  }
+  return false;
 }
 
 bool GfMenuItemAdapter::update_Icon(const MenuItemInfo &info) {

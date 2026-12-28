@@ -5,6 +5,9 @@
 
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_post_man.h"
+#include "dr/dr_pixl_post_obj_bloom.h"
+#include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
@@ -14,6 +17,8 @@
 #include "grlib/shd_util.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
+#include "mm_mtl/fixed_array.h"
 
 namespace ml {
 
@@ -220,6 +225,44 @@ void DrPixlPostObj::setScaleShader(DrPixlRenderTarget *source) {
   apCache->beginTexSampling(2, 1);
   apCache->setTexture(*source->unknown70, location);
   shdList->renderQuads();
+}
+
+void DrPixlPostObj::setShaderBloom(DrShdDataObj *shader, grlib::CGLibUniformEtcUtility &uniform) {
+  int location0 = shader->unknown001()->getTextureLocation("b0");
+  int location1 = shader->unknown001()->getTextureLocation("b1");
+  int location2 = shader->unknown001()->getTextureLocation("b2");
+  int location3 = shader->unknown001()->getTextureLocation("b3");
+  int location4 = shader->unknown001()->getTextureLocation("b4");
+  u32 ratOffset = uniform.unknown001("rat[0]");
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  apCache->beginTexSampling(2, 1);
+  DrPixlPostObjBloom *bloom = m_drPixlPostMan->m_drPixlPostObjBloom;
+  apCache->setTexture(*bloom->unknown38[0]->unknown70, location0);
+  apCache->setTexture(*bloom->unknown38[1]->unknown70, location1);
+  apCache->setTexture(*bloom->unknown38[2]->unknown70, location2);
+  apCache->setTexture(*bloom->unknown38[3]->unknown70, location3);
+  apCache->setTexture(*bloom->unknown38[4]->unknown70, location4);
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  f32 total = 0.0f;
+  for (int i = 0; i < 5; i++) {
+    total += postParm->m_blmWeight[0][i];
+  }
+  if (total == 0.0f) {
+    total = 1.0f;
+  }
+  bool isNormalize = postParm->unknownf70 && 1.0f < total;
+  mm::Vec4 ratio[5];
+  for (int i = 0; i < 5; i++) {
+    f32 &secondWeight = ratio[i].y;
+    ratio[i].x = postParm->m_blmWeight[0][i];
+    if (isNormalize) {
+      ratio[i].x /= total;
+    }
+    secondWeight = postParm->m_blmWeight[1][i];
+    ratio[i].z = 0.25f / static_cast<f32>(bloom->unknown38[i]->unknownbc);
+    ratio[i].w = 0.25f / static_cast<f32>(bloom->unknown38[i]->unknownc0);
+  }
+  uniform.setF32SetF32Array(ratOffset, &ratio[0].x, 20);
 }
 
 void DrPixlPostObj::getLightMatrix(mm::Mat44 *matrix, const mm::Vec3 &position, const mm::Vec3 &target, const mm::Vec3 &up) {

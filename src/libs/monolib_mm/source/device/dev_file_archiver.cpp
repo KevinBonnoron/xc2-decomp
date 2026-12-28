@@ -1,7 +1,9 @@
+#include "device/dev_file_archiver.h"
+
+#include <sched.h>
 #include <stddef.h>
 #include <string.h>
 
-#include "device/dev_file_archiver.h"
 #include "device/dev_file_dic_allocator.h"
 #include "ml/work_root.h"
 #include "mm_mtl/singleton.h" // IWYU pragma: keep
@@ -10,6 +12,18 @@
 #include "mtl/mem_manager.h"
 
 namespace ml {
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Decrypts a section of an archive with its xor key, twice in DevFileArchiver::addArchive (0x7100731c84). With the loops written there the offset of the first section is loaded behind the
+// tests (254 instructions against 253): 48 orders of the declarations, index, end pointer and down counting loops, the tests nested, swapped or in the loop condition, none matches.
+static inline void decryptSection(void *data, u32 size, u32 key) {
+  if (key != 0 && size != 0) {
+    u32 *words = static_cast<u32 *>(data);
+    for (u32 i = 0; i < size / 4; i++, words++) {
+      *words ^= key;
+    }
+  }
+}
 
 bool DevFileArchiver::getFileInfo(MEDIA media, const char *path, FileInfoResult &result) const {
   const mm::mtl::FixedVector<unknown002 *, 16> &archives = unknown10[media].unknown08;
@@ -54,6 +68,34 @@ bool DevFileArchiver::enumFolderFiles(MEDIA media, const char *folder, mm::mtl::
     }
   }
   return true;
+}
+
+void DevFileArchiver::addArchive(MEDIA media, const void *data, size_t size, const char *name, const char *file) {
+  mm::mtl::FixedVector<unknown002 *, 16> &archives = unknown10[media].unknown08;
+  for (unknown002 **it = archives.begin(); it != archives.end(); ++it) {
+    if (strcmp((*it)->unknown00.c_str(), name) == 0) {
+      return;
+    }
+  }
+  unknown002 *archive = new (m_ALLOC_HANDLE) unknown002(&m_devFileDicAllocator);
+  u8 *buffer = static_cast<u8 *>(mtl::MemManager::allocate(m_ALLOC_HANDLE, size, 16, false, "no name", 0));
+  memcpy(buffer, data, size);
+  const unknown004 *header = reinterpret_cast<const unknown004 *>(buffer);
+  u8 *tail = buffer + header->unknown0c;
+  u32 tailSize = header->unknown10;
+  u32 key = header->unknown24 ^ 0xf3f35353;
+  unknown001 *table = reinterpret_cast<unknown001 *>(buffer + header->unknown1c);
+  decryptSection(tail, tailSize, key);
+  decryptSection(buffer + header->unknown14, header->unknown18, key);
+  archive->unknown190.loadFromMemory(buffer + header->unknown0c, header->unknown04, buffer + header->unknown14, header->unknown08);
+  mm::mtl::FixStr<128> path(DevFileTh::getDvdRoot());
+  path += file;
+  archive->unknown00 = name;
+  archive->unknown1e0 = buffer;
+  archive->unknown1e8 = table;
+  archive->unknown84 = file;
+  archive->unknown108 = path;
+  archives.push_back(archive);
 }
 
 bool DevFileArchiver::removeArchive(MEDIA media, const char *name) {

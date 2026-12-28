@@ -29,6 +29,7 @@ public:
 
   // Inferred type: archive added by addArchive; the original type name is unknown.
   struct unknown002 {
+    unknown002(DevFileDicAllocator *allocator) : unknown190(allocator), unknown1e0(nullptr), unknown1e8(nullptr) {}
     ~unknown002() { MTL_SAFE_FREE(unknown1e0); }
 
     mm::mtl::FixStr<128> unknown00;                                       // Inferred role: archive name, compared by removeArchive; original member name unknown.
@@ -37,6 +38,20 @@ public:
     DevFileDictionary<int, DevFileDicAllocator, -1, -2, true> unknown190; // Inferred role: file name dictionary; original member name unknown.
     void *unknown1e0;                                                     // Inferred role: archive header data; original member name unknown.
     unknown001 *unknown1e8;                                               // Inferred role: file table; original member name unknown.
+  };
+
+  // Inferred type: header of an archive loaded by addArchive; the original type name is unknown.
+  struct unknown004 {
+    u32 unknown00; // Role and original member name unknown.
+    u32 unknown04; // Inferred role: size of the dictionary tail; original member name unknown.
+    u32 unknown08; // Inferred role: size of the dictionary node array; original member name unknown.
+    u32 unknown0c; // Inferred role: offset of the dictionary tail; original member name unknown.
+    u32 unknown10; // Inferred role: encrypted bytes at the tail offset; original member name unknown.
+    u32 unknown14; // Inferred role: offset of the dictionary node array; original member name unknown.
+    u32 unknown18; // Inferred role: encrypted bytes at the node offset; original member name unknown.
+    u32 unknown1c; // Inferred role: offset of the file table; original member name unknown.
+    u32 unknown20; // Role and original member name unknown.
+    u32 unknown24; // Inferred role: xor key of the tables; original member name unknown.
   };
 
   // Inferred type: archives of one media; the original type name is unknown.

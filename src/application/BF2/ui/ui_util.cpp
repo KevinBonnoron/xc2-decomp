@@ -350,6 +350,48 @@ u32 UIUtil::getScreenHeight() {
   return manager.getScreenHeight();
 }
 
+bool UIUtil::checkNumberTextFormat(const char *format, u32 count) {
+  int length = strlen(format);
+  int pos = -1;
+  u32 num = 0;
+  while (*format != '\0') {
+    for (; *format != '\0'; format++) {
+      if (*format == '%') {
+        pos = length - strlen(format);
+        break;
+      }
+    }
+    if (pos == -1) {
+      continue;
+    }
+    while (true) {
+      format++;
+      switch (*format) {
+      case '\0':
+        return false;
+      case '%':
+      case '.':
+        continue;
+      default:
+        if (*format >= '0' && *format <= '9') {
+          continue;
+        }
+        break;
+      case 'd':
+      case 's':
+        format++;
+        num++;
+        if (num == count) {
+          return true;
+        }
+        break;
+      }
+      break;
+    }
+  }
+  return false;
+}
+
 const UICtrlCurve *UIUtil::getCurve(CURVE_TYPE type) {
   switch (type) {
   case CURVE_TYPE_LINEAR:

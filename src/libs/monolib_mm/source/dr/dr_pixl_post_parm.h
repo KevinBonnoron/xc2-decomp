@@ -539,7 +539,8 @@ public:
   f32 unknownf5c; // Inferred role: tone ratio below which setToneStr blends the strength; original member name unknown. `ldr s0, [x9, #0xf5c]` in DrPixlMan::setToneStr 0x710083df60.
   f32 unknownf60; // Inferred role: first bound of the tone value range; original member name unknown. `ldr s4, [x9, #0xf60]` at 0x710083dfcc.
   f32 unknownf64; // Inferred role: second bound (maximum) of the tone value range; original member name unknown. `ldr s8, [x9, #0xf64]` at 0x710083dfd0.
-  u8 _0f68[0x0f71 - 0x0f68];
+  u8 _0f68[0x0f70 - 0x0f68];
+  bool unknownf70; // Inferred role: normalises the bloom weights when their sum is above one; original member name unknown.
   bool unknownf71; // Inferred role: bloom down scale with the reduction offsets; original member name unknown. `ldrb w8, [x19, #0xf71]` at 0x7100854444 (calculateDownScaleImpl).
   bool unknownf72; // Inferred role: blm 2 pass; original member name unknown.
   bool unknownf73; // Inferred role: selects the second bloom buffer for the bloom render; original member name unknown.

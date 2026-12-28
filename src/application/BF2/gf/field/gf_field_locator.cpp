@@ -40,6 +40,7 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec2.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixstr.h"
 
 namespace gf {
@@ -890,7 +891,7 @@ void LocatorGimmick::update() {
     if (!warp->unknown002()->isPopCondCommonMatched()) {
       return;
     }
-    m_pos = *warp->unknown005();
+    m_pos = warp->unknown005()->unknown00;
     break;
   }
   case gmk::GmkDoor::GMK_TYPE:

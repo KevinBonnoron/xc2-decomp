@@ -3,6 +3,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "framework/coli/coli_object.h"
 #include "framework/object/component_object.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
@@ -10,6 +11,7 @@
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/behavior/gf_com_behavior_mob.h"
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
+#include "gf/object/component/gf_com_collider.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
@@ -19,8 +21,12 @@
 #include "gmk/gmk_squad.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
+#include "mm_math/mm_quat_impl_nx.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/rtti.h"
 #include "navi/nvmsh_ac_obj.h"
 
 namespace gf {
@@ -52,12 +58,89 @@ bool GfFieldLocalSteer::isTimeOutCollide() const {
 }
 
 f32 GfFieldLocalSteer::getCurAngle() const {
-  f32 angle = unknown28.unknown0c;
-  if (unknown28.unknown10 != 0.0f) {
+  f32 angle;
+  if (unknown28.unknown10 == 0.0f) {
+    angle = unknown28.unknown0c;
+  } else {
     f32 rate = mm::max(mm::min(1.0f, unknown28.unknown14 / unknown28.unknown10), 0.0f);
-    angle = unknown28.unknown08 + (angle - unknown28.unknown08) * rate;
+    angle = unknown28.unknown08 + (unknown28.unknown0c - unknown28.unknown08) * rate;
   }
   return angle;
+}
+
+// Inferred role: the vector rotated by the quaternion, returned by value; original name unknown. Repeats the statements of mm::Quat::unknown006 on purpose (ruling 8):
+// in gf::GfFieldLocalSteer::update (1.0.0: 0x710033f9a8, 319 instructions) mm::Quat::rotate, unknown006() into a local, in place or behind an inline helper all give
+// 319 instructions with 4 rows of other float registers, a static function 312 aligned, and mm::Quat::rotate with this body breaks eight functions which match.
+inline mm::Vec3 unknown003(const mm::Quat &rotation, const mm::Vec3 &vector) {
+  f32 tx = rotation.y * vector.z - rotation.z * vector.y + rotation.w * vector.x;
+  f32 ty = rotation.z * vector.x - vector.z * rotation.x + vector.y * rotation.w;
+  f32 tz = vector.y * rotation.x - rotation.y * vector.x + vector.z * rotation.w;
+  f32 tw = -vector.x * rotation.x - rotation.y * vector.y - vector.z * rotation.z;
+  return mm::Vec3(-(rotation.z * ty) + rotation.y * tz - rotation.x * tw + rotation.w * tx,
+                  -(rotation.x * tz) + rotation.z * tx - rotation.y * tw + rotation.w * ty,
+                  -(rotation.y * tx) + rotation.x * ty - rotation.z * tw + rotation.w * tz);
+}
+
+void GfFieldLocalSteer::update(const UpdateInfo &info) {
+  if (m_createInfo.m_GF_OBJ_HANDLE == unknown020) {
+    return;
+  }
+  GfObjAcc acc(m_createInfo.m_GF_OBJ_HANDLE);
+  if (!acc.isValid()) {
+    return;
+  }
+  const fw::TColiCheckResult<256> &result = unknown40;
+  u32 count = result.getCount();
+  unknown20 = false;
+  mm::Vec3 direction;
+  for (u32 i = 0; i < count; i++) {
+    const fw::ContactInfo &hit = result.hits[i];
+    if (hit.object->m_coliUserData == nullptr) {
+      continue;
+    }
+    GfComCollider::UserData *userData = mm::mtl::dynamicCast<GfComCollider::UserData>(hit.object->m_coliUserData);
+    if (userData == nullptr) {
+      continue;
+    }
+    GF_OBJ_HANDLE *handle = static_cast<GfObj *>(userData->m_comCollider->unknown08)->unknownf8;
+    if (m_createInfo.m_GF_OBJ_HANDLE == handle) {
+      continue;
+    }
+    if (m_createInfo.unknown18 != nullptr && !(*m_createInfo.unknown18)(*this, handle)) {
+      continue;
+    }
+    GfObjAcc other(handle);
+    if (!other.isValidTransform()) {
+      continue;
+    }
+    direction = result.getPosition(i) - other.getWorldTransform().unknown00;
+    direction.y = 0.0f;
+    if (direction.unknown003()) {
+      continue;
+    }
+    direction.unknown002();
+    unknown20 = true;
+    break;
+  }
+  f32 angle;
+  if (unknown20) {
+    unknown24 += info.unknown10;
+    mm::Quat rotation = mm::Quat::unknown002(acc.getWorldTransform().unknown10);
+    mm::Vec3 rotated = unknown003(rotation, direction);
+    angle = atan2f(rotated.x, rotated.z);
+    unknown28.start(getCurAngle(), angle, m_createInfo.unknown10);
+  } else {
+    unknown24 = 0.0f;
+    unknown28.start(getCurAngle(), 0.0f, m_createInfo.unknown10);
+  }
+  if (unknown28.unknown14 < unknown28.unknown10) {
+    f32 next = unknown28.unknown14 + info.unknown10;
+    unknown28.unknown14 = unknown28.unknown10 < next ? unknown28.unknown10 : next;
+  }
+  angle = getCurAngle();
+  if (fabsf(angle) <= 0.000001f) {
+    unknown28.unknown08 = unknown28.unknown0c = unknown28.unknown10 = unknown28.unknown14 = 0.0f;
+  }
 }
 
 void GfFieldLocalSteer::dispose() {

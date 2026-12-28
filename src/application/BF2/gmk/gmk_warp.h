@@ -6,8 +6,12 @@
 #include "gmk/gmk_cond.h"
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_manager.h"
-#include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "types.h"
+
+namespace mm {
+struct Vec3;
+} // namespace mm
 
 namespace gf {
 struct GF_OBJ_HANDLE;
@@ -36,9 +40,14 @@ public:
     DistHvCond unknown10;          // Inferred role: depop dist; original member name unknown.
   };
 
-  // Inferred role: one warp point of the gimmick data; original type name unknown. The rotation is stored in the padding after the position.
-  struct unknown004 : mm::Vec3 {
-    f32 unknown0c; // Inferred role: rotation; original member name unknown.
+  // Inferred role: the gimmick data, two warp points; original type name unknown. The layout is flat: validateIconPos (0x71006148a0) computes the address of the second
+  // position after it has loaded either rotation (0x710061498c, 0x710061499c), which an array of two points does not give (the rotation of the second one is then reached
+  // through that address).
+  struct unknown004 {
+    mm::Vec3NA unknown00; // Inferred role: position of the first point; original member name unknown.
+    f32 unknown0c;        // Inferred role: rotation of the first point; original member name unknown.
+    mm::Vec3NA unknown10; // Inferred role: position of the second point; original member name unknown.
+    f32 unknown1c;        // Inferred role: rotation of the second point; original member name unknown.
   };
 
   static const GmkType GMK_TYPE = GMK_TYPE_WARP; // Inferred name; shared by every gimmick class for the TGmkList templates.
@@ -51,7 +60,7 @@ public:
 
   // Inferred helper: bdat info of the warp; original name unknown.
   const BdatInfo *unknown002() const { return reinterpret_cast<const BdatInfo *>(m_createInfo.unknown10); }
-  // Inferred helper: warp points of the gimmick data, indexed like unknown50; original name unknown.
+  // Inferred helper: warp points of the gimmick data, in the order of unknown50; original name unknown.
   const unknown004 *unknown005() const { return static_cast<const unknown004 *>(m_createInfo.unknown08); }
 
   void create(const CreateInfo &info) override;
@@ -78,8 +87,10 @@ public:
   mutable bool unknown6d;                        // Inferred role: disp; original member name unknown.
 };
 
-static_assert(sizeof(GmkWarp::unknown004) == 0x10, "");
+static_assert(sizeof(GmkWarp::unknown004) == 0x20, "");
 static_assert(offsetof(GmkWarp::unknown004, unknown0c) == 0xc, "");
+static_assert(offsetof(GmkWarp::unknown004, unknown10) == 0x10, "");
+static_assert(offsetof(GmkWarp::unknown004, unknown1c) == 0x1c, "");
 static_assert(offsetof(GmkWarp, unknown50) == 0x50, "");
 static_assert(offsetof(GmkWarp, unknown60) == 0x60, "");
 static_assert(offsetof(GmkWarp, m_distCond) == 0x68, "");

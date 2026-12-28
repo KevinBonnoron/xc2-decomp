@@ -13,12 +13,20 @@
 #include "framework/reference_frame.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
+#include "gf/field/gf_field_local_steer.h"
+#include "gf/field/gf_field_undulator.h"
+#include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
+#include "gf/object/component/behavior/gf_com_behavior.h"
+#include "gf/object/component/enemy/gf_behavior_enemy_field.h"
+#include "gf/object/component/enemy/gf_com_behavior_enemy.h"
 #include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/model/gf_com_model.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_util.h"
 #include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec4.h"
@@ -364,6 +372,56 @@ bool GfComEnvSensor::flushGroundSingle(GfEnvProperty *property, const mm::Vec3 &
 }
 
 const mm::mtl::RTTI *GfComEnvSensor::getRTTI() const { return &m_rtti; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is GfEnemySensor::update (0x710051cde4, 129 instructions). Casts the ray of the local steering of an enemy. Written in the function, the call leaves 2 blocks in another order.
+static void castLocalSteerRay(GfComBehaviorEnemy *behavior, const mm::Vec3 &position) { behavior->m_behaviorEnemyField.m_fieldLocalSteer.castRay(position); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Its user is GfEnemySensor::update (0x710051cde4, 129 instructions). Casts the rays of the undulator of an enemy. Written in the function, the call leaves 1 wrong branch target.
+static void castUndulatorRay(GfComBehaviorEnemy *behavior, mm::mtl::IntrusivePtr<fw::ReferenceFrame> &frame) { behavior->m_fieldUndulator.castRay(frame, true); }
+
+void GfEnemySensor::update(GF_OBJ_HANDLE *handle) {
+  unknown00 = 0;
+  GfObjAcc acc(handle);
+  GfObj *obj = acc.getObj();
+  if (obj != nullptr) {
+    GfComBehaviorEnemy *enemy = obj->getComponent<GfComBehaviorEnemy>();
+    if (enemy != nullptr) {
+      castLocalSteerRay(enemy, enemy->m_behaviorEnemyField.unknownc0);
+      GfComTransform *transform = obj->getComponent<GfComTransform>();
+      castUndulatorRay(enemy, transform->unknown18.get() == nullptr ? transform->unknown10 : transform->unknown18);
+    }
+
+    mm::Vec3 start;
+    mm::Vec3 end;
+    GfComBehaviorEnemy *behavior = obj->getComponent<GfComBehaviorEnemy>();
+    if (behavior != nullptr) {
+      start = behavior->getTransformToSearchPlayer().unknown00;
+      bool isFound = false;
+      GfObj *player = GfObjUtil::getObj(GfGameManager::getControlMover());
+      if (player != nullptr) {
+        MsgPcGetLookPoint message;
+        bool isHandled = obj->sendMessage(player, message);
+        if (message.unknown20 && isHandled) {
+          end = message.unknown10;
+          isFound = true;
+        }
+      }
+      if (isFound) {
+        fw::TColiCheckResult<256> result;
+        result.clear();
+        fw::ColiCheckConfig config;
+        config.unknown14 = false;
+        config.unknown10 = 2;
+        config.unknown04 = 0x80200040;
+        config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
+        fw::ColiCheck::testLineChara(result, start, end, config);
+        unknown00 = result.isHit;
+      }
+    }
+  }
+}
 
 } // namespace gf
 

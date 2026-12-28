@@ -65,7 +65,7 @@ void UIShapeRing::setScale(f32 scale) { this->m_scale = scale; }
 
 void UIShapeRing::setWeightScale(f32 weightScale) { this->m_weightScale = weightScale; }
 
-void UIShapeRing::update(u32 frame) {
+void UIShapeRing::update(u32 handle) {
   if (m_scale != unknown50 || m_weightScale != unknown54) {
     buildVertex();
     unknown50 = m_scale;

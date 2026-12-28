@@ -1322,6 +1322,87 @@ void GfMenuObjButtonChallenge2::MainListener::reciveEvent(const ui::EventData &e
   ui::UIObjectListener::reciveEvent(event, handle);
 }
 
+void GfMenuObjButtonChallenge2::pushChallengeButton(u8 button) {
+  if (unknown348.empty() || unknown80 >= m_openParam.unknown08.size()) {
+    return;
+  }
+  mm::Rect<s16> rect;
+  ui::UIObjectAcc(unknown18, "POL_ring_v2@04").getRect(rect, ui::UIObjectAcc::RECT_SCALED);
+  if (rect.width == 0 || rect.height == 0) {
+    return;
+  }
+  int ringSize = static_cast<int>((unknown3b2 * unknown348.front() - unknown3b0) / (unknown3b2 - unknown3b0) * 1000.0f);
+  const unknown002 &challenge = m_openParam.unknown08[unknown80];
+  u16 point = 0;
+  if (unknown358 && challenge.unknown01 == 1) {
+    if (challenge.unknown00 == button) {
+      if (challenge.unknown06 == 0 || challenge.unknown04 == challenge.unknown06) {
+        if (ringSize < challenge.getRingLimit(unknown3b0)) {
+          point = challenge.unknown02;
+          unknown35e = 1;
+        }
+      } else if (ringSize < challenge.unknown06) {
+        point = challenge.unknown02;
+        unknown35e = 1;
+      } else if (ringSize < challenge.unknown04) {
+        point = challenge.unknown02 >> 1;
+        unknown35e = 0;
+      }
+    }
+    if (m_openParam.unknown04 == 0) {
+      GfMenuObjUtil::playVibration(fw::VIBRATION_ID_UNKNOWN_1, 1.0f);
+      if (point == 0) {
+        unknown35a = 2;
+        GfMenuObjUtil::playSE(0x32);
+        return;
+      }
+    } else if (point == 0) {
+      unknown35a = 2;
+      GfMenuObjUtil::playSE(0x32);
+      return;
+    }
+  } else if (unknown88 == 1 && challenge.unknown01 == 2 && challenge.unknown00 == button) {
+    unknown84++;
+    if (unknown84 == challenge.unknown08) {
+      point = challenge.unknown02;
+      unknown35e = 1;
+      unknown84 = 0;
+      unknown88 = 2;
+    } else {
+      {
+        ui::UIObjectAcc pushButton(unknown18, "IMG_challenge_btn_push_v2@04");
+        pushButton.startAnimationFromIndex(challenge.unknown00 < 6 ? unknown004[challenge.unknown00] + 1 : 1, false);
+      }
+      ui::UIObjectAcc effect(unknown18, "IMG_challenge_btn_push_eff@04");
+      GfMenuObjUtil::CtrlParam param;
+      // Three frames of 0.033333335f: the game holds 0x3dccccce, whereas 0.1f is 0x3dcccccd.
+      param.unknown00 = 3 * 0.033333335f;
+      param.unknown2c = 1.0f;
+      param.unknown08 = 0x40000;
+      param.unknown0c = 3;
+      GfMenuObjUtil::startCtrl(effect.unknown10, param, nullptr);
+    }
+    if (m_openParam.unknown04 == 0) {
+      GfMenuObjUtil::playVibration(fw::VIBRATION_ID_UNKNOWN_15, 1.0f);
+    }
+  }
+  if (point != 0) {
+    GfMenuObjUtil::playSE(0x31);
+    ui::UIObjectAcc hit(unknown18, "IMG_challenge_hit_eff_v2@04");
+    hit.setDisp(true);
+    switch (unknown35e) {
+    case 1:
+      hit.startAnimation("excellent", false);
+      break;
+    case 0:
+      hit.startAnimation("good", false);
+      break;
+    }
+  }
+  unknown35a = point != 0;
+  unknown98 += point;
+}
+
 } // namespace gf
 
 template bool mm::mtl::Delegate<bool()>::memberFuncInvoker<gf::GfMenuObjButtonChallenge2>(const mm::mtl::Delegate<bool()> *);

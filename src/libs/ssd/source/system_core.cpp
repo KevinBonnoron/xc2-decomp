@@ -592,6 +592,38 @@ Result SystemCore::SetCategory(const SoundCategory &category) {
   return result;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Removes a category by shifting count - 1 elements down, in SystemCore::ResetCategory (0x71009944c8). Written in that function the guard of the loop is removed (70 instructions
+// against 72). Array::unknown005, which counts up, gives 7 differing register rows; 5 other forms of the loop written in place give 70 or 77.
+static inline void removeCategory(Array<SoundCategory> &categories, int index) {
+  size_t next = index + 1;
+  for (int count = categories.unknown08; --count != 0; index++, next++) {
+    categories.unknown10[index] = categories.unknown10[next];
+  }
+}
+
+Result SystemCore::ResetCategory(int id) {
+  if (id == 0) {
+    return static_cast<Result>(-1);
+  }
+  unknown708.Lock();
+  Result result;
+  for (int i = 1;; i++) {
+    if (i >= unknown468.unknown08) {
+      result = set_result(static_cast<Result>(-42));
+      break;
+    }
+    if (unknown468.unknown10[i].unknown08.unknown00 == id) {
+      removeCategory(unknown468, i);
+      unknown468.unknown08--;
+      result = set_result(static_cast<Result>(0));
+      break;
+    }
+  }
+  unknown708.Unlock();
+  return result;
+}
+
 SoundCategory *SystemCore::GetCategory(int id) const {
   if (id != 0) {
     SoundCategory *end = unknown468.unknown10 + unknown468.unknown08;
@@ -654,6 +686,17 @@ void SystemCore::AddSoundListener(SoundListener *listener) {
     unknown4b0.unknown003(listener);
   }
   listener->unknown7a = true;
+  unknown708.Unlock();
+}
+
+void SystemCore::RemoveSoundListener(SoundListener *listener) {
+  unknown708.Lock();
+  for (int i = 0; i < unknown4b0.unknown08; i++) {
+    if (unknown4b0.unknown10[i] == listener) {
+      unknown4b0.unknown005(i);
+      unknown4b0.unknown08--;
+    }
+  }
   unknown708.Unlock();
 }
 

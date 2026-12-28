@@ -11,6 +11,7 @@ Run from the repository root: python3 -I tools/quality_gate.py [base] [head]
   dropping grouping parentheses, `this->`, the function's own class qualifier and `== true` / `!= false`, and
   ordering the operands of a simple commutative operation, so these spellings do not hide a copy. A function whose
   comment names ruling 8 of docs/decisions.md is listed instead of reported: the reviewer reads its measurements.
+  A function in which the change only renames names is not a changed function.
 Exits 1 when it finds anything.
 """
 import re
@@ -255,6 +256,40 @@ def ruling_8_comment(lines, first, last):
     return next((comment for comment in comments if RULING_8.search(comment)), None)
 
 
+TOKEN = re.compile(r"[A-Za-z_]\w*|\d[\w.]*|\S")
+NAME = re.compile(r"[A-Za-z_]\w*")
+
+
+def tokens(code, first, last):
+    """The tokens of a definition, signature and member initialisers included; `code` holds the lines without comments."""
+    return [token for line in code[first - 1:last] for token in TOKEN.findall(line)]
+
+
+def only_renames(old, new):
+    """Whether `new` is `old` with some names replaced, each old name by one new name and the reverse. A function
+    that is called must keep its name: calling another one is a change of the code."""
+    if len(old) != len(new):
+        return False
+    forward, backward = {}, {}
+    for k, (a, b) in enumerate(zip(old, new)):
+        if a != b and (a in KEYWORDS or b in KEYWORDS or not NAME.fullmatch(a) or not NAME.fullmatch(b) or new[k + 1:k + 2] == ["("]):
+            return False
+        if NAME.fullmatch(a) and (forward.setdefault(a, b) != b or backward.setdefault(b, a) != a):
+            return False
+    return True
+
+
+def base_bodies(path):
+    """name -> token lists of the functions of that name in the file before the change."""
+    found = defaultdict(list)
+    if git("ls-tree", "--name-only", BASE, "--", path):
+        text = git("show", f"{BASE}:{path}")
+        code = strip_comments(text).split("\n")
+        for name, first, last, _ in functions(path, text):
+            found[name].append(tokens(code, first, last))
+    return found
+
+
 def shareable(run):
     """Whether a run repeated in several functions could move to a helper. Two kinds cannot: the same single call
     made several times in a row with other arguments, which already is the use of a shared function, and a run that
@@ -300,10 +335,13 @@ def main():
     for path in files:
         text = git("show", f"{HEAD}:{path}")
         lines = text.split("\n")
+        before = base_bodies(path) if path in added else {}
+        code = strip_comments(text).split("\n") if before else lines
         for name, first, last, body in functions(path, text):
             key = (path, name, first)
             where[key] = f"{path}:{first} {name}"
-            if not path.startswith(EMBEDDED_DUPLICATES) and any(first <= n <= last for n in added.get(path, ())):
+            touched = not path.startswith(EMBEDDED_DUPLICATES) and any(first <= n <= last for n in added.get(path, ()))
+            if touched and not any(only_renames(old, tokens(code, first, last)) for old in before.get(name, ())):
                 comment = ruling_8_comment(lines, first, last)
                 if comment:
                     on_purpose.append(f"{where[key]}: repeats statements on purpose: {comment[:200]}")

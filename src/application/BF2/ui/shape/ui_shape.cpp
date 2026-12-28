@@ -72,6 +72,6 @@ void UIShape::setIndexRange(u32 range) { unknown38 = range > unknown20.size() ? 
 
 const mm::mtl::RTTI *UIShape::getRTTI() const { return &m_rtti; }
 
-void UIShape::update(u32 frame) {}
+void UIShape::update(u32 handle) {}
 
 } // namespace ui

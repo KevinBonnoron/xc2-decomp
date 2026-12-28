@@ -146,147 +146,6 @@ static GfMenuCharDataAdapter::TypeInfo TYPE_INFOS[] = {
     {&GfMenuCharDataAdapter::update_EN_RewardGold, {GfMenuAdapter::unknown004_0, 0, 999999999}},
 };
 
-GfMenuCharDataAdapter::GfObjConverter *GfMenuCharDataAdapter::IConverter::fromGfObj() { return nullptr; }
-
-GfMenuCharDataAdapter::PartyDriverConverter *GfMenuCharDataAdapter::IConverter::fromPartyDriver() { return nullptr; }
-
-GfMenuCharDataAdapter::PartyBladeConverter *GfMenuCharDataAdapter::IConverter::fromPartyBlade() { return nullptr; }
-
-void GfMenuCharDataAdapter::GfObjConverter::getCharData(u8 &type, u32 &id) {
-  GfObjAcc acc(m_GF_OBJ_HANDLE);
-  type = acc.getType();
-  id = acc.getBdatId();
-}
-
-GfMenuCharDataAdapter::GfObjConverter *GfMenuCharDataAdapter::GfObjConverter::fromGfObj() { return this; }
-
-void GfMenuCharDataAdapter::PartyDriverConverter::getCharData(u8 &type, u32 &id) {
-  GfObjAcc acc(GfGameParty::getHandleDriver(unknown08));
-  type = acc.getType();
-  id = acc.getBdatId();
-}
-
-GfMenuCharDataAdapter::PartyDriverConverter *GfMenuCharDataAdapter::PartyDriverConverter::fromPartyDriver() { return this; }
-
-void GfMenuCharDataAdapter::PartyBladeConverter::getCharData(u8 &type, u32 &id) {
-  u32 partyId = unknown08;
-  if (partyId == 0) {
-    if (GfMenuManager::isBattleState(BATTLE_STATE_UNKNOWN_3)) {
-      int chainPartyId = GfMenuReference::getChainAttackActionPartyID();
-      if (chainPartyId >= 0 && chainPartyId < PARTY_DRIVER_UNKNOWN_3) {
-        partyId = chainPartyId;
-      } else {
-        partyId = 0;
-      }
-    } else {
-      partyId = 0;
-    }
-  }
-  bool isBackSlot = unknown10;
-  type = OBJECT_TYPE_BLADE;
-  if (!isBackSlot) {
-    id = GfMenuObjUtil::getBladeIDFromPartySlot(partyId, unknown0c, unknown11);
-  } else {
-    id = GfMenuObjUtil::getBladeIDFromPartyBackSlot(partyId, unknown0c, unknown11);
-  }
-}
-
-GfMenuCharDataAdapter::PartyBladeConverter *GfMenuCharDataAdapter::PartyBladeConverter::fromPartyBlade() { return this; }
-
-// The converters below (list, blade set and reference blade set ones) are defined inline: the game inlines their getCharData into the
-// createFrom* function that builds them (0x39ef80, 0x39f0cc, 0x39f20c, 0x39f5d8, 0x39f6d8). Their cost is above the plain inline
-// threshold and under the inline-hint one, which only a function declared inline gets. EnBookListConverter::getCharData is inlined by
-// the game too (0x39f34c) but costs a little more than the hint threshold here, so createFromEnBookList stays unmatched.
-inline void GfMenuCharDataAdapter::DriverListConverter::getCharData(u8 &type, u32 &id) {
-  u32 index = unknown10;
-  if (index == -1) {
-    index = m_menuDriverList->getIndex(true);
-    if (index == -1) {
-      return;
-    }
-  }
-  if (static_cast<int>(index) < static_cast<int>(m_menuDriverList->getSize())) {
-    type = OBJECT_TYPE_PC;
-    id = m_menuDriverList->getContents(m_menuDriverList->getPageIndex(index)).unknown00;
-  }
-}
-
-inline void GfMenuCharDataAdapter::BladeListConverter::getCharData(u8 &type, u32 &id) {
-  u32 index = unknown10;
-  if (index == -1) {
-    index = m_menuBladeList->getIndex(true);
-    if (index == -1) {
-      return;
-    }
-  }
-  if (static_cast<int>(index) < static_cast<int>(m_menuBladeList->getSize())) {
-    type = OBJECT_TYPE_BLADE;
-    id = m_menuBladeList->getContents(m_menuBladeList->getPageIndex(index)).unknown00;
-  }
-}
-
-inline void GfMenuCharDataAdapter::EnemyListConverter::getCharData(u8 &type, u32 &id) {
-  u32 index = unknown10;
-  if (index == -1) {
-    index = m_menuEnemyList->getIndex(true);
-    if (index == -1) {
-      return;
-    }
-  }
-  if (static_cast<int>(index) < static_cast<int>(m_menuEnemyList->getSize())) {
-    type = OBJECT_TYPE_ENEMY;
-    id = m_menuEnemyList->getContents(m_menuEnemyList->getPageIndex(index)).unknown00;
-  }
-}
-
-void GfMenuCharDataAdapter::EnBookListConverter::getCharData(u8 &type, u32 &id) {
-  u32 index = unknown10;
-  if (index == -1) {
-    index = m_menuIDList->getIndex(true);
-    if (index == -1) {
-      return;
-    }
-  }
-  if (static_cast<int>(index) < static_cast<int>(m_menuIDList->getSize())) {
-    u32 book = m_menuIDList->getContents(m_menuIDList->getPageIndex(index)).unknown00;
-    type = OBJECT_TYPE_ENEMY;
-    id = GfBdatChrEnArrange::get()->getBTL_EnBookBaseEnemyID(book);
-  }
-}
-
-void GfMenuCharDataAdapter::ReferenceDriverConverter::getCharData(u8 &type, u32 &id) {
-  type = OBJECT_TYPE_PC;
-  id = GfMenuReference::getReferenceDriverID(unknown08);
-}
-
-void GfMenuCharDataAdapter::ReferenceBladeConverter::getCharData(u8 &type, u32 &id) {
-  type = OBJECT_TYPE_BLADE;
-  id = GfMenuReference::getReferenceBladeID(unknown08);
-}
-
-inline void GfMenuCharDataAdapter::BladeSetConverter::getCharData(u8 &type, u32 &id) {
-  DataParamAcc acc(OBJECT_TYPE_PC, unknown08, GIMMICK_TYPE_UNKNOWN_0);
-  if (acc.isValid()) {
-    u32 blade = GfMenuObjUtil::getBladeIDFromDriverSlot(acc.getValidDriverId(), unknown0c);
-    type = OBJECT_TYPE_BLADE;
-    id = blade;
-  }
-}
-
-inline void GfMenuCharDataAdapter::ReferenceBladeSetConverter::getCharData(u8 &type, u32 &id) {
-  DataParamAcc acc(OBJECT_TYPE_PC, GfMenuReference::getReferenceDriverID(unknown08), GIMMICK_TYPE_UNKNOWN_0);
-  if (acc.isValid()) {
-    u32 blade = GfMenuObjUtil::getBladeIDFromDriverSlot(acc.getValidDriverId(), unknown0c);
-    type = OBJECT_TYPE_BLADE;
-    id = blade;
-  }
-}
-
-void GfMenuCharDataAdapter::ReferenceBladeOwnerDriverConverter::getCharData(u8 &type, u32 &id) {
-  type = OBJECT_TYPE_PC;
-  id = GfDataBlade::getSetDriver(GfMenuReference::getReferenceBladeID(unknown08));
-}
-
 GfMenuCharDataAdapter::GfMenuCharDataAdapter(ui::UIObjectPlugin *plugin, bool isUpdateAlways)
     : GfMenuAdapter(plugin, false, isUpdateAlways), m_iConverter(nullptr), unknown78(0), unknown79(0), unknown7c(0), unknown80(0), m_menuBladeList(nullptr) {}
 
@@ -378,6 +237,12 @@ GfMenuCharDataAdapter *GfMenuCharDataAdapter::createFromEnemyList(u32 handle, u3
   // __LINE__ must be 682 as in the original source: it is the line argument of operator new.
 #line 682
   EnemyListConverter *converter = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EnemyListConverter(list, index);
+  return createFromCoverter(handle, type, converter, isUpdateAlways);
+}
+
+GfMenuCharDataAdapter *GfMenuCharDataAdapter::createFromEnBookList(u32 handle, u32 type, const GfMenuIDList *list, int index, bool isUpdateAlways) {
+#line 689
+  EnBookListConverter *converter = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EnBookListConverter(list, index);
   return createFromCoverter(handle, type, converter, isUpdateAlways);
 }
 
@@ -1779,6 +1644,145 @@ bool GfMenuCharDataAdapter::update_BL_WpnImage(const DataParamAcc &acc) {
   }
   setNumber(image);
   return true;
+}
+
+// Defined after the other functions, as in the game: the inliner reaches the createFrom* functions first, so they absorb getCharData of the list and
+// blade set converters while its own calls are not inlined yet.
+void GfMenuCharDataAdapter::GfObjConverter::getCharData(u8 &type, u32 &id) {
+  GfObjAcc acc(m_GF_OBJ_HANDLE);
+  type = acc.getType();
+  id = acc.getBdatId();
+}
+
+GfMenuCharDataAdapter::GfObjConverter *GfMenuCharDataAdapter::GfObjConverter::fromGfObj() { return this; }
+
+GfMenuCharDataAdapter::PartyDriverConverter *GfMenuCharDataAdapter::IConverter::fromPartyDriver() { return nullptr; }
+
+GfMenuCharDataAdapter::PartyBladeConverter *GfMenuCharDataAdapter::IConverter::fromPartyBlade() { return nullptr; }
+
+GfMenuCharDataAdapter::GfObjConverter *GfMenuCharDataAdapter::IConverter::fromGfObj() { return nullptr; }
+
+void GfMenuCharDataAdapter::PartyDriverConverter::getCharData(u8 &type, u32 &id) {
+  GfObjAcc acc(GfGameParty::getHandleDriver(unknown08));
+  type = acc.getType();
+  id = acc.getBdatId();
+}
+
+GfMenuCharDataAdapter::PartyDriverConverter *GfMenuCharDataAdapter::PartyDriverConverter::fromPartyDriver() { return this; }
+
+void GfMenuCharDataAdapter::PartyBladeConverter::getCharData(u8 &type, u32 &id) {
+  u32 partyId = unknown08;
+  if (partyId == 0) {
+    if (GfMenuManager::isBattleState(BATTLE_STATE_UNKNOWN_3)) {
+      int chainPartyId = GfMenuReference::getChainAttackActionPartyID();
+      if (chainPartyId >= 0 && chainPartyId < PARTY_DRIVER_UNKNOWN_3) {
+        partyId = chainPartyId;
+      } else {
+        partyId = 0;
+      }
+    } else {
+      partyId = 0;
+    }
+  }
+  bool isBackSlot = unknown10;
+  type = OBJECT_TYPE_BLADE;
+  if (!isBackSlot) {
+    id = GfMenuObjUtil::getBladeIDFromPartySlot(partyId, unknown0c, unknown11);
+  } else {
+    id = GfMenuObjUtil::getBladeIDFromPartyBackSlot(partyId, unknown0c, unknown11);
+  }
+}
+
+GfMenuCharDataAdapter::PartyBladeConverter *GfMenuCharDataAdapter::PartyBladeConverter::fromPartyBlade() { return this; }
+
+void GfMenuCharDataAdapter::DriverListConverter::getCharData(u8 &type, u32 &id) {
+  u32 index = unknown10;
+  if (index == -1) {
+    index = m_menuDriverList->getIndex(true);
+    if (index == -1) {
+      return;
+    }
+  }
+  if (static_cast<int>(index) < static_cast<int>(m_menuDriverList->getSize())) {
+    type = OBJECT_TYPE_PC;
+    id = m_menuDriverList->getContents(m_menuDriverList->getPageIndex(index)).unknown00;
+  }
+}
+
+void GfMenuCharDataAdapter::BladeListConverter::getCharData(u8 &type, u32 &id) {
+  u32 index = unknown10;
+  if (index == -1) {
+    index = m_menuBladeList->getIndex(true);
+    if (index == -1) {
+      return;
+    }
+  }
+  if (static_cast<int>(index) < static_cast<int>(m_menuBladeList->getSize())) {
+    type = OBJECT_TYPE_BLADE;
+    id = m_menuBladeList->getContents(m_menuBladeList->getPageIndex(index)).unknown00;
+  }
+}
+
+void GfMenuCharDataAdapter::EnemyListConverter::getCharData(u8 &type, u32 &id) {
+  u32 index = unknown10;
+  if (index == -1) {
+    index = m_menuEnemyList->getIndex(true);
+    if (index == -1) {
+      return;
+    }
+  }
+  if (static_cast<int>(index) < static_cast<int>(m_menuEnemyList->getSize())) {
+    type = OBJECT_TYPE_ENEMY;
+    id = m_menuEnemyList->getContents(m_menuEnemyList->getPageIndex(index)).unknown00;
+  }
+}
+
+void GfMenuCharDataAdapter::EnBookListConverter::getCharData(u8 &type, u32 &id) {
+  u32 index = unknown10;
+  if (index == -1) {
+    index = m_menuIDList->getIndex(true);
+    if (index == -1) {
+      return;
+    }
+  }
+  if (static_cast<int>(index) < static_cast<int>(m_menuIDList->getSize())) {
+    u32 book = m_menuIDList->getContents(m_menuIDList->getPageIndex(index)).unknown00;
+    type = OBJECT_TYPE_ENEMY;
+    id = GfBdatChrEnArrange::get()->getBTL_EnBookBaseEnemyID(book);
+  }
+}
+
+void GfMenuCharDataAdapter::ReferenceDriverConverter::getCharData(u8 &type, u32 &id) {
+  type = OBJECT_TYPE_PC;
+  id = GfMenuReference::getReferenceDriverID(unknown08);
+}
+
+void GfMenuCharDataAdapter::ReferenceBladeConverter::getCharData(u8 &type, u32 &id) {
+  type = OBJECT_TYPE_BLADE;
+  id = GfMenuReference::getReferenceBladeID(unknown08);
+}
+
+void GfMenuCharDataAdapter::BladeSetConverter::getCharData(u8 &type, u32 &id) {
+  DataParamAcc acc(OBJECT_TYPE_PC, unknown08, GIMMICK_TYPE_UNKNOWN_0);
+  if (acc.isValid()) {
+    u32 blade = GfMenuObjUtil::getBladeIDFromDriverSlot(acc.getValidDriverId(), unknown0c);
+    type = OBJECT_TYPE_BLADE;
+    id = blade;
+  }
+}
+
+void GfMenuCharDataAdapter::ReferenceBladeSetConverter::getCharData(u8 &type, u32 &id) {
+  DataParamAcc acc(OBJECT_TYPE_PC, GfMenuReference::getReferenceDriverID(unknown08), GIMMICK_TYPE_UNKNOWN_0);
+  if (acc.isValid()) {
+    u32 blade = GfMenuObjUtil::getBladeIDFromDriverSlot(acc.getValidDriverId(), unknown0c);
+    type = OBJECT_TYPE_BLADE;
+    id = blade;
+  }
+}
+
+void GfMenuCharDataAdapter::ReferenceBladeOwnerDriverConverter::getCharData(u8 &type, u32 &id) {
+  type = OBJECT_TYPE_PC;
+  id = GfDataBlade::getSetDriver(GfMenuReference::getReferenceBladeID(unknown08));
 }
 
 } // namespace gf

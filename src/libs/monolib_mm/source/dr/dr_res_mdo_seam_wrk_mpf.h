@@ -12,6 +12,10 @@ namespace grlib {
 class CGLibVtxInstans;
 } // namespace grlib
 
+namespace mm {
+struct Vec3;
+} // namespace mm
+
 namespace ml {
 class DrCalcViewWork;
 class DrMdoCtlMpfAuto;
@@ -24,6 +28,7 @@ class DrResMdoSeamWrkPosMpf;
 struct MdoWrkMatRes;
 struct MdsMpfObjData;
 struct unknown722;
+struct MdsMpfAutoHead;
 struct _wkMpfAutoBuff;
 
 // Inferred layout of the mpf map resource header; offsets are relative to the header.
@@ -113,7 +118,9 @@ public:
   void setMpfPoliCache(int id, DrResMdoSeamMemObj *memObj);
   void setupMpfPoliWork(int index);
   void seachEtcMpfPos(DrResMdoSeamParmRead *parmRead, DrMdoCtlSeamMpfMap *ctl);
+  bool seachMpfPoliPos(const MdsMpfAutoHead *head, const mm::Vec3 &position, DrResMdoSeamParmRead *parmRead);
   void seachMpfPoli(DrResMdoSeamParmRead *parmRead, DrMdoCtlSeamMpfMap *ctl);
+  void removeMpfPoli(int index, _wkMpfAutoBuff *buff);
 
   static f32 SEAM_MPFMAP_READ_CHECK;
 

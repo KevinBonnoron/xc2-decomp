@@ -24,6 +24,7 @@ public:
   mm::Rect<int> getClientScissorRect1() const;
   bool isActive() const;
   mm::Rect<int> getScissorRect2() const;
+  mm::Rect<int> getClientScissorRect2() const;
   void setup(WinView *view, bool isHorizontal, WinView *view1, WinView *view2);
   void setupView(WinView *view1, WinView *view2);
   void apply();

@@ -68,6 +68,22 @@ int DrIrrVolMan::getSectorMax(u32 index) const {
   return static_cast<u32>(size.x / area.unknown24 + 0.5f) * static_cast<u32>(size.z / area.unknown24 + 0.5f);
 }
 
+void DrIrrVolMan::createResources() {
+  unknown98 = new (MlMem::getProductMem()) irrvol::DrIrrVolCascade *[unknown08->unknown20];
+  for (u32 i = 0; i < unknown08->unknown20; i++) {
+    unknown98[i] = new (MlMem::getProductMem()) irrvol::DrIrrVolCascade(unknown08, i, unknown10.c_str());
+  }
+  for (u32 i = 0; i < unknown08->unknown20; i++) {
+    unknown98[i]->createResources();
+  }
+  const mm::Vec3 &corner = unknown08->m_sCascadeInfo[unknown08->unknown20 - 1].unknown00.max;
+  irrvol::DrIrrVolCascade *first = unknown98[0];
+  mm::Vec3 snapped;
+  first->calcSnappedWorldPos(snapped, corner);
+  unknown0b0 = snapped.z;
+  updateTimeAndWether(0.41666666f, 0, 1.0f);
+}
+
 void DrIrrVolMan::update() {
   if (unknown08 != nullptr && unknown98 == nullptr) {
     createResources();

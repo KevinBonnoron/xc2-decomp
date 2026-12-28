@@ -123,6 +123,20 @@ void SoundHandle::AddDelegateInternal(Delegate::Handle *handle) {
   set_result(result);
 }
 
+void SoundHandle::RemoveDelegateInternal(Delegate::Handle *handle) {
+  SystemCore *core = static_cast<SystemCore *>(SoundCore::instance_);
+  core->unknown708.Lock();
+  for (int i = 0; i < unknown128.unknown08; i++) {
+    if (unknown128.unknown10[i] == handle) {
+      unknown128.unknown005(i);
+      unknown128.unknown08--;
+    }
+  }
+  Result result = m_multiCast.RemoveDelegate(handle);
+  core->unknown708.Unlock();
+  set_result(result);
+}
+
 bool SoundHandle::IsValidHandle() const {
   if (!unknown58) {
     return false;

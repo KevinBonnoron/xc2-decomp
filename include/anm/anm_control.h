@@ -32,7 +32,7 @@ public:
   f32 calcLocalTimeInternal(f32 time);
   void sampleTrucks(u32 count, QsTransform *transforms) const;
   bool sampleExtraTrucks(u16 slot, u32 count, f32 *values);
-  void getDeltaExtractMotion(f32 time, QsTransform *transform) const;
+  bool getDeltaExtractMotion(f32 time, QsTransform *transform) const;
   const char *getName() const;
 
   void setLocalTime(f32 time) {

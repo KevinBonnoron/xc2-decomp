@@ -15,15 +15,21 @@ class GfMenuObjExpGet : public GfMenuObject {
 public:
   // Layout from open, which reads it, and from the copy the queued ExpGetInfo keeps.
   struct OpenParam {
-    // Decision 2026-11-14 #22: a user-provided constructor (language rule, as GmkDmgPhantom). Its proof is the game's
-    // Queue<ExpGetInfo>::erase, which copies 28 of the 32 bytes of the element and matches only with it. It zeroes the first nine bytes (one
-    // memset after MemCpyOpt, `strb wzr, [sp, #8]; str xzr, [sp]` in GfGameScene::gevDriverLevel, 0x71003373cc): unknown18 is not part of it.
-    OpenParam() : unknown00(0), unknown04(0), unknown08(0) {}
+    // Inferred role: the gain; original type name unknown. A structure of its own because the constructor of ExpGetInfo copies these 16 bytes as
+    // one block, its unused tail included (ldr x, ldrb and 4 + 2 + 1 bytes from 9 to 15 in open, 0x71004653f8), before the handle.
+    struct unknown001 {
+      // Zeroes the first nine bytes (one memset after MemCpyOpt, `strb wzr, [sp, #8]; str xzr, [sp]` in GfGameScene::gevDriverLevel, 0x71003373cc).
+      unknown001() : unknown00(0), unknown04(0), unknown08(0) {}
 
-    int unknown00; // Inferred role: kind of gain (0 exp, 1 sp, 2 wp, 3 level up, from setupScreen); original member name unknown.
-    int unknown04; // Inferred role: amount, open does nothing when 0; original member name unknown.
-    u8 unknown08;  // Inferred role: bonus flag; original member name unknown.
-    u8 _09[0x10 - 0x09];
+      int unknown00; // Inferred role: kind of gain (0 exp, 1 sp, 2 wp, 3 level up, from setupScreen); original member name unknown.
+      int unknown04; // Inferred role: amount, open does nothing when 0; original member name unknown.
+      u8 unknown08;  // Inferred role: bonus flag; original member name unknown.
+      u8 unknown09[0x10 - 0x09];
+    };
+
+    // Decision 2026-11-14 #22: a user-provided constructor (language rule, as GmkDmgPhantom), here the one of the gain. Its proof is the game's
+    // Queue<ExpGetInfo>::erase, which copies 28 of the 32 bytes of the element and matches only with it.
+    unknown001 unknown00;
     GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: handle of the character; original member name unknown.
     u32 unknown18;                  // Inferred role: value sent to the object as a 16-bit word; original member name unknown.
   };
@@ -31,6 +37,14 @@ public:
   // Queued by GfMenuManyObjects; the game gives it its own vtable, inheriting the dispose of the base. The Queue::push_back
   // instance copies the open parameter in one 32-byte move at 0x10, the Queue::erase instance only its 28 data bytes.
   struct ExpGetInfo : GfMenuManyObjects::InfoType {
+    ExpGetInfo() {}
+    // Member by member: a whole copy of the parameter takes 32 bytes in one block, open copies 16, 8 and 4.
+    ExpGetInfo(u32 handle, const OpenParam &param) : InfoType(handle) {
+      m_openParam.unknown00 = param.unknown00;
+      m_openParam.m_GF_OBJ_HANDLE = param.m_GF_OBJ_HANDLE;
+      m_openParam.unknown18 = param.unknown18;
+    }
+
     OpenParam m_openParam; // Inferred role: open parameter of the queued gain; original member name unknown.
   };
 
@@ -58,7 +72,7 @@ public:
   static void setupPlugin(u32 handle, u32 type);
   static const char *setupScreen(u32 handle, int type, int amount, int, int bonus);
   static void sendOpen(u32 handle, const ExpGetInfo &info);
-  static void open(const OpenParam &param);
+  static u32 open(const OpenParam &param);
 };
 
 static_assert(offsetof(GfMenuObjExpGet::OpenParam, m_GF_OBJ_HANDLE) == 0x10, "");

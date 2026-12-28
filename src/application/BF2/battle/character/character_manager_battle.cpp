@@ -554,9 +554,9 @@ static inline u32 unknown002(gf::GF_OBJ_HANDLE *handle) {
 // Inferred role: fills the notice of a gain of a party member and opens it; original name unknown.
 static inline void unknown003(gf::GfMenuObjExpGet::OpenParam &param, gf::GF_OBJ_HANDLE *handle, int kind, u32 value, u32 base) {
   param.unknown18 = 0;
-  param.unknown04 = value;
-  param.unknown00 = kind;
-  param.unknown08 = value > base;
+  param.unknown00.unknown04 = value;
+  param.unknown00.unknown00 = kind;
+  param.unknown00.unknown08 = value > base;
   param.m_GF_OBJ_HANDLE = handle;
   gf::GfMenuObjExpGet::open(param);
 }
