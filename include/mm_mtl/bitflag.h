@@ -83,8 +83,9 @@ public:
   // Inferred role: reads one bit; original name unknown. The assert line of the game (119), seen in gf::GfGameFlag::getLocal, gf::GfGameFlag::setLocal
   // (0x71002b8928) and gf::GfDataEvent::isWatchedEventFlag, tells it apart from test() (133).
   // Word and mask are computed before the load, as in unknown006/unknown007 (gf::GfDataEvent::isWatchedEventFlag, 0x71002b14b8).
+  // The index keeps its type: a u16 one is shifted in 64 bits (fw::PoseDebugDrawer::draw, 0x710014e7c0), where a u32 parameter shifts in 32.
 #line 118
-  bool unknown005(unsigned int index) const {
+  template <typename T> bool unknown005(T index) const {
     MM_ASSERT(index < Size);
     unsigned int word = wordIndex(index);
     unsigned int mask = bit(index);
@@ -171,7 +172,9 @@ private:
 
   static const unsigned int unknown003 = (Size + 31) / 32; // Inferred role: number of 32-bit words holding the bits; original name unknown.
 
-  static unsigned int wordIndex(unsigned int index) { return unknown003 > 1 ? index >> 5 : 0; }
+  template <typename T> static unsigned int wordIndex(T index) { return unknown003 > 1 ? index >> 5 : 0; }
+  // gf::GfGameFlag::setLocal (0x71002b8664) passes an int and shifts it unsigned.
+  static unsigned int wordIndex(int index) { return wordIndex(static_cast<unsigned int>(index)); }
 
   static unsigned int bit(unsigned int index) {
     unsigned long position = index;
