@@ -3,18 +3,23 @@
 #include <float.h>
 #include <math.h>
 
+#include "anm/anm_qs_transform.h"
 #include "battle/battle_global.h"
+#include "battle/blade_arts_manager.h"
 #include "battle/blade_change_manager.h"
 #include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
+#include "battle/misc_battle.h"
+#include "battle/sp_attack_manager.h"
 #include "framework/message/message_object.h"
 #include "framework/object/updatable_object.h"
 #include "framework/reference_frame.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_player_camera.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/env_sensor/gf_com_env_sensor.h"
 #include "gf/object/component/gf_com_transform.h"
@@ -25,11 +30,17 @@
 #include "gf/object/component/pc/gf_pc_state_util_battle.h"
 #include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj_handle.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
+#include "mm_math/mm_vec4.h"
 #include "mm_mtl/intrusive_ptr.h"
+#include "mm_mtl/unique_ptr.h"
 #include "types.h"
 
 namespace gf {
+struct GF_OBJ_HANDLE;
+
 namespace pc {
 
 StateBattleBase::StateBattleBase() : m_comBehaviorPc(nullptr), unknown21(false) {}
@@ -169,6 +180,174 @@ bool StateBattleActionBase::Enter(GfComBehaviorPc *behavior, ai::State *previous
   }
 
   return true;
+}
+
+// Inferred role: the target handle of the character; a blade prefers its own target, then the one of its driver; original name unknown.
+static GF_OBJ_HANDLE *unknown030(const btl::BattleCharacter &character) {
+  if (character.IsBlade()) {
+    if (character.unknown128 != unknown020) {
+      return character.unknown128;
+    }
+    const btl::CharacterParameter *parameter = character.GetCharacterParameterConst(true);
+    if (parameter != nullptr && parameter->unknown10 != unknown020) {
+      return parameter->unknown10;
+    }
+  }
+  return character.unknown120;
+}
+
+// Inferred role: whether the driver looks at its target during the action; original name unknown.
+static bool unknown031(u8 action) {
+  switch (action) {
+  case 1:
+  case 4:
+  case 5:
+  case 6:
+  case 7:
+  case 8:
+  case 9:
+  case 10:
+  case 15:
+  case 16:
+  case 17:
+  case 18:
+    return true;
+  }
+  return false;
+}
+
+// Inferred role: sets the bit 6 of the flags at 0x110 in both arms; original name unknown.
+static inline void unknown032(GfComPropertyPc &property, bool isOn) {
+  if (isOn) {
+    property.unknown110.unknown110_6 = true;
+  } else {
+    property.unknown110.unknown110_6 = false;
+  }
+}
+
+// Inferred role: sets the bit 7 of the flags at 0x111 in both arms; original name unknown.
+static inline void unknown034(GfComPropertyPc &property, bool isOn) {
+  if (isOn) {
+    property.unknown110.unknown111_7 = true;
+  } else {
+    property.unknown110.unknown111_7 = false;
+  }
+}
+
+void StateBattleActionBase::AfterUpdate(btl::BattleCharacter *character, GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {
+  character->AfterUpdate();
+  if (info.unknown04 <= 0.000001f) {
+    return;
+  }
+  GfComPropertyPc *property = GetProperty();
+  GF_OBJ_HANDLE *handle = character->unknown118;
+  GfStatusProperty *status = property->unknown10.get();
+  status->unknown1b = btl::BattleGlobal::get()->unknown65df_0 || btl::BattleGlobal::get()->unknown5af0.unknown5b00.get() != nullptr || btl::SpAttackManager::get()->unknown08.get() != nullptr ||
+                      btl::ChainAttackManager::get()->IsProc(true);
+
+  const EnviromentSensor *sensor = property->getEnvSensor();
+  bool isRunning = false;
+  if (!(sensor->unknown24_1 && !(character->unknown10.y > sensor->m_verticalData.unknown70.unknown00 + 3.0f) && !character->unknownf90_1) &&
+      (character->CheckAttackAction(static_cast<btl::BattleCharacter::ACTION_ID>(character->unknown107c), false) || btl::BladeChangeManager::get()->IsRegister(handle) ||
+       (character->IsBlade() && btl::BladeArtsManager::get()->IsRegister(handle)) || btl::SpAttackManager::get()->IsRegister(handle))) {
+    isRunning = true;
+  }
+  unknown032(*property, isRunning);
+
+  if (character->unknownf94_0) {
+    GF_OBJ_HANDLE *target = unknown030(*character);
+    if (target != property->unknown18.get()->handle) {
+      StateUtil::setTarget(*behavior, target);
+    }
+  }
+
+  bool isWarpPosture = false;
+  if (!character->unknownf8d_5) {
+    property->unknown94 = character->unknownd94 * 30.0f;
+    mm::Vec3 move;
+    character->GetMoveDataPerSec(move);
+    property->unknown90 = move.y;
+    move.y = 0.0f;
+    // The game reads z from move again, after it has stored x and y (0x710053d7a0).
+    const mm::Vec3NA velocity = move;
+    property->unknown80.x = velocity.x;
+    property->unknown80.y = velocity.y;
+    property->unknown80.z = move.z;
+    property->m_battleProperty.unknown17 = !character->unknownf90_1;
+  } else {
+    fw::Transform &world = behavior->unknown08->getComponent<GfComTransform>()->unknown10->unknown003();
+    world.unknown00 = character->unknown20;
+    const mm::Quat &posture = character->unknowna0;
+    mm::Quat &rotation = world.unknown10;
+    if (character->unknownf8d_7) {
+      rotation = posture;
+      mm::Vec3 direction;
+      btl::Misc::GetPostureDirection(posture, direction);
+      character->TurnDirection(direction, true, false);
+      isWarpPosture = true;
+    } else {
+      rotation.unknown012(character->unknownd94 * 0.5f);
+    }
+    if (character->unknownf8d_6) {
+      property->unknown003(world, 2);
+    } else {
+      property->unknown003(world, 0);
+    }
+    if (character->IsControlCharacter()) {
+      GfGamePlayerCamera::resetCameraBattleWarp();
+    }
+    character->ResetWarp();
+  }
+  if (!isWarpPosture && character->unknownf91_5) {
+    anm::QsTransform locomotion;
+    locomotion.unknown00 = mm::Vec4::zero;
+    locomotion.unknown20 = mm::Vec4::unit;
+    locomotion.unknown10 = character->unknown90;
+    property->setLocomotion(locomotion);
+  }
+
+  StateUtil::setEnableGravity(*behavior, character->unknownf90_6);
+  unknown034(*property, !character->IsSlide(true));
+  StateUtil::setEnableFallDistChecker(*behavior, !character->unknownf90_1);
+
+  if (character->IsControlCharacterGroup()) {
+    f32 speed = property->m_battleProperty.unknown10;
+    if (btl::BladeArtsManager::get()->IsRegister(handle) || btl::SpAttackManager::get()->IsRegister(handle)) {
+      f32 rate = btl::BattleGlobal::get()->unknown858;
+      if (rate > 0.000001f && speed != rate) {
+        f32 lipSpeed = 1.0f / rate;
+        if (lipSpeed > 1.0f) {
+          lipSpeed = (lipSpeed - 1.0f) * 0.5f + 1.0f;
+        }
+        StateUtil::setLipSpeed(*behavior, lipSpeed);
+        property->m_battleProperty.unknown10 = rate;
+      }
+    } else if (speed != 1.0f) {
+      StateUtil::setLipSpeed(*behavior, 1.0f);
+      property->m_battleProperty.unknown10 = 1.0f;
+    }
+  }
+
+  u8 action = character->unknownf7c;
+  bool isIdle = action == 1;
+  StateUtil::setEnableLookIK(*behavior, unknown031(action));
+  StateUtil::setEnableSpineIK(*behavior, isIdle || action == 6);
+  StateUtil::setEnableDownIK(*behavior, character->unknownf90_1 && character->unknownf90_6 && character->unknownf7c < 2);
+
+  f32 pitch;
+  f32 yaw;
+  int ikType = character->GetIKData(pitch, yaw);
+  if (ikType != 0) {
+    switch (ikType) {
+    case 1:
+      StateUtil::setEnableSpineRotate(*behavior, true, 0.5f);
+      break;
+    case 3:
+      StateUtil::setEnableSpineRotate(*behavior, false, 0.5f);
+      break;
+    }
+    StateUtil::setSpineRotateAngles(*behavior, pitch, yaw);
+  }
 }
 
 void StateBattleActionBase::BeforeUpdate(btl::BattleCharacter *character, GfComBehaviorPc *behavior, const fw::UpdateInfo &info) {
