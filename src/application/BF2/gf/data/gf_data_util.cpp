@@ -10,6 +10,7 @@
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_game_flag.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/gf_manager.h"
 #include "ml/rand.h"
 
 namespace gf {
@@ -23,6 +24,40 @@ enum {
 enum {
   SCENARIO_UNKNOWN_3048 = 0xbe8, // Inferred role: scenario flag vandamme dead; original name unknown.
 };
+
+void GfDataUtil::initializeSaveDataDriverAndBlade() {
+  SDataGame *dataGame = GfDataManager::getDataGame();
+  GfDataDriver::initSaveData(*dataGame);
+  GfDataBlade::initSaveData(*dataGame);
+  GfDataBlade::setCreator(BLADE_UNKNOWN_1012, DRIVER_UNKNOWN_1);
+  GfDataBlade::setCreator(BLADE_HOMURA, DRIVER_UNKNOWN_1);
+  GfDataBlade::setCreator(BLADE_HOMURI, DRIVER_UNKNOWN_1);
+  GfDataBlade::setCreator(BLADE_HIKARI, DRIVER_UNKNOWN_1);
+  GfDataBlade::setCreator(BLADE_BYAKKO, DRIVER_UNKNOWN_2);
+  GfDataBlade::setCreator(BLADE_UNKNOWN_1005, DRIVER_UNKNOWN_4);
+  GfDataBlade::setCreator(BLADE_UNKNOWN_1006, DRIVER_UNKNOWN_4);
+  GfDataBlade::setCreator(BLADE_UNKNOWN_1007, DRIVER_UNKNOWN_4);
+  GfDataBlade::setCreator(BLADE_SUZAKU, DRIVER_UNKNOWN_5);
+  GfDataBlade::setCreator(BLADE_KAGUTSUCHI, DRIVER_UNKNOWN_6);
+  GfDataBlade::setCreator(BLADE_SAIKA, DRIVER_UNKNOWN_3);
+  GfDataBlade::setCreator(BLADE_UNKNOWN_1011, DRIVER_UNKNOWN_1);
+  GfDataBlade::setCreator(BLADE_UNKNOWN_1013, DRIVER_UNKNOWN_7);
+  GfDataBlade::setCreator(BLADE_UNKNOWN_1073, DRIVER_UNKNOWN_9);
+  GfBdatChrDr *bdatDriver = GfBdatChrDr::get();
+  for (u32 driver = bdatDriver->getChrDrStart(); driver < bdatDriver->getChrDrEnd(); driver++) {
+    for (u32 slot = 0; slot < 3; slot++) {
+      u32 blade = bdatDriver->getChrDrDefBlade(driver, slot);
+      if (GfDataBlade::getCreator(blade) == 0) {
+        GfDataBlade::setCreator(blade, driver);
+      }
+    }
+  }
+  GfDataBlade::setActivateDriver(BLADE_UNKNOWN_1012, -1, DRIVER_UNKNOWN_1, 0);
+  if (GfManager::isExecModeTool()) {
+    GfDataBlade::setActivateDriver(bdatDriver->getChrDrDefBlade1(DRIVER_UNKNOWN_7), -1, DRIVER_UNKNOWN_7, 0);
+    GfDataBlade::setActivateDriver(bdatDriver->getChrDrDefBlade1(DRIVER_UNKNOWN_8), -1, DRIVER_UNKNOWN_8, 0);
+  }
+}
 
 void GfDataUtil::setupEventDriverAndBlade() {
   GfBdatChrDr *bdatDriver = GfBdatChrDr::get();

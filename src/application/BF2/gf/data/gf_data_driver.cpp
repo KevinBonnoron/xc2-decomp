@@ -52,6 +52,21 @@ SDataDriver &GfDataDriver::getSDataDriver(u32 driver) {
   return dataGame->unknown2c[index < DRIVER_UNKNOWN_16 ? index : 1];
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: GfDataDriver::initSaveData (0x710029570c), also inlined in GfDataUtil::initializeSaveDataDriverAndBlade (0x710029527c). With the body written in the loop initSaveData has 96 instructions
+// against 88 (int, u32 and size_t counters, a reference to the saved driver), with a reference to the saved driver as parameter 88 with 24 words that differ.
+static void setupSaveDataDriver(SDataGame &dataGame, u32 driver) {
+  SDataDriver dataDriver;
+  GfDataDriver::setupSDataDriver(dataDriver, driver);
+  dataGame.unknown2c[driver - 1] = dataDriver;
+}
+
+void GfDataDriver::initSaveData(SDataGame &dataGame) {
+  for (int driver = 1; driver <= 16; driver++) {
+    setupSaveDataDriver(dataGame, driver);
+  }
+}
+
 SDataIdea *GfDataDriver::getSDataIdea(u32 driver) { return &getSDataDriver(driver).m_idea; }
 
 bool GfDataDriver::getPouchEnhance(mm::mtl::FixedVector<u16, 64> &enhances, u32 driver) {
