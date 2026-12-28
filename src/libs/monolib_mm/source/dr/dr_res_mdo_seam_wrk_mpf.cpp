@@ -416,6 +416,55 @@ void DrResMdoSeamWrkMpf::seachEtcMpfPos(DrResMdoSeamParmRead *parmRead, DrMdoCtl
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: removes the cached polygon at index, moving its buffer to the end of the table. User: seachMpfPoli (0x710088be10). 20 forms written in place (the buffer read inside or
+// before the range test, spellings of the last store) keep at least 3 differing rows; the buffer has to be an argument.
+inline void DrResMdoSeamWrkMpf::removeMpfPoli(int index, _wkMpfAutoBuff *buff) {
+  if (index + 1 < unknown58) {
+    for (int j = index; j + 1 < unknown58; j++) {
+      unknownb0[j] = unknownb0[j + 1];
+      unknownb8[j] = unknownb8[j + 1];
+      unknown98[j] = unknown98[j + 1];
+    }
+    unknownb0[unknown58 - 1] = buff;
+  }
+  unknown58--;
+}
+
+void DrResMdoSeamWrkMpf::seachMpfPoli(DrResMdoSeamParmRead *parmRead, DrMdoCtlSeamMpfMap *ctl) {
+  const MdsMpfAutoHead *head = m_drMdoCtlMpfAuto->unknown00;
+  if (head == nullptr || head->unknown5c == 0) {
+    return;
+  }
+  memset(unknown90, 0, unknowna0);
+  bool found = seachMpfPoliPos(head, parmRead->unknown50, parmRead);
+  for (int i = 0; i < parmRead->unknown40; i++) {
+    found |= seachMpfPoliPos(head, parmRead->unknown10[i], parmRead);
+  }
+  for (int i = 0; i < unknown58; i++) {
+    unknown68 += unknownb8[i]->m_size;
+    unknown6c++;
+    u16 id = unknown98[i];
+    if ((unknown90[id >> 5] & (1 << (id & 0x1f))) == 0) {
+      unknown88[id >> 5] &= ~(1 << (id & 0x1f));
+      ctl->releaseFreeSeamMemObj(unknownb8[i]);
+      removeMpfPoli(i, unknownb0[i]);
+      i--;
+    }
+  }
+  if (found) {
+    m_drMdoCtlMpfAuto->unknown6c |= 0x40;
+    unknown5c |= 2;
+  } else {
+    m_drMdoCtlMpfAuto->unknown6c &= ~0x40;
+    if ((unknown5c & 2) != 0) {
+      m_drMdoCtlMpfAuto->resetPrePos();
+      unknown5c &= ~2;
+    }
+  }
+  m_drMdoCtlMpfAuto->setBuffTbl(unknownb0, unknown58);
+}
+
 void DrResMdoSeamWrkPosMpf::changeMemCall() {
   const u8 *data = m_drResMdoSeamMemObj->m_buffer;
   const unknown001 *header = reinterpret_cast<const unknown001 *>(data);
