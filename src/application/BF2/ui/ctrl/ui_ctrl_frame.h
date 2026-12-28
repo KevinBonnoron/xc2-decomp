@@ -34,6 +34,7 @@ public:
   // Name from the symbols Vector<UICtrlFrame::ObjPosInfo>::erase (0x71006cd474) and expand (0x71006cd5e0). The copy constructor assigns in its body: with a member initializer list (or the implicit
   // one) expand uses the source and destination registers the other way round.
   struct ObjPosInfo {
+    ObjPosInfo() {}
     ObjPosInfo(const ObjPosInfo &other) : unknown00(other.unknown00) {
       unknown04.x = other.unknown04.x;
       unknown04.y = other.unknown04.y;
@@ -51,8 +52,8 @@ public:
   void movePoint(mm::Pnt<s16> position, bool isImmediate);
   void setScale(f32 scale, bool isImmediate);
 
-  mm::Pnt<s16> unknown2a;                // Inferred role: current position; original member name unknown.
-  u32 unknown30;                         // Role and original member name unknown; not written by the constructor.
+  mm::Pnt<s16> unknown2a;                // Inferred role: requested position; original member name unknown.
+  mm::Pnt<s16> unknown2e;                // Inferred role: adjusted frame position written by update; original member name unknown.
   u32 unknown34;                         // Inferred role: frame object; original member name unknown.
   u32 unknown38;                         // Inferred role: base object; original member name unknown.
   u32 unknown3c;                         // Inferred role: item layout object; original member name unknown.
@@ -87,7 +88,7 @@ static_assert(offsetof(UICtrlFrame::ObjPosInfo, unknown00) == 0x00, "");
 static_assert(offsetof(UICtrlFrame::ObjPosInfo, unknown04) == 0x04, "");
 static_assert(sizeof(UICtrlFrame::ObjPosInfo) == 0x08, "");
 static_assert(offsetof(UICtrlFrame, unknown2a) == 0x2a, "");
-static_assert(offsetof(UICtrlFrame, unknown30) == 0x30, "");
+static_assert(offsetof(UICtrlFrame, unknown2e) == 0x2e, "");
 static_assert(offsetof(UICtrlFrame, unknown34) == 0x34, "");
 static_assert(offsetof(UICtrlFrame, unknown38) == 0x38, "");
 static_assert(offsetof(UICtrlFrame, unknown3c) == 0x3c, "");

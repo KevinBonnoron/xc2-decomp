@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "framework/memory/framework_memory.h"
+#include "fw/fw_update_info.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h" // IWYU pragma: keep
 #include "ui/list/ui_select_obj_list.h"
@@ -110,6 +111,116 @@ UICtrlFrame *UICtrlFrame::create(u32 handle, const Setting &setting) {
   }
   ctrl->unknowne0 = setting.unknown20;
   return ctrl;
+}
+
+void UICtrlFrame::update(const fw::UpdateInfo &info) {
+  UIObjectAcc frameAcc(unknown34);
+  UIObjectAcc baseAcc(unknown38);
+  if (!frameAcc.isValid() || !baseAcc.isValid()) {
+    return;
+  }
+
+  if (unknown78.isBusy()) {
+    unknown78.update(info.unknown04);
+    if (!unknown78.isBusy()) {
+      sendEvent(3, nullptr, nullptr, nullptr);
+    }
+    unknown2a.x = unknown78.values[0];
+    unknown2a.y = unknown78.values[1];
+  }
+
+  if (unknownb0.isBusy()) {
+    unknownb0.update(info.unknown04);
+    if (!unknownb0.isBusy()) {
+      sendEvent(1, nullptr, nullptr, nullptr);
+    }
+    unknown50 = unknownb0.values[0];
+  }
+
+  mm::Vec2 scale(unknown60.x * unknown50, unknown60.y * unknown50);
+  baseAcc.setScale(scale);
+
+  mm::Pnt<s16> pos = unknown2a;
+  mm::Rect<s16> oldRect = unknown54;
+  mm::Rect<s16> rect;
+  baseAcc.getRect(rect, 2);
+  s32 widthDelta = rect.width - oldRect.width;
+  s32 heightDelta = rect.height - oldRect.height;
+  s16 offsetX = 0;
+  s16 offsetY = 0;
+  if (widthDelta >= 1) {
+    if (pos.x < oldRect.x) {
+      pos.x = oldRect.x;
+    } else {
+      s32 centerX = oldRect.x + oldRect.width / 2;
+      if (pos.x > centerX) {
+        pos.x = pos.x < static_cast<s16>(centerX + widthDelta) ? centerX : pos.x - widthDelta;
+        offsetX = unknown2a.x - centerX;
+        if (offsetX > widthDelta) {
+          offsetX = widthDelta;
+        }
+      }
+    }
+  }
+  if (heightDelta >= 1) {
+    if (pos.y < oldRect.y) {
+      pos.y = oldRect.y;
+    } else {
+      s32 centerY = oldRect.y + oldRect.height / 2;
+      if (pos.y > centerY) {
+        pos.y = pos.y < static_cast<s16>(centerY + heightDelta) ? centerY : pos.y - heightDelta;
+        offsetY = unknown2a.y - centerY;
+        if (offsetY > heightDelta) {
+          offsetY = heightDelta;
+        }
+      }
+    }
+  }
+
+  if (unknown40 != 0) {
+    UIObjectAcc(unknown40).setPosCenter(pos);
+  }
+  unknown2e = pos;
+  baseAcc.setPos(mm::Pnt<s16>(oldRect.x - offsetX, oldRect.y - offsetY));
+
+  if (unknown3c != 0) {
+    UIObjectAcc layoutAcc(unknown3c);
+    mm::Pnt<s16> displayOffset;
+    layoutAcc.getDisplayOffs(displayOffset);
+    UIObjectAcc(unknown3c).setPos(mm::Pnt<s16>(displayOffset.x - offsetX, displayOffset.y - offsetY));
+  }
+
+  if (unknown48 != nullptr) {
+    for (u32 i = 0; i < unknown48->getSize(); i++) {
+      u32 handle = unknown48->getObject(i);
+      bool found = false;
+      for (ObjPosInfo *it = unknowne8.begin(); it != unknowne8.end(); ++it) {
+        if (it->unknown00 == handle) {
+          found = true;
+        }
+      }
+      if (!found) {
+        ObjPosInfo posInfo;
+        posInfo.unknown00 = handle;
+        UIObjectAcc(handle).getPosCenter(posInfo.unknown04);
+        posInfo.unknown04.x -= unknown54.x;
+        posInfo.unknown04.y -= unknown54.y;
+        unknowne8.push_back(posInfo);
+      }
+    }
+    for (ObjPosInfo *it = unknowne8.begin(); it != unknowne8.end();) {
+      UIObjectAcc acc(it->unknown00);
+      if (!acc.isValid()) {
+        it = unknowne8.erase(it);
+        continue;
+      }
+      mm::Pnt<s16> itemPos = it->unknown04;
+      itemPos.x = static_cast<s16>(itemPos.x * unknown50) + unknown54.x;
+      itemPos.y = static_cast<s16>(itemPos.y * unknown50) + unknown54.y;
+      acc.setPosCenter(itemPos);
+      ++it;
+    }
+  }
 }
 
 } // namespace ui
