@@ -27,7 +27,16 @@ struct Annotetion {
 
 static_assert(sizeof(Annotetion) == 0x18, "");
 
-class AnimationObject : public ReferenceObject {
+// Inferred role: an empty second base of AnimationObject; original type name unknown.
+// Evidence: the vtables of CubicAnimation, EmptyAnimation and FootPlacementIKSolver point to anm::AnimationObject::~AnimationObject (base
+// destructor, 1.0.0: 0x710094d714), a single `ret`, whereas Clang aliases the destructor of a class to its base's when only one base has a
+// non-trivial destructor. The body `{ ; }` keeps the destructor too, but it then stores the vtable pointer (5 instructions against 1).
+class unknown019 {
+public:
+  ~unknown019() {}
+};
+
+class AnimationObject : public ReferenceObject, public unknown019 {
 public:
   explicit AnimationObject(mm::mtl::IAllocator *pAllocator) : ReferenceObject(pAllocator) {}
   explicit AnimationObject(const SerialiseArg &arg) : ReferenceObject(arg) {}

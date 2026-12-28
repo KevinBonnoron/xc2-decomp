@@ -1,8 +1,8 @@
 #pragma once
 #include <stddef.h>
 
+#include "anm/anm_animation.h"
 #include "anm/anm_qs_transform.h"
-#include "anm/anm_reference_object.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -25,7 +25,7 @@ public:
   virtual bool castRay(const mm::Vec3 &start, const mm::Vec3 &end, mm::Vec3 *position, mm::Vec3 *normal) = 0;
 };
 
-class FootPlacementIKSolver : public ReferenceObject {
+class FootPlacementIKSolver : public AnimationObject {
 public:
   struct Description {
     const Skeleton *pSkeleton;

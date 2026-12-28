@@ -1,10 +1,10 @@
 #pragma once
 #include <stddef.h>
 
+#include "layer/layer_act_layout.h"
 #include "layer/layer_base.h"
 #include "layer/layer_manager.h"
 #include "layer/layer_obj.h"
-#include "layer/layer_obj_layout.h"
 #include "layer/layer_obj_manager.h"
 #include "layer/layer_obj_sort_layout.h"
 #include "layer/layer_obj_top_tex_obj.h"
@@ -12,7 +12,7 @@
 namespace layer {
 struct LayerRenderView;
 
-class LayerObjTopLayout : public LayerObjLayout {
+class LayerObjTopLayout : public LayerActLayout {
 public:
   LayerObjTopLayout(const void *data);
   LayerObjTopLayout();
