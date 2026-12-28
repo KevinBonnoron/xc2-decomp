@@ -1,9 +1,18 @@
 #include "gf/menu/object/gf_menu_obj_exp_get.h"
-
+#include "bdat.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_party.h"
+#include "gf/data/gf_object_type.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_pos_adapter.h"
+#include "gf/menu/gf_menu_bdat.h"
 #include "gf/menu/gf_menu_types.h"
+#include "gf/menu/object/gf_menu_obj_party_status2.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "gf/object/gf_obj_acc.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/queue.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/ui_object_acc.h"
@@ -270,7 +279,7 @@ void GfMenuObjExpGet::removeExpGet(ui::UIObjectAcc acc, ui::UIObjectAcc item, u3
     if (!pooled->unknown50[queueType]) {
       ExpGetQueue *queue = static_cast<ExpGetQueue *>(pooled->unknown10[queueType]);
       if (queue != nullptr && !queue->empty()) {
-        count += (*queue)[static_cast<u32>(i)].m_openParam.unknown00 == 2;
+        count += (*queue)[static_cast<u32>(i)].m_openParam.unknown00.unknown00 == 2;
       }
     }
     size = static_cast<ExpGetQueue *>(GfMenuManyObjects::get()->unknown10[queueType])->size();
@@ -283,11 +292,11 @@ void GfMenuObjExpGet::removeExpGet(ui::UIObjectAcc acc, ui::UIObjectAcc item, u3
 void GfMenuObjExpGet::sendOpen(u32 handle, const ExpGetInfo &info) {
   ui::EventData event;
   event.unknown00 = GfMenuTypes::unknown003_33;
-  event.unknown08 = info.m_openParam.unknown00;
-  event.unknown0c = info.m_openParam.unknown04;
+  event.unknown08 = info.m_openParam.unknown00.unknown00;
+  event.unknown0c = info.m_openParam.unknown00.unknown04;
   event.unknown10_u16 = ui::UIObjectAcc(info.unknown08).getDuplicateIndex();
   event.unknown12 = info.m_openParam.unknown18;
-  event.unknown14 = info.m_openParam.unknown08;
+  event.unknown14 = info.m_openParam.unknown00.unknown08;
   sendEvent(handle, event, 0.0f);
 }
 
@@ -352,6 +361,81 @@ void GfMenuObjExpGet::setupPlugin(u32 handle, u32 type) {
 }
 
 void GfMenuObjExpGet::update() { GfMenuObject::update(); }
+
+// Inferred role: queues the gain, closing the oldest one when the queue is full; original name unknown.
+static inline void unknown005(u32 type, GfMenuObjExpGet::ExpGetInfo info, void (*callback)(u32)) {
+  mm::mtl::Queue<GfMenuObjExpGet::ExpGetInfo> *queue = static_cast<mm::mtl::Queue<GfMenuObjExpGet::ExpGetInfo> *>(GfMenuManyObjects::get()->unknown10[type]);
+  if (queue != nullptr) {
+    if (queue->full()) {
+      GfMenuObjExpGet::ExpGetInfo oldest;
+      queue->unknown002(oldest);
+      callback(oldest.unknown08);
+    }
+    queue->push_back(info);
+  }
+}
+
+u32 GfMenuObjExpGet::open(const OpenParam &param) {
+  if (GfMenuObjUtil::isMenuObjectFull()) {
+    return 0;
+  }
+  u32 object = getAttachedObject(unknown001);
+  if (!ui::UIObjectAcc(object).isValid()) {
+    return 0;
+  }
+  if (ui::UIObjectAcc(object).isTerm()) {
+    return 0;
+  }
+  if (param.unknown00.unknown04 == 0) {
+    return 0;
+  }
+  GfObjAcc objAcc(param.m_GF_OBJ_HANDLE);
+  if (!objAcc.isValid()) {
+    return 0;
+  }
+  if (objAcc.getType() != OBJECT_TYPE_PC) {
+    return 0;
+  }
+  if (param.unknown00.unknown00 == 3) {
+    int member = GfDataParty::getDriverPartyID(objAcc.getBdatId());
+    if (member == -1) {
+      return 0;
+    }
+    GfMenuObjPartyStatus2::levelup(member);
+    return 0;
+  }
+  u32 handle = ui::UIObjectAcc(object).duplicateChild("LAY_main_root");
+  if (!ui::UIObjectAcc(handle).isValid()) {
+    return 0;
+  }
+  int offsetId = Bdat::getVal(GfDataBdat::getFP(BDAT_CHR_DR), "OffsetID", objAcc.getBdatId()).valueU16;
+  if (offsetId == 0) {
+    offsetId = 1;
+  }
+  MenuOffset offset;
+  GfMenuBdat::getMenuOffset(offsetId, offset);
+  switch (param.unknown00.unknown00) {
+  case 1:
+  case 2:
+    offset.unknown00.y += 0.25f;
+    break;
+  case 3:
+    offset.unknown00.y += -0.5f;
+    break;
+  }
+  GfMenuPosAdapter::create(ui::UIObjectAcc(handle).searchChild("LAY_group_root"), param.m_GF_OBJ_HANDLE, &offset);
+  setupPlugin(handle, param.unknown00.unknown00);
+  setupScreen(handle, param.unknown00.unknown00, param.unknown00.unknown04, 0, param.unknown00.unknown08);
+  ui::UIObjectAcc(handle).setDisp(false);
+  ExpGetInfo info(handle, param);
+  if (info.m_openParam.unknown00.unknown00 == 1) {
+    unknown005(GfMenuManyObjects::unknown001_5, info, close2);
+    return handle;
+  }
+  unknown005(GfMenuManyObjects::unknown001_4, info, close);
+  sendOpen(object, info);
+  return handle;
+}
 
 } // namespace gf
 

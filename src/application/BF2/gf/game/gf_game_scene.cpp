@@ -1057,8 +1057,8 @@ void GfGameScene::gevDriverLevel(u32 driver, u32 level, u32) {
   if (handle != unknown020 && !GfGameManager::isStartGame()) {
     GfMenuObjExpGet::OpenParam param;
     param.unknown18 = 0;
-    param.unknown00 = 3;
-    param.unknown04 = level;
+    param.unknown00.unknown00 = 3;
+    param.unknown00.unknown04 = level;
     param.m_GF_OBJ_HANDLE = handle;
     GfMenuObjExpGet::open(param);
   }
