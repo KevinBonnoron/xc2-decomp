@@ -66,10 +66,9 @@ EMBEDDED_DUPLICATES = (
     "src/libs/monolib_mm/source/zlib/inffast.cpp",
     "src/libs/monolib_mm/source/util/utf8.cpp",
 )
-# The one inline assembly statement accepted: the trap instruction the game executes after a failed assertion.
-# Anything else containing asm is reported. (#line directives that pin the __LINE__ passed to an assertion or an
-# operator new are not reported: the game's source locations cannot be reproduced otherwise.)
-ASSERT_TRAP = re.compile(r'asm volatile\(".inst 0xe7ffdefe"\);')
+# No inline assembly is accepted: the trap after a failed assertion is __builtin_debugtrap(). (#line directives that pin
+# the __LINE__ passed to an assertion or an operator new are not reported: the game's source locations cannot be
+# reproduced otherwise.)
 
 TRIVIAL = re.compile(r"^(\{|\}|\};|\} else \{|else|return;|return \w+;|return (true|false|nullptr|0|-1);|break;|continue;|default:|)$")
 IDENT = re.compile(r"(?<![\w:.>])([A-Za-z_]\w*)(?!\s*[\w(:<])")
@@ -313,7 +312,6 @@ def main():
             code = DLMALLOC_VOLATILE.sub("", code)
         if path == UTF8_FILE:
             code = UTF8_WEAK.sub("", code)
-        code = ASSERT_TRAP.sub("", code)
         for label, pattern in FORBIDDEN:
             if label == "goto" and path.startswith(EMBEDDED_GOTO):
                 continue

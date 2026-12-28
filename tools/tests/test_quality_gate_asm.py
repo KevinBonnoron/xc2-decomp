@@ -14,7 +14,7 @@ RULE = dict(quality_gate.FORBIDDEN)["inline asm"]
 
 class InlineAsmTest(unittest.TestCase):
     def test_every_form_of_the_statement_is_reported(self):
-        for line in ('asm("brk #1");', 'asm volatile("nop");', 'asm goto("b %l0" :::: label);', "asm", "asm {", '__asm__ __volatile__("nop");', '__asm("nop");',
+        for line in ('asm("brk #1");', 'asm volatile("nop");', 'asm goto("b %l0" :::: label);', "asm", "asm {", 'asm volatile(".inst 0xe7ffdefe");', '__asm__ __volatile__("nop");', '__asm("nop");',
                      'register u64 value asm("x0");'):
             self.assertTrue(RULE.search(line), line)
 

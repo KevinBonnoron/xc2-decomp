@@ -2,6 +2,7 @@
 
 #include <new>
 
+#include "fw/fw_transform.h"
 #include "gf/data/gf_character_id.h"
 #include "gf/data/gf_data_driver_arts.h"
 #include "gf/data/gf_data_param_acc.h"
@@ -1063,6 +1064,47 @@ u32 GfMenuReference::getBladeVirtualEquipOrbSlot() {
     return reference->unknown4ccd4.unknown04;
   }
   return 0;
+}
+
+void GfMenuReference::postUpdate(const fw::UpdateInfo &) {
+  GfMenuReference *reference = get();
+  if (reference == nullptr) {
+    return;
+  }
+
+  {
+    ml::CS cs(reference->m_criticalSection);
+    for (mm::mtl::FixedList<GF_SEARCH_OBJ *, 32>::iterator it = reference->unknown4c7d8.begin(); it != reference->unknown4c7d8.end(); ++it) {
+      for (mm::mtl::FixedList<REFLIST *, 32>::iterator ref = reference->unknown4c598.begin(); ref != reference->unknown4c598.end(); ++ref) {
+        if ((*ref)->m_GF_SEARCH_OBJ == *it) {
+          reference->unknown4070.unknown004(*ref);
+          reference->unknown4c598.erase(ref);
+          break;
+        }
+      }
+    }
+    reference->unknown4c7d8.clear();
+    reference->unknown08.unknown012();
+
+    for (mm::mtl::FixedList<REFLIST *, 32>::iterator ref = reference->unknown4c598.begin(); ref != reference->unknown4c598.end(); ++ref) {
+      REFLIST *list = *ref;
+      list->unknown08.clear();
+      mm::mtl::FixedList<GfSearchInfo *, 256> *objects = GfGameSearchObj::getObj((*ref)->m_GF_SEARCH_OBJ);
+      for (mm::mtl::FixedList<GfSearchInfo *, 256>::iterator obj = objects->begin(); obj != objects->end(); ++obj) {
+        MENUREF_OBJ *menuObj = reference->unknown08.unknown003();
+        list->unknown08.push_back(menuObj);
+        GfObjAcc acc((*obj)->m_GF_OBJ_HANDLE);
+        menuObj->m_GF_OBJ_HANDLE = (*obj)->m_GF_OBJ_HANDLE;
+        menuObj->unknown00 = acc.getWorldTransform().unknown00;
+      }
+    }
+  }
+
+  if (reference->unknown4cf0c != 0 && --reference->unknown4cf0c == 0) {
+    if (!isPartyStatusLock()) {
+      GfMenuObjPartyStatus::lock(false);
+    }
+  }
 }
 
 bool GfMenuReference::isPartyStatusLock() {

@@ -41,7 +41,7 @@ void MMStd::customAssert(const char *cond, const char *file, unsigned int line) 
   mmPrint("Failed assertion at %s:%d\n  ", file, line);
   mmPrint(cond);
   mmPrint("\n");
-  asm volatile(".inst 0xe7ffdefe");
+  __builtin_debugtrap();
 }
 
 void MMStd::customAssertMsg(const char *cond, const char *file, unsigned int line, const char *message) {
@@ -49,7 +49,7 @@ void MMStd::customAssertMsg(const char *cond, const char *file, unsigned int lin
   mmPrint(cond);
   mmPrint("\n");
   mmPrint("%s\n", message);
-  asm volatile(".inst 0xe7ffdefe");
+  __builtin_debugtrap();
 }
 
 } // namespace mm

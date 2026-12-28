@@ -25,7 +25,8 @@ signature: gf::GfDataBlade::setHikariCurrent or 'gf::GfDataBlade::setHikariCurre
 A function matches when its bytes, placed at the game address with every
 relocation resolved, equal the game's bytes. Only source locations may differ:
 the directory of a __FILE__ path, the __LINE__ passed to an assertion or to
-operator new, and the spaces of an assertion text. Data local to your file has
+operator new, and the spaces of an assertion text. The trap instruction, which the
+game's compiler encodes as 0xe7ffdefe, stands for clang's brk #1. Data local to your file has
 no symbol in the game: read-only data must hold the game's bytes, writable data
 must be at one game address wherever the function uses it.
 
@@ -511,6 +512,18 @@ def word_at(raw, offset):
     return int.from_bytes(raw[offset:offset + 4], "little")
 
 
+# The game's compiler encodes the trap instruction (__builtin_trap, __builtin_debugtrap, and the trap clang puts where
+# it proves a null pointer is used) as 0xe7ffdefe; the public clang 3.9 emits brk #1. The text of 1.0.0 holds six of the
+# first, one of them put by the compiler (gf::GfMenuReference::postUpdate, 0x71003cd704), and no brk.
+BRK_1, GAME_TRAP = 0xD4200020, 0xE7FFDEFE
+
+
+def use_game_trap(code):
+    for offset in range(0, len(code) - 3, 4):
+        if word_at(code, offset) == BRK_1:
+            code[offset:offset + 4] = GAME_TRAP.to_bytes(4, "little")
+
+
 def code_length(raw):
     """Length of raw code without its trailing padding: zero words and nops."""
     end = len(raw) & ~3
@@ -643,6 +656,7 @@ def verify(game, obj, symbol, address, size=None):
     function = obj.functions[symbol]
     index, start, length = function.shndx, function.value, function.size
     ours = bytearray(obj.bytes(index, start, length))
+    use_game_trap(ours)
     problems = []
     if size is None:
         span = game.unnamed_end(address) - address
