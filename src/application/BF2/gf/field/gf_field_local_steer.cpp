@@ -68,9 +68,9 @@ f32 GfFieldLocalSteer::getCurAngle() const {
   return angle;
 }
 
-// Inferred role: the vector rotated by the quaternion, returned by value; original name unknown. Plain inline with a constructed result: mm::Quat::rotate and
-// unknown006() into a local give other float registers in gf::GfFieldLocalSteer::update (1.0.0: 0x710033f9a8), a static function another instruction order, and
-// mm::Quat::rotate with this body breaks eight functions which match.
+// Inferred role: the vector rotated by the quaternion, returned by value; original name unknown. Repeats the statements of mm::Quat::unknown006 on purpose (ruling 8):
+// in gf::GfFieldLocalSteer::update (1.0.0: 0x710033f9a8, 319 instructions) mm::Quat::rotate, unknown006() into a local, in place or behind an inline helper all give
+// 319 instructions with 4 rows of other float registers, a static function 312 aligned, and mm::Quat::rotate with this body breaks eight functions which match.
 inline mm::Vec3 unknown003(const mm::Quat &rotation, const mm::Vec3 &vector) {
   f32 tx = rotation.y * vector.z - rotation.z * vector.y + rotation.w * vector.x;
   f32 ty = rotation.z * vector.x - vector.z * rotation.x + vector.y * rotation.w;
