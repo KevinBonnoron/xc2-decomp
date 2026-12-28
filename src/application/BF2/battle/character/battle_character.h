@@ -113,6 +113,7 @@ public:
     ACTION_ID_UNKNOWN_16 = 16, // Inferred role: break, paired with STATE_ID_UNKNOWN_79; original name unknown.
     ACTION_ID_UNKNOWN_17 = 17, // Inferred role: dead, paired with STATE_ID_UNKNOWN_80; original name unknown.
     ACTION_ID_RESCUE = 18,
+    ACTION_ID_UNKNOWN_20 = 20, // Inferred role: pick up a healing pot; original name unknown.
   };
 
   enum ATTACK_POSITION : u8 {

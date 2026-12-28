@@ -7897,6 +7897,103 @@ bool BattleCharacter::AI_KizunaMax(ACTION_ID actionId) {
   return true;
 }
 
+bool BattleCharacter::AI_PickupHealPot(ACTION_ID actionId) {
+  if (!unknown11e3_5 || !m_player || IsBlade()) {
+    return false;
+  }
+  if (!IsProcAI(false) || (unknown1178 == AI_STATE_ACTIVE && unknown1160.unknown00 != ACTION_ID_IDLE) ||
+      ((1 << actionId) & ((1 << ACTION_ID_IDLE) | (1 << ACTION_ID_MOVE) | (1 << ACTION_ID_ATTACK))) == 0) {
+    unknown11a4 = FLT_MAX;
+    return false;
+  }
+  mm::Vec3 position;
+  gf::GF_OBJ_HANDLE *handle = GetNearHealPotPosition(-1.0f, position);
+  if (handle == gf::unknown020) {
+    unknown11a4 = FLT_MAX;
+    return false;
+  }
+  mm::mtl::FixedVector<u8, 90> list;
+  Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE);
+  CharacterManager *characterManager = CharacterManager::get();
+  for (u8 id : list) {
+    if (id != unknownf7d) {
+      const BattleCharacter *character = characterManager->GetCharacterConst(id);
+      if (character->unknown107c == ACTION_ID_MOVE && character->unknown1178 == AI_STATE_ACTIVE && static_cast<ACTION_ID>(character->unknown1160.unknown00) == ACTION_ID_UNKNOWN_20) {
+        unknown11a4 = FLT_MAX;
+        return false;
+      }
+    }
+  }
+  bool isNeed = false;
+  bool isLow = false;
+  f32 minDistance = FLT_MAX;
+  f32 pickupTime = -1.0f;
+  for (u8 id : list) {
+    BattleCharacter *character = characterManager->GetCharacterConst(id);
+    if (character != this && character->IsControlCharacter()) {
+      const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+      minDistance = fmaxf((position - character->unknown10).unknown007() - parameter->unknown2c, 0.0f);
+    }
+    if (!isLow) {
+      f32 hpRate = character->GetCharacterParameterConst(true)->GetHPRate();
+      if (hpRate <= 0.6f) {
+        pickupTime = BtlSystemBalanceAccess::get()->unknown9d;
+        isLow = true;
+        isNeed = true;
+      } else if (hpRate <= 0.8f && !isNeed) {
+        pickupTime = BtlSystemBalanceAccess::get()->unknown9e;
+        isNeed = true;
+      }
+    }
+  }
+  if (!isNeed) {
+    unknown11a4 = FLT_MAX;
+    return false;
+  }
+  f32 distance = (position - unknown10).unknown007();
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  distance = fmaxf(distance - parameter->unknown2c, 0.0f);
+  if (parameter->IsBuff(0xd)) {
+    distance *= 0.5f;
+  }
+  if (distance > pickupTime || (!isLow && (distance > minDistance || GetHateEnemyNum() > 0))) {
+    unknown11a4 = FLT_MAX;
+    return false;
+  }
+  if (!(unknown11a4 <= 0.0f)) {
+    f32 time = distance * (1.0f / FRAME_RATE);
+    unknown11a4 = unknown11a4 < time ? unknown11a4 : time;
+    return false;
+  }
+  f32 waitTime = isLow ? BtlSystemBalanceAccess::get()->unknown9f : BtlSystemBalanceAccess::get()->unknowna0;
+  unknown11a4 = FLT_MAX;
+  bool isMove = false;
+  {
+    // The block ends the lifetime of `direction` before the test below (AI_PickupHealPot 0x710005d1b4).
+    mm::Vec3 direction;
+    if (GetTargetPosDirection(position, direction, true, true)) {
+      DeleteRegisterCommand(ActionCommand::COMMAND_TYPE_MOVE_DIR_RATE);
+      ActionCommand *command = GetFreeCommand();
+      if (command == nullptr) {
+        return false;
+      }
+      static_cast<act_cmd::MOVE_DIR_RATE *>(command)->Initialize(direction, 1.0f, false);
+      AI_MOVE_TARGET_PARAM param;
+      param.unknown00 = handle;
+      param.unknown20 = direction;
+      param.unknown30 = 0.5f;
+      param.unknown34 = ACTION_ID_UNKNOWN_20;
+      param.unknown3c = waitTime;
+      SetAiMoveTarget(param);
+      isMove = true;
+    }
+  }
+  if (isMove) {
+    unknown11e3_2 = true;
+  }
+  return isMove;
+}
+
 bool BattleCharacter::AI_Support(ACTION_ID actionId) {
   if (!IsBlade()) {
     return false;
