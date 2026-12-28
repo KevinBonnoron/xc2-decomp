@@ -6,6 +6,7 @@
 #include "ml/threadval.h"
 #include "ml/win_view.h"
 #include "ml/win_view_frame.h"
+#include "ml/win_view_port.h"
 #include "ml/win_view_root.h"
 #include "ml/work_obj.h"
 #include "mm_math/mm_pnt.h"
@@ -52,7 +53,7 @@ void WinSplitFrame::setupView(WinView *view1, WinView *view2) {
   unknown14 = view1->unknown50;
   const WinView::RENDER_INFO *info = m_winView->unknown1b8.m_front;
   mm::Pnt<int> pos = mm::Pnt<int>::zero;
-  mm::Pnt<int> size = info->m_workSize;
+  mm::Pnt<int> size = info->m_winViewPort.m_workSize;
   mm::Rect<int> rect1(pos.x, pos.y, size.x, size.y);
   if (m_splitHolizon) {
     rect1.height = unknown10;
@@ -69,7 +70,7 @@ void WinSplitFrame::setupView(WinView *view1, WinView *view2) {
   unknown18 = view2->unknown50;
   info = m_winView->unknown1b8.m_front;
   rect1.unknown00.set(mm::Pnt<int>::zero);
-  rect1.unknown08.set(info->m_workSize);
+  rect1.unknown08.set(info->m_winViewPort.m_workSize);
   if (m_splitHolizon) {
     rect1.y = static_cast<s16>(unknown10 + m_winView->unknown1b8.m_front->m_winViewFrame.unknown60);
     rect1.height -= rect1.y;
@@ -121,7 +122,7 @@ static inline void limitSplitLine(s32 &line, const s16 &border, int height) {
 void WinSplitFrame::limit() {
   mm::Pnt<int> size;
   if (!(m_winView->unknown3b8 & 1)) {
-    size = m_winView->unknown1b8.m_back->unknown00;
+    size = m_winView->unknown1b8.m_back->m_winViewPort.unknown00;
   } else {
     size.x = DevGraph::getRootWidth();
     size.y = DevGraph::getRootHeight();
@@ -142,7 +143,7 @@ void WinSplitFrame::limit() {
 mm::Rect<int> WinSplitFrame::getWorkRect1(bool isBack) const {
   const WinView::RENDER_INFO *info = isBack ? m_winView->unknown1b8.m_back : m_winView->unknown1b8.m_front;
   mm::Pnt<int> pos = mm::Pnt<int>::zero;
-  mm::Pnt<int> size = info->m_workSize;
+  mm::Pnt<int> size = info->m_winViewPort.m_workSize;
   mm::Rect<int> rect(pos.x, pos.y, size.x, size.y);
   if (m_splitHolizon) {
     rect.height = unknown10;
@@ -154,7 +155,7 @@ mm::Rect<int> WinSplitFrame::getWorkRect1(bool isBack) const {
 
 mm::Rect<int> WinSplitFrame::getWorkRect2(bool isBack) const {
   const WinView::RENDER_INFO *info = isBack ? m_winView->unknown1b8.m_back : m_winView->unknown1b8.m_front;
-  mm::Rect<int> rect(mm::Pnt<int>::zero, info->m_workSize);
+  mm::Rect<int> rect(mm::Pnt<int>::zero, info->m_winViewPort.m_workSize);
   if (m_splitHolizon) {
     // The game loads the front frame again in each branch after the stores to the rect (ldr x9, [x9] at 1.0.0: 0x71007632cc
     // and 0x71007632f0). The border is a 16 bit value added to the split line and truncated to s16 (ldrh, add, sxth).
@@ -174,7 +175,7 @@ bool WinSplitFrame::isActive() const {
 }
 
 mm::Rect<int> WinSplitFrame::getScissorRect1() const {
-  mm::Pnt<int> screen = m_winView->unknown1b8.m_front->unknown00;
+  mm::Pnt<int> screen = m_winView->unknown1b8.m_front->m_winViewPort.unknown00;
   if (m_winView->unknown3b8 & 1) {
     screen = mm::Pnt<int>(DevGraph::getRootWidth(), DevGraph::getRootHeight());
   }
@@ -189,14 +190,36 @@ mm::Rect<int> WinSplitFrame::getClientScissorRect1() const {
     // the order of two loads. The game loads the client position first (ldp w8, w9, [x10, #0x18] at 1.0.0:
     // 0x71007638b4) and the size after it (ldp w11, w12, [x10] at 0x71007638b8); the call form loads the size first. The
     // copy of the position places that load.
-    mm::Pnt<int> pos = info->unknown18;
-    screen.x = info->unknown00.x - pos.x - info->unknown20.x;
-    screen.y = info->unknown00.y - pos.y - info->unknown20.y;
+    mm::Pnt<int> pos = info->m_winViewPort.unknown18;
+    screen.x = info->m_winViewPort.unknown00.x - pos.x - info->m_winViewPort.unknown20.x;
+    screen.y = info->m_winViewPort.unknown00.y - pos.y - info->m_winViewPort.unknown20.y;
   } else {
     screen.x = DevGraph::getRootWidth();
     screen.y = DevGraph::getRootHeight();
   }
   return unknown001(getWorkRect1(false), screen);
+}
+
+mm::Rect<int> WinSplitFrame::getScissorRect2() const {
+  mm::Pnt<int> screen = m_winView->unknown1b8.m_front->m_winViewPort.unknown00;
+  if (m_winView->unknown3b8 & 1) {
+    screen = mm::Pnt<int>(DevGraph::getRootWidth(), DevGraph::getRootHeight());
+  }
+  return unknown001(getWorkRect2(false), screen);
+}
+
+mm::Rect<int> WinSplitFrame::getClientScissorRect2() const {
+  mm::Pnt<int> screen;
+  if (!(m_winView->unknown3b8 & 1)) {
+    const WinView::RENDER_INFO *info = m_winView->unknown1b8.m_front;
+    mm::Pnt<int> pos = info->m_winViewPort.unknown18;
+    screen.x = info->m_winViewPort.unknown00.x - pos.x - info->m_winViewPort.unknown20.x;
+    screen.y = info->m_winViewPort.unknown00.y - pos.y - info->m_winViewPort.unknown20.y;
+  } else {
+    screen.x = DevGraph::getRootWidth();
+    screen.y = DevGraph::getRootHeight();
+  }
+  return unknown001(getWorkRect2(false), screen);
 }
 
 } // namespace ml

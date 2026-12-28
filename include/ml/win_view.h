@@ -25,10 +25,14 @@ inline bool unknown851(const u32 &flags) { return (flags & 3) == 0; }
 
 class WinView : public WorkObj, public FontLayer {
 public:
-  // Inferred base: the constructor runs the WinViewPort constructor and updateViewPort inlines WinViewPort::setSize.
-  // The split frame and the frame members are proven by applyRect, which calls WinSplitFrame::apply on +0x28, and by
+  // The view port is proven by the constructor, which runs the WinViewPort constructor, and updateViewPort, which inlines
+  // WinViewPort::setSize; the split frame and the frame by applyRect, which calls WinSplitFrame::apply on +0x28, and by
   // the constructor, which inlines the WinSplitFrame and WinViewFrame constructors on +0x28 and +0x48.
-  struct RENDER_INFO : public WinViewPort {
+  // The view port is a member, not a base: WinSplitFrame::getScissorRect2 (0x7100763a6c), which inlines getWorkRect2, reads
+  // the border once before the split direction test (ldrh at 0x7100763ab4), which needs the front pointer loaded as a
+  // RENDER_INFO both for the size and for the frame; as a base the size is loaded through a WinViewPort pointer (74 instructions).
+  struct RENDER_INFO {
+    WinViewPort m_winViewPort;     // Name derived from the type (decision 58).
     WinSplitFrame m_winSplitFrame; // Inferred role: split frame; original member name unknown.
     WinViewFrame m_winViewFrame;   // Inferred role: frame; original member name unknown.
   };

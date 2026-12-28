@@ -49,10 +49,10 @@ void WinView::setSplitLine(int line) {
 void WinView::applyRect() {
   mm::Rect<int> rect;
   getViewOfs(rect, true);
-  unknown1b8.m_back->unknown18.setY(rect.x);
-  unknown1b8.m_back->unknown20.setY(rect.y);
-  unknown1b8.m_back->unknown18.setX(rect.width);
-  unknown1b8.m_back->unknown20.setX(rect.height);
+  unknown1b8.m_back->m_winViewPort.unknown18.setY(rect.x);
+  unknown1b8.m_back->m_winViewPort.unknown20.setY(rect.y);
+  unknown1b8.m_back->m_winViewPort.unknown18.setX(rect.width);
+  unknown1b8.m_back->m_winViewPort.unknown20.setX(rect.height);
   unknown1b8.m_back->m_winSplitFrame.apply();
 }
 
@@ -142,18 +142,18 @@ void WinView::setPos(const mm::Pnt<int> &pos) {
 void WinView::updateViewPort(const mm::Rect<int> &rect) {
   if (!(unknown3b8 & 1)) {
     setPos(rect.unknown00);
-    unknown1b8.m_back->setSize(rect.unknown08);
+    unknown1b8.m_back->m_winViewPort.setSize(rect.unknown08);
   } else {
     setPos(mm::Pnt<int>(0, 0));
     WinView *parent = getParentView();
     if (parent == nullptr) {
-      unknown1b8.m_back->setSize(mm::Pnt<int>(DevGraph::getRootWidth(), DevGraph::getRootHeight()));
+      unknown1b8.m_back->m_winViewPort.setSize(mm::Pnt<int>(DevGraph::getRootWidth(), DevGraph::getRootHeight()));
     } else {
-      unknown1b8.m_back->setSize(parent->unknown1b8.m_back->m_workSize);
+      unknown1b8.m_back->m_winViewPort.setSize(parent->unknown1b8.m_back->m_winViewPort.m_workSize);
     }
   }
   if (!(unknown3b8 & 0x10)) {
-    unknown1b8.m_back->setWorkSize(rect.unknown08);
+    unknown1b8.m_back->m_winViewPort.setWorkSize(rect.unknown08);
   }
 }
 
@@ -181,7 +181,7 @@ void WinView::addFramePos(const mm::Pnt<int> &pos) {
   info->m_winViewFrame.unknown58.y += pos.y;
 }
 
-void WinView::addScroll(const mm::Pnt<int> &scroll) { unknown1b8.m_back->addScroll(scroll); }
+void WinView::addScroll(const mm::Pnt<int> &scroll) { unknown1b8.m_back->m_winViewPort.addScroll(scroll); }
 
 bool WinView::isSplitHolizon() const { return unknown1b8.m_back->m_winSplitFrame.m_splitHolizon; }
 
@@ -206,7 +206,7 @@ mm::Pnt<int> WinView::getSize(bool isBack) const {
     return mm::Pnt<int>(DevGraph::getRootWidth(), DevGraph::getRootHeight());
   }
   const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
-  return info->unknown00;
+  return info->m_winViewPort.unknown00;
 }
 
 mm::Rect<int> WinView::getRect(bool isBack) const {
@@ -227,7 +227,7 @@ mm::Pnt<int> WinView::getClientPos(bool isBack) const {
     x = info->m_winViewFrame.unknown58.x + offset.x;
     y = info->m_winViewFrame.unknown58.y + offset.y;
   }
-  return mm::Pnt<int>(info->unknown18.x + x, info->unknown18.y + y);
+  return mm::Pnt<int>(info->m_winViewPort.unknown18.x + x, info->m_winViewPort.unknown18.y + y);
 }
 
 mm::Rect<int> WinView::getClientRect(bool isBack) const {
@@ -238,15 +238,15 @@ mm::Rect<int> WinView::getClientRect(bool isBack) const {
   int width;
   int height;
   if (unknown3b8 & 1) {
-    x = info->unknown18.x;
-    y = info->unknown18.y;
+    x = info->m_winViewPort.unknown18.x;
+    y = info->m_winViewPort.unknown18.y;
     width = DevGraph::getRootWidth();
     height = DevGraph::getRootHeight();
   } else {
-    x = info->unknown18.x + pos.x;
-    y = info->unknown18.y + pos.y;
-    width = info->unknown00.x - info->unknown18.x - info->unknown20.x;
-    height = info->unknown00.y - info->unknown18.y - info->unknown20.y;
+    x = info->m_winViewPort.unknown18.x + pos.x;
+    y = info->m_winViewPort.unknown18.y + pos.y;
+    width = info->m_winViewPort.unknown00.x - info->m_winViewPort.unknown18.x - info->m_winViewPort.unknown20.x;
+    height = info->m_winViewPort.unknown00.y - info->m_winViewPort.unknown18.y - info->m_winViewPort.unknown20.y;
   }
   return mm::Rect<int>(x, y, width, height);
 }
@@ -257,7 +257,7 @@ mm::Rect<int> WinView::getClientRect(bool isBack) const {
 mm::Rect<int> WinView::getClientAbsRect(bool isBack) const {
   mm::Pnt<int> position;
   if (unknown3b8 & 1) {
-    const mm::Pnt<int> &offset = unknown1b8.m_front->unknown18;
+    const mm::Pnt<int> &offset = unknown1b8.m_front->m_winViewPort.unknown18;
     position = mm::Pnt<int>(offset.x, offset.y);
   } else {
     const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
@@ -266,8 +266,8 @@ mm::Rect<int> WinView::getClientAbsRect(bool isBack) const {
     int offsetY = offset.y;
     int x = framePos.x + offset.x;
     int y = framePos.y + offsetY;
-    position.x = info->unknown18.x + x;
-    position.y = info->unknown18.y + y;
+    position.x = info->m_winViewPort.unknown18.x + x;
+    position.y = info->m_winViewPort.unknown18.y + y;
   }
   mm::Pnt<int> size = getClientSize(isBack);
   return mm::Rect<int>(position, size);
@@ -278,7 +278,8 @@ mm::Pnt<int> WinView::getClientSize(bool isBack) const {
     return mm::Pnt<int>(DevGraph::getRootWidth(), DevGraph::getRootHeight());
   }
   const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
-  return mm::Pnt<int>(info->unknown00.x - info->unknown18.x - info->unknown20.x, info->unknown00.y - info->unknown18.y - info->unknown20.y);
+  return mm::Pnt<int>(info->m_winViewPort.unknown00.x - info->m_winViewPort.unknown18.x - info->m_winViewPort.unknown20.x,
+                      info->m_winViewPort.unknown00.y - info->m_winViewPort.unknown18.y - info->m_winViewPort.unknown20.y);
 }
 
 WinView *WinView::getParentView() {
@@ -620,7 +621,7 @@ void WinView::renderView() {
   mm::Pnt<int> size = getSize(false);
   bool isEmpty = true;
   if (size.x > 0 && size.y > 0 && rect.width > 0 && rect.height > 0) {
-    const WinViewPort *port = unknown1b8.m_front;
+    const WinViewPort *port = &unknown1b8.m_front->m_winViewPort;
     isEmpty = port->m_workSize.x <= 0 && port->m_workSize.y <= 0;
   }
   if (!isSkip) {
@@ -631,7 +632,7 @@ void WinView::renderView() {
     normalizeAbsRect(scissor, false);
     mm::Rect<int> viewport = getClientAbsRect(false);
     // The viewport part of the render info, picking for each axis the larger of the view size and the work size.
-    const WinViewPort *port = unknown1b8.m_front;
+    const WinViewPort *port = &unknown1b8.m_front->m_winViewPort;
     const mm::Pnt<int> &widthSrc = port->unknown00.x > port->m_workSize.x ? port->unknown00 : port->m_workSize;
     const mm::Pnt<int> &heightSrc = port->unknown00.y > port->m_workSize.y ? port->unknown00 : port->m_workSize;
     mm::Rect<int> renderRect;
