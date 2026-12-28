@@ -3,10 +3,12 @@
 #include "dr/dr_calc_clip_work_view_poli.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
+#include "dr/dr_light_obj.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdo_shd_pxl_wrk_tex.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_parm.h"
+#include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_man.h"
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/shd_util.h"
@@ -290,6 +292,50 @@ void DrPixlShadowObjDir::calcLgtMat() {
   unknown270.set(point, viewWork->unknown410);
   shadowMan->m_addShadowObj = this;
   unknown50 |= FLAG_UNKNOWN_1;
+}
+
+void DrPixlShadowObjDir::update() {
+  unknown50 &= ~(FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1 | FLAG_UNKNOWN_3 | FLAG_UNKNOWN_4 | FLAG_UNKNOWN_5 | FLAG_UNKNOWN_6);
+  unknown344 = 0;
+  DrLightObjDir *light = static_cast<DrLightObjDir *>(m_drLightObj);
+  f32 x;
+  f32 y;
+  f32 z;
+  if (light->isCacheShadow()) {
+    const mm::Vec3 &direction = m_drMan->m_drPixlMan->m_drPixlShadowCacheMan->unknown18790;
+    x = direction.x;
+    y = direction.y;
+    z = direction.z;
+  } else {
+    x = light->unknown70.x;
+    y = light->unknown70.y;
+    z = light->unknown70.z;
+  }
+  unknown300 = mm::Vec3(x, y, z);
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  unknown340 = getNormalMatrix(unknown300, mm::Vec3(100000.0f, 100000.0f, 100000.0f), mm::Vec3(-100000.0f, -100000.0f, -100000.0f), 0.1f, unknown33c, 30.0f);
+  unknown340 = unknown340 / m_mdoShdPxlWrkTex->unknown800;
+  f32 texel = 0.5f / m_mdoShdPxlWrkTex->unknown800;
+  unknown120 = mm::Mat44(0.5f, 0.0f, 0.0f, 0.0f, 0.0f, -0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.0f, texel + 0.5f, texel + 0.5f, 0.5f, 1.0f);
+  mm::Mat44 matrix;
+  matrix.unknown009(viewWork->unknown00, unknown60);
+  matrix.unknown009(matrix, unknowne0);
+  unknown120.unknown009(matrix, unknown120);
+  unknowna0.unknown009(unknown60, unknowne0);
+  m_drCalcClipWorkPlane.setMatrix(unknowna0);
+  m_drMan->m_drPixlMan->unknown7f0->m_drPixlShadowMan->m_addShadowObj = this;
+  if (m_drPixlShadowObj != nullptr) {
+    m_drPixlShadowObj->update();
+  }
+  unknown290.set(viewWork->unknown400, viewWork->unknown410);
+  unknown330 = unknown33c;
+  unknown334 = 0.1f;
+  unknown310.x = -10000.0f;
+  unknown310.y = -10000.0f;
+  unknown310.z = -10000.0f;
+  unknown320.x = 10000.0f;
+  unknown320.y = 10000.0f;
+  unknown320.z = 10000.0f;
 }
 
 } // namespace ml
