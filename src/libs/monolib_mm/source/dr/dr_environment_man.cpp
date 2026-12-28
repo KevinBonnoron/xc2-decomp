@@ -476,6 +476,79 @@ void DrEnvironmentObjLgt::setupFog(DrFogObjGbl *fog, const LgtGlbFogObj *data) {
   fog->unknown64 = data->unknown40;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a
+// sibling build gives a symbol. Role: stores one value of the global fog in DrFogMan (user: DrEnvironmentObjLgt::callback_Fog_Gbl, 0x71007e6240).
+// Tried without it: the nine values assigned in place (356 of 356 instructions, 110 register rows: the value is loaded before m_drFogMan).
+// The original was probably one inline setter of DrFogMan per value; none has a symbol.
+static void setFogValue(f32 &destination, f32 value) { destination = value; }
+
+void DrEnvironmentObjLgt::callback_Fog_Gbl(DrFogObjGbl *fog, DrCalcViewWork *viewWork, const LgtGlbFogObj *data) {
+  if (data->unknown48 & 4) {
+    const unknown008 *list = unknown178 + data->unknown4c;
+    if (list->unknown08 != unknown208) {
+      const unknown013 *variant = reinterpret_cast<const unknown013 *>(reinterpret_cast<const u8 *>(m_lgtFileHeader) + list->unknown04);
+      for (int i = 0; i < list->unknown00; i++, variant++) {
+        if (variant->unknown00 == unknown208) {
+          data = m_lgtGlbFogObj + variant->unknown02;
+          break;
+        }
+      }
+    }
+  }
+  if (!(data->unknown48 & 0x400)) {
+    if (data->unknown48 & 2) {
+      calcTimeInfo(fog, data->unknown46, data);
+    } else if (data->unknown48 & 1) {
+      calcFogFrameUpdate(data, m_frameSpd);
+      calcAnimFog(fog, data);
+    } else if (unknown1c < 1.0f) {
+      mm::Col3 color = fog->unknown20 + (mm::Col3(data->unknown00[0], data->unknown00[1], data->unknown00[2]) - fog->unknown20) * unknown1c;
+      mm::Col3 sideColor = fog->unknown2c + (mm::Col3(data->unknown0c[0], data->unknown0c[1], data->unknown0c[2]) - fog->unknown2c) * unknown1c;
+      mm::Col3 sunColor = fog->unknown38 + (mm::Col3(data->unknown18[0], data->unknown18[1], data->unknown18[2]) - fog->unknown38) * unknown1c;
+      f32 nearValue = fog->unknown44 + (data->unknown24 - fog->unknown44) * unknown1c;
+      f32 farValue = fog->unknown48 + (data->unknown28 - fog->unknown48) * unknown1c;
+      f32 value58 = fog->unknown58 + (data->unknown34 - fog->unknown58) * unknown1c;
+      f32 value5c = fog->unknown5c + (data->unknown38 - fog->unknown5c) * unknown1c;
+      f32 value60 = fog->unknown60 + (data->unknown3c - fog->unknown60) * unknown1c;
+      f32 value64 = fog->unknown64 + (data->unknown40 - fog->unknown64) * unknown1c;
+      f32 strength = fog->unknown4c + (data->unknown2c - fog->unknown4c) * unknown1c;
+      f32 value50 = fog->unknown50 + (data->unknown50 - fog->unknown50) * unknown1c;
+      f32 power = fog->unknown54 + (data->unknown30 - fog->unknown54) * unknown1c;
+      fog->unknown20 = color;
+      fog->unknown2c = sideColor;
+      fog->unknown38 = sunColor;
+      fog->unknown44 = nearValue;
+      fog->unknown48 = farValue;
+      fog->unknown58 = value58;
+      fog->unknown5c = value5c;
+      fog->unknown60 = value60;
+      fog->unknown64 = value64;
+      fog->unknown4c = strength;
+      fog->unknown50 = value50;
+      fog->unknown54 = power;
+    } else {
+      setupFog(fog, data);
+    }
+  } else if (data->unknown48 & 1) {
+    calcFogFrameUpdate(data, m_frameSpd);
+    calcAnimFog(fog, data);
+  } else {
+    setupFog(fog, data);
+  }
+  m_drFogMan->unknown18 = fog->unknown20;
+  m_drFogMan->unknown24 = fog->unknown2c;
+  m_drFogMan->unknown30 = fog->unknown38;
+  setFogValue(m_drFogMan->unknown3c, fog->unknown44);
+  setFogValue(m_drFogMan->unknown40, fog->unknown48);
+  setFogValue(m_drFogMan->unknown44, fog->unknown4c);
+  setFogValue(m_drFogMan->unknown48, fog->unknown50);
+  setFogValue(m_drFogMan->unknown4c, fog->unknown54);
+  setFogValue(m_drFogMan->unknown50, fog->unknown58);
+  setFogValue(m_drFogMan->unknown54, fog->unknown5c);
+  setFogValue(m_drFogMan->unknown58, fog->unknown60);
+  setFogValue(m_drFogMan->unknown5c, fog->unknown64);
+}
+
 void DrEnvironmentObjLgt::setupAmbient(DrEnvironmentLgtList *list, DrLightObjAmb *light, const LgtObjData *data, int screen) {
   mm::Col3 color(data->unknown0c[0], data->unknown0c[1], data->unknown0c[2]);
   f32 intensity = data->unknown18;
