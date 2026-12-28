@@ -37,13 +37,14 @@ struct unknown00e {
   u16 unknown06; // Inferred role: chain end bone index; original member name unknown.
   u8 _08[0x10 - 0x08];
   QsTransform unknown10; // Inferred role: offset transform; original member name unknown.
-  u8 _40[0x70 - 0x40];
+  QsTransform unknown40; // Inferred role: offset of the chain end; original member name unknown.
 };
 
 static_assert(offsetof(unknown00e, unknown02) == 0x02, "");
 static_assert(offsetof(unknown00e, unknown04) == 0x04, "");
 static_assert(offsetof(unknown00e, unknown06) == 0x06, "");
 static_assert(offsetof(unknown00e, unknown10) == 0x10, "");
+static_assert(offsetof(unknown00e, unknown40) == 0x40, "");
 static_assert(sizeof(unknown00e) == 0x70, "");
 
 struct SkeletonMapperData {
@@ -54,6 +55,7 @@ struct SkeletonMapperData {
   u32 unknown2c;               // Inferred role: destination skeleton bone count; original member name unknown.
   Array<unknown00d> unknown30; // Inferred role: bone pair entries; original member name unknown.
   Array<unknown00e> unknown40; // Inferred role: chain entries; original member name unknown.
+  Array<u16> unknown50;        // Inferred role: unmapped destination bones; original member name unknown.
 };
 
 static_assert(offsetof(SkeletonMapperData, unknown18) == 0x18, "");
@@ -62,22 +64,24 @@ static_assert(offsetof(SkeletonMapperData, unknown28) == 0x28, "");
 static_assert(offsetof(SkeletonMapperData, unknown2c) == 0x2c, "");
 static_assert(offsetof(SkeletonMapperData, unknown30) == 0x30, "");
 static_assert(offsetof(SkeletonMapperData, unknown40) == 0x40, "");
+static_assert(offsetof(SkeletonMapperData, unknown50) == 0x50, "");
 
 class SkeletonMapper : public ReferenceObject {
 public:
   SkeletonMapper(const Skeleton &skeletonA, const Skeleton &skeletonB, const SkeletonMapperData &data, mm::mtl::IAllocator *pAllocator);
   ~SkeletonMapper() override;
   static bool enableBind(const Skeleton &skeletonA, const Skeleton &skeletonB, const SkeletonMapperData &data);
+  void mapPose(const QsTransform *source, const QsTransform *reference, QsTransform *pose);
 
-  const Skeleton *unknown18;           // Inferred role: source skeleton; original member name unknown.
-  const Skeleton *unknown20;           // Inferred role: destination skeleton; original member name unknown.
-  const SkeletonMapperData *unknown28; // Inferred role: mapper data; original member name unknown.
-  mm::mtl::Vector<u16> unknown30;      // Inferred role: bone chain work buffer; original member name unknown.
+  const Skeleton *unknown18;         // Inferred role: source skeleton; original member name unknown.
+  const Skeleton *unknown20;         // Inferred role: destination skeleton; original member name unknown.
+  const SkeletonMapperData *m_pData; // Name from the assert string of mapPose (0x710095d03c).
+  mm::mtl::Vector<u16> unknown30;    // Inferred role: bone chain work buffer; original member name unknown.
 };
 
 static_assert(offsetof(SkeletonMapper, unknown18) == 0x18, "");
 static_assert(offsetof(SkeletonMapper, unknown20) == 0x20, "");
-static_assert(offsetof(SkeletonMapper, unknown28) == 0x28, "");
+static_assert(offsetof(SkeletonMapper, m_pData) == 0x28, "");
 static_assert(offsetof(SkeletonMapper, unknown30) == 0x30, "");
 static_assert(sizeof(SkeletonMapper) == 0x58, "");
 
