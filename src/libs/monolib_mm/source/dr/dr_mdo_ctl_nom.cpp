@@ -914,6 +914,62 @@ void DrMdoCtlNom::updateRimBloomCalcUniformBlock() {
   m_drResMdoShdObj->setDecShdParm(rim->unknown18, isBloom ? 1 : 2);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: writes the colors that hold the ratios of the vanish effect. The only user is DrMdoCtlNom::updateVolTexCalcUniformBlock (0x71008090ec). Written in the function,
+// two registers of the ratios are exchanged; so are they with the fourth value of the last color passed by value (tried: direct stores, unrolled rows, a named local or a
+// reference to it, helpers for the last color alone, about 70 forms).
+static inline void setRatioColors(mm::Col4 *colors, const f32 *ratio, f32 size, const f32 &value) {
+  for (int j = 0; j < 2; j++) {
+    colors[2 + j] = mm::Col4(ratio[j * 4], ratio[j * 4 + 1], ratio[j * 4 + 2], ratio[j * 4 + 3]);
+  }
+  colors[4] = mm::Col4(ratio[8], ratio[9], size, value);
+}
+
+void DrMdoCtlNom::updateVolTexCalcUniformBlock() {
+  bool isRatio = false;
+  for (u32 i = 0; i < getVanishEffectMax(); i++) {
+    MdoWrkVanishEffect *effect = getVanishEffectWrk(i, 2);
+    if (effect == nullptr) {
+      continue;
+    }
+    if (!isRatio) {
+      isRatio = effect->unknowna4 > 0.0f;
+    }
+    grlib::CGLibDblUniformBlock &block = (*unknown30->unknownb0)[i];
+    mm::Col4 *colors = static_cast<mm::Col4 *>(block.getBuff());
+    f32 ratio[10];
+    f32 sum = 0.0f;
+    for (int j = 0; j < 5; j++) {
+      ratio[j * 2] = effect->unknown74[j];
+      ratio[j * 2 + 1] = effect->unknown60[j];
+      sum += ratio[j * 2 + 1] + ratio[j * 2];
+    }
+    if (sum > 1.0f) {
+      for (int j = 0; j < 10; j++) {
+        ratio[j] /= sum;
+      }
+      sum = 1.0f;
+    }
+    mm::Vec3 max, min;
+    getInitialVertexAABBMax(max, true);
+    getInitialVertexAABBMin(min, true);
+    mm::Vec3 diagonal = max - min;
+    f32 size = effect->unknown9c * diagonal.unknown007();
+    colors[0] = mm::Col4(effect->unknown40.x, effect->unknown40.y, effect->unknown40.z, effect->unknowna4);
+    colors[1] = mm::Col4(effect->unknown50.x, effect->unknown50.y, effect->unknown50.z, sum);
+    setRatioColors(colors, ratio, size, effect->unknowna0);
+    colors[5] = mm::Col4(effect->unknown00[0].r, effect->unknown00[0].g, effect->unknown00[0].b, effect->unknown88[0]);
+    colors[6] = mm::Col4(effect->unknown00[1].r, effect->unknown00[1].g, effect->unknown00[1].b, effect->unknown88[1]);
+    colors[7] = mm::Col4(effect->unknown00[2].r, effect->unknown00[2].g, effect->unknown00[2].b, effect->unknown88[2]);
+    colors[8] = mm::Col4(effect->unknown00[3].r, effect->unknown00[3].g, effect->unknown00[3].b, effect->unknown88[3]);
+    colors[9] = mm::Col4(effect->unknown00[4].r, effect->unknown00[4].g, effect->unknown00[4].b, effect->unknown88[4]);
+    block.updateData();
+  }
+  if (getVanishEffectMax() != 0) {
+    m_drResMdoShdObj->setDecShdParm(unknown30->m_mdoWrkVanishEffect[2].unknowncc, isRatio ? 1 : 2);
+  }
+}
+
 void DrMdoCtlNom::updateShdMdl() {
   if (m_drResMdoShdObj != nullptr && m_drResMdoShdObj->update(unknown30->m_drShdMdoExtTblObj)) {
     m_disp &= ~(unknown038_5 | unknown038_6);
