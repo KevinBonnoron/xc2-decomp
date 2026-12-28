@@ -221,6 +221,20 @@ public:
     mSize++;
   }
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+  // existence only the match proves; rename if a sibling build gives a symbol. Removes the elements the predicate accepts.
+  // User: gf::GfMenuOrderMgr::cancelLogOrder (0x71003cab88). The loop written there unswitches on the order (109 instructions
+  // against 90, 12 forms); a static helper over iterators swaps the operands of end() (8 forms, 2 rows).
+  template <typename Pred> void remove_if(Pred pred) {
+    for (size_t i = mFront; i != mSize + mFront;) {
+      if (pred(buffer()[i % N])) {
+        erase(iterator(buffer(), i));
+      } else {
+        i++;
+      }
+    }
+  }
+
   void remove(const T &value) {
     iterator it = find(value);
     while (it != end()) {

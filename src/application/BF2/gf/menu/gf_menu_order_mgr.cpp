@@ -2,6 +2,8 @@
 #include "gf/menu/gf_menu_order_mgr.h"
 
 #include "gf/gf_allocator.h"
+#include "gf/menu/call/gf_menu_call_manager.h"
+#include "gf/menu/gf_menu_str_linker.h"
 #include "ui/ui_manager.h"
 
 namespace gf {
@@ -89,6 +91,17 @@ void GfMenuOrderMgr::pushLogOrder(const sLog &log) {
 }
 
 void GfMenuOrderMgr::cancelOrder(int order) { get()->cancelLogOrder(order); }
+
+void GfMenuOrderMgr::cancelLogOrder(int order) {
+  unknown10.remove_if([&](const sLog &log) {
+    // The last parameter is read through the array view: the game reaches it from the address of the first one (0x71003cac14).
+    if (order == ORDER_UNKNOWN_2 && log.unknown00 == order && log.m_eventData.unknown08_params[3] == 0) {
+      GfMenuCallManager::get()->m_menuStrLinker.delString(log.m_eventData.unknown08);
+      return true;
+    }
+    return false;
+  });
+}
 
 void GfMenuOrderMgr::finishOrder(int order) {
   if (get()->m_sLog.unknown00 == order) {
