@@ -92,6 +92,33 @@ int KIZUNA_GAUGE_DATA::GetKizunaStage(f32 *rate) const {
   return unknown16;
 }
 
+void KIZUNA_GAUGE_DATA::UpdateCommon(f32) {
+  if (unknown14 != KIZUNA_GAUGE_MAX) {
+    SetGauge(unknown00, false);
+  }
+  unknown16 = KIZUNA_STAGE_INVALID;
+  if (unknown00 < KIZUNA_GAUGE_MAX) {
+    unknown19_0 = false;
+  }
+}
+
+void KIZUNA_GAUGE_DATA::UpdateReserve(f32 time) {
+  UpdateCommon(time);
+  if (unknown00 >= 400.0f) {
+    unknown0c = 0.0f;
+    return;
+  }
+  unknown0c += time;
+  if (unknown0c >= 1.0f) {
+    unknown0c -= 1.0f;
+    f32 add = unknown00 > 0.0f ? 5.0f : 10.0f;
+    if (!(unknown00 + add <= 400.0f)) {
+      add = 400.0f - unknown00;
+    }
+    AddGauge(add, false);
+  }
+}
+
 void KIZUNA_GAUGE_DATA::ResetTimingFlag() {
   unknown19_1 = false;
   unknown19_2 = false;
