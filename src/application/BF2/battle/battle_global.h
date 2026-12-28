@@ -60,7 +60,10 @@ public:
     u32 unknown04;        // Inferred role: damage; original member name unknown.
     u32 unknown08_0 : 27; // Inferred role: damage rate; original member name unknown.
     u32 unknown0b_3 : 5;  // Inferred role: attribute; original member name unknown.
-    u32 : 32;
+    u32 unknown0c_0 : 7;  // Inferred role: accumulated damage count; original member name unknown.
+    u32 : 19;
+    u32 unknown0f_2 : 1; // Role and original member name unknown.
+    u32 : 5;
     u32 : 0;
     u8 unknown10_0 : 1;         // Inferred role: just distance attack; original member name unknown.
     u8 unknown10_1 : 1;         // Inferred role: resistant break damage end; original member name unknown.
@@ -71,9 +74,8 @@ public:
     u8 unknown10_6 : 1;         // Inferred role: end critical recast enhance; original member name unknown.
     mutable u8 unknown10_7 : 1; // Inferred role: updated; original member name unknown.
     u8 _11[0x12 - 0x11];
-    u8 unknown12_0 : 1; // Inferred role: enable add elemental ball; original member name unknown.
-    u8 unknown12_1 : 1; // Inferred role: valid attack range; original member name unknown.
-    u8 unknown13;       // Inferred role: main target; original member name unknown.
+    u8 unknown12; // Inferred role: attack flags, bit 0 enable add elemental ball and bit 1 valid attack range; original member name unknown.
+    u8 unknown13; // Inferred role: main target; original member name unknown.
   };
 
   struct SPECIAL_EFFECT_DATA {
@@ -120,8 +122,8 @@ public:
     enum BUTTON {};
 
     f32 unknown00[4]; // Inferred role: button gauges; original member name unknown.
-    u16 unknown10;    // Inferred role: last stick input; original member name unknown.
-    u16 unknown12;    // Inferred role: last button input; original member name unknown.
+    u16 unknown10;    // Inferred role: last accepted stick input; original member name unknown.
+    u16 unknown12;    // Inferred role: latest stick input sample; original member name unknown.
     u8 unknown14;     // Role and original member name unknown.
     u8 unknown15;     // Inferred role: input count; original member name unknown.
     bool unknown16;   // Inferred role: input flag; original member name unknown.
@@ -162,9 +164,10 @@ public:
   void DeleteUniteComboDirection();
   void DeleteSlowAll();
   void PlayJingle(JINGLE_TYPE jingle);
+  void UpdateJingle(const fw::UpdateInfo &updateInfo);
   void StopJingle(bool isReset);
   bool InputLeverGachaButton(LEVER_GACHA_DATA::BUTTON button);
-  void InputLeverGachaStick(f32 angle);
+  bool InputLeverGachaStick(f32 angle);
   static void PostUpdate(const fw::UpdateInfo &updateInfo);
   void PostUpdateProc(const fw::UpdateInfo &updateInfo);
   void Tutorial(BTL_TUTORIAL_COND cond, int combo, void *character);
@@ -267,9 +270,9 @@ public:
   LEVER_GACHA_DATA unknown5a88;                              // Inferred role: lever gacha; original member name unknown.
   gf::GF_SE_CATEGORY_HANDLE *unknown5aa0;                    // Inferred role: jingle handle; original member name unknown.
   gf::SoundHandle unknown5aa8;                               // Inferred role: jingle sound; original member name unknown.
-  u32 unknown5ab0;                                           // Role and original member name unknown.
-  u32 unknown5ab4;                                           // Role and original member name unknown.
-  u32 unknown5ab8;                                           // Role and original member name unknown.
+  u32 unknown5ab0;                                           // Inferred role: current jingle type; original member name unknown.
+  u32 unknown5ab4;                                           // Inferred role: jingle play state; original member name unknown.
+  f32 unknown5ab8;                                           // Inferred role: jingle timer; original member name unknown.
   u8 _5abc[0x5ac0 - 0x5abc];
   MAP_DRIVER_REV_DATA unknown5ac0[9]; // Inferred role: map driver revisions; original member name unknown.
   int unknown5ae4;                    // Inferred role: anti blade area bdat id; original member name unknown.
@@ -328,7 +331,7 @@ public:
   u16 unknown65d2;                                        // Inferred role: BGM id; original member name unknown.
   u8 unknown65d4;                                         // Inferred role: BGM priority; original member name unknown.
   u8 unknown65d5;                                         // Inferred role: requested jingle; original member name unknown.
-  u8 unknown65d6[5];                                      // Inferred role: pause flags; original member name unknown.
+  u8 unknown65d6[5];                                      // Inferred role: pause flags and tutorial condition flags; original member name unknown.
   s8 unknown65db;                                         // Inferred role: party slot of the main driver; original member name unknown.
   s8 unknown65dc;                                         // Inferred role: blade change type; original member name unknown.
   u8 unknown65dd;                                         // Inferred role: link join max level; original member name unknown.
