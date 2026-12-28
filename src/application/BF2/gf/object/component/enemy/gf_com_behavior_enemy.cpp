@@ -70,6 +70,7 @@
 #include "gmk/gmk_enemy/gmk_routed_enemy.h"
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_manager.h"
+#include "gmk/gmk_salvage.h"
 #include "gmk/gmk_set.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec4.h"
@@ -185,6 +186,61 @@ void GfComBehaviorEnemy::procMsgObjectNotifyDamage(fw::MessageObject *sender, Ms
       unknown54e2 = true;
     }
   }
+}
+
+void GfComBehaviorEnemy::procMsgObjectNotifyDead(fw::MessageObject *sender, MsgObjectNotifyDead &message) {
+  GF_OBJ_HANDLE *handle = static_cast<GfObj *>(unknown08)->unknownf8;
+  gmk::AGmkBase *gmkInst = gmk::getBindedGmkInst(handle);
+  if (gmkInst != nullptr) {
+    switch (gmkInst->getGmkType()) {
+    case gmk::GmkEnemy::GMK_TYPE:
+      static_cast<gmk::GmkEnemy *>(gmkInst)->m_gmkEnemyInsts.onEnemyDead(handle);
+      break;
+    case gmk::GmkRoutedEnemy::GMK_TYPE:
+      static_cast<gmk::GmkRoutedEnemy *>(gmkInst)->onEnemyDead(handle);
+      break;
+    case gmk::GmkSalvageLocator::GMK_TYPE:
+      static_cast<gmk::GmkSalvageLocator *>(gmkInst)->onEnemyDead(handle);
+      break;
+    default:
+      break;
+    }
+  }
+
+  btl::BattleCharacter *character = btl::CharacterManager::get()->GetCharacterConst(static_cast<GfObj *>(unknown08)->unknownf8);
+  if (character != nullptr) {
+    if (character->IsBattle()) {
+      character->NotifyDead(message);
+      return;
+    }
+
+    if (message.unknown08 != DEAD_TYPE_UNKNOWN_1) {
+      character->NotifyDead(message);
+      SCOM_DESTROY_GAME_OBJ::create(static_cast<GfObj *>(unknown08)->unknownf8, 1.0f, 0);
+      return;
+    }
+
+    GF_OBJ_HANDLE *attacker = message.unknown10->m_GF_OBJ_HANDLE;
+    if (attacker == unknown020) {
+      if (message.unknown10->unknown2e) {
+        setStateId(enemy::STATE_ID_UNKNOWN_0);
+        character->NotifyDead(message);
+        return;
+      }
+    } else {
+      btl::BattleCharacter *attackerCharacter = btl::CharacterManager::get()->GetCharacterConst(attacker);
+      if (attackerCharacter != nullptr && attackerCharacter->IsPlayer()) {
+        setStateId(enemy::STATE_ID_UNKNOWN_0);
+        setPropertyTarget(unknown08->getComponent<GfComProperty>(), attacker);
+        character->NotifyDead(message);
+        return;
+      }
+    }
+
+    character->NotifyDead(message);
+  }
+
+  SCOM_DESTROY_GAME_OBJ::create(static_cast<GfObj *>(unknown08)->unknownf8, 1.0f, 0);
 }
 
 GfComBehaviorEnemy::GfComBehaviorEnemy()

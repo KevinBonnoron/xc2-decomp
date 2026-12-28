@@ -15022,6 +15022,74 @@ void BattleCharacter::AfterUpdate() {
   }
 }
 
+bool BattleCharacter::ExternalForceProc() {
+  if (!IsDisp() || unknownf8d_5) {
+    return false;
+  }
+
+  mm::Vec3 force = unknownd0;
+  mm::Vec3 move = mm::Vec3::zero;
+  if (Misc::CalcLengthXZ(force) > 0.0f) {
+    f32 count = GetSyncCount(true);
+    int num = static_cast<int>(count);
+    f32 fraction = count - num;
+    f32 rate;
+    if (unknownf90_1 && !(force.y > 0.0f)) {
+      rate = 0.8f;
+    } else {
+      rate = unknownf8f_7 ? 0.87f : 0.98f;
+    }
+    for (int i = 0; i < num; i++) {
+      move.x += force.x;
+      move.z += force.z;
+      force.x *= rate;
+      force.z *= rate;
+    }
+    if (fraction > 0.000001f) {
+      move.x += fraction * force.x;
+      move.z += fraction * force.z;
+      f32 lastRate = 1.0f - fraction * (1.0f - rate);
+      force.x *= lastRate;
+      force.z *= lastRate;
+    }
+    if (unknownf91_0) {
+      f32 damping = powf(0.98f, fraction);
+      force.x *= damping;
+      force.z *= damping;
+    }
+    fw::ColiObject *coli = GetObject()->getComponent<gf::GfComCollider>()->unknown001();
+    if (coli != nullptr && coli->isContactWall()) {
+      force.x *= 0.85f;
+      force.z *= 0.85f;
+    }
+    if (Misc::CalcLengthXZ(force) <= 0.0001f) {
+      force.z = 0.0f;
+      force.x = 0.0f;
+    }
+  }
+
+  f32 vertical = 0.0f;
+  if (unknownf90_7 && !unknownf8f_7 && !unknownf91_6 && !(unknownf91_7 && unknownf92_1) && !(IsBlade() && BladeChangeManager::get()->IsRegister(unknown118)) && !(force.y == 0.0f && unknownf90_1)) {
+    f32 dt = GetDt(true, true);
+    f32 gravity = unknowne4;
+    move.y += gravity * (-9.80665f * 0.5f) * dt * dt + force.y * dt;
+    vertical = force.y + gravity * -9.80665f * dt;
+  }
+  force.y = vertical;
+
+  bool isUnder = false;
+  if (!move.unknown003()) {
+    mm::Vec3 position(unknown10.x + move.x, unknown10.y + move.y, unknown10.z);
+    position.z += move.z;
+    f32 radius = fmaxf(Misc::CalcLengthXZ(move), 0.5f);
+    f32 height = GetPosLandHeight(position, radius, -1.0f);
+    isUnder = position.y < height;
+  }
+  unknownb0 += move;
+  unknownd0 = force;
+  return isUnder;
+}
+
 void BattleCharacter::ActionBladeChange() {
   int phase = unknown107e;
   if (phase == 0) {
