@@ -79,6 +79,7 @@ public:
   static void GetKizunaMinMax(int stage, int &minimum, int &maximum);
   static int CovertKizunaStageToID(int stage);
   static int GetKizunaStage(int kizuna, f32 *rate);
+  static bool GetCrossPosition2D(const SEGMENT_2D &first, const SEGMENT_2D &second, mm::Pnt<f32> *cross);
   static bool CheckOnSegment2D(const mm::Pnt<f32> &point, const SEGMENT_2D &segment);
   static bool CheckInRange(const mm::Vec3 &position, const mm::Vec3 &target, f32 range, bool isXZ);
   static bool CheckInRange(const mm::Vec3 &position, BattleCharacter *character, f32 range, bool isXZ);
