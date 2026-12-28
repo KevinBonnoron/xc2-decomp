@@ -24,6 +24,8 @@ inline f32 unknown949(f32 limit) {
 class DrResMdoPos {
 public:
   enum Flag {
+    FLAG_UNKNOWN_10 = 0x400,
+    FLAG_UNKNOWN_11 = 0x800,
     FLAG_UNKNOWN_12 = 0x1000, // Inferred role: animated by an inst anm; original name unknown.
   };
 

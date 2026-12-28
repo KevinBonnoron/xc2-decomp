@@ -165,6 +165,7 @@ void DrResMdoLodParts::calcPos(const DrResMdlLodArg &arg, bool &isDisp) {
 // after DrResMdoAlpTbl's. The seam work files (dr_res_mdo_seam_wrk_base.cpp and the files it includes) inline functions of the files before them: DrResMdoPos::release (0x7100872660),
 // DrResMdoSeamParmRead::setStockTexList, DrResMdoPntAlphaMan::setup and DrResMdoAlpTbl::updateInstace.
 // clang-format off
+#include "dr_res_etc_uniform_obj.cpp"
 #include "dr_res_mdo_lod_grp.cpp"
 #include "dr_res_mdo_lod_obj.cpp"
 #include "dr_res_mdo_alp_tbl.cpp"

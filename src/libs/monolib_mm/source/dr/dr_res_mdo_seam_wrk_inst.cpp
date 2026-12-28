@@ -10,6 +10,7 @@
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
+#include "dr/dr_mdo_anim.h"
 #include "dr/dr_mdo_ctl_seam.h"
 #include "dr/dr_mdo_ctl_seam_inst_map.h"
 #include "dr/dr_mdo_mat.h"
@@ -19,6 +20,7 @@
 #include "dr/dr_pixl_shadow_cache_obj.h"
 #include "dr/dr_pixl_shadow_obj.h"
 #include "dr/dr_res_bit_tbl.h"
+#include "dr/dr_res_etc_uniform_obj.h"
 #include "dr/dr_res_mdo_inst_anm_obj.h"
 #include "dr/dr_res_mdo_pnt_alpha.h"
 #include "dr/dr_res_mdo_pos.h"
@@ -29,6 +31,8 @@
 #include "dr/dr_res_mdo_seam_wrk_pos_inst.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_occ_uniform_obj.h"
+#include "grlib/cglib_vtx_instans.h"
+#include "grlib/shd_util.h"
 #include "ml/align.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
@@ -1968,6 +1972,273 @@ void DrResMdoSeamWrkPosInst::setupEtcInstPos(int index, DrResMdoSeamMemObj *memO
       offset += unknown40->unknown982(unknown00, header->unknown34, static_cast<u8 *>(unknown78) + offset);
     }
     unknown987(offset);
+  }
+}
+
+// Inferred role: sets the instance counts of a model info after the positions of one of its lists; original name unknown.
+static inline void unknown906(DrResMdoSeamWrkInst::unknown002 *info, int type, int instanceCount) {
+  switch (type) {
+  case 0:
+    info->unknown06 = instanceCount;
+    break;
+  case 1:
+    info->unknown02 = instanceCount - info->unknown04;
+    break;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// True when the point is near the position in the plane and within its height range; user DrResMdoSeamWrkInst::createRenderList (0x71008829b4). Forms tried without the helper: the
+// test written out in the loop, with range * range (2114 instructions) and with a squared range local (2114).
+static inline bool isPosInRange(const MdsPosKeepData *keep, const mm::Vec3 &point, f32 range) {
+  f32 dx = point.x - keep->unknown50[0];
+  f32 dz = point.z - keep->unknown50[2];
+  return dx * dx + dz * dz <= range * range && keep->unknown001(point);
+}
+
+void DrResMdoSeamWrkInst::createRenderList(MdoArgSeamUpdate &arg) {
+  DrResEtcUniformObj *etcUniform = DrMan::getIns()->m_drMdlMan->m_drResEtcUniformObj;
+  u8 *buffer = static_cast<u8 *>(arg.unknown48->getNextInstansBuff());
+  u32 offset = arg.unknown48->unknown08;
+  if (offset % 0x20 != 0) {
+    u32 pad = (0x20 - offset % 0x20) % 0x20;
+    buffer += pad;
+    offset += pad;
+    arg.unknown48->unknown08 = offset;
+  }
+  int infoSize = unknown990<32>(static_cast<int>(m_mdoWrkMatRes->unknown170 * 0x28u));
+  memset(unknown1a0, 0, infoSize);
+  mm::Mat44 matrix;
+  mm::Mat44 hidden(1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 20000.0f, 20000.0f, -20000.0f, 1.0f);
+  const u32 *vertexIndices = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(m_mdsSeamInstMapHead) + m_mdsSeamInstMapHead->unknown28);
+  int count = m_mdoWrkMatRes->unknown170;
+  u32 base = 0;
+  for (int i = 0; i < count; i++) {
+    if (unknown190[i] == 0) {
+      continue;
+    }
+    f32 *front = reinterpret_cast<f32 *>(buffer) + base;
+    unknown002 *info = &unknown1a0[unknown14c];
+    info->unknown0e = vertexIndices[i];
+    info->unknown0c = i;
+    info->unknown14 = offset + base * 4;
+    const MdsMdlTopHeader *top = m_mdoWrkMatRes->m_mdsMdlTopHeader + info->unknown0c;
+    f32 *back = front + unknown190[i] * 13;
+    bool isFlag = false;
+    int instanceCount = 0;
+    if (top->unknown08 & 4) {
+      for (int type = 0; type < 3; type++) {
+        for (DrResMdoPos *pos = unknown160[type][i]; pos != nullptr; pos = pos->m_drResMdoPos) {
+          matrix.unknown009(pos->m_mdsPosKeepData->unknown00, unknown1c0->unknown40);
+          if (pos->unknown21 == 0xff) {
+            grlib::ShdInstancePosMatrix3x4Set(front, matrix, 0.5f);
+            front += 13;
+            pos->unknown1e &= ~DrResMdoPos::FLAG_UNKNOWN_11;
+          } else {
+            back -= 13;
+            grlib::ShdInstancePosMatrix3x4Set(back, matrix, pos->unknown21 * (1.0f / 255.0f));
+            info->unknown04++;
+            pos->unknown1e |= DrResMdoPos::FLAG_UNKNOWN_11;
+          }
+          instanceCount++;
+        }
+        unknown906(info, type, instanceCount);
+      }
+      if (instanceCount != info->unknown02 || info->unknown04 != 0) {
+        unknown152 += instanceCount - info->unknown02;
+      }
+      const MdsMdlNodeAnmList *list = reinterpret_cast<const MdsMdlNodeAnmList *>(m_mdoWrkMatRes->unknown148->unknown18) + top->unknown2c;
+      mm::Mat44 *matrices = static_cast<mm::Mat44 *>(etcUniform->unknown18);
+      info->unknown12 = etcUniform->unknown08;
+      s32 nodeNum = list->unknown0c;
+      u32 floats = nodeNum * 0xc * instanceCount;
+      f32 *nodes = static_cast<f32 *>(etcUniform->createUniformBuff((floats >> 2) << 5 | 0x10));
+      nodes[0] = list->unknown0c;
+      nodes[1] = list->unknown0c * instanceCount;
+      f32 *newFront = nodes + 4;
+      f32 *newBack = newFront + static_cast<s32>(floats);
+      f32 *oldFront = newBack;
+      f32 *oldBack = newFront + static_cast<s32>(floats) * 2;
+      for (int type = 0; type < 3; type++) {
+        DrResMdoPos *pos = unknown160[type][i];
+        for (; pos != nullptr; pos = pos->m_drResMdoPos) {
+          if (pos->unknown21 == 0xff) {
+            arg.m_drMdoCtlSeamInstMap->calcNodeAnim(arg.m_drResMdoInstAnmObj->unknown002(pos->unknown18), matrices, newFront, list, false);
+            newFront += nodeNum * 0xc;
+            arg.m_drMdoCtlSeamInstMap->calcNodeAnim(arg.m_drResMdoInstAnmObj->unknown002(pos->unknown18), matrices, oldFront, list, true);
+            oldFront += nodeNum * 0xc;
+          } else {
+            newBack -= nodeNum * 0xc;
+            arg.m_drMdoCtlSeamInstMap->calcNodeAnim(arg.m_drResMdoInstAnmObj->unknown002(pos->unknown18), matrices, newBack, list, false);
+            oldBack -= nodeNum * 0xc;
+            arg.m_drMdoCtlSeamInstMap->calcNodeAnim(arg.m_drResMdoInstAnmObj->unknown002(pos->unknown18), matrices, oldBack, list, true);
+          }
+        }
+      }
+      unknown1a8[unknown154] = info;
+      unknown154++;
+    } else {
+      if (top->unknown08 & 8) {
+        f32 radius = top->unknown30;
+        f32 range = radius * 1.3f;
+        f32 inner = radius * 0.5f;
+        f32 radiusSq = radius * radius;
+        f32 rangeSq = range * range;
+        f32 innerSq = inner * inner;
+        for (int type = 0; type < 3; type++) {
+          for (DrResMdoPos *pos = unknown160[type][i]; pos != nullptr; pos = pos->m_drResMdoPos) {
+            const MdsPosKeepData *keep = pos->m_mdsPosKeepData;
+            matrix.unknown009(keep->unknown00, unknown1c0->unknown40);
+            f32 dx = unknown1c0->unknown400.x - keep->unknown50[0];
+            f32 dz = unknown1c0->unknown400.z - keep->unknown50[2];
+            f32 distance = dx * dx + dz * dz;
+            if (distance <= rangeSq) {
+              if (keep->unknown001(unknown1c0->unknown400)) {
+                f32 alpha;
+                if (distance <= radiusSq) {
+                  if (unknown1c0->unknown9aa == 0) {
+                    alpha = m_drResMdoPntAlphaMan->getAlphaObj(pos->m_mdsPosKeepData, false);
+                  } else {
+                    m_drResMdoPntAlphaMan->setAlphaReset(pos->m_mdsPosKeepData, false);
+                    alpha = 0.0f;
+                  }
+                  if (distance <= innerSq) {
+                    alpha = 0.0f;
+                  }
+                } else if (unknown1c0->unknown9aa == 0) {
+                  alpha = m_drResMdoPntAlphaMan->getAlphaObj(pos->m_mdsPosKeepData, true);
+                } else {
+                  m_drResMdoPntAlphaMan->setAlphaReset(pos->m_mdsPosKeepData, true);
+                  alpha = 1.0f;
+                }
+                back -= 13;
+                if (alpha != 0.0f) {
+                  grlib::ShdInstancePosMatrix3x4Set(back, matrix, alpha);
+                } else {
+                  grlib::ShdInstancePosMatrix3x4Set(back, hidden, alpha);
+                }
+                info->unknown04++;
+                pos->unknown1e |= DrResMdoPos::FLAG_UNKNOWN_11;
+              } else if (pos->unknown21 != 0xff) {
+                back -= 13;
+                grlib::ShdInstancePosMatrix3x4Set(back, matrix, pos->unknown21 * (1.0f / 255.0f));
+                info->unknown04++;
+                pos->unknown1e |= DrResMdoPos::FLAG_UNKNOWN_11;
+              } else {
+                grlib::ShdInstancePosMatrix3x4Set(front, matrix, 1.0f);
+                const u16 flags = pos->unknown1e & ~DrResMdoPos::FLAG_UNKNOWN_11;
+                front += 13;
+                pos->unknown1e = flags;
+              }
+            } else {
+              if (pos->unknown21 != 0xff) {
+                back -= 13;
+                grlib::ShdInstancePosMatrix3x4Set(back, matrix, pos->unknown21 * (1.0f / 255.0f));
+                info->unknown04++;
+              } else {
+                grlib::ShdInstancePosMatrix3x4Set(front, matrix, 1.0f);
+                front += 13;
+                pos->unknown1e |= DrResMdoPos::FLAG_UNKNOWN_11;
+              }
+            }
+            instanceCount++;
+            if (pos->unknown1e & DrResMdoPos::FLAG_UNKNOWN_10) {
+              isFlag = true;
+            }
+          }
+          unknown906(info, type, instanceCount);
+        }
+      } else {
+        for (int type = 0; type < 3; type++) {
+          DrResMdoPos *pos = unknown160[type][i];
+          if (pos == nullptr) {
+            continue;
+          }
+          for (; pos != nullptr; pos = pos->m_drResMdoPos) {
+            matrix.unknown009(pos->m_mdsPosKeepData->unknown00, unknown1c0->unknown40);
+            if (pos->unknown21 == 0xff) {
+              grlib::ShdInstancePosMatrix3x4Set(front, matrix, 1.0f);
+              front += 13;
+              pos->unknown1e &= ~DrResMdoPos::FLAG_UNKNOWN_11;
+            } else {
+              back -= 13;
+              grlib::ShdInstancePosMatrix3x4Set(back, matrix, pos->unknown21 * (1.0f / 255.0f));
+              info->unknown04++;
+              pos->unknown1e |= DrResMdoPos::FLAG_UNKNOWN_11;
+            }
+            if (pos->unknown1e & DrResMdoPos::FLAG_UNKNOWN_10) {
+              isFlag = true;
+            }
+            instanceCount++;
+          }
+          unknown906(info, type, instanceCount);
+        }
+      }
+      if (instanceCount != info->unknown02 || info->unknown04 != 0) {
+        unknown152 += instanceCount - info->unknown02;
+      }
+    }
+    info->unknown00 = instanceCount;
+    if (isFlag) {
+      info->unknown08 |= 1;
+    }
+    unknown14c++;
+    base += instanceCount * 13;
+    if (top->unknown08 & 0x20) {
+      info->unknown0a = etcUniform->unknown08;
+      u32 matFloats = instanceCount << 4;
+      f32 *oldFront = static_cast<f32 *>(etcUniform->createUniformBuff(instanceCount << 6));
+      f32 *oldBack = oldFront + matFloats;
+      if (top->unknown08 & 8) {
+        f32 range = top->unknown30 * 1.3f;
+        const MdsPosKeepData *keep;
+        for (int type = 0; type < 3; type++) {
+          for (DrResMdoPos *pos = unknown160[type][i]; pos != nullptr;) {
+            keep = pos->m_mdsPosKeepData;
+            matrix.unknown009(keep->unknown00, unknown1c0->unknown40);
+            if (isPosInRange(keep, unknown1c0->unknown400, range)) {
+              oldBack -= 16;
+              arg.m_drResMdoInstAnmObj->getUniformOldMat(oldBack, pos, unknown1c0->unknown280);
+              pos = pos->m_drResMdoPos;
+              continue;
+            }
+            if (pos->unknown21 != 0xff) {
+              oldBack -= 16;
+              arg.m_drResMdoInstAnmObj->getUniformOldMat(oldBack, pos, unknown1c0->unknown280);
+            } else {
+              arg.m_drResMdoInstAnmObj->getUniformOldMat(oldFront, pos, unknown1c0->unknown280);
+              oldFront += 16;
+            }
+            pos = pos->m_drResMdoPos;
+          }
+        }
+      } else {
+        for (int type = 0; type < 3; type++) {
+          for (DrResMdoPos *pos = unknown160[type][i]; pos != nullptr; pos = pos->m_drResMdoPos) {
+            if (pos->unknown21 == 0xff) {
+              arg.m_drResMdoInstAnmObj->getUniformOldMat(oldFront, pos, unknown1c0->unknown280);
+              oldFront += 16;
+            } else {
+              oldBack -= 16;
+              arg.m_drResMdoInstAnmObj->getUniformOldMat(oldBack, pos, unknown1c0->unknown280);
+            }
+          }
+        }
+      }
+    }
+    if (top->unknown28 != 0) {
+      if (unknown1b0 == nullptr) {
+        unknown1b0 = info;
+      } else {
+        unknown1b8->unknown18 = info;
+      }
+      info->unknown18 = nullptr;
+      unknown1b8 = info;
+      info->unknown10 = arg.m_drMdoCtlSeamInstMap->createInstanceOccBuff(top, info->unknown00, unknown160[1][i], unknown160[2][i]);
+    }
+  }
+  if (base != 0) {
+    arg.unknown48->unknown08 += base * 4;
   }
 }
 
