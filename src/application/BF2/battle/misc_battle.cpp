@@ -351,6 +351,62 @@ int Misc::GetKizunaStage(int kizuna, f32 *rate) {
   return 6;
 }
 
+// Inferred role: checks whether point lies on the segment and writes it to cross when non-null; original name unknown.
+static bool unknown002(const mm::Pnt<f32> &point, const Misc::SEGMENT_2D &segment, mm::Pnt<f32> *cross) {
+  if (Misc::CheckOnSegment2D(point, segment)) {
+    if (cross != nullptr) {
+      *cross = point;
+    }
+    return true;
+  }
+  return false;
+}
+
+bool Misc::GetCrossPosition2D(const SEGMENT_2D &first, const SEGMENT_2D &second, mm::Pnt<f32> *cross) {
+  mm::Pnt<f32> a0 = first.unknown00;
+  mm::Pnt<f32> a1 = first.unknown08;
+  mm::Pnt<f32> b0 = second.unknown00;
+  mm::Pnt<f32> b1;
+  b1.x = second.unknown08.x;
+  b1.y = second.unknown08.y;
+  f32 ax = a1.x - a0.x;
+  f32 by = b1.y - b0.y;
+  f32 ay = a1.y - a0.y;
+  f32 bx = b1.x - b0.x;
+  f32 det = ax * by - ay * bx;
+  if (fabsf(det) <= NORMALIZE_LENGTH_MIN) {
+    if (unknown002(a0, second, cross)) {
+      return true;
+    }
+    if (unknown002(a1, second, cross)) {
+      return true;
+    }
+    if (unknown002(b0, first, cross)) {
+      return true;
+    }
+    if (unknown002(b1, first, cross)) {
+      return true;
+    }
+    return false;
+  }
+  f32 invDet = 1.0f / det;
+  f32 dx = b0.x - a0.x;
+  f32 dy = b0.y - a0.y;
+  f32 t = (dx * by - dy * bx) * invDet;
+  if (t < 0.0f || 1.0f < t) {
+    return false;
+  }
+  f32 u = (dx * ay - dy * ax) * invDet;
+  if (u < 0.0f || 1.0f < u) {
+    return false;
+  }
+  if (cross != nullptr) {
+    cross->x = a0.x + ax * t;
+    cross->y = a0.y + ay * t;
+  }
+  return true;
+}
+
 bool Misc::CheckOnSegment2D(const mm::Pnt<f32> &point, const Misc::SEGMENT_2D &segment) {
   if (NORMALIZE_LENGTH_MIN < segment.unknown08.x - segment.unknown00.x) {
     f32 rate = (point.x - segment.unknown00.x) / (segment.unknown08.x - segment.unknown00.x);
