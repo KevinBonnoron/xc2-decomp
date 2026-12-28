@@ -145,8 +145,7 @@ void GfComPackAnim::setup(const SetupInfo &info) {
 
 void GfComPackAnim::play(const char *name) {
   if (name == nullptr) {
-    asm volatile(".inst 0xe7ffdefe");
-    __builtin_unreachable();
+    __builtin_trap();
   }
 
   GfComModel *model = unknown08->getComponent<GfComModel>();

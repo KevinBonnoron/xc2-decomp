@@ -4,6 +4,7 @@
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "ml/critical_section.h"
 #include "ml/fixed_size_alloc.h"
+#include "mm_math/mm_vec3.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
@@ -17,6 +18,7 @@ struct UpdateInfo;
 
 namespace gf {
 
+struct GF_OBJ_HANDLE;
 struct GF_SEARCH_OBJ;
 struct GfSetupParam;
 struct GfSearchParam;
@@ -24,10 +26,17 @@ class GfMenuEnemyList;
 class GfMenuItemList;
 struct MenuItemInfo;
 
-// Inferred role: element of the GfMenuReference object pool; the constructor clears 512 of them in 0x4000 bytes. Members unknown.
+// Inferred role: element of the GfMenuReference object pool; the constructor clears 512 of them in 0x4000 bytes.
 struct MENUREF_OBJ {
-  u8 unknown00[0x20]; // Inferred role: object storage; original member name unknown.
+  mm::Vec3 unknown00;             // Inferred role: object position; original member name unknown.
+  GF_OBJ_HANDLE *m_GF_OBJ_HANDLE; // Inferred role: referenced object; original member name unknown.
+  u8 _18[0x20 - 0x18];
 };
+
+static_assert(offsetof(MENUREF_OBJ, unknown00) == 0x00, "");
+static_assert(offsetof(MENUREF_OBJ, m_GF_OBJ_HANDLE) == 0x10, "");
+static_assert(offsetof(MENUREF_OBJ, _18) == 0x18, "");
+static_assert(sizeof(MENUREF_OBJ) == 0x20, "");
 
 class GfMenuReference : public mm::mtl::PtrSingleton<GfMenuReference> {
 public:

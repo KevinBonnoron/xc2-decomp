@@ -71,20 +71,21 @@ public:
 
   // Inferred role: takes the first free element and marks it used, storing its index when asked; original name unknown.
   T *unknown003(u32 *index = nullptr) {
-    if (unknown009 < N) {
-      u32 *bits = unknown006;
-      for (u32 word = 0; word < unknown008; word++, bits++) {
-        if (*bits != 0xffffffff) {
-          u32 bit = (*bits & 0xffff) == 0xffff ? 16 : 0;
-          for (u32 mask = 1 << bit; bit < 32; bit++, mask <<= 1) {
-            if ((*bits & mask) == 0) {
-              unknown009++;
-              *bits |= mask;
-              if (index != nullptr) {
-                *index = word * 32 + bit;
-              }
-              return unknown007 + (word * 32 + bit);
+    if (unknown009 >= N) {
+      return nullptr;
+    }
+    u32 *bits = unknown006;
+    for (u32 word = 0; word < unknown008; word++, bits++) {
+      if (*bits != 0xffffffff) {
+        u32 bit = (*bits & 0xffff) == 0xffff ? 16 : 0;
+        for (u32 mask = 1 << bit; bit < 32; bit++, mask <<= 1) {
+          if ((*bits & mask) == 0) {
+            unknown009++;
+            *bits |= mask;
+            if (index != nullptr) {
+              *index = word * 32 + bit;
             }
+            return unknown007 + (word * 32 + bit);
           }
         }
       }
@@ -103,6 +104,12 @@ public:
       unknown006[word] &= ~bit;
       unknown009--;
     }
+  }
+
+  // Inferred role: marks every element free; original name unknown.
+  void unknown012() {
+    memset(unknown006, 0, unknown008 * 4);
+    unknown009 = 0;
   }
 
   // Inferred role: tells whether the element at index is used; original name unknown.
