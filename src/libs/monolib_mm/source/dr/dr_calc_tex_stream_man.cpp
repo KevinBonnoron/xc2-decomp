@@ -1,15 +1,18 @@
 #include "dr/dr_calc_tex_stream_man.h"
 
+#include <new>
 #include <string.h>
 
 #include "dr/dr_calc_stm_list_obj.h"
 #include "dr/dr_man.h"
 #include "ml/critical_section.h"
 #include "ml/dev_graph.h"
+#include "ml/ml_mem.h"
 #include "ml/work_cpu.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/hash.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_manager.h"
 #include "mtl/mem_release.h"
 #include "nn/os.h"
 
@@ -101,6 +104,35 @@ DrCalcTexStmObj *DrCalcTexStreamMan::getTopAheadFreeObj() {
     obj = obj->unknown10;
   }
   return obj;
+}
+
+void DrCalcTexStreamMan::setupMem(int count, u32 size, u32 limit) {
+  unknown2078 = mtl::MemManager::allocate(MlMem::getProductMem(), size, 0x1000, false, "no name", 0);
+  unknown206c = count;
+  u32 objectsSize = count * sizeof(DrCalcTexStmObj);
+  DrCalcTexStmObj *objects = static_cast<DrCalcTexStmObj *>(mtl::MemManager::allocate(DrMan::getIns()->unknown18, objectsSize, 0x10, false, "no name", 0));
+  unknown2070 = objects;
+  unknown2060 = size;
+  unknown2064 = limit;
+  for (int i = 0; i < count; i++) {
+    new (&objects[i]) DrCalcTexStmObj();
+  }
+  objects[0].unknown18 = static_cast<u8 *>(unknown2078);
+  objects[0].unknown20 = size;
+  unknown08.unknown004(&objects[0]);
+  int rest = count - 1;
+  if (rest > 0) {
+    DrCalcTexStmObj *object = &objects[1];
+    for (int i = 0; i < rest; i++, object++) {
+      unknown18.unknown004(object);
+    }
+  }
+  memset(unknown2080, 0, sizeof(unknown2080));
+  unknown2480 = 0;
+  unknown2484 = 0;
+  DevGraph::setMemPoolBuffer(unknown2078, size);
+  unknown2498 = WorkCpu::createGroupHandle(1);
+  WorkCpu::entryJobThread(unknown2498, jobUpdate, 0xf, this, nullptr, WorkCpu::getSubWorkCPUID(), true, false);
 }
 
 void DrCalcTexStreamMan::entryJob() { WorkCpu::wakeup(unknown2498); }

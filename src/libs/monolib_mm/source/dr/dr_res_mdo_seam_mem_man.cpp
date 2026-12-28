@@ -1,8 +1,12 @@
 #include "dr/dr_res_mdo_seam_mem_man.h"
 
+#include <new>
 #include <string.h>
 
+#include "dr/dr_man.h"
 #include "dr/dr_res_mdo_seam_res.h"
+#include "mtl/alloc_handle.h"
+#include "mtl/mem_manager.h"
 #include "mtl/mem_release.h"
 
 namespace ml {
@@ -15,6 +19,32 @@ DrResMdoSeamMemMan::DrResMdoSeamMemMan() : unknown24(0), unknown28(0), unknown2c
 }
 
 DrResMdoSeamMemMan::~DrResMdoSeamMemMan() { releaseMem(); }
+
+void DrResMdoSeamMemMan::setupMem(int count, u8 *buffer, int size, u32 unknown1, u32 unknown2) {
+  unknown30 = count;
+  u32 byteSize = count * sizeof(DrResMdoSeamMemObj);
+  DrResMdoSeamMemObj *objects = static_cast<DrResMdoSeamMemObj *>(mtl::MemManager::allocate(DrMan::getIns()->unknown14, byteSize, 0x10, false, "no name", 0));
+  unknown38 = objects;
+  unknown20 = size;
+  unknown24 = unknown1;
+  unknown28 = unknown2;
+  for (int i = 0; i < count; i++) {
+    new (&objects[i]) DrResMdoSeamMemObj();
+  }
+  objects[0].m_buffer = buffer;
+  objects[0].m_size = size;
+  unknown00.unknown004(&objects[0]);
+  int rest = count - 1;
+  if (rest > 0) {
+    DrResMdoSeamMemObj *object = &objects[1];
+    for (int i = 0; i < rest; i++, object++) {
+      unknown10.unknown004(object);
+    }
+  }
+  memset(unknown40, 0, sizeof(unknown40));
+  unknown440 = 0;
+  unknown444 = 0;
+}
 
 void DrResMdoSeamMemMan::releaseMem() {
   for (u32 i = 0; i < unknown30; i++) {

@@ -28,6 +28,7 @@ public:
 // DrResMdoSeamMemMan::clearMemObj 0x7100877514, which matches only with the unlink through the pair of the object).
 class DrResMdoSeamMemObj : public unknown199<DrResMdoSeamMemObj> {
 public:
+  DrResMdoSeamMemObj() : unknown199<DrResMdoSeamMemObj>(), m_buffer(nullptr), m_size(0), unknown24(0) {}
   virtual ~DrResMdoSeamMemObj() {}
 
   u8 *m_buffer;
