@@ -543,6 +543,338 @@ ARTS_DATA *DataManager::GetCacheWriteData(ARTS_DATA::DATA_TYPE type, int id) con
   return nullptr;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helpers whose existence only the match proves; rename if a
+// sibling build gives a symbol. The damage rate of a hit from its column (empty is 1, 255 is none), used by btl::DataManager::CacheArtsData (1.0.0:
+// 0x71000744e0) alone. The same choice written in the reader puts the column in w8 instead of w9 before the select (3 ternaries tried).
+static int GetHitDamageRate(u8 rate) { return !rate ? 1 : rate == 0xff ? 0 : rate; }
+
+ARTS_DATA *DataManager::CacheArtsData(ARTS_DATA::DATA_TYPE type, int id, ARTS_DATA *cache) const {
+  ARTS_DATA *data = cache;
+  if (data == nullptr) {
+    data = GetCacheWriteData(type, id);
+    if (data == nullptr) {
+      return nullptr;
+    }
+  }
+
+  bool isCondition = false;
+  bool isSatisfy = false;
+  mm::mtl::FixStr<32> name;
+  if (type == ARTS_DATA::DATA_TYPE_DRIVER && BattleGlobal::get()->unknown65b0[0] == id) {
+    isSatisfy = Utility::IsSatisfyCondition(0);
+    isCondition = true;
+  }
+
+  data->unknown00_0 = 0;
+  data->unknown2d_7 = isCondition;
+  data->unknown2e_0 = isSatisfy;
+
+  u8 *bdat = type != ARTS_DATA::DATA_TYPE_DRIVER ? gf::GfDataBdat::getFP(type == ARTS_DATA::DATA_TYPE_BLADE   ? gf::BDAT_BTL_ARTS_BL
+                                                                         : type == ARTS_DATA::DATA_TYPE_ENEMY ? gf::BDAT_BTL_ARTS_EN
+                                                                                                              : gf::BDAT_BTL_ARTS_BL_SP)
+                                                 : gf::GfDataBdat::getFP(gf::BDAT_BTL_ARTS_DR);
+  data->unknown00_0 = id;
+  data->unknown01_3 = Bdat::getValCheck(bdat, "Name", id, 2);
+  data->unknown02_6 = type;
+  data->unknown03_0 = Bdat::getValCheck(bdat, "ArtsType", id, 1);
+  data->unknown03_5 = Bdat::getValCheck(bdat, "Target", id, 1);
+  data->unknown0a_0 = Bdat::getValCheck(bdat, "RangeType", id, 1);
+  data->unknown24 = Bdat::getValCheck(bdat, "Radius", id, 2);
+  data->unknown26 = Bdat::getValCheck(bdat, "Length", id, 2);
+  data->unknown0a_7 = Bdat::getValCheck(bdat, "AtrNum", id, 1);
+  data->unknown0d_4 = Bdat::getValCheck(bdat, "ArtsBuff", id, 1);
+  data->unknown10_0 = Bdat::getValCheck(bdat, "BulletID", id, 2);
+  data->unknown11_4 = Bdat::getValCheck(bdat, "BulletEffID", id, 2);
+  data->unknown12_7 = Bdat::getValCheck(bdat, "BulletNum", id, 1);
+  data->unknown13_4 = Bdat::getValCheck(bdat, "EfpType", id, 1);
+  data->SetMulti(Bdat::getValCheck(bdat, "Multi", id, 1));
+  data->unknown2a = Bdat::getValCheck(bdat, "Hate", id, 4);
+  data->unknown2b = Bdat::getValCheck(bdat, "HitRevise", id, 4);
+  data->unknown2c = Bdat::getValCheck(bdat, "CriRevise", id, 4);
+  data->SetHitEffect(Bdat::getValCheck(bdat, "HitEff", id, 2));
+  data->SetDistance(Bdat::getValCheck(bdat, "Distance", id, 2));
+  data->SetBulletAngle(Bdat::getValCheck(bdat, "BulletAngle", id, 1));
+  data->unknown29 = Bdat::getValCheck(bdat, "MoveRev", id, 1);
+  data->unknown2d_1 = Bdat::getFlagVal(bdat, "Flag", id, "Pierce") != 0;
+  data->unknown2d_6 = Bdat::getFlagVal(bdat, "Flag", id, "NoMove") != 0;
+  data->unknown2e_6 = Bdat::getFlagVal(bdat, "Flag", id, "NoColli") != 0;
+  if (cache == nullptr) {
+    data->unknown28 = 0xff;
+  }
+
+  if (type == ARTS_DATA::DATA_TYPE_BLADE_SPECIAL) {
+    data->unknown08_0 = 0;
+    data->unknown08_5 = 0;
+    data->unknown0b_4 = 0;
+    data->unknown0e_2 = Bdat::getValCheck(bdat, "VoiceSet", id, 2);
+    data->unknown1a_5 = 0;
+    data->unknown1e_2 = 0;
+  } else {
+    data->unknown08_0 = Bdat::getValCheck(bdat, "ActNo", id, 1);
+    data->unknown08_5 = Bdat::getValCheck(bdat, "WpnType", id, 1);
+    data->unknown0b_4 = Bdat::getValCheck(bdat, "LoopNum", id, 1);
+    data->SetVoice(Bdat::getValCheck(bdat, "VoiceNum", id, 1));
+    data->SetVoiceDelay(Bdat::getValCheck(bdat, "VoiceDelay", id, 2));
+    data->unknown1e_2 = Bdat::getValCheck(bdat, "UI", id, 2);
+    if (type == ARTS_DATA::DATA_TYPE_DRIVER && data->unknown0e_2 == 0) {
+      data->unknown0e_2 = Bdat::getValCheck(bdat, "VoiceNum2", id, 2);
+      if (data->unknown0e_2 != 0) {
+        data->unknown0e_2 += 1000;
+      }
+    }
+  }
+
+  if (type != ARTS_DATA::DATA_TYPE_DRIVER) {
+    data->unknown15_0 = 0;
+    data->unknown15_4 = 0;
+    data->unknown16_4 = 0;
+    data->unknown17_0 = 0;
+    data->SetSoundNum(Bdat::getValCheck(bdat, "SeNum", id, 1));
+    data->unknown2f_0 = false;
+    data->unknown2d_4 = Bdat::getFlagVal(bdat, "Flag", id, "Shoot") != 0;
+  } else {
+    data->unknown15_0 = Bdat::getValCheck(bdat, "IKStNo", id, 1);
+    data->SetIkStartFrame(Bdat::getValCheck(bdat, "IKStf", id, 1));
+    data->unknown16_4 = Bdat::getValCheck(bdat, "IKEndNo", id, 1);
+    u8 ikEndFrame = Bdat::getValCheck(bdat, "IKEndf", id, 1);
+    data->SetIkEndFrame(ikEndFrame);
+    data->unknown1d_4 = 0;
+    data->unknown2f_0 = data->unknown15_0 != 0 || data->unknown15_4 != 0 || data->unknown16_4 != 0 || ikEndFrame;
+    data->unknown2d_4 = false;
+  }
+
+  if (type != ARTS_DATA::DATA_TYPE_ENEMY) {
+    data->SetCaption(Bdat::getValCheck(bdat, "Caption", id, 2), isSatisfy);
+    data->unknown07_1 = 0;
+
+    data->unknown2d_5 = false;
+    data->unknown2e_1 = false;
+    data->unknown2e_2 = true;
+    data->unknown2e_3 = false;
+    data->unknown2e_4 = false;
+    data->unknown2e_5 = false;
+    data->unknown20_0.unknown00_0 = Bdat::getValCheck(bdat, "GravOffNum", id, 1);
+    data->unknown20_0.unknown00_3 = Bdat::getValCheck(bdat, "GravOffF", id, 2);
+    data->unknown20_0.unknown02_0 = Bdat::getValCheck(bdat, "GravOnNum", id, 1);
+    data->unknown20_0.unknown02_3 = Bdat::getValCheck(bdat, "GravOnF", id, 2);
+  }
+  if (type == ARTS_DATA::DATA_TYPE_ENEMY) {
+    s8 startRecast = Bdat::getValCheck(bdat, "StartRecast", id, 4);
+    data->unknown07_1 = startRecast < 0 ? 0 : startRecast > 100 ? 100 : startRecast;
+    data->unknown04_0 = 0;
+    data->unknown2d_5 = Bdat::getFlagVal(bdat, "Flag", id, "NoTarget") != 0;
+    data->unknown2e_1 = Bdat::getFlagVal(bdat, "Flag", id, "DoLast") != 0;
+    data->unknown2e_2 = Bdat::getFlagVal(bdat, "Flag", id, "AtrSe") != 0;
+    data->unknown2e_3 = Bdat::getFlagVal(bdat, "Flag", id, "BackAtk") != 0;
+    data->unknown2e_4 = Bdat::getFlagVal(bdat, "Flag", id, "MyBom") != 0;
+    data->unknown2e_5 = Bdat::getFlagVal(bdat, "Flag", id, "CallEnemy") != 0;
+    data->unknown20 = 0;
+  }
+
+  if (type == ARTS_DATA::DATA_TYPE_DRIVER || type == ARTS_DATA::DATA_TYPE_ENEMY) {
+    if (Bdat::getFlagVal(bdat, "Flag", id, "SArmor2") != 0) {
+      data->unknown18_0 = 2;
+    } else if (Bdat::getFlagVal(bdat, "Flag", id, "SArmor1") != 0) {
+      data->unknown18_0 = 1;
+    } else {
+      data->unknown18_0 = 0;
+    }
+    data->unknown2d_0 = Bdat::getFlagVal(bdat, "Flag", id, "Normal") == 0;
+    data->unknown2d_3 = Bdat::getFlagVal(bdat, "Flag", id, "NoRepelled") != 0;
+  } else {
+    data->unknown18_0 = 0;
+    data->unknown2d_3 = true;
+    data->unknown2d_0 = true;
+  }
+
+  if (type == ARTS_DATA::DATA_TYPE_BLADE || type == ARTS_DATA::DATA_TYPE_ENEMY) {
+    data->unknown0c_6 = Bdat::getValCheck(bdat, "ArtsDeBuff", id, 1);
+    data->SetCircleId(Bdat::getValCheck(bdat, "CircleID", id, 1));
+  } else {
+    data->unknown0c_6 = 0;
+    data->unknown19_0 = 0;
+  }
+
+  if (type == ARTS_DATA::DATA_TYPE_BLADE || type == ARTS_DATA::DATA_TYPE_BLADE_SPECIAL) {
+    data->unknown2e_7 = Bdat::getFlagVal(bdat, "Flag", id, "NoWpn") != 0;
+  } else {
+    data->unknown2e_7 = false;
+  }
+
+  if (type == ARTS_DATA::DATA_TYPE_ENEMY || type == ARTS_DATA::DATA_TYPE_BLADE_SPECIAL) {
+    data->unknown2d_2 = Bdat::getFlagVal(bdat, "Flag", id, "Fcombo") != 0;
+  } else {
+    data->unknown2d_2 = false;
+  }
+
+  if (type != ARTS_DATA::DATA_TYPE_DRIVER) {
+    data->unknown0a_3 = Bdat::getValCheck(bdat, "Atr", id, 1);
+  } else {
+    data->unknown0a_3 = 0;
+  }
+
+  int totalDamageRate = 0;
+  int hitCount = 0;
+  int comboId = 0;
+  int lastDamageHit = 0;
+  int damageHitCount = 0;
+  int reactionKind = 0;
+  ARTS_DATA::HIT_DATA *hit = data->unknown30;
+  for (int i = 1; i <= 16; i++, hit++) {
+    u8 frame = Bdat::getValCheck(bdat, name.format("HitFrm%d", i).c_str(), id, 1);
+    if (i != 1 && !frame) {
+      hit->unknown00 = 0xff;
+      if (type != ARTS_DATA::DATA_TYPE_BLADE_SPECIAL) {
+        break;
+      }
+    } else {
+      hit->unknown00 = frame;
+      hit->unknown02 = Bdat::getValCheck(bdat, name.format("ReAct%d", i).c_str(), id, 1);
+      hit->unknown03 = Bdat::getValCheck(bdat, name.format("Efp%d", i).c_str(), id, 1);
+      hit->unknown04 = Bdat::getValCheck(bdat, name.format("HitDirID%d", i).c_str(), id, 1);
+      hit->unknown05 = damageHitCount;
+      int damageRate = GetHitDamageRate(Bdat::getValCheck(bdat, name.format("DmgRt%d", i).c_str(), id, 1));
+      hit->unknown01 = damageRate;
+      if (damageRate != 0) {
+        damageHitCount++;
+        lastDamageHit = i - 1;
+      }
+      if (comboId == 0) {
+        u32 index = hit->unknown02 - 1;
+        const int combo = static_cast<u8>(index) + 1;
+        comboId = index < 4 ? combo : 0;
+        if (isCondition && !isSatisfy && comboId > 0) {
+          comboId = 0;
+          hit->unknown02 = 0;
+        }
+      }
+      totalDamageRate += damageRate;
+      if (reactionKind == 0) {
+        u8 reaction = hit->unknown02;
+        u32 index = reaction - 1;
+        if (!(index < 4)) {
+          if (reaction >= 5 && reaction <= 9) {
+            reactionKind = 1;
+          } else {
+            reactionKind = reaction >= 10 && reaction <= 14 ? 2 : 0;
+          }
+        } else {
+          reactionKind = static_cast<u8>(index) + 3;
+        }
+      }
+      hitCount++;
+    }
+  }
+  data->unknown09_3 = hitCount;
+  data->unknown05_3 = totalDamageRate;
+  data->unknown0c_0 = comboId;
+  data->unknown0c_3 = reactionKind;
+  data->unknown18_3 = lastDamageHit;
+
+  ARTS_DATA::LEVEL_DATA *levels = data->unknown90;
+  if (type == ARTS_DATA::DATA_TYPE_DRIVER || type == ARTS_DATA::DATA_TYPE_BLADE) {
+    mm::mtl::FixStr<32> damageName("DmgMgn*");
+    mm::mtl::FixStr<32> recastName("Recast*");
+    mm::mtl::FixStr<32> enhanceName("Enhance*");
+    ARTS_DATA::LEVEL_DATA *level = levels;
+    for (int i = 0; i < ARTS_LEVEL_COUNT; i++, level++) {
+      damageName[6] = '1' + i;
+      level->unknown00 = Bdat::getValCheck(bdat, damageName.c_str(), id, 2);
+      if (type == ARTS_DATA::DATA_TYPE_DRIVER) {
+        recastName[6] = '1' + i;
+        level->unknown02 = Bdat::getValCheck(bdat, recastName.c_str(), id, 2);
+      } else {
+        level->unknown02 = 0;
+      }
+      enhanceName[7] = '1' + i;
+      level->unknown04 = Bdat::getValCheck(bdat, enhanceName.c_str(), id, 2);
+    }
+  } else {
+    levels[0].unknown00 = Bdat::getValCheck(bdat, "DmgMgn", id, 2);
+    levels[0].unknown02 = Bdat::getValCheck(bdat, "Recast", id, 2);
+    levels[0].unknown04 = Bdat::getValCheck(bdat, "Enhance", id, 2);
+    for (int i = 1; i < ARTS_LEVEL_COUNT; i++) {
+      levels[i] = levels[0];
+    }
+  }
+
+  if (type != ARTS_DATA::DATA_TYPE_DRIVER) {
+    if (type == ARTS_DATA::DATA_TYPE_BLADE) {
+      mm::mtl::FixStr<32> cameraName("AtrEff*Ca");
+      mm::mtl::FixStr<32> startName("AtrEff*S");
+      mm::mtl::FixStr<32> endName("AtrEff*E");
+      for (int i = 0; i < 2; i++) {
+        cameraName[6] = '1' + i;
+        const char *camera = reinterpret_cast<const char *>(Bdat::getValCheck(bdat, cameraName.c_str(), id, 7));
+        data->unknownb8_1.unknown00[i] = *camera != '\0' ? camera : nullptr;
+        startName[6] = '1' + i;
+        data->unknownb8_1.unknown10[i].unknown00 = Bdat::getValCheck(bdat, startName.c_str(), id, 1);
+        endName[6] = '1' + i;
+        data->unknownb8_1.unknown10[i].unknown01 = Bdat::getValCheck(bdat, endName.c_str(), id, 1);
+      }
+      data->unknownb8_1.unknown14 = !static_cast<u8>(Bdat::getValCheck(bdat, "BtnType", id, 1)) ? 222 : 223;
+      data->unknownb8_1.unknown16 = Bdat::getValCheck(bdat, "BtnChal1", id, 2);
+      u16 slowRate = Bdat::getValCheck(bdat, "DynSlowRev", id, 2);
+      if (slowRate) {
+        data->unknownb8_1.unknown18 = slowRate;
+      } else {
+        data->unknownb8_1.unknown18 = 100;
+      }
+      u8 effectCamera = Bdat::getValCheck(bdat, "AtrEffArtsCa", id, 1);
+      if (effectCamera) {
+        data->unknownb8_1.unknown1a = effectCamera;
+      } else {
+        data->unknownb8_1.unknown1a = 1;
+      }
+      data->unknownb8_1.unknown1b = Bdat::getFlagVal(bdat, "Flag", id, "common") != 0;
+      data->unknownb8_1.unknown1c = Bdat::getFlagVal(bdat, "Flag", id, "Return") != 0;
+    } else if (type == ARTS_DATA::DATA_TYPE_BLADE_SPECIAL) {
+      mm::mtl::FixStr<32> cameraName("Camera*");
+      for (int i = 0; i < 3; i++) {
+        cameraName[6] = '1' + i;
+        const char *camera = reinterpret_cast<const char *>(Bdat::getValCheck(bdat, cameraName.c_str(), id, 7));
+        data->unknownb8_3.unknown00[i] = *camera != '\0' ? camera : nullptr;
+      }
+      data->unknownb8_3.unknown18_0 = Bdat::getValCheck(bdat, "CameraCT1", id, 2);
+      data->unknownb8_3.unknown19_4 = Bdat::getValCheck(bdat, "CameraCT2", id, 2);
+      data->unknownb8_3.SetCameraEndFrame(Bdat::getValCheck(bdat, "CameraEndf", id, 1));
+      data->unknownb8_3.unknown1c_0 = !static_cast<u8>(Bdat::getValCheck(bdat, "BtnType", id, 1)) ? 222 : 223;
+      data->unknownb8_3.unknown1d_2 = Bdat::getValCheck(bdat, "BtnChal1", id, 2);
+      data->unknownb8_3.unknown1e_5 = Bdat::getValCheck(bdat, "BtnChal2", id, 2);
+      data->unknownb8_3.unknown20_0 = Bdat::getValCheck(bdat, "BtnChal3", id, 2);
+      data->unknownb8_3.unknown21_3 = Bdat::getValCheck(bdat, "BtnChal6", id, 2);
+      data->unknownb8_3.unknown22_6 = Bdat::getValCheck(bdat, "SlowDirection", id, 2);
+      data->unknownb8_3.SetPc01(Bdat::getValCheck(bdat, "PC01", id, 2));
+      data->unknownb8_3.unknown26_3 = Bdat::getValCheck(bdat, "PC02", id, 2);
+      data->unknownb8_3.SetPc03(Bdat::getValCheck(bdat, "PC03", id, 2));
+      data->unknownb8_3.SetPc06(Bdat::getValCheck(bdat, "PC06", id, 2));
+      u8 driverAction = Bdat::getValCheck(bdat, "ActNoDr", id, 1);
+      data->unknownb8_3.unknown24_0 = driverAction - (driverAction != 0);
+      u8 bladeAction = Bdat::getValCheck(bdat, "ActNoBl", id, 1);
+      data->unknownb8_3.unknown24_2 = bladeAction - (bladeAction != 0);
+      u8 bladeAction2 = Bdat::getValCheck(bdat, "ActNoBl2", id, 1);
+      data->unknownb8_3.unknown24_4 = bladeAction2 - (bladeAction2 != 0);
+      data->unknownb8_3.unknown2b_5 = Bdat::getFlagVal(bdat, "Flag", id, "TransWpn") != 0;
+      data->unknownb8_3.unknown2b_6 = Bdat::getFlagVal(bdat, "Flag", id, "Return") != 0;
+      data->unknownb8_3.unknown2b_7 = Bdat::getFlagVal(bdat, "Flag", id, "NoPraise") != 0;
+      u8 actionType = Bdat::getValCheck(bdat, "ActType", id, 1);
+      data->unknownb8_3.unknown2b_3 = actionType != 1;
+      data->unknownb8_3.unknown2b_4 = actionType == 2;
+    } else if (type == ARTS_DATA::DATA_TYPE_ENEMY) {
+      data->unknownb8_2.unknown00 = Bdat::getValCheck(bdat, "Summon", id, 2);
+      data->unknownb8_2.unknown02 = Bdat::getValCheck(bdat, "SeSlot", id, 2);
+      data->unknownb8_2.unknown04 = Bdat::getValCheck(bdat, "RotAssist", id, 1);
+    }
+  } else {
+    u8 speed = Bdat::getValCheck(bdat, "ActSpeed", id, 1);
+    data->unknownb8_0.unknown00 = !speed ? 1.0f : static_cast<f32>(speed) * 0.01f;
+    data->unknownb8_0.unknown04 = Bdat::getValCheck(bdat, "Driver", id, 1);
+    data->unknownb8_0.unknown05 = Bdat::getValCheck(bdat, "MoveCancelFrm", id, 1);
+  }
+
+  return data;
+}
+
 void DataManager::GetArtsData(ARTS_DATA::DATA_TYPE type, int id, ARTS_DATA &data) const {
   if (id == 0) {
     return;

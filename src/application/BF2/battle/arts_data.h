@@ -40,6 +40,14 @@ struct ARTS_DATA {
     u16 unknown04; // Inferred role: enhance id; original member name unknown.
   };
 
+  // Inferred role: the gravity settings of the arts, read as one word to test for none; original name unknown.
+  struct GRAVITY_DATA {
+    u32 unknown00_0 : 3;  // Inferred role: start level; original member name unknown.
+    u32 unknown00_3 : 13; // Inferred role: start frame; original member name unknown.
+    u32 unknown02_0 : 3;  // Inferred role: end level; original member name unknown.
+    u32 unknown02_3 : 13; // Inferred role: end frame; original member name unknown.
+  };
+
   // Inferred role: the columns of the driver arts alone; original name unknown.
   struct DRIVER_DATA {
     f32 unknown00; // Inferred role: action speed; original member name unknown.
@@ -95,17 +103,47 @@ struct ARTS_DATA {
     u32 unknown2b_5 : 1;      // Inferred role: TransWpn flag; original member name unknown.
     u32 unknown2b_6 : 1;      // Inferred role: return flag; original member name unknown.
     u32 unknown2b_7 : 1;      // Inferred role: NoPraise flag; original member name unknown.
+
+    void SetCameraEndFrame(u8 frame) { unknown1b_0 = frame; }
+    void SetPc01(u16 value) { unknown24_6 = value; }
+    void SetPc03(u16 value) { unknown28_0 = value; }
+    void SetPc06(u16 value) { unknown29_5 = value; }
   };
 
   ARTS_DATA() : unknown00_0(0) {}
   f32 GetHitWeightRate(int hit) const;
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helpers whose existence only the match proves; rename if a
+  // sibling build gives a symbol. The setters below and those of SPECIAL_DATA are used by btl::DataManager::CacheArtsData (1.0.0: 0x71000744e0) alone.
+  // The game masks the value to the width of the field before it inserts it (`and x8, x0, #0x3ff ; bfi x12, x8, #11, #10` for the hit effect): a
+  // parameter of the width of the column gives that, because the setter is simplified before it is inlined. Forms tried in the reader without them,
+  // all inserting the returned register directly: a cast to the column type, a local of that type, an int local, an explicit `& mask`, u32 and u16
+  // field types (19 forms). SetCaption stores twice and needs a u32 caption field: the game clears the caption and the start recast before the branch
+  // and inserts once after the join. An if/else, ternaries, value locals of each integer type and value helpers written in the reader give a select,
+  // or an insert in each arm (over 80 forms).
+  void SetMulti(u8 multi) { unknown13_7 = multi != 0; }
+  void SetVoice(u8 voice) { unknown0e_2 = voice; }
+  void SetBulletAngle(u8 angle) { unknown14_0 = angle; }
+  void SetIkStartFrame(u8 frame) { unknown15_4 = frame; }
+  void SetIkEndFrame(u8 frame) { unknown17_0 = frame; }
+  void SetCircleId(u8 id) { unknown19_0 = id; }
+  void SetHitEffect(u16 effect) { unknown19_3 = effect; }
+  void SetVoiceDelay(u16 delay) { unknown1a_5 = delay; }
+  void SetDistance(u16 distance) { unknown1c_0 = distance; }
+  void SetSoundNum(u8 num) { unknown1d_4 = num; }
+  void SetCaption(u16 caption, bool isSatisfy) {
+    unknown04_0 = caption;
+    if (isSatisfy) {
+      unknown04_0 = caption + 1;
+    }
+  }
 
   u64 unknown00_0 : 11; // Inferred role: arts id; original member name unknown.
   u64 unknown01_3 : 11; // Inferred role: name id; original member name unknown.
   u64 unknown02_6 : 2;  // Inferred role: data type; original member name unknown.
   u64 unknown03_0 : 5;  // Inferred role: arts type; original member name unknown.
   u64 unknown03_5 : 3;  // Inferred role: target type; original member name unknown.
-  u64 unknown04_0 : 11; // Inferred role: caption id; original member name unknown.
+  u32 unknown04_0 : 11; // Inferred role: caption id; original member name unknown. u32 for SetCaption.
   u64 unknown05_3 : 14; // Inferred role: total damage rate; original member name unknown.
   u64 unknown07_1 : 7;  // Inferred role: start recast; original member name unknown.
   u64 unknown08_0 : 5;  // Inferred role: action number; original member name unknown.
@@ -138,31 +176,34 @@ struct ARTS_DATA {
   u64 unknown1c_0 : 12; // Inferred role: attack distance; original member name unknown.
   u64 unknown1d_4 : 6;  // Inferred role: sound number; original member name unknown.
   u64 unknown1e_2 : 14; // Inferred role: UI column; original member name unknown.
-  u32 unknown20;        // Inferred role: gravity settings; original member name unknown.
-  u16 unknown24;        // Inferred role: radius; original member name unknown.
-  u16 unknown26;        // Inferred role: length; original member name unknown.
-  u8 unknown28;         // Inferred role: age in the arts cache; original member name unknown.
-  u8 unknown29;         // Inferred role: MoveRev column; original member name unknown.
-  s8 unknown2a;         // Inferred role: hate; original member name unknown.
-  s8 unknown2b;         // Inferred role: hit revision; original member name unknown.
-  s8 unknown2c;         // Inferred role: critical revision; original member name unknown.
-  u8 unknown2d_0 : 1;   // Inferred role: flag other than normal; original member name unknown.
-  u8 unknown2d_1 : 1;   // Inferred role: pierce flag; original member name unknown.
-  u8 unknown2d_2 : 1;   // Inferred role: fight combo flag; original member name unknown.
-  u8 unknown2d_3 : 1;   // Inferred role: NoRepelled flag; original member name unknown.
-  u8 unknown2d_4 : 1;   // Inferred role: shoot flag; original member name unknown.
-  u8 unknown2d_5 : 1;   // Inferred role: no target flag; original member name unknown.
-  u8 unknown2d_6 : 1;   // Inferred role: no move flag; original member name unknown.
-  u8 unknown2d_7 : 1;   // Inferred role: condition flag; original member name unknown.
-  u8 unknown2e_0 : 1;   // Inferred role: cached condition result; original member name unknown.
-  u8 unknown2e_1 : 1;   // Inferred role: DoLast flag; original member name unknown.
-  u8 unknown2e_2 : 1;   // Inferred role: attribute sound flag; original member name unknown.
-  u8 unknown2e_3 : 1;   // Inferred role: back attack flag; original member name unknown.
-  u8 unknown2e_4 : 1;   // Inferred role: self bomb flag; original member name unknown.
-  u8 unknown2e_5 : 1;   // Inferred role: call enemy flag; original member name unknown.
-  u8 unknown2e_6 : 1;   // Inferred role: no collision flag; original member name unknown.
-  u8 unknown2e_7 : 1;   // Inferred role: no weapon flag; original member name unknown.
-  u8 unknown2f_0 : 1;   // Inferred role: IK flag; original member name unknown.
+  union {
+    u32 unknown20;            // Inferred role: gravity settings; original member name unknown.
+    GRAVITY_DATA unknown20_0; // Inferred role: gravity settings by field; original member name unknown.
+  };
+  u16 unknown24;      // Inferred role: radius; original member name unknown.
+  u16 unknown26;      // Inferred role: length; original member name unknown.
+  u8 unknown28;       // Inferred role: age in the arts cache; original member name unknown.
+  u8 unknown29;       // Inferred role: MoveRev column; original member name unknown.
+  s8 unknown2a;       // Inferred role: hate; original member name unknown.
+  s8 unknown2b;       // Inferred role: hit revision; original member name unknown.
+  s8 unknown2c;       // Inferred role: critical revision; original member name unknown.
+  u8 unknown2d_0 : 1; // Inferred role: flag other than normal; original member name unknown.
+  u8 unknown2d_1 : 1; // Inferred role: pierce flag; original member name unknown.
+  u8 unknown2d_2 : 1; // Inferred role: fight combo flag; original member name unknown.
+  u8 unknown2d_3 : 1; // Inferred role: NoRepelled flag; original member name unknown.
+  u8 unknown2d_4 : 1; // Inferred role: shoot flag; original member name unknown.
+  u8 unknown2d_5 : 1; // Inferred role: no target flag; original member name unknown.
+  u8 unknown2d_6 : 1; // Inferred role: no move flag; original member name unknown.
+  u8 unknown2d_7 : 1; // Inferred role: condition flag; original member name unknown.
+  u8 unknown2e_0 : 1; // Inferred role: cached condition result; original member name unknown.
+  u8 unknown2e_1 : 1; // Inferred role: DoLast flag; original member name unknown.
+  u8 unknown2e_2 : 1; // Inferred role: attribute sound flag; original member name unknown.
+  u8 unknown2e_3 : 1; // Inferred role: back attack flag; original member name unknown.
+  u8 unknown2e_4 : 1; // Inferred role: self bomb flag; original member name unknown.
+  u8 unknown2e_5 : 1; // Inferred role: call enemy flag; original member name unknown.
+  u8 unknown2e_6 : 1; // Inferred role: no collision flag; original member name unknown.
+  u8 unknown2e_7 : 1; // Inferred role: no weapon flag; original member name unknown.
+  u8 unknown2f_0 : 1; // Inferred role: IK flag; original member name unknown.
   u8 : 7;
   HIT_DATA unknown30[16];                 // Inferred role: hit data; original member name unknown.
   LEVEL_DATA unknown90[ARTS_LEVEL_COUNT]; // Inferred role: level data; original member name unknown.
