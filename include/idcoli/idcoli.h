@@ -633,6 +633,7 @@ public:
   mm::Mat44 &getBoneMatrix(int index);
   bool nodeUpdate();
   void primUpdate();
+  static void (IDColiObjData::*const s_pCallPrimiteve[7])(void *, IDColiBaseType &, const CHCLBaseData *, const CHCLBaseInfo *);
   void calcNodeMatrix(mm::Mat44 &result, const mm::Mat44 &parent, const CHCLBaseData *data, const CHCLBaseInfo *info);
   void calcLinkNodeMatrix(mm::Mat44 &result, const CHCLBaseInfo *info);
   void primset_sphere(void *work, IDColiBaseType &type, const CHCLBaseData *data, const CHCLBaseInfo *info);
