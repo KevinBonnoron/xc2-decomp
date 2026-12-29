@@ -5,7 +5,7 @@ namespace gf {
 
 struct QuestData {
   QuestData() = default;
-  QuestData(QuestID quest) : m_questID(quest) {}
+  QuestData(QuestID quest);
 
   QuestData &operator=(const QuestData &other) {
     m_questID.unknown00 = other.m_questID.unknown00;

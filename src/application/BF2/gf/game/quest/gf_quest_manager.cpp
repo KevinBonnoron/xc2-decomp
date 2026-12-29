@@ -1212,6 +1212,8 @@ void GfQuestManager::setCurrentQuest(QuestID quest) {
   }
 }
 
+QuestData::QuestData(QuestID quest) : m_questID(quest) {}
+
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Role: one bit per task of `quest` whose condition holds now. Its user is GfQuestManager::updateCurrentTaskCondition (1.0.0: 0x710036acdc, 209 instructions). Forms tried without
 // it: the loop written in the caller (208 instructions), the helper taking the QuestID by reference (208), the list accessor passed in (206).

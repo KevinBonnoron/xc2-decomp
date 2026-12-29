@@ -692,17 +692,16 @@ bool GfQuestUtil::isReduceHpObj(GF_OBJ_HANDLE *handle) {
 
 void GfQuestUtil::addOrderParentQuest(QuestID quest) {
   SDataGame *dataGame = GfDataManager::getDataGame();
-  QuestData orderQuest(quest);
   removeOrderParentQuest(quest);
   if (dataGame->unknown10a138.unknown400 < QUEST_UNKNOWN_256) {
-    dataGame->unknown10a138.m_questData[dataGame->unknown10a138.unknown400++] = orderQuest;
+    dataGame->unknown10a138.m_questData[dataGame->unknown10a138.unknown400++].m_questID = quest;
   }
 }
 
 void GfQuestUtil::removeOrderParentQuest(QuestID quest) {
   SDataGame *dataGame = GfDataManager::getDataGame();
   for (u32 index = 0; index < dataGame->unknown10a138.unknown400; index++) {
-    if (dataGame->unknown10a138.m_questData[index] == QuestData(quest)) {
+    if (dataGame->unknown10a138.m_questData[index].m_questID == quest) {
       for (; index < dataGame->unknown10a138.unknown400 - 1; index++) {
         dataGame->unknown10a138.m_questData[index] = dataGame->unknown10a138.m_questData[index + 1];
       }
