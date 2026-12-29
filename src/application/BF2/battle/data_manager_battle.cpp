@@ -126,6 +126,26 @@ int DataManager::RegisterCharacterParameter(gf::GF_OBJ_HANDLE *handle) {
   return -1;
 }
 
+void DataManager::UnregisterCharacterParameter(int id) {
+  if (!(id >= 1000)) {
+    bool reset = Utility::IsThirdCharacter(unknown08[id].unknown08) || (unknown08[id].m_invalidTarget && gf::GfDataBlade::isDummyBlade(unknown08[id].unknown24));
+    CharacterParameter *parameter = const_cast<CharacterParameter *>(GetCharacterParameterConst(id));
+    if (reset) {
+      parameter->Reset();
+    } else {
+      parameter->unknown5df_0 = false;
+    }
+  } else {
+    int index = id - 1000;
+    if (static_cast<u32>(index) < CHARACTER_COUNT - CHARACTER_PLAYER_COUNT) {
+      if (unknown7358[index] != nullptr) {
+        delete unknown7358[index];
+        unknown7358[index] = nullptr;
+      }
+    }
+  }
+}
+
 void DataManager::UpdateCacheID(const ARTS_DATA *cache) const {
   if (cache == nullptr) {
     return;

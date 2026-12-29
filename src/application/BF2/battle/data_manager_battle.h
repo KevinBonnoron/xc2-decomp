@@ -76,6 +76,7 @@ public:
   void Finalize();
   void Initialize();
   int RegisterCharacterParameter(gf::GF_OBJ_HANDLE *handle);
+  void UnregisterCharacterParameter(int id);
   void AddPartyGauge(f32 value, int partyId, bool isNotify);
   void FluctuatePartyGauge(int value, int partyId);
   void InitializeComboRequestUI();
