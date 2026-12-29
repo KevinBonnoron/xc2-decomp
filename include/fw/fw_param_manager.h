@@ -80,6 +80,10 @@ public:
 
   void addReflectionFileName(Reflection &reflection, const char *name);
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // ParamBuilder::destroy (0x7100196b24) computes the slot address twice. Direct indexing, a local array pointer and repeated get() calls reuse the address (33/34 instructions).
+  ParamList *getParamList(u32 index) const { return unknown408[index].get(); }
+
   mm::mtl::IntrusivePtr<Reflection> unknown08[128];      // Inferred role: reflections, released from 0x400 down by the destructor; element type and original member name unknown.
   mm::mtl::IntrusivePtr<ParamList> unknown408[128];      // Inferred role: param lists indexed by the ParamBuilder::create id, released from 0x800 down by the destructor; original member name unknown.
   mm::mtl::Map<const Reflection *, RefInfo> unknown808;  // Inferred role: reflection file names; original member name unknown.

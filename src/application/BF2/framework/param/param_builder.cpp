@@ -26,6 +26,13 @@ mm::mtl::IntrusivePtr<ParamList> ParamBuilder::importBinary(void *data, Reflecti
   return list;
 }
 
+void ParamBuilder::destroy(u32 index) {
+  ParamManager *manager = ParamManager::get();
+  if (manager->getParamList(index) != nullptr) {
+    manager->unknown408[index] = nullptr;
+  }
+}
+
 bool ParamBuilder::restore(void *data) { return bin::BinaryResolver::restore(data); }
 
 } // namespace fw
