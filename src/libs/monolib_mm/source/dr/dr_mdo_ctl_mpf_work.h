@@ -19,7 +19,8 @@ struct _wkMpfObjBuff;
 
 // Inferred layout from DrResMdoSeamWrkMpf::calcMpfMatSetup (0x18 byte stride); member names unknown.
 struct MdsMpfObjData {
-  u8 _00[0x02];
+  u8 unknown00; // Inferred role: flags; setupRenderListWork tests bit 1 at 0x71007f8d30. Original member name unknown.
+  u8 _01[0x02 - 0x01];
   u16 unknown02; // Inferred role: scale in percent; original member name unknown.
   u8 _04[0x06 - 0x04];
   u16 unknown06; // Inferred role: object type; original member name unknown.

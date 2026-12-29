@@ -136,6 +136,47 @@ int DrMdoCtlMpfWork::calcRenderListWork(int count, const MdsMpfObjData *data) {
   return size + DrResMdoPntAlphaMan::getWrkSize(0x80);
 }
 
+int DrMdoCtlMpfWork::setupRenderListWork(u8 *work, int count, const MdsMpfObjData *data, DrMdoMpfMan *man) {
+  m_drMdoMpfMan = man;
+  m_mdsMpfObjData = data;
+  unknown40 = count;
+  unknown08 = work;
+  int offset = count * 32 * sizeof(u16) * 2;
+  u32 countOffset = 0;
+  u32 indexOffset = offset;
+  // Each pair of count arrays occupies one 0x80-byte block, followed after all counts by two index blocks per object.
+  // Counting the alpha blocks from count + 1 gives the game's w12 induction (0x71007f8c88); two byte offsets swap w11 and w12.
+  u32 alphaBlock = count + 1;
+  offset += count * 32 * sizeof(u32) * 2;
+  m_wkMpfObjSelect = reinterpret_cast<_wkMpfObjSelect *>(work + offset);
+  offset += count * sizeof(_wkMpfObjSelect);
+  for (int i = 0; i < count; i++) {
+    m_wkMpfObjSelect[i].unknown24 = i;
+    m_wkMpfObjSelect[i].unknown00 = reinterpret_cast<u16 *>(unknown08 + countOffset);
+    countOffset += 32 * sizeof(u16);
+    m_wkMpfObjSelect[i].unknown10 = reinterpret_cast<u16 *>(unknown08 + countOffset);
+    countOffset += 32 * sizeof(u16);
+    m_wkMpfObjSelect[i].unknown08 = reinterpret_cast<u32 *>(unknown08 + indexOffset);
+    m_wkMpfObjSelect[i].unknown18 = reinterpret_cast<u32 *>(unknown08 + alphaBlock * 0x80);
+    if (data[i].unknown06 < 2) {
+      m_wkMpfObjSelect[i].unknown22 = 1;
+    } else {
+      m_wkMpfObjSelect[i].unknown22 = 2;
+    }
+    if ((data[i].unknown00 & 2) != 0) {
+      m_wkMpfObjSelect[i].unknown22 |= 4;
+    }
+    m_wkMpfObjSelect[i].m_objChk = 0;
+    indexOffset += 2 * 32 * sizeof(u32);
+    alphaBlock += 2;
+  }
+  m_wkMpfObjBuff = reinterpret_cast<_wkMpfObjBuff **>(work + offset);
+  offset += count * sizeof(_wkMpfObjBuff *);
+  m_wkMpfAlphaObjBuff = reinterpret_cast<_wkMpfAlphaObjBuff **>(work + offset);
+  offset += count * sizeof(_wkMpfAlphaObjBuff *);
+  return DrResMdoPntAlphaMan::setWrk(unknown28, 0x80, work + offset) + offset;
+}
+
 void DrMdoCtlMpfWork::changeMemWork(const MdsMpfObjData *data) { m_mdsMpfObjData = data; }
 
 u32 DrMdoCtlMpfWork::getObjChk(int index) { return m_wkMpfObjSelect[index].m_objChk; }
