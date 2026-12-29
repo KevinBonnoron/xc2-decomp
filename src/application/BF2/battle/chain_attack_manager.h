@@ -177,8 +177,8 @@ public:
   u16 unknown19e4_5 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100018e20).
   u16 unknown19e4_6 : 1; // Inferred role: the SP gauges come from the chain attack; original member name unknown.
   u16 unknown19e4_7 : 1; // Inferred role: round extend menu opened; original member name unknown.
-  u16 unknown19e4_8 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100018c38).
-  u16 unknown19e4_9 : 1; // Role and original member name unknown; UpdateProc sets it (0x710001b128).
+  u16 unknown19e5_0 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100018c38).
+  u16 unknown19e5_1 : 1; // Role and original member name unknown; UpdateProc sets it (0x710001b128).
   u16 : 6;
 };
 

@@ -136,8 +136,8 @@ void ChainAttackManager::Reset(int state) {
   unknown19e4_5 = 0;
   unknown19e4_6 = 0;
   unknown19e4_7 = 0;
-  unknown19e4_8 = 0;
-  unknown19e4_9 = 0;
+  unknown19e5_0 = 0;
+  unknown19e5_1 = 0;
 }
 
 void ChainAttackManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUpdateProc(updateInfo); }
