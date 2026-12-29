@@ -1223,6 +1223,48 @@ void CallStackManager::finalize() {
   }
 }
 
+// The two symbols force the conversion: GetBacktrace fills a u64 * (_ZN2nn4diag12GetBacktraceEPmi), CallStackInfo reads a void ** (_ZNK3mtl13CallStackInfo5equalEPPvjPKcj).
+CallStackInfo *CallStackManager::regist(u32 skip, const char *file, u32 line) {
+  if (m_buffer == nullptr) {
+    return nullptr;
+  }
+  u64 addresses[31];
+  u32 count = nn::diag::GetBacktrace(addresses, 30);
+  if (count == 0) {
+    return nullptr;
+  }
+  u32 first = count > skip ? skip : count - 1;
+  u32 length = count - first;
+  if (length > 14) {
+    length = 14;
+  }
+  for (iterator it = begin(); it != end(); ++it) {
+    if (it->equal(reinterpret_cast<void **>(&addresses[first]), length, file, line)) {
+      if (it->addRef() > m_maxRefCount) {
+        m_maxRefCount = it->unknown14;
+      }
+      return it.get();
+    }
+  }
+  ml::CS lock(m_criticalSection);
+  void *memory = m_allocator.allocate(sizeof(CallStackInfo), 8);
+  CallStackInfo *info = nullptr;
+  if (memory != nullptr) {
+    info = new (memory) CallStackInfo(reinterpret_cast<void **>(&addresses[first]), length, &m_allocator, file, line);
+    info->addRef();
+    push_back(info);
+    m_nowAllocate++;
+    m_nowAllocateSize += sizeof(CallStackInfo);
+    if (m_nowAllocate > m_maxAllocate) {
+      m_maxAllocate = m_nowAllocate;
+    }
+    if (m_nowAllocateSize > m_maxAllocateSize) {
+      m_maxAllocateSize = m_nowAllocateSize;
+    }
+  }
+  return info;
+}
+
 bool CallStackManager::validMemoryRange(void *pointer) {
   if (pointer == nullptr) {
     return true;

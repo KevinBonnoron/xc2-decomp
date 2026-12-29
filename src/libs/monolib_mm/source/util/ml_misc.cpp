@@ -13,14 +13,6 @@
 #include "nn/diag.h"
 #include "types.h"
 
-// The imports of mlStackTrace (0x710075d698) that include/nn does not declare, with the nnheaders names.
-namespace nn {
-namespace diag {
-int GetBacktrace(u64 *addresses, int count);
-u64 GetSymbolName(char *name, u64 size, u64 address);
-} // namespace diag
-} // namespace nn
-
 namespace _mlmisc {
 
 ml::CriticalSection &getCriticalSection() {

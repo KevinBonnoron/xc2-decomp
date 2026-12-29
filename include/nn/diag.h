@@ -100,5 +100,11 @@ void OnAssertionFailure(AssertionType type, const char *condition, const char *f
 bool NotNullImpl(u64 address);
 
 } // namespace detail
+
+// Provenance: public SDK names, as declared in the open-ead nnheaders project (https://github.com/open-ead/nnheaders). The game imports _ZN2nn4diag12GetBacktraceEPmi and
+// _ZN2nn4diag13GetSymbolNameEPcmm; both are called by mlStackTrace (0x710075d698), the first also by mtl::CallStackManager::regist (0x710077dbd4).
+int GetBacktrace(u64 *addresses, int count);
+u64 GetSymbolName(char *name, u64 size, u64 address);
+
 } // namespace diag
 } // namespace nn
