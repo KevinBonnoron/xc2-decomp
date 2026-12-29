@@ -109,7 +109,7 @@ void GmkNpcIdInfo::dispose() {
     unknown10 = nullptr;
   }
   m_createInfo.unknown00 = 0;
-  m_createInfo.unknown08 = nullptr;
+  m_createInfo.m_cBdatWrapper = nullptr;
 }
 
 void GmkNpcIdInfo::disposeGobInst(bool isFadeOut) {

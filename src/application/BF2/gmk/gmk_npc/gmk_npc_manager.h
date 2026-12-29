@@ -1,12 +1,11 @@
 #pragma once
 #include <stddef.h>
 
+#include "gf/data/gf_bdat_wrapper.h"
 #include "gf/game/quest/gf_quest_id.h"
 #include "mm_mtl/intrusive_list.h"
 #include "mm_mtl/vector.h"
 #include "types.h"
-
-struct CBdatWrapper;
 
 namespace gf {
 struct GF_OBJ_HANDLE;
@@ -33,12 +32,13 @@ public:
   };
 
   // Layout evidence: GmkNpcIdInfo::create (0x71005f7068) copies these 16 bytes as two 64-bit words to the start of the info, and
-  // GmkNpcManager::addGmkNpc (0x71005f84b4) stores the npc id (a halfword) and the bdat (a word) separately into it.
+  // GmkNpcManager::addGmkNpc (0x71005f84b4) stores the npc id at 0 and the bdat at 8. CBdatWrapper, as in BdatInfo::create,
+  // gives the two separate address calculations for the load and store at 8; a raw pointer keeps the address in x27 across dispose.
   struct CreateInfo {
-    CreateInfo() : unknown00(0), unknown08(nullptr) {}
+    CreateInfo() : unknown00(0), m_cBdatWrapper(nullptr) {}
 
     u16 unknown00; // Inferred role: npc id; original member name unknown.
-    u8 *unknown08; // Inferred role: bdat; original member name unknown.
+    CBdatWrapper m_cBdatWrapper;
   };
 
   GmkNpcIdInfo(const CreateInfo *info = nullptr);
@@ -55,7 +55,7 @@ public:
   void unknown001();
 
   // Inferred helper: checks that the npc id info has been created; original name unknown.
-  bool unknown002() const { return m_createInfo.unknown00 != 0 && m_createInfo.unknown08 != nullptr && unknown10 != nullptr; }
+  bool unknown002() const { return m_createInfo.unknown00 != 0 && m_createInfo.m_cBdatWrapper.unknown00 != nullptr && unknown10 != nullptr; }
 
   CreateInfo m_createInfo;                    // Inferred role: create info; original member name unknown.
   mm::mtl::IntrusiveList<AGmkNpc> *unknown10; // Inferred role: npcs; original member name unknown.
@@ -66,6 +66,7 @@ public:
 
 static_assert(sizeof(GmkNpcIdInfo::BdatInfo) == 0xe, "");
 static_assert(offsetof(GmkNpcIdInfo, unknown10) == 0x10, "");
+static_assert(offsetof(GmkNpcIdInfo::CreateInfo, m_cBdatWrapper) == 0x08, "");
 static_assert(sizeof(GmkNpcIdInfo::CreateInfo) == 0x10, "");
 static_assert(offsetof(GmkNpcIdInfo, m_aGmkNpc) == 0x18, "");
 static_assert(offsetof(GmkNpcIdInfo, m_bdatInfo) == 0x20, "");

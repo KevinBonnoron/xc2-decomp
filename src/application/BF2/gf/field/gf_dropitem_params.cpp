@@ -19,7 +19,8 @@ bool GfDropitemParams::isBdatIdValid(u32 bdatId) const {
   return bdatId - unknown30 < unknown08.size();
 }
 
-const GfDropitemParam &GfDropitemParams::getParamByBdatId(u32 bdatId) const { return unknown08[bdatId - unknown30]; }
+// Both the out-of-line accessor and its copy in initialize assert at lines 359 and 360, not operator[]'s 345 and 346.
+const GfDropitemParam &GfDropitemParams::getParamByBdatId(u32 bdatId) const { return unknown08.unknown003(bdatId - unknown30); }
 
 void GfDropitemParams::create() {
   dispose();

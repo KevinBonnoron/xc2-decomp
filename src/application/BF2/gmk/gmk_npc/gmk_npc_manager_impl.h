@@ -66,6 +66,23 @@ void GmkNpcManager::dispose() {
   unknown08.destroy();
 }
 
+void GmkNpcManager::addGmkNpc(AGmkNpc *npc) {
+  u8 *bdat = npc->getBindedBdatFp();
+  int id = npc->getBindedBdatId();
+  if (id < Bdat::getIdTop(bdat)) {
+    return;
+  }
+  u16 npcId = Bdat::getValCheck(bdat, "NpcID", id, BDAT_TYPE_UNKNOWN_2);
+  GmkNpcIdInfo &info = unknown08[getNpcIdInfoIdxFromNpcId(npcId)];
+  if (!info.unknown002()) {
+    GmkNpcIdInfo::CreateInfo createInfo;
+    createInfo.unknown00 = npcId;
+    createInfo.m_cBdatWrapper = bdat;
+    info.create(createInfo);
+  }
+  info.addGmkNpc(npc);
+}
+
 void GmkNpcManager::removeGmkNpc(AGmkNpc *npc) {
   if (npc == nullptr) {
     return;
