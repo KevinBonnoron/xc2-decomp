@@ -159,9 +159,9 @@ constexpr int RIM_BLOOM_ID_UNKNOWN_23 = 23;
 constexpr int RIM_BLOOM_ID_UNKNOWN_30 = 30;
 
 BattleCharacter::BattleCharacter()
-    : unknown118(gf::unknown020), unknown120(gf::unknown020), unknown128(gf::unknown020), unknown168(nullptr), unknown170(nullptr), unknowncd0(0.0f), unknowndb4_0(0x7f), unknowndb4_7(1),
-      unknowndb5(0), unknowndc0_0(0), unknownf5c(0), unknownf6a(-1), unknownf78_0(0), unknownf7d(-1), unknownf7e(-1), unknownf7f(-1), unknownf8c_1(false), unknownf8c_3(false), unknownf90_4(true),
-      unknownf90_5(false), unknownf92_2(false), unknownf93_6(false), unknownf93_7(false), unknownf94_0(false), unknownf94_6(false), unknownf94_7(false), unknown107c(ACTION_ID_UNKNOWN_0) {
+    : unknown118(gf::unknown020), unknown120(gf::unknown020), unknown128(gf::unknown020), unknown168(nullptr), unknown170(nullptr), unknowncd0(0.0f), unknowndb4(-1), unknowndb5(0), unknowndc0_0(0),
+      unknownf5c(0), unknownf6a(-1), unknownf78_0(0), unknownf7d(-1), unknownf7e(-1), unknownf7f(-1), unknownf8c_1(false), unknownf8c_3(false), unknownf90_4(true), unknownf90_5(false),
+      unknownf92_2(false), unknownf93_6(false), unknownf93_7(false), unknownf94_0(false), unknownf94_6(false), unknownf94_7(false), unknown107c(ACTION_ID_UNKNOWN_0) {
   unknown013();
   unknown017();
   unknown10c9_4 = false;
@@ -506,7 +506,7 @@ void BattleCharacter::TurnTarget(bool isSecond, bool a, bool b) {
 }
 
 void BattleCharacter::ModifyDirection() {
-  if (!unknowndb4_7) {
+  if (unknowndb4 >= 0) {
     TurnProc();
     return;
   }
@@ -1190,7 +1190,7 @@ static void unknown004(BattleCharacter *character, bool isTurnTarget) {
 
 void BattleCharacter::ActionCommandRun(const ActionCommand *command, ActionCommand::COMMAND_TYPE type) {
   unknown1080 = 1;
-  if (!unknowndb4_7 || unknown10a0 >= 0) {
+  if (unknowndb4 >= 0 || unknown10a0 >= 0) {
     return;
   }
   unknown1080 = 0;
@@ -1201,7 +1201,7 @@ void BattleCharacter::ActionCommandRun(const ActionCommand *command, ActionComma
     move->GetDirection(direction);
     f32 rate = move->GetRate();
     TurnDirection(direction, false, true);
-    if (unknowndb4_7) {
+    if (unknowndb4 < 0) {
       rate = unknown047(this, rate);
       if (m_player && !unknownf8f_7 && !unknownf90_1 && unknown048(this)) {
         SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
@@ -1297,7 +1297,7 @@ void BattleCharacter::ActionCommandRun(const ActionCommand *command, ActionComma
       unknownb0 = -unknown60;
       unknownb0 *= speed;
     }
-    if (unknowndb4_7) {
+    if (unknowndb4 < 0) {
       if (unknownf8f_7 || unknownf90_1 || !unknown048(this)) {
         int result = SetAnimation(anim, true, 0, 0, true, true);
         if (result == 1) {
@@ -6872,9 +6872,8 @@ const ARTS_SLOT_DATA &BattleCharacter::GetSupportSlotData(int slot) const { retu
 
 const ARTS_SLOT_DATA &BattleCharacter::GetArtsSlotData(int slot, bool isTalent, int index) const { return unknown008(this, index)->GetSlotDataConst(slot, isTalent); }
 
-// Ruling 8: where ActionBladeArts, ActionSpAttack and ActionAttack need the arts of a slot but not the slot data, they call GetArtsSlotData and GetArtsData in place of this function.
-// With the call, ActionBladeArts gives 2680 instructions against 2679, ActionSpAttack 2877 against 2877 with other code, and each of the three sites of ActionAttack alone 530 against 530 with other
-// code.
+// Ruling 8: where ActionBladeArts and ActionSpAttack need the arts of a slot but not the slot data, they call GetArtsSlotData and GetArtsData in place of this function.
+// With the call, ActionBladeArts gives 2680 instructions against 2679 and ActionSpAttack 2877 against 2877 with other code.
 void BattleCharacter::GetSlotArtsData(ARTS_DATA &data, int slot, bool isTalent, int index) const { unknown008(this, index)->GetSlotDataConst(slot, isTalent).GetArtsData(data); }
 
 void BattleCharacter::GetObjectNearPosition(const mm::Vec3 &first, const mm::Vec3 &second, f32 scale, mm::Vec3 &position, mm::Vec3 *directionOut) const {
@@ -11982,7 +11981,7 @@ static inline f32 unknown014(f32 degree) { return degree * mm::DEG_TO_RAD; }
 
 void BattleCharacter::TurnDirection(const mm::Vec3 &direction, bool isImmediate, bool isTurnAnimation) {
   if (!isImmediate && isTurnAnimation && unknownd8c > 0.0f) {
-    if (!unknowndb4_7) {
+    if (unknowndb4 >= 0) {
       unknownda4 = direction.x;
       unknownda8 = direction.z;
       unknowndb5 = 1;
@@ -12002,13 +12001,71 @@ void BattleCharacter::TurnDirection(const mm::Vec3 &direction, bool isImmediate,
       unknownf8f_6 = false;
       unknownd9c = direction.x;
       unknownda0 = direction.z;
-      unknowndb4_0 = 0;
-      unknowndb4_7 = false;
+      unknowndb4 = 0;
       unknowndac = angle;
       return;
     }
   }
   unknown019(direction, isImmediate);
+}
+
+void BattleCharacter::TurnProc() {
+  int state = unknowndb4;
+  switch (state) {
+  case 0: {
+    f32 angle = unknowndac;
+    f32 absAngle = fabsf(angle);
+    bool isShort = unknownd8c == unknownd90 || absAngle <= unknownd8c + (unknownd90 - unknownd8c) * 0.25f;
+    ANIM_ID animId = isShort ? (angle >= 0.0f ? ANIM_ID_C_BTTURNLA : ANIM_ID_C_BTTURNRA) : (angle >= 0.0f ? ANIM_ID_C_BTTURNLB : ANIM_ID_C_BTTURNRB);
+    if (SetAnimation(animId, false, 0, 0, true, true) == 1) {
+      unknownd90 = 0.0f;
+      unknownd8c = 0.0f;
+      unknowndb4 = -1;
+      TurnDirection(unknowndb5 ? mm::Vec3(unknownda4, 0.0f, unknownda8) : mm::Vec3(unknownd9c, 0.0f, unknownda0), false, true);
+      return;
+    }
+    unknownf91_3 = true;
+    unknownf91_4 = false;
+    const f32 &speed = isShort ? unknownd8c : unknownd90;
+    unknowndb0 = speed < 0.000001f ? 1.0f : absAngle / speed;
+    unknowndb6 = angle >= 0.0f;
+    unknowndb7 = isShort;
+    state = 1;
+    break;
+  }
+  case 1: {
+    gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+    if (comAsm != nullptr) {
+      mm::Vec3 euler;
+      mm::unknown018(comAsm->getLocomotion().unknown10, euler);
+      unknownd94 = euler.y * unknowndb0;
+    }
+    bool turnReady = IsAnimationEnd();
+    bool restoreIdle = true;
+    if (!turnReady) {
+      turnReady = IsAnimationLoop();
+      restoreIdle = !turnReady;
+    }
+    if (turnReady) {
+      unknown60 = mm::Vec3(unknownd9c, 0.0f, unknownda0);
+      unknowndb4 = -1;
+      if (unknowndb5) {
+        mm::Vec3 direction(unknownda4, 0.0f, unknownda8);
+        unknowndb5 = 0;
+        TurnDirection(direction, false, true);
+      }
+      if (restoreIdle) {
+        SetAnimation(ANIM_ID_C_BTIDLE, true, 0, 0, true, true);
+        unknownf91_3 = false;
+        unknownf91_4 = false;
+      }
+      return;
+    }
+    unknown60 = unknown50;
+    break;
+  }
+  }
+  unknowndb4 = state;
 }
 
 // Inferred role: ends the send power state; original name unknown.
@@ -12462,7 +12519,7 @@ void BattleCharacter::InitializeAiData(bool isReset) {
 // against 266, with a member or lambda helper 190 (not inlined). With case 4 falling through into case 1 it gives 267, or 266 with
 // the store of case 0 in front of the switch, where the game has it behind the jump table.
 void BattleCharacter::ActionIdle() {
-  if (!unknowndb4_7) {
+  if (unknowndb4 >= 0) {
     unknown107e = 0;
     return;
   }
@@ -12519,7 +12576,7 @@ void BattleCharacter::ActionIdle() {
         if (!flag || parameter->IsBuff(14)) {
           ExitSendPowerProc(1.0f);
         }
-      } else if (unknowndb4_7) {
+      } else if (unknowndb4 < 0) {
         const BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
         if (driver != nullptr && driver->m_battle) {
           unknown1090 += GetSyncCount(true);
@@ -13144,8 +13201,7 @@ void BattleCharacter::NotifyBattleStart(bool isStart) {
     unknownf8c_5 = false;
   }
   unknown050();
-  unknowndb4_0 = 0x7f;
-  unknowndb4_7 = 1;
+  unknowndb4 = -1;
   unknowndb5 = 0;
   unknowndc0_0 = 0;
   unknownf8e_1 = false;
@@ -13309,8 +13365,7 @@ void BattleCharacter::NotifyBattleEnd() {
   DeleteKizunaLinkEffect();
   DeleteKizunaAuraEffect();
   SetAction(ACTION_ID_UNKNOWN_0, false, false, 0, 0.0f);
-  unknowndb4_0 = 0x7f;
-  unknowndb4_7 = 1;
+  unknowndb4 = -1;
   unknowndb5 = 0;
   unknowndc0_0 = 0;
   unknownf7c = ANIMATION_INVALID;
@@ -13825,8 +13880,7 @@ void BattleCharacter::SetAction(ACTION_ID actionId, bool isForce, bool, int valu
   case ACTION_ID_UNKNOWN_0E:
   case ACTION_ID_UNKNOWN_15:
   case ACTION_ID_UNKNOWN_16:
-    unknowndb4_0 = 0x7f;
-    unknowndb4_7 = 1;
+    unknowndb4 = -1;
     unknowndb5 = 0;
     break;
   case ACTION_ID_UNKNOWN_17:
@@ -13843,8 +13897,7 @@ void BattleCharacter::SetAction(ACTION_ID actionId, bool isForce, bool, int valu
         unknown1080 = 1;
       }
     }
-    unknowndb4_0 = 0x7f;
-    unknowndb4_7 = 1;
+    unknowndb4 = -1;
     unknowndb5 = 0;
     if (IsBlade() && unknownf92_2) {
       gf::SCOM_EXEC_MOUNT::create(unknown118, gf::OPTMNT_UNKNOWN_1);
@@ -14222,7 +14275,7 @@ void BattleCharacter::ActionBladeArts() {
     phase = 1;
   }
   case 1:
-    if (!unknowndb4_7) {
+    if (unknowndb4 >= 0) {
       break;
     }
     if (IsDriver()) {
@@ -16540,6 +16593,7 @@ void BattleCharacter::KizunaLinkEffectProc() {
   }
 }
 
+// Ruling 8: calling GetSlotArtsData instead of GetArtsSlotData and GetArtsData at any of the three sites that do not use the slot gives 530 instructions against 530 with different code.
 void BattleCharacter::ActionAttack() {
   const CharacterParameter *parameter = GetCharacterParameterConst(true);
   if (parameter != nullptr && parameter->IsBuff(13)) {
@@ -16587,7 +16641,7 @@ void BattleCharacter::ActionAttack() {
   case 2:
   case 7:
   case 12: {
-    if (!unknowndb4_7) {
+    if (unknowndb4 >= 0) {
       BattleGlobal::get()->UpdateAttackData(unknown10cc);
       break;
     }
@@ -16701,7 +16755,6 @@ static inline void unknown074(BattleCharacter *character, const ARTS_DATA &arts)
 }
 
 // Inferred role: plays a step of the arts animation and, unless it ends at once, lets it move the character; original name unknown.
-// Ruling 8: with the m_animationSpeed assignment which follows each call moved in here, ActionArts gives 905 instructions against 906.
 inline bool BattleCharacter::unknown067(const ARTS_DATA &arts, int step) {
   if (SetAnimation(ANIM_ID_UNKNOWN_13, false, arts.unknown08_0 - 1, step, true, true) == 1) {
     return false;
@@ -16710,6 +16763,7 @@ inline bool BattleCharacter::unknown067(const ARTS_DATA &arts, int step) {
   return true;
 }
 
+// Ruling 8: moving the m_animationSpeed assignment after each animation step into unknown067 gives 905 instructions against 906.
 void BattleCharacter::ActionArts() {
   const CharacterParameter *parameter = GetCharacterParameterConst(true);
   if (parameter != nullptr && parameter->IsBuff(13)) {
@@ -16793,7 +16847,7 @@ void BattleCharacter::ActionArts() {
     phase = 1;
   }
   case 1: {
-    if (!unknowndb4_7) {
+    if (unknowndb4 >= 0) {
       unknown074(this, arts);
       break;
     }

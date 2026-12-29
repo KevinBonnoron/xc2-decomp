@@ -1522,7 +1522,7 @@ bool Utility::AI_CheckState(gf::GF_OBJ_HANDLE *handle, CHECK_STATE state, int va
   case 8:
     return ChainAttackManager::get()->IsProc(false);
   case 9:
-    return !character->unknowndb4_7;
+    return character->unknowndb4 >= 0;
   case 10:
     return character->IsMove();
   case 11:

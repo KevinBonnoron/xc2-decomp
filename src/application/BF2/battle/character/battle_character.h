@@ -55,6 +55,10 @@ public:
     ANIM_ID_UNKNOWN_4 = 4, // Inferred role: locked walk; original name unknown.
     ANIM_ID_UNKNOWN_5 = 5, // Inferred role: locked walk backwards; original name unknown.
     ANIM_ID_C_MOVE = 6,
+    ANIM_ID_C_BTTURNLA = 7,
+    ANIM_ID_C_BTTURNLB = 8,
+    ANIM_ID_C_BTTURNRA = 9,
+    ANIM_ID_C_BTTURNRB = 10,
     ANIM_ID_C_ATTACK = 12,
     ANIM_ID_UNKNOWN_13 = 13, // Inferred role: arts, C_arts_%02d_%02d like 20; original name unknown.
     ANIM_ID_C_DEATHBLOW = 14,
@@ -651,6 +655,9 @@ public:
   gf::GfComEffectCaster *GetWeaponEffectCaster();
   int GetDriverType() const;
   bool IsAnimationEnd() const;
+  // TurnProc (0x7100026674): testing unknownf91_1 directly or comparing it with zero gives 252 instructions instead of 253, folding the cset for returning to idle.
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  bool IsAnimationLoop() const { return unknownf91_1; }
   const void *GetAnimationAppendix(const char *) const;
   const char *GetNowAnimationStateName() const;
   bool IsAnimationState(const char *) const;
@@ -962,28 +969,28 @@ public:
   ANIMATION_MOVE_DISTANCE_DATA unknownce4[20]; // Inferred role: animation move distances; original member name unknown.
   f32 unknownd84;                              // Inferred role: turn start speed; original member name unknown.
   f32 unknownd88;                              // Inferred role: turn speed limit; original member name unknown.
-  f32 unknownd8c;                              // Role and original member name unknown.
-  u8 _d90[0xd94 - 0xd90];
-  f32 unknownd94; // Inferred role: angle subtracted from the turn of the animation move; original member name unknown.
-  f32 unknownd98; // Inferred role: blow time; original member name unknown.
-  f32 unknownd9c; // Inferred role: turn animation direction X; original member name unknown.
-  f32 unknownda0; // Inferred role: turn animation direction Z; original member name unknown.
-  f32 unknownda4; // Inferred role: reserved turn direction X; original member name unknown.
-  f32 unknownda8; // Inferred role: reserved turn direction Z; original member name unknown.
-  f32 unknowndac; // Inferred role: turn animation angle; original member name unknown.
-  u8 _db0[0xdb4 - 0xdb0];
-  u8 unknowndb4_0 : 7; // Inferred role: turn animation state; original member name unknown.
-  u8 unknowndb4_7 : 1; // Role and original member name unknown.
-  u8 unknowndb5;       // Inferred role: turn direction reserved; original member name unknown.
-  u8 _db6[0xdb8 - 0xdb6];
-  f32 unknowndb8;       // Inferred role: IK weight; original member name unknown.
-  f32 unknowndbc;       // Inferred role: IK height; original member name unknown.
-  u32 unknowndc0_0 : 7; // Inferred role: IK id; original member name unknown.
-  u32 unknowndc0_7 : 4; // Inferred role: IK start number; original member name unknown.
-  u32 unknowndc1_3 : 8; // Inferred role: IK start frame; original member name unknown.
-  u32 unknowndc2_3 : 4; // Inferred role: IK end number; original member name unknown.
-  u32 unknowndc2_7 : 8; // Inferred role: IK end frame; original member name unknown.
-  u32 unknowndc3_7 : 1; // Inferred role: IK flag; original member name unknown.
+  f32 unknownd8c;                              // Inferred role: angle of the short turn animation; original member name unknown.
+  f32 unknownd90;                              // Inferred role: angle of the long turn animation; original member name unknown.
+  f32 unknownd94;                              // Inferred role: angle subtracted from the turn of the animation move; original member name unknown.
+  f32 unknownd98;                              // Inferred role: blow time; original member name unknown.
+  f32 unknownd9c;                              // Inferred role: turn animation direction X; original member name unknown.
+  f32 unknownda0;                              // Inferred role: turn animation direction Z; original member name unknown.
+  f32 unknownda4;                              // Inferred role: reserved turn direction X; original member name unknown.
+  f32 unknownda8;                              // Inferred role: reserved turn direction Z; original member name unknown.
+  f32 unknowndac;                              // Inferred role: turn animation angle; original member name unknown.
+  f32 unknowndb0;                              // Inferred role: rate of the turn animation rotation; original member name unknown.
+  s8 unknowndb4;                               // Inferred role: turn animation state, -1 when none; original member name unknown.
+  u8 unknowndb5;                               // Inferred role: turn direction reserved; original member name unknown.
+  bool unknowndb6;                             // Inferred role: turns to the left; original member name unknown.
+  bool unknowndb7;                             // Inferred role: the short turn animation plays; original member name unknown.
+  f32 unknowndb8;                              // Inferred role: IK weight; original member name unknown.
+  f32 unknowndbc;                              // Inferred role: IK height; original member name unknown.
+  u32 unknowndc0_0 : 7;                        // Inferred role: IK id; original member name unknown.
+  u32 unknowndc0_7 : 4;                        // Inferred role: IK start number; original member name unknown.
+  u32 unknowndc1_3 : 8;                        // Inferred role: IK start frame; original member name unknown.
+  u32 unknowndc2_3 : 4;                        // Inferred role: IK end number; original member name unknown.
+  u32 unknowndc2_7 : 8;                        // Inferred role: IK end frame; original member name unknown.
+  u32 unknowndc3_7 : 1;                        // Inferred role: IK flag; original member name unknown.
   // Inferred role: the special proc of the current animation; original name unknown. A struct: AnimationSpecialProc copies its four bytes with one word load.
   struct unknown021 {
     u8 unknown00;       // Inferred role: animation id; original member name unknown.
@@ -1083,7 +1090,7 @@ public:
   u64 unknownf90_6 : 1;  // Role and original member name unknown.
   u64 unknownf90_7 : 1;  // Role and original member name unknown.
   u64 unknownf91_0 : 1;  // Role and original member name unknown.
-  u64 unknownf91_1 : 1;  // Inferred role: ends the current action animation; original member name unknown.
+  u64 unknownf91_1 : 1;  // Inferred role: the current action animation loops; original member name unknown.
   u64 unknownf91_2 : 1;  // Role and original member name unknown.
   u64 unknownf91_3 : 1;  // Role and original member name unknown.
   u64 unknownf91_4 : 1;  // Role and original member name unknown.
@@ -1325,8 +1332,14 @@ static_assert(offsetof(BattleCharacter, unknowncb4) == 0xcb4, "");
 static_assert(offsetof(BattleCharacter, unknownce0) == 0xce0, "");
 static_assert(offsetof(BattleCharacter, unknownce4) == 0xce4, "");
 static_assert(sizeof(BattleCharacter::ANIMATION_MOVE_DISTANCE_DATA) == 0x8, "");
+static_assert(offsetof(BattleCharacter, unknownd90) == 0xd90, "");
 static_assert(offsetof(BattleCharacter, unknownd94) == 0xd94, "");
 static_assert(offsetof(BattleCharacter, unknownd98) == 0xd98, "");
+static_assert(offsetof(BattleCharacter, unknowndb0) == 0xdb0, "");
+static_assert(offsetof(BattleCharacter, unknowndb4) == 0xdb4, "");
+static_assert(offsetof(BattleCharacter, unknowndb5) == 0xdb5, "");
+static_assert(offsetof(BattleCharacter, unknowndb6) == 0xdb6, "");
+static_assert(offsetof(BattleCharacter, unknowndb7) == 0xdb7, "");
 static_assert(offsetof(BattleCharacter, unknowndb8) == 0xdb8, "");
 static_assert(offsetof(BattleCharacter, unknowndc8) == 0xdc8, "");
 static_assert(offsetof(BattleCharacter, unknowndd0) == 0xdd0, "");
