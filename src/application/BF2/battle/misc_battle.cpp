@@ -1,18 +1,23 @@
 #include "battle/misc_battle.h"
 
+#include <float.h>
 #include <math.h>
 
+#include "anm/anm_pose.h"
+#include "anm/anm_skeleton.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
+#include "framework/coli/coli_object.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_model_object.h"
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_party.h"
+#include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/model/gf_com_model.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
@@ -24,10 +29,15 @@
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/unique_ptr.h"
 #include "scn/scn_obj_acc.h"
 
 namespace gf {
 enum VFPARTS : s32;
+}
+
+namespace idcoli {
+class IDColiObj;
 }
 
 namespace btl {
@@ -183,6 +193,69 @@ f32 Misc::CalcLength(const mm::Vec3 &from, const mm::Vec3 &to) {
   f32 y = to.y - from.y;
   f32 z = to.z - from.z;
   return sqrtf(x * x + y * y + z * z);
+}
+
+bool Misc::CheckHitSegment(gf::GfComCollider *collider, const mm::Vec3 &start, const mm::Vec3 &end, mm::Vec3 *hit) {
+  if (collider == nullptr) {
+    return false;
+  }
+  fw::ColiObject *coli = collider->unknown001();
+  if (coli == nullptr || coli->m_coliObject == nullptr) {
+    return false;
+  }
+  idcoli::IDColiObj *coliObject = coli->m_coliObject;
+  fw::TColiCheckResult<256> result;
+  fw::ColiCheckConfig config;
+  config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_1;
+  config.unknown10 = 1;
+  f32 length = CalcLength(end, start);
+  bool isHit;
+  if (length > 0.001f) {
+    isHit = fw::ColiCheck::testLineColi(result, coliObject, start, end, config);
+  } else {
+    isHit = fw::ColiCheck::testSphereColi(result, coliObject, start, length * 0.5f, config);
+  }
+  if (isHit && hit != nullptr) {
+    *hit = result.getPosition(0);
+    const fw::unknown031 *shape = coli->unknowne8.get();
+    if (shape != nullptr && shape->unknown00 != fw::unknown031::TYPE_UNKNOWN_5) {
+      gf::GfObj *obj = static_cast<gf::GfObj *>(collider->unknown08);
+      gf::GfComModel *model = obj->getComponent<gf::GfComModel>();
+      u32 count = model->unknown28->getBoneCount();
+      if (count != 0) {
+        anm::Pose *pose = model->unknown30;
+        gf::GfObjAcc acc(obj);
+        const fw::Transform &world = acc.getWorldTransform();
+        mm::Vec3 hitPosition = result.getPosition(0);
+        u32 step = (count + 24) / 25;
+        u32 bone;
+        if (step <= 1) {
+          bone = 0;
+        } else {
+          bone = ml::mtRand(step);
+        }
+        f32 minimum = FLT_MAX;
+        mm::Vec3 closest;
+        for (; bone < count; bone += step) {
+          fw::Transform transform;
+          fw::TransformUtil::mul(world, pose->getBoneModelSpace(bone), 1.0f, &transform);
+          f32 distance = CalcSquareLength(hitPosition, transform.unknown00);
+          if (distance < minimum) {
+            minimum = distance;
+            closest = transform.unknown00;
+          }
+        }
+        if (minimum != FLT_MAX) {
+          mm::Vec3 direction = hitPosition - closest;
+          Normalize(direction);
+          f32 radius = fmaxf(sqrtf(minimum) * 0.1f, 0.15f);
+          *hit = direction * radius;
+          *hit += closest;
+        }
+      }
+    }
+  }
+  return isHit;
 }
 
 f32 Misc::CalcSquareLength(const mm::Vec3 &from, const mm::Vec3 &to) {
