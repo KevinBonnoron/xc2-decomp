@@ -24,6 +24,33 @@ void Aabb::setExtend(const Vec3 &center, const Vec3 &corner) {
   set(opposite, corner);
 }
 
+void Aabb::setVertices(const Vec3 *vertices, u32 count) {
+  Vec3 highest(-1e12f, -1e12f, -1e12f);
+  Vec3 lowest(1e12f, 1e12f, 1e12f);
+  for (u32 i = 0; i < count; i++) {
+    highest.x = highest.x > vertices[i].x ? highest.x : vertices[i].x;
+    highest.y = highest.y > vertices[i].y ? highest.y : vertices[i].y;
+    highest.z = highest.z > vertices[i].z ? highest.z : vertices[i].z;
+    lowest.x = lowest.x < vertices[i].x ? lowest.x : vertices[i].x;
+    lowest.y = lowest.y < vertices[i].y ? lowest.y : vertices[i].y;
+    lowest.z = lowest.z < vertices[i].z ? lowest.z : vertices[i].z;
+  }
+
+  // Both Y and Z pairs are selected before either pair is stored (0x71006fc224-0x71006fc250).
+  // set(highest, lowest) stores min.z before max.y; writing each component directly also moves the comparisons.
+  min.x = highest.x < lowest.x ? highest.x : lowest.x;
+  const f32 lowerY = highest.y < lowest.y ? highest.y : lowest.y;
+  max.x = highest.x > lowest.x ? highest.x : lowest.x;
+  const f32 upperY = highest.y > lowest.y ? highest.y : lowest.y;
+  const f32 lowerZ = highest.z < lowest.z ? highest.z : lowest.z;
+  const f32 upperZ = highest.z > lowest.z ? highest.z : lowest.z;
+
+  min.y = lowerY;
+  max.y = upperY;
+  min.z = lowerZ;
+  max.z = upperZ;
+}
+
 void Aabb::apply(const Vec3 &point) {
   min.x = min.x < point.x ? min.x : point.x;
   min.y = min.y < point.y ? min.y : point.y;
