@@ -296,6 +296,86 @@ void DrResMdoSeamWrkInst::changeMemCall() {
   unknown118->changeMemBaseInstPos(reinterpret_cast<const u8 *>(unknown28));
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// In update (0x7100881a68), advancing the count directly or resetting it inside this helper gives 171 instructions but tbz instead of cbz at 0x7100881cf0.
+// Returning the next count instead gives 174 instructions.
+static inline bool advanceInstReadCount(DrResMdoSeamWrkInst *wrk, const DrResMdoSeamParmRead *parmRead, u32 flags) {
+  const unknown721 *map = wrk->unknown18;
+  auto isInRange = [map](const mm::Vec3 &position) {
+    f32 range = map->unknown30 + DrResMdoSeamWrkInst::SEAM_INSTMAP_READ_ADD_CHECK;
+    if (range + map->unknown00[0] < position.x || map->unknown0c[0] - range > position.x) {
+      return false;
+    }
+    if (range + map->unknown00[1] < position.y || map->unknown0c[1] - range > position.y) {
+      return false;
+    }
+    if (range + map->unknown00[2] < position.z || map->unknown0c[2] - range > position.z) {
+      return false;
+    }
+    return true;
+  };
+
+  bool isNear = isInRange(parmRead->unknown50);
+  for (int i = 0; !isNear && i < parmRead->unknown40; i++) {
+    isNear = isInRange(parmRead->unknown10[i]);
+  }
+  if (isNear) {
+    bool isFar = false;
+    if (flags & 0x100) {
+      mm::Vec3 offset = mm::Vec3(map->unknown18[0], map->unknown18[1], map->unknown18[2]) - parmRead->unknown50;
+      isFar = offset.unknown005(offset) >= 4000000.0f;
+    }
+    if ((flags & 0x10) && (map->unknown3e & 8)) {
+      isFar = true;
+    }
+    if ((flags & 0x100) && (map->unknown3e & 4)) {
+      isFar = true;
+    }
+    if (!isFar) {
+      return false;
+    }
+  }
+  wrk->unknown88 = isNear ? wrk->unknown88 + 1 : 23;
+  return true;
+}
+
+bool DrResMdoSeamWrkInst::update(const DrResMdoSeamParmRead *parmRead, bool isOpen, u32 flags) {
+  unknown8a &= ~0x40;
+  if (m_mdoWrkMatRes == nullptr) {
+    unknown88 = 0;
+    return false;
+  }
+  if (m_drResMdoSeamMemObj->unknown24 & 2) {
+    unknown8a |= 0x40;
+    changeMemCall();
+  }
+  if (unknown88 >= 20 || isOpen || (unknown8a & 4)) {
+    unknown8a |= 4;
+    unknown88++;
+    if (unknown88 >= 23) {
+      unknown88 = 23;
+    }
+    if ((unknown8a & 0x21) == 1) {
+      return true;
+    }
+    unknown8a &= ~0x20;
+    return false;
+  }
+  unknown8a &= ~0x20;
+  if (unknown18->unknown3e & 1) {
+    if (m_drResMdoSeamWrkInst != nullptr) {
+      unknown88++;
+      return false;
+    }
+    unknown88 = 23;
+    return false;
+  }
+  if (!advanceInstReadCount(this, parmRead, flags)) {
+    unknown88 = 0;
+  }
+  return false;
+}
+
 void DrResMdoSeamWrkInst::calcEtcInstPos(DrMdoCtlSeamInstMap *) {
   if (unknown88 > 0x16) {
     for (int i = 0; i < unknown140; i++) {
