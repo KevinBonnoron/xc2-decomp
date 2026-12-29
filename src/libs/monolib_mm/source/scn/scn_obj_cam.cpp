@@ -300,7 +300,7 @@ void ScnObjCam::setLookAt(const mm::Vec3 &position, const mm::Vec3 &target, f32 
   delta.x = info->m_targetPos.x - position.x;
   delta.y = info->m_targetPos.y - position.y;
   delta.z = info->m_targetPos.z - position.z;
-  if (fabsf(delta.x) <= 0.000001f && fabsf(delta.y) <= 0.000001f && fabsf(delta.z) <= 0.000001f) {
+  if (delta.unknown003()) {
     delta = mm::Vec3::unitZ;
     info->m_targetPos = delta + position;
   }

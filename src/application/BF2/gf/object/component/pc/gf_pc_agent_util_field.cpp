@@ -127,7 +127,7 @@ bool AgentUtilField::calcParentPlayerPush(GfComPropertyPc &property, const mm::V
         mm::Vec3 direction = offset - projection;
         f32 distance = direction.unknown007() - range;
         if (distance < 0.0f) {
-          if (fabsf(direction.x) <= 0.000001f && fabsf(direction.y) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
+          if (direction.unknown003()) {
             direction = mm::Vec3(-mm::Vec3::unitY.x, -mm::Vec3::unitY.y, -mm::Vec3::unitY.z);
           } else {
             direction.unknown001();

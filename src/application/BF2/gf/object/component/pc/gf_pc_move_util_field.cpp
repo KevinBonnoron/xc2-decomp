@@ -53,7 +53,7 @@ void setMoveWalkPacket(GfComPropertyPc &property, GfMoveWalkControler::Packet *p
   packet->unknown10 = property.unknown94;
   packet->m_paramAdapter = property.m_propertyField.unknown004(2);
   packet->unknown20 = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  if (!(fabsf(packet->unknown20.x) <= 0.000001f) || !(fabsf(packet->unknown20.y) <= 0.000001f) || !(fabsf(packet->unknown20.z) <= 0.000001f)) {
+  if (!packet->unknown20.unknown003()) {
     packet->unknown20.unknown001();
   } else {
     packet->unknown20 = property.unknown1e0;
@@ -166,7 +166,7 @@ void setMoveJumpPacket(GfComPropertyPc &property, GfMoveJumpControler::Packet *p
   packet->unknown10 = property.unknown94;
   packet->m_paramAdapter = property.m_propertyField.unknown004(6);
   packet->unknown30 = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  if (!(fabsf(packet->unknown30.x) <= 0.000001f) || !(fabsf(packet->unknown30.y) <= 0.000001f) || !(fabsf(packet->unknown30.z) <= 0.000001f)) {
+  if (!packet->unknown30.unknown003()) {
     f32 length = packet->unknown30.unknown007();
     f32 inverse = 1.0f / length;
     packet->unknown20 = mm::clamp(length, 0.0f, 1.0f);
@@ -184,7 +184,7 @@ void MoveUtilField::updateMoveJumpBack(const fw::UpdateInfo &info, GfComProperty
   packet.unknown00 = property.unknown80;
   packet.m_paramAdapter = property.m_propertyField.unknown004(7);
   mm::Vec3 input = property.unknown2b0 * property.unknown60.unknown04 + property.unknown2d0 * property.unknown60.unknown00;
-  if (fabsf(input.x) <= 0.000001f && fabsf(input.y) <= 0.000001f && fabsf(input.z) <= 0.000001f) {
+  if (input.unknown003()) {
     packet.unknown18 = 0.0f;
   } else {
     f32 length = input.unknown007();

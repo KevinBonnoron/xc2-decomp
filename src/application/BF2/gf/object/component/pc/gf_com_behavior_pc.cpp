@@ -2,7 +2,6 @@
 
 #include <float.h>
 #include <initializer_list>
-#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -1003,9 +1002,9 @@ void GfComBehaviorPc::detectHead(GfComPropertyPc &property, fw::ColiObject *coli
     transform->unknown001(matrix);
     coli->setInstantlyMatrix(matrix);
     proxy.m_coliObject = coli;
-    if (!(fabsf(horizontal.x) <= 0.000001f) || !(fabsf(horizontal.z) <= 0.000001f)) {
+    if (!horizontal.unknown010()) {
       mm::Vec3 down = move;
-      if (fabsf(down.x) <= 0.000001f && fabsf(down.y) <= 0.000001f && fabsf(down.z) <= 0.000001f) {
+      if (down.unknown003()) {
         down = mm::Vec3::unitY * -0.001f;
       }
       f32 adsorption = coli->getAdsorption();

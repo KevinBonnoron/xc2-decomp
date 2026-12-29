@@ -590,8 +590,7 @@ void BattleCharacter::LockTarget() {
 }
 
 void BattleCharacter::ActionCommandEndBladeArts() {
-  if (unknown107e == ACTION_PHASE_BLADE_ARTS_MOVE && fabsf(unknownb0.x) <= NORMALIZE_LENGTH_MIN && fabsf(unknownb0.y) <= NORMALIZE_LENGTH_MIN && fabsf(unknownb0.z) <= NORMALIZE_LENGTH_MIN &&
-      unknownf7c != 1 && unknownf7c != 0x15) {
+  if (unknown107e == ACTION_PHASE_BLADE_ARTS_MOVE && unknownb0.unknown003() && unknownf7c != 1 && unknownf7c != 0x15) {
     SetAnimation(static_cast<ANIM_ID>(1), true, 0, 0, true, true);
     unknown066(false, false);
   }
@@ -660,7 +659,7 @@ bool BattleCharacter::IsInputStick(mm::Vec3 *stick, bool isCamera) const {
   mm::Vec3 input;
   if (isCamera) {
     input = property->unknown2b0 * y + property->unknown2d0 * x;
-    if (fabsf(input.x) <= NORMALIZE_LENGTH_MIN && fabsf(input.y) <= NORMALIZE_LENGTH_MIN && fabsf(input.z) <= NORMALIZE_LENGTH_MIN) {
+    if (input.unknown003()) {
       input = property->unknown1e0;
     }
   } else {
@@ -6247,9 +6246,7 @@ void BattleCharacter::AttackTimingProc(const ARTS_SLOT_DATA &slot, const ARTS_DA
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Without it: unknown003 of unknown10 - position, of position - unknown10 and through a reference of unknown10, a helper taking both vectors, the comparisons written in place with <= and with >, and
 // a free function taking the character (7 forms; the loads of unknown10 then go through its address).
-inline bool BattleCharacter::isAt(const mm::Vec3 &position) const {
-  return fabsf(unknown10.x - position.x) <= NORMALIZE_LENGTH_MIN && fabsf(unknown10.y - position.y) <= NORMALIZE_LENGTH_MIN && fabsf(unknown10.z - position.z) <= NORMALIZE_LENGTH_MIN;
-}
+inline bool BattleCharacter::isAt(const mm::Vec3 &position) const { return unknown10.unknown009(position); }
 
 void BattleCharacter::AttackTimingRactProc(const ARTS_DATA &data, int hit, gf::GF_OBJ_HANDLE *target, u32 attack) {
   int reaction = data.unknown30[hit].unknown02;

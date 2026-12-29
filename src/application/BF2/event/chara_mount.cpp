@@ -1,7 +1,5 @@
 #include "event/chara_mount.h"
 
-#include <math.h>
-
 #include "event/chara_dys_updater.h"
 #include "event/cmd_variable.h"
 #include "gf/event/gf_evt_model.h"
@@ -10,10 +8,6 @@
 #include "gf/object/gf_obj_util.h"
 
 namespace event {
-
-// Original name unknown: tests whether every component of a vector is within
-// 1e-6 of zero.
-static inline bool unknown001(const mm::Vec3 &vector) { return fabsf(vector.x) <= 1.0e-6f && fabsf(vector.y) <= 1.0e-6f && fabsf(vector.z) <= 1.0e-6f; }
 
 void CharaMount::init() {}
 
@@ -33,7 +27,7 @@ ICmd::RESULT CharaMount::update(const Param &param) {
       unknown30 = transform->getRotation();
       mm::Vec3 position(param.val(2).getF32(), param.val(3).getF32(), param.val(4).getF32());
       mm::Vec3 rotation(param.val(5).getF32(), param.val(6).getF32(), param.val(7).getF32());
-      if (!unknown001(position) || !unknown001(rotation)) {
+      if (!position.unknown003() || !rotation.unknown003()) {
         unknown08->setMount(model, bone, position, rotation);
       } else {
         unknown08->setMount(model, bone);

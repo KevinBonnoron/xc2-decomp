@@ -400,7 +400,7 @@ void GfBehaviorEnemyField::moveToGoal(f32 deltaTime) {
     if (acc.isValidTransform()) {
       mm::Vec3 rotated = acc.getWorldTransform().unknown10.rotate(mm::Vec3::unitZ);
       mm::Vec3 front(rotated.x, 0.0f, rotated.z);
-      if (!(fabsf(front.x) <= 0.000001f) || !(fabsf(front.z) <= 0.000001f)) {
+      if (!front.unknown010()) {
         front.unknown001();
         angle = atan2f(front.x, front.z);
       }

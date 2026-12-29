@@ -297,7 +297,7 @@ bool GfGameSearchObj::calcVisible(SearchResult &result, const GFSEARCH_INFO *inf
 f32 GfGameSearchObj::getForwardAng(const mm::Vec3 &position, const mm::Vec3 &eye, const mm::Quat &rotation) {
   mm::Quat inverse = mm::Quat::unknown002(rotation);
   mm::Vec3 local = inverse.rotate(position - eye);
-  if (fabsf(local.x) <= 0.000001f && fabsf(local.z) <= 0.000001f) {
+  if (local.unknown010()) {
     return 0.0f;
   }
   mm::Vec3 direction(local.x, 0.0f, local.z);
@@ -310,7 +310,7 @@ f32 GfGameSearchObj::getForwardAng(const mm::Vec3 &position, const mm::Vec3 &eye
 f32 GfGameSearchObj::getForwardAng(const mm::Vec3 &position) {
   const mm::Mat44 &view = GfInfo::m_viewMat;
   mm::Vec3 local = view.unknown023(position);
-  if (fabsf(local.x) <= 0.000001f && fabsf(local.z) <= 0.000001f) {
+  if (local.unknown010()) {
     return 0.0f;
   }
   mm::Vec3 direction(local.x, 0.0f, local.z);

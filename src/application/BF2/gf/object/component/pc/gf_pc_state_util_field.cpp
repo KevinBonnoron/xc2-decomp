@@ -796,7 +796,7 @@ bool StateUtilField::isWallAdsorption(GfComPropertyPc &property) {
           mm::Vec3 input = unknown002(property);
 
           mm::Vec3 direction(wall.unknown60.unknown00.normal.x, 0.0f, wall.unknown60.unknown00.normal.z);
-          if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+          if (!direction.unknown010()) {
             direction.unknown001();
           }
 
@@ -854,7 +854,7 @@ bool StateUtilField::isWallAdsorptionAir(GfComPropertyPc &property) {
         mm::Vec3 input = unknown002(property);
 
         mm::Vec3 direction(wall.unknown60.unknown00.normal.x, 0.0f, wall.unknown60.unknown00.normal.z);
-        if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+        if (!direction.unknown010()) {
           direction.unknown001();
         }
 
@@ -911,7 +911,7 @@ bool StateUtilField::isWallAdsorptionUnderWall(GfComPropertyPc &property) {
             mm::Vec3 input = unknown002(property);
 
             mm::Vec3 direction(-info.unknown00.normal.x, 0.0f, -info.unknown00.normal.z);
-            if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+            if (!direction.unknown010()) {
               direction.unknown001();
             }
 

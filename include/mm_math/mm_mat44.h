@@ -283,7 +283,7 @@ struct alignas(16) Mat44 {
   // fw::Camera::updateViewMatrix (0x71001554ac) and fw::Camera::setLookAt call it; a plain member stays out of line (6 instructions against 177).
   __attribute__((always_inline)) void unknown030(const Vec3 &position, const Vec3 &target, f32 roll) {
     Vec3 direction = position - target;
-    if (fabsf(direction.x) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
+    if (direction.unknown010()) {
       rows[0][0] = 1.0f;
       rows[1][0] = 0.0f;
       rows[2][0] = 0.0f;

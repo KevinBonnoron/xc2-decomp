@@ -181,7 +181,7 @@ ICmd::RESULT CharaSetTar::update(const Param &param) {
   mm::Mat44 mat;
   if (m_iAttachActor != nullptr && m_iAttachActor->getBoneMatGlobal(mat, "JU_head")) {
     unknown50 = mat.unknown004();
-    if (!(fabsf(unknown50.x - unknown80.x) <= 0.000001f && fabsf(unknown50.y - unknown80.y) <= 0.000001f && fabsf(unknown50.z - unknown80.z) <= 0.000001f)) {
+    if (!unknown50.unknown009(unknown80)) {
       mm::Vec3 direction = unknown80 - unknown50;
       f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
       mat.setTrans(mm::Vec3::zero);

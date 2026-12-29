@@ -1,6 +1,4 @@
 #pragma once
-#include <math.h>
-
 #include "gmk/gmk_form.h"
 #include "gmk/gmk_form_pc.h"
 #include "gmk/gmk_list.h"
@@ -38,10 +36,10 @@ template <typename T, typename BASE> void TGmkFormPcnpcList<T, BASE>::createGmk(
   const IGmkList::CreateInfo &info = this->getCreateInfo();
   const mm::Vec3 &position = info.unknown140;
   mm::Mat44 matrix;
-  if (info.unknown150 == 0.0f && fabsf(position.x) <= 1e-6f && fabsf(position.y) <= 1e-6f && fabsf(position.z) <= 1e-6f) {
+  if (info.unknown150 == 0.0f && position.unknown003()) {
     return;
   }
-  if (info.unknown150 == 0.0f && fabsf(position.x) <= 1e-6f && fabsf(position.y) <= 1e-6f && fabsf(position.z) <= 1e-6f) {
+  if (info.unknown150 == 0.0f && position.unknown003()) {
     matrix = mm::Mat44::identity;
   } else {
     matrix.setRotY(info.unknown150);
@@ -69,10 +67,10 @@ template <typename T, typename BASE> void TGmkFormPcList<T, BASE>::createGmk(voi
   const IGmkList::CreateInfo &info = this->getCreateInfo();
   const mm::Vec3 &position = info.unknown140;
   mm::Mat44 matrix;
-  if (info.unknown150 == 0.0f && fabsf(position.x) <= 1e-6f && fabsf(position.y) <= 1e-6f && fabsf(position.z) <= 1e-6f) {
+  if (info.unknown150 == 0.0f && position.unknown003()) {
     return;
   }
-  if (info.unknown150 == 0.0f && fabsf(position.x) <= 1e-6f && fabsf(position.y) <= 1e-6f && fabsf(position.z) <= 1e-6f) {
+  if (info.unknown150 == 0.0f && position.unknown003()) {
     matrix = mm::Mat44::identity;
   } else {
     matrix.setRotY(info.unknown150);

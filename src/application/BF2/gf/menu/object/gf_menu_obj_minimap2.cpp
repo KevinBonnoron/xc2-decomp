@@ -1,5 +1,4 @@
-#include <math.h>
-
+#include "gf/menu/object/gf_menu_obj_minimap2.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_info.h"
@@ -7,7 +6,6 @@
 #include "gf/menu/gf_menu_manager.h"
 #include "gf/menu/gf_menu_map_info.h"
 #include "gf/menu/gf_menu_types.h"
-#include "gf/menu/object/gf_menu_obj_minimap2.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
@@ -148,7 +146,7 @@ bool GfMenuObjMinimap2::refreshMapPosition() {
 
 void GfMenuObjMinimap2::update() {
   mm::Vec3 direction(GfInfo::m_camTgt.x - GfInfo::m_camPos.x, 0.0f, GfInfo::m_camTgt.z - GfInfo::m_camPos.z);
-  if (!(fabsf(direction.x) <= 0.000001f && fabsf(direction.z) <= 0.000001f)) {
+  if (!direction.unknown010()) {
     direction.unknown001();
     {
       ui::UIObjectAcc camera(unknown18, "IMG_map_camera");

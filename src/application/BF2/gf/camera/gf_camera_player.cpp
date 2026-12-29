@@ -1059,7 +1059,7 @@ void PlayerCamera::resetLoad() {
 f32 PlayerCamera::getYaw(const mm::Vec3 &position, const mm::Vec3 &target) {
   mm::Vec3 from(position.x, 0.0f, position.z);
   mm::Vec3 to(target.x, 0.0f, target.z);
-  if ((fabsf(from.x) <= 0.000001f && fabsf(from.z) <= 0.000001f) || (fabsf(to.x) <= 0.000001f && fabsf(to.z) <= 0.000001f)) {
+  if (from.unknown010() || to.unknown010()) {
     return m_saveYaw;
   }
   from.unknown001();
@@ -1074,7 +1074,7 @@ f32 PlayerCamera::getPitch(const mm::Vec3 &position, const mm::Vec3 &target) {
   f32 yaw = getYaw(position, target);
   mm::Vec3 from = position;
   mm::Vec3 to = target;
-  if ((fabsf(from.x) <= 0.000001f && fabsf(from.y) <= 0.000001f && fabsf(from.z) <= 0.000001f) || (fabsf(to.x) <= 0.000001f && fabsf(to.y) <= 0.000001f && fabsf(to.z) <= 0.000001f)) {
+  if (from.unknown003() || to.unknown003()) {
     return m_savePitch;
   }
   mm::Quat rotation;

@@ -25,7 +25,7 @@ namespace ml {
 // Inferred role: the position of a point of a segment as a fraction of its length; original name unknown.
 static f32 unknown093(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Vec3 &point) {
   f32 distance = 0.0f;
-  if (!(fabsf(start.x - point.x) <= 0.000001f && fabsf(start.y - point.y) <= 0.000001f && fabsf(start.z - point.z) <= 0.000001f)) {
+  if (!start.unknown009(point)) {
     mm::Vec3 difference = point - start;
     distance = sqrtf(difference.unknown005(difference));
   }

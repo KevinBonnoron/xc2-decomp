@@ -140,7 +140,7 @@ bool GfFieldLookIk::isCondMatched(const mm::Vec3 &target) const {
     return false;
   }
   mm::Vec3 direction = target - position;
-  if (fabsf(direction.x) <= 0.000001f && fabsf(direction.y) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
+  if (direction.unknown003()) {
     return false;
   }
   f32 distance = direction.unknown007();
@@ -156,7 +156,7 @@ bool GfFieldLookIk::isCondMatched(const mm::Vec3 &target) const {
   if (unknown14 < pitch) {
     return false;
   }
-  if (fabsf(local.x) <= 0.000001f && fabsf(local.z) <= 0.000001f) {
+  if (local.unknown010()) {
     return false;
   }
   mm::Vec3 horizontal(local.x, 0.0f, local.z);

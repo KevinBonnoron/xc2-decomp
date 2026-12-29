@@ -1,6 +1,5 @@
 #include "anm/anm_foot_placement_ik_solver.h"
 
-#include <math.h>
 #include <new>
 
 #include "anm/anm_pose.h"
@@ -256,7 +255,7 @@ bool FootPlacementIKSolver::castFoot(const Input &input, const mm::Vec3 &positio
   mm::Vec3 targetPosition = mm::Vec3::zero;
   mm::Vec3 targetNormal = mm::Vec3::zero;
   bool isTargetHit = false;
-  if (!(fabsf(position.x - target.x) <= 0.000001f && fabsf(position.y - target.y) <= 0.000001f && fabsf(position.z - target.z) <= 0.000001f)) {
+  if (!position.unknown009(target)) {
     mm::Vec3 end = m_desc.worldUpWS * distanceDown + target;
     mm::Vec3 start = m_desc.worldUpWS * distanceUp + target;
     if (castRay(input, start, end, &targetPosition, &targetNormal)) {

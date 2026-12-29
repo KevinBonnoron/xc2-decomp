@@ -770,8 +770,7 @@ void GfGameUtil::flushProperty(GF_OBJ_HANDLE *handle) {
 
   GfObjAcc acc(handle);
   const fw::Transform &worldTransform = acc.getWorldTransform();
-  if (!(fabsf(worldTransform.unknown00.x - property->unknown20.x) <= 1e-6f) || !(fabsf(worldTransform.unknown00.y - property->unknown20.y) <= 1e-6f) ||
-      !(fabsf(worldTransform.unknown00.z - property->unknown20.z) <= 1e-6f)) {
+  if (!worldTransform.unknown00.unknown009(property->unknown20)) {
     property->unknown20 = acc.getWorldTransform().unknown00;
   }
   const fw::Transform &worldTransform2 = acc.getWorldTransform();

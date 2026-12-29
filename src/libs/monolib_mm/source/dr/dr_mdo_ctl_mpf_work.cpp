@@ -29,7 +29,7 @@ void DrMdoCtlMpfWindCalc::init() {
   f32 x = (mtRand() % 100) * 0.01f - 0.5f;
   f32 z = (mtRand() % 100) * 0.01f - 0.5f;
   unknown60 = mm::Vec3(x, 0.0f, z);
-  if (!(fabsf(unknown60.x) <= 0.000001f && fabsf(unknown60.y) <= 0.000001f && fabsf(unknown60.z) <= 0.000001f)) {
+  if (!unknown60.unknown003()) {
     unknown60.unknown001();
   } else {
     unknown60 = mm::Vec3(0.0f, 0.0f, 1.0f);

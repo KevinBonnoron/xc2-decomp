@@ -1,7 +1,5 @@
 #include "event/chara_walk_calculator.h"
 
-#include <math.h>
-
 #include "mm_math/mm_math.h"
 
 namespace event {
@@ -44,7 +42,7 @@ void CharaWalkCalculator::setup(TYPE type, const mm::Vec3 &from, const mm::Vec3 
   unknown20 = to;
   unknown30 = delta.unknown007();
   unknown40 = delta;
-  if (!(fabsf(delta.x) <= 0.000001f && fabsf(delta.y) <= 0.000001f && fabsf(delta.z) <= 0.000001f)) {
+  if (!delta.unknown003()) {
     unknown40.unknown001();
   }
   unknown50 = mm::Vec3(unknown40.x, 0.0f, unknown40.z);

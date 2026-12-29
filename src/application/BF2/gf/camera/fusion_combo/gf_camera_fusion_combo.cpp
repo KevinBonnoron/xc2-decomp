@@ -356,7 +356,7 @@ void FusionComboCamera::getAxis(const mm::Vec3 &from, const mm::Vec3 &to, mm::Ve
 f32 FusionComboCamera::getYaw(const mm::Vec3 &direction, const mm::Vec3 &reference) {
   mm::Vec3 from(direction.x, 0.0f, direction.z);
   mm::Vec3 to(reference.x, 0.0f, reference.z);
-  if ((fabsf(from.x) <= 0.000001f && fabsf(from.z) <= 0.000001f) || (fabsf(to.x) <= 0.000001f && fabsf(to.z) <= 0.000001f)) {
+  if (from.unknown010() || to.unknown010()) {
     return 0.0f;
   }
   from.unknown002();

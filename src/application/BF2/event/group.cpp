@@ -40,7 +40,7 @@ void Group::updatePos_Radius() {
     if (diff.unknown005(diff) < radius * radius) {
       continue;
     }
-    if (fabsf(diff.x) <= 0.000001f && fabsf(diff.y) <= 0.000001f && fabsf(diff.z) <= 0.000001f) {
+    if (diff.unknown003()) {
       continue;
     }
     diff.unknown001();

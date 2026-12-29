@@ -1230,7 +1230,7 @@ void GfComBehaviorEnemy::execTurnCmdToGoal() {
   mm::Vec3 direction;
   m_behaviorEnemyField.getMoveDir(direction);
   direction.y = 0.0f;
-  if (!(fabsf(direction.x) <= 0.000001f) || !(fabsf(direction.z) <= 0.000001f)) {
+  if (!direction.unknown010()) {
     direction.unknown001();
   }
 

@@ -1,7 +1,5 @@
 #include "event/chara_play_wink.h"
 
-#include <math.h>
-
 #include "bdat.h"
 #include "event/chara_lens_player.h"
 #include "event/chara_obj.h"
@@ -77,7 +75,7 @@ mm::Vec2 CharaPlayWink::calcLensXYFromTarAxis(const mm::Vec3 &target) {
     mm::Mat44 mat;
     if (m_iAttachActor->getBoneMatGlobal(mat, "JU_head")) {
       unknown50 = mat.unknown004();
-      if (!(fabsf(unknown50.x - target.x) <= 0.000001f && fabsf(unknown50.y - target.y) <= 0.000001f && fabsf(unknown50.z - target.z) <= 0.000001f)) {
+      if (!unknown50.unknown009(target)) {
         mm::Vec3 direction = target - unknown50;
         f32 length = direction.unknown007();
         mat.setTrans(mm::Vec3::zero);

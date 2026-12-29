@@ -171,7 +171,7 @@ void GfFieldLocalSteer::castRay(const mm::Vec3 &position) {
   }
   const mm::Vec3 &origin = acc.getWorldTransform().unknown00;
   mm::Vec3 ray = position - origin;
-  if (fabsf(ray.x) <= 0.000001f && fabsf(ray.y) <= 0.000001f && fabsf(ray.z) <= 0.000001f) {
+  if (ray.unknown003()) {
     return;
   }
   f32 length = ray.unknown007();

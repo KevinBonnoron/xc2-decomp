@@ -28,7 +28,7 @@ namespace gf {
 // Inferred role: moves a point of the camera in front of the collision of the level when it is not at the position; original name unknown. Helper for the
 // four identical blocks of ChainAttackCamera::change (0x71001d4210); the four blocks written out also match (212 instructions), the helper is the shorter form.
 static inline void unknown002(const ChainAttackCamera &camera, mm::Vec3 &point, const mm::Vec3 &position) {
-  if (!(fabsf(position.x - point.x) <= 0.000001f) || !(fabsf(position.y - point.y) <= 0.000001f) || !(fabsf(position.z - point.z) <= 0.000001f)) {
+  if (!position.unknown009(point)) {
     CameraUtilities::updateCollision(camera.m_coliCheckConfig, point, position, 45.0f, 0.4f);
   }
 }
@@ -296,22 +296,22 @@ void ChainAttackCamera::setup(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *target) {
   updateParam(m_param, transform, position, look);
   m_param.unknown10 = mm::Vec3::zero;
   m_param.unknown20 = mm::Vec3::zero;
-  if (!(fabsf(position.x - start.unknown20.x) <= 0.000001f) || !(fabsf(position.y - start.unknown20.y) <= 0.000001f) || !(fabsf(position.z - start.unknown20.z) <= 0.000001f)) {
+  if (!position.unknown009(start.unknown20)) {
     CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown20, position, 45.0f, 0.4f);
   }
-  if (!(fabsf(position.x - start.unknown50.x) <= 0.000001f) || !(fabsf(position.y - start.unknown50.y) <= 0.000001f) || !(fabsf(position.z - start.unknown50.z) <= 0.000001f)) {
+  if (!position.unknown009(start.unknown50)) {
     CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown50, position, 45.0f, 0.4f);
   }
-  if (!(fabsf(position.x - start.unknown10.x) <= 0.000001f) || !(fabsf(position.y - start.unknown10.y) <= 0.000001f) || !(fabsf(position.z - start.unknown10.z) <= 0.000001f)) {
+  if (!position.unknown009(start.unknown10)) {
     CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown10, position, 45.0f, 0.4f);
   }
-  if (!(fabsf(position.x - start.unknown40.x) <= 0.000001f) || !(fabsf(position.y - start.unknown40.y) <= 0.000001f) || !(fabsf(position.z - start.unknown40.z) <= 0.000001f)) {
+  if (!position.unknown009(start.unknown40)) {
     CameraUtilities::updateCollision(m_coliCheckConfig, start.unknown40, position, 45.0f, 0.4f);
   }
-  if (!(fabsf(position.x - m_param.unknown50.x) <= 0.000001f) || !(fabsf(position.y - m_param.unknown50.y) <= 0.000001f) || !(fabsf(position.z - m_param.unknown50.z) <= 0.000001f)) {
+  if (!position.unknown009(m_param.unknown50)) {
     CameraUtilities::updateCollision(m_coliCheckConfig, m_param.unknown50, position, 45.0f, 0.4f);
   }
-  if (!(fabsf(position.x - m_param.unknown40.x) <= 0.000001f) || !(fabsf(position.y - m_param.unknown40.y) <= 0.000001f) || !(fabsf(position.z - m_param.unknown40.z) <= 0.000001f)) {
+  if (!position.unknown009(m_param.unknown40)) {
     CameraUtilities::updateCollision(m_coliCheckConfig, m_param.unknown40, position, 45.0f, 0.4f);
   }
   if (unknown08.get() == nullptr) {

@@ -1,6 +1,5 @@
 #include "event/chara_eva_player.h"
 
-#include <math.h>
 #include <string.h>
 
 #include "event/chara_dys_updater.h"
@@ -178,7 +177,7 @@ void CharaEvaPlayer::update(f32 delta) {
     mm::Vec3 euler;
     mm::quatToEuler(mm::unknown005(rot), euler);
     m_charaObj->setRot(euler);
-    if (unknown50 != isTarget || !(fabsf(tar.x - unknown60.x) <= 0.000001f && fabsf(tar.y - unknown60.y) <= 0.000001f && fabsf(tar.z - unknown60.z) <= 0.000001f)) {
+    if (unknown50 != isTarget || !tar.unknown009(unknown60)) {
       playTar(isTarget, tar);
     }
     if (prevAction != actionType) {
