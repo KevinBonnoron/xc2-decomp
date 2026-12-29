@@ -95,8 +95,10 @@
 #include "ml/dev_pad.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_line.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_plane.h"
 #include "mm_math/mm_quat_impl_nx.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/bitflag.h"
@@ -7156,6 +7158,44 @@ void BattleCharacter::ModifyMoveData_FlyHeight() {
     } else {
       unknownb0.y += difference;
     }
+  }
+}
+
+void BattleCharacter::ModifyMoveData_AttackTarget() {
+  if (!unknownf8e_1) {
+    return;
+  }
+
+  mm::Vec3 position;
+  mm::Vec3 direction;
+  gf::GF_OBJ_HANDLE *target = unknown128;
+  if (!GetObjectNearPosition(unknown118, target, position, nullptr, &direction)) {
+    return;
+  }
+
+  mm::Plane plane;
+  plane.set(position, direction);
+  position = unknown10;
+  direction.x = position.x + unknownb0.x;
+  direction.z = position.z + unknownb0.z;
+  direction.y = position.y;
+  if (!(Misc::CalcLengthXZ(position, direction) > 0.01f)) {
+    return;
+  }
+
+  mm::Line line;
+  line.unknown00 = position - direction;
+  line.unknown00.unknown006();
+  const mm::Vec3 start(position.x, position.y, position.z);
+  line.unknown10 = direction;
+  mm::Vec3 point;
+  if (!plane.unknown003(point, line)) {
+    return;
+  }
+  mm::Vec3 fromStart = point - start;
+  if (fromStart.unknown005(point - direction) <= 0.0f) {
+    unknownb0.x = fromStart.x;
+    unknownb0.z = fromStart.z;
   }
 }
 
