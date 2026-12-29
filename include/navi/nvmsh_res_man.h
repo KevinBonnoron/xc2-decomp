@@ -109,13 +109,15 @@ struct unknown015 {
   s32 unknown34;
   u32 unknown38;
   s32 unknown3c;
-  u8 _40[8];
+  u8 _40[4];
+  u32 unknown44;
   u32 unknown48;
 };
 
 static_assert(offsetof(unknown015, unknown08) == 0x08, "");
 static_assert(offsetof(unknown015, unknown1c) == 0x1c, "");
 static_assert(offsetof(unknown015, unknown3c) == 0x3c, "");
+static_assert(offsetof(unknown015, unknown44) == 0x44, "");
 static_assert(offsetof(unknown015, unknown48) == 0x48, "");
 
 // Loads and updates the navigation mesh resources and their memory.

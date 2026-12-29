@@ -168,7 +168,7 @@ static_assert(offsetof(NvmshUtilSeach, unknown12c) == 0x12c, "");
 // (0x71008f0d1c), which stores the argument at NvmshUtilColi::unknown08.
 class NvmshColiResult {
 public:
-  // Inferred role: sets the tested position and the range around it; original name unknown.
+  // Inferred role: sets the tested position and the range around it, the caller then calls unknown002; original name unknown.
   void unknown001(const mm::Vec3 &position, f32 height1, f32 height2, f32 radius, f32 seachRadius);
   // Inferred role: clears the best hit and recomputes the squared ranges; original name unknown.
   void unknown002();
@@ -237,10 +237,18 @@ inline void NvmshColiResult::unknown001(const mm::Vec3 &position, f32 height1, f
   unknown60 = unknown40;
   unknown30 += mm::Vec3(radius, 0.0f, radius);
   unknown40 -= mm::Vec3(radius, 0.0f, radius);
-  unknown50 += mm::Vec3(seachRadius, 0.0f, seachRadius);
-  unknown60 -= mm::Vec3(seachRadius, 0.0f, seachRadius);
+  // By component, from bounds read first: with `unknown50 += mm::Vec3(unknown90, 0.0f, unknown90)` the operands of the x and z sums are exchanged in
+  // NvmshAcObjBase::seachWideAreaNaviMesh (0x71008e99a0); the game adds the zero to y too.
+  const f32 upperX = unknown50.x;
+  const f32 upperZ = unknown50.z;
+  const f32 lowerX = unknown60.x;
+  const f32 lowerZ = unknown60.z;
+  unknown50.x = upperX + unknown90;
+  unknown50.y += 0.0f;
+  unknown50.z = upperZ + unknown90;
+  unknown60.x = lowerX - unknown90;
+  unknown60.z = lowerZ - unknown90;
   unknown80 = height1 > height2 ? height1 : height2;
-  unknown002();
 }
 
 // unknown90 is left unwritten: the unknown002 call reads it for unknown94, and NvmshAccUtil::testNaviRandRange

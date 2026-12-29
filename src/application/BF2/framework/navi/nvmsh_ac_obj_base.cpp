@@ -145,10 +145,7 @@ bool NvmshAcObjBase::isRootToWayPoint(const _NaviCalcResTbl *resTable, const _Na
     const unknown032 *entry = cell->unknown40 + list->unknown02;
     for (int i = 0; i < count; i++, entry++) {
       const unknown007 *pair = &resTable->unknown190.unknown10[entry->unknown02];
-      const unknown029 *connect = &pair->unknown00[0];
-      if ((entry->unknown00 & 1) != 0) {
-        connect = &pair->unknown00[1];
-      }
+      const unknown029 *connect = (entry->unknown00 & 1) == 0 ? &pair->unknown00[0] : &pair->unknown00[1];
       if (connect->unknown00 == second.unknown02 && connect->unknown01 == second.unknown03 && connect->unknown02 == second.unknown00) {
         return true;
       }
@@ -546,8 +543,134 @@ bool NvmshAcObjBase::stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *
   return false;
 }
 
+bool NvmshAcObjBase::seachNaviMesh(NvmshColiResult &result, int index) {
+  const unknown027 &param = unknowna0[index];
+  result.unknown001(param.m_pos, param.m_height[0], param.m_height[1], param.m_radius, param.m_seachRadius);
+  result.unknown002();
+  NvmshUtilColi coli;
+  // One read for all the flag tests: the game keeps the second index == 0 test on every path.
+  const u32 flags = unknown28;
+  if (index == 0 && (flags & 0x40000) != 0 && unknown50) {
+    const _NaviCalcResTbl *resTable = result.m_naviCalcResTbl;
+    if ((flags & 0x1000) == 0) {
+      const _NaviStMeshId &first = m_naviStMeshId[unknown52];
+      const unknown003 *header = resTable->unknown1b8;
+      int x = first.unknown02 - static_cast<s16>(header->unknown48);
+      int y = first.unknown03 - (header->unknown48 >> 16);
+      if (y <= 4 && x <= 4 && (y | x) >= 0 && resTable->unknown08[y * 5 + x] != nullptr) {
+        const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+        const unknown030 *mesh = cell->unknown18 + first.unknown00;
+        if ((mesh->unknown01 & 0x20) != 0) {
+          bool isSet = false;
+          if (unknown50 <= unknown52) {
+            unknown5c = unknown5a;
+            isSet = true;
+          } else {
+            // Ruling 8, measured: isRootToWayPoint and calcRootMeshVec walk the same list. One search returning the entry gives 302 against 304 here, 148 against 151 in
+            // calcRootMeshVec and other registers in isRootToWayPoint.
+            const unknown031 *list = cell->unknown38 + mesh->unknown02;
+            int count = list->unknown00;
+            const unknown032 *entry = cell->unknown40 + list->unknown02;
+            for (int i = 0; i < count; i++, entry++) {
+              const unknown007 *pair = &resTable->unknown190.unknown10[entry->unknown02];
+              const unknown029 *connect = (entry->unknown00 & 1) == 0 ? &pair->unknown00[0] : &pair->unknown00[1];
+              if (connect->unknown00 == m_naviStMeshId[unknown52 + 1].unknown02 && connect->unknown01 == m_naviStMeshId[unknown52 + 1].unknown03 &&
+                  connect->unknown02 == m_naviStMeshId[unknown52 + 1].unknown00) {
+                coli.unknown7c = entry->unknown02;
+                unknown5c = entry->unknown02;
+                isSet = true;
+                break;
+              }
+            }
+          }
+          if (isSet) {
+            coli.unknown8b = 1;
+            coli.unknown70 = 3.0f;
+            coli.unknown7c = unknown5c;
+          }
+        }
+      }
+    } else {
+      const s16 connect = unknown5c;
+      const _NaviStMeshId *id = &m_naviStMeshId[unknown52];
+      if (unknown50 > unknown52 + 1) {
+        const unknown007 *pair = &resTable->unknown190.unknown10[connect];
+        const _NaviStMeshId *next = &m_naviStMeshId[unknown52 + 1];
+        if ((pair->unknown00[0].unknown00 == id->unknown02 && pair->unknown00[0].unknown01 == id->unknown03 && pair->unknown00[0].unknown02 == id->unknown00)
+                ? (pair->unknown00[1].unknown00 == next->unknown02 && pair->unknown00[1].unknown01 == next->unknown03 && pair->unknown00[1].unknown02 == next->unknown00)
+                : (pair->unknown00[1].unknown00 == id->unknown02 && pair->unknown00[1].unknown01 == id->unknown03 && pair->unknown00[1].unknown02 == id->unknown00 &&
+                   pair->unknown00[0].unknown00 == next->unknown02 && pair->unknown00[0].unknown01 == next->unknown03 && pair->unknown00[0].unknown02 == next->unknown00)) {
+          const _NaviStMeshId start = *next;
+          coli.unknown8a = 1;
+          coli.unknown3c = start;
+        } else {
+          const _NaviStMeshId start = *id;
+          coli.unknown8a = 1;
+          coli.unknown3c = start;
+        }
+        coli.unknown7c = connect;
+        coli.unknown8b = 1;
+        coli.unknown70 = 3.0f;
+      } else {
+        coli.unknown7c = connect;
+        coli.unknown3c = *id;
+        coli.unknown8a = 1;
+        coli.unknown8b = 1;
+        coli.unknown70 = 3.0f;
+      }
+    }
+  }
+  if (index == 0 && (flags & 8) != 0) {
+    coli.unknown38 = unknown100;
+    coli.unknown88 = 1;
+    if ((flags & 0x10) != 0) {
+      coli.unknown60 = mm::Vec3(unknown140, 0.0f, unknown144);
+      coli.unknown89 = 1;
+    }
+  }
+  if ((unknown28 & 2) != 0) {
+    if (coli.testOldMeshPointRay(&result, &param.unknown00, (unknown28 & (0x400 << index)) != 0)) {
+      return true;
+    }
+    result.unknown002();
+  }
+  return coli.testPointRadius(&result);
+}
+
+bool NvmshAcObjBase::seachWideAreaNaviMesh(NvmshColiResult &result, int index) {
+  const unknown027 &param = unknowna0[index];
+  result.unknown001(param.m_pos, param.m_height[0], param.m_height[1], param.m_radius, param.m_seachRadius);
+  result.unknown002();
+  NvmshUtilColi coli;
+  if ((unknown28 & 0x40000) != 0) {
+    if (index == 0) {
+      coli.unknown8b = 1;
+      coli.unknown70 = 3.0f;
+    } else {
+      coli.unknown84 = result.m_naviCalcResTbl->unknown148->unknown44;
+      coli.setAttr(true, 0x80);
+    }
+  }
+  if ((unknown28 & 2) != 0) {
+    if (coli.testWideAreaOldMeshPointRay(&result, &param.unknown00)) {
+      return true;
+    }
+    result.unknown002();
+    if (coli.testOldMeshPointRay(&result, &param.unknown00, (unknown28 & (0x400 << index)) != 0)) {
+      return true;
+    }
+    result.unknown002();
+  }
+  if (coli.testPointWideArea(&result)) {
+    return true;
+  }
+  result.unknown002();
+  return coli.testPointRadius(&result);
+}
+
 bool NvmshAcObjBase::seachNaviMesh(NvmshColiResult &result, const _NaviStMeshId &meshId, bool flag, const mm::Vec3 &position, f32 height1, f32 height2, f32 radius, f32 seachRadius) {
   result.unknown001(position, height1, height2, radius, seachRadius);
+  result.unknown002();
   NvmshUtilColi coli;
   if ((unknown28 & 2) != 0) {
     if (coli.testOldMeshPointRay(&result, &meshId, flag)) {
@@ -1050,10 +1173,7 @@ void NvmshAcObjBase::calcRootMeshVec(const _NaviCalcResTbl *resTable, const _Nav
       const unknown032 *entry = cell->unknown40 + list->unknown02;
       for (int i = 0; i < count; i++, entry++) {
         const unknown007 *pair = &resTable->unknown190.unknown10[entry->unknown02];
-        const unknown029 *connect = &pair->unknown00[0];
-        if ((entry->unknown00 & 1) != 0) {
-          connect = &pair->unknown00[1];
-        }
+        const unknown029 *connect = (entry->unknown00 & 1) == 0 ? &pair->unknown00[0] : &pair->unknown00[1];
         if (connect->unknown00 == m_naviStMeshId[unknown52 + 1].unknown02 && connect->unknown01 == m_naviStMeshId[unknown52 + 1].unknown03 &&
             connect->unknown02 == m_naviStMeshId[unknown52 + 1].unknown00) {
           const unknown016 *wayPoint = &resTable->unknown190.unknown08[entry->unknown02];

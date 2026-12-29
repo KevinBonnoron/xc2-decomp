@@ -22,6 +22,7 @@ bool NvmshAccUtil::testNaviColi(mm::Vec3 &position, const mm::Vec3 &target, floa
 bool NvmshAccUtil::testNaviColiRange(mm::Vec3 &position, const mm::Vec3 &target, float radius, float height, float range, int layer) {
   NvmshColiResult result;
   result.unknown001(target, height, range, radius, 0.0f);
+  result.unknown002();
   NvmshResMan *resMan = unknown00->unknown50;
   result.m_naviCalcResTbl = &resMan->m_naviCalcResTbl[layer];
   result.m_naviCalcResInfo = &resMan->m_naviCalcResInfo[static_cast<s16>(resMan->unknown16ec)];
@@ -60,6 +61,7 @@ int NvmshAccUtil::checkNaviFindPos(const mm::Vec3 &position, float height, float
   result.m_naviCalcResTbl = resTable;
   result.m_naviCalcResInfo = info;
   result.unknown001(position, height, range, radius, seachRadius);
+  result.unknown002();
   NvmshConectResult conect;
   NvmshUtilColi util;
   if (m_avoidAttr) {
@@ -70,6 +72,7 @@ int NvmshAccUtil::checkNaviFindPos(const mm::Vec3 &position, float height, float
   }
   conect.unknown24 = result.unknown70;
   result.unknown001(target, targetHeight, targetRange, targetRadius, targetSeachRadius);
+  result.unknown002();
   if (!util.testPointRadius(&result)) {
     return 5;
   }

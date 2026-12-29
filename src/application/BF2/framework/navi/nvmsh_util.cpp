@@ -1720,10 +1720,7 @@ int NvmshUtilSeach::stockFastResult(u32 *mask, const _NaviClcMeshId *start) {
             continue;
           }
           const unknown007 *element = &unknown10->unknown190.unknown10[link->unknown02];
-          const unknown029 *half = &element->unknown00[0];
-          if ((link->unknown00 & 1) != 0) {
-            half = &element->unknown00[1];
-          }
+          const unknown029 *half = (link->unknown00 & 1) == 0 ? &element->unknown00[0] : &element->unknown00[1];
           u16 target = half->unknown02;
           int x = half->unknown00 - static_cast<s16>(unknown20->unknown48);
           int y = half->unknown01 - (unknown20->unknown48 >> 16);
@@ -1856,10 +1853,7 @@ int NvmshUtilSeach::stockEndResult(u32 *mask, const _NaviClcMeshId *start, int i
             continue;
           }
           const unknown007 *element = &unknown10->unknown190.unknown10[link->unknown02];
-          const unknown029 *half = &element->unknown00[0];
-          if ((link->unknown00 & 1) != 0) {
-            half = &element->unknown00[1];
-          }
+          const unknown029 *half = (link->unknown00 & 1) == 0 ? &element->unknown00[0] : &element->unknown00[1];
           u16 target = half->unknown02;
           int x = half->unknown00 - static_cast<s16>(unknown20->unknown48);
           int y = half->unknown01 - (unknown20->unknown48 >> 16);

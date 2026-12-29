@@ -485,7 +485,7 @@ static void unknown004(NvmshResMan *resMan, int layer, const u8 *resource) {
   }
   resMan->m_naviCalcResTbl[layer].unknown13c = padding + size;
   _NaviCalcResTbl *table = &resMan->m_naviCalcResTbl[layer];
-  table->unknown148 = resource;
+  table->unknown148 = connect;
   table->unknown150 = reinterpret_cast<const u16 *>(resource + connect->unknown08);
   table->unknown158 = reinterpret_cast<const u16 *>(resource + connect->unknown10);
   table->unknown160 = reinterpret_cast<const unknown017 *>(resource + connect->unknown18);

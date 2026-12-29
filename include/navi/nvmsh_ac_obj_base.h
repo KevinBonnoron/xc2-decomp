@@ -271,6 +271,8 @@ static_assert(offsetof(_NaviCalcResInfo, unknown18) == 0x18, "");
 static_assert(offsetof(_NaviCalcResInfo, unknown20) == 0x20, "");
 static_assert(sizeof(_NaviCalcResInfo) == 0x40, "");
 
+struct unknown015;
+
 // Per-agent navigation calculation table. The 5x5 cell cache at 0x08 and the grid header at 0x1b8 are the members
 // checkChacheRoot reads; calcNaviInfoUpdate (0x71008efd94) fills the way point tables at 0x190. The offsets at 0x140,
 // 0x150, 0x158, 0x180 and 0x188 are visible in getGblConectId (0x71008ea564) and stay opaque here; calcConectInfoUpdate
@@ -285,7 +287,7 @@ struct _NaviCalcResTbl {
   u32 unknown13c;                   // Inferred role: byte size of the connect bit table rounded up to 32; original member name unknown.
   const NvmshResObj *unknown140;    // Inferred role: first data block of the cell holding the previous position, tested by resourceNaviUpdate (0x71008f01e4) and stored by calcNaviObjUpdate
                                     // (0x71008effa4); original member name unknown.
-  const u8 *unknown148;             // Inferred role: connect resource; original member name unknown.
+  const unknown015 *unknown148;     // Inferred role: header of the connect resource; original member name unknown.
   const u16 *unknown150;            // Inferred role: connect table of u16 values; original member name unknown.
   const u16 *unknown158;            // Inferred role: connect table of u16 values; original member name unknown.
   const unknown017 *unknown160;     // Inferred role: connect table, one entry per mesh; original member name unknown.
