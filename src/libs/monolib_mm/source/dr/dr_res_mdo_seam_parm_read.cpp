@@ -291,10 +291,9 @@ void DrResMdoSeamParmRead::setStockMpfInst(int index, DrResMdoSeamWrkMpf *work) 
   }
 }
 
-// The body of chkReadLv (1.0.0: 0x7100878c60), inlined into calcReadParms. Inline until its out-of-line copy matches: 53 instructions against 52, the level 1 result goes through w8 to the
-// `mov w0, w8` of the level 4 and 5 path (the game writes it to w0 at 0x7100878cec).
-inline bool DrResMdoSeamParmRead::chkReadLv(int level, f32) {
+bool DrResMdoSeamParmRead::chkReadLv(int level, f32) {
   int num = unknown5d0 + unknown5d2 + unknown5d4 + unknown5d6 + unknown5d8 + unknown5dc + unknown5de + unknown5e0;
+  bool result = false;
   if (level >= 3) {
     if (num != 0 || unknown5e2 != 0) {
       return true;
@@ -302,18 +301,17 @@ inline bool DrResMdoSeamParmRead::chkReadLv(int level, f32) {
     if (unknown5ec != 0xffff) {
       return true;
     }
-    bool result = false;
     if (level == 5) {
       result = unknown5f0 != 0xffff;
     } else if (level == 4) {
       result = unknown5f0 != 0xffff;
     }
-    return result;
+  } else if (level == 2) {
+    result = num != 0 || unknown5e2 != 0;
+  } else if (level == 1 && num != 0) {
+    result = true;
   }
-  if (level == 2) {
-    return num != 0 || unknown5e2 != 0;
-  }
-  return level == 1 && num != 0;
+  return result;
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
