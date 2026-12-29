@@ -28,17 +28,17 @@ public:
   f32 unknown14; // Role and original member name unknown.
 };
 
-// Layout evidence: the GfEnemyFieldMoveSpeed constructor (0x710034171c) stores the GfSpeedTween vtable and 0, 1, 0 and 0.5 in
-// the members at 0x08 to 0x14.
-class GfSpeedTween : public TGfTween<f32> {
+// GfEnemyFieldMoveSpeed (0x710034171c) initializes four floats. Its update advances a value by a rate, not a time by a delta.
+// Inheriting TGfTween<f32> aliases the destructor at vtable +0x10 to 0x7100343588; the game points to 0x7100343580.
+class GfSpeedTween {
 public:
-  GfSpeedTween() {
-    unknown08 = 0.0f;
-    unknown0c = 1.0f;
-    unknown10 = 0.0f;
-    unknown14 = 0.5f;
-  }
-  ~GfSpeedTween() override {}
+  GfSpeedTween() : unknown08(0.0f), unknown0c(1.0f), unknown10(0.0f), unknown14(0.5f) {}
+  virtual ~GfSpeedTween() {}
+
+  f32 unknown08; // Inferred role: start value; original member name unknown.
+  f32 unknown0c; // Inferred role: target value; original member name unknown.
+  f32 unknown10; // Inferred role: current value; original member name unknown.
+  f32 unknown14; // Inferred role: rate of change; original member name unknown.
 };
 
 static_assert(offsetof(GfSpeedTween, unknown08) == 0x08, "");

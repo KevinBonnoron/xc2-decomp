@@ -8,4 +8,3 @@
 # `check --write-data-baseline` rewrites this file from the report: it drops the fixed lines, adds the new ones with
 # an empty reason and keeps the other reasons. Every line needs a reason, reviewed like a code change.
 
-DATA _ZTVN2gf12GfSpeedTweenE +0x10  # weak destructor: our slot at +0x10 points to TGfTween<float>::~TGfTween, the game's to GfSpeedTween::~GfSpeedTween
