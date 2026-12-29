@@ -4439,6 +4439,31 @@ bool BattleCharacter::IsEnableBattleFace() const { return m_player; }
 
 void BattleCharacter::NotifyHateElse() { SetBladeSupportCondition(BLADE_SUPPORT_CONDITION_HATE_ELSE); }
 
+void BattleCharacter::SetBladeSupportCondition(int condition) {
+  if (!IsDriver() || !unknownf8d_1) {
+    return;
+  }
+  const CharacterParameter *parameter = GetCharacterParameterConst(true);
+  if (parameter == nullptr || parameter->unknown5df_6 || parameter->IsBuff(14)) {
+    return;
+  }
+
+  gf::GF_OBJ_HANDLE *buddyHandle = parameter->unknown10;
+  BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(buddyHandle);
+  if (buddy == nullptr || buddy->unknown11a8[condition] > 0.0f) {
+    return;
+  }
+  int byte = condition >> 3;
+  int bit = condition & 7;
+  if ((buddy->unknown11e0[byte] & (1 << bit)) != 0 || parameter->IsBuff(condition + 1)) {
+    return;
+  }
+
+  buddy->unknown11e0[byte] |= 1 << bit;
+  u32 interval = static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_BUFF), "Interval", condition + 1, 2));
+  buddy->unknown11a8[condition] = interval * (1.0f / 30.0f);
+}
+
 void BattleCharacter::ActionCommandEndIdle() {}
 
 void BattleCharacter::ActionCommandPutOutWeapon(const ActionCommand *, ActionCommand::COMMAND_TYPE) {}
