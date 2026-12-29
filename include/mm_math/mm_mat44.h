@@ -374,6 +374,13 @@ struct alignas(16) Mat44 {
     rows[3][3] = 1.0f;
   }
 
+  // Inferred helper: the translation matrix of a point, returned by value; original name unknown.
+  static Mat44 unknown036(const Vec3 &position) {
+    Mat44 matrix;
+    matrix.unknown007(position);
+    return matrix;
+  }
+
   // Inferred helper: scale matrix (the three scales on the diagonal, no translation); original name unknown.
   // Evidence: the first stores of anm::TransformUtil::calcMatrix (1.0.0: 0x710096310c) and of mm::PrimBase::getMat (0x710073b690), where the vector is taken by value.
   void unknown010(f32 scaleX, f32 scaleY, f32 scaleZ) { unknown010(Vec3(scaleX, scaleY, scaleZ)); }

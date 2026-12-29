@@ -1356,16 +1356,6 @@ u32 GfDataBlade::getSetDriver(u32 blade) {
 
 bool GfDataBlade::isDummyBlade(u32 blade) { return (blade == BLADE_DUMMY_UNKNOWN_1012 || blade == BLADE_DUMMY_UNKNOWN_1013) || blade == BLADE_DUMMY_UNKNOWN_1073; }
 
-namespace {
-void unknown046(u32 driver, mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> &equipped); // Defined in gf_data_driver.cpp, later in the unit.
-} // namespace
-
-// Inferred role: equips a driver from the reserver blades; original name unknown.
-static inline void unknown051(u32 driver) {
-  mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> equipped;
-  unknown046(driver, equipped);
-}
-
 // Inferred role: equips the dummy blade of a driver that has one; original name unknown.
 static inline void unknown052(u32 driver) {
   u32 blade = GfDataDriver::getDummyBlade(driver);
@@ -1404,7 +1394,7 @@ bool GfDataBlade::setActivateUnuse(u32 blade) {
   if (GfDataDriver::unsetBlade(blade)) {
     DataParamAcc paramAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
     if (paramAcc.getBladeSet(false) < 0) {
-      unknown051(driver);
+      GfDataDriver::equipDriverBladeFromReserverBlade(driver);
     }
     if (paramAcc.getBladeSet(false) < 0) {
       // The game runs the whole block twice (two constants -1, one per block).

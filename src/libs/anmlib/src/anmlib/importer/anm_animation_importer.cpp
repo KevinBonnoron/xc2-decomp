@@ -62,12 +62,6 @@ Binding *AnimationImporter::import(void *data) {
 
 bool AnimationImporter::restore(void *data) { return bin::BinaryResolver::restore(data); }
 
-// Inferred helper: points the array at the elements; original name unknown.
-template <typename T> static inline void unknown016(Array<T> &array, T *elements, u32 size) {
-  array.m_pElements = elements;
-  array.m_size = size;
-}
-
 // Inferred helper: reads the number in the text of a child element; original name unknown.
 static inline int unknown017(XmlInterface &xml, const ElementHandle &parent, const char *name) {
   ElementHandle element = xml.getFirstChildElement(parent, name);
@@ -112,7 +106,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
       if (strcmp(name, "index_table_count") == 0) {
         u32 num = atoi(xml.getText(hChild));
         s16 *indexTable = static_cast<s16 *>(allocator->allocate(num * sizeof(s16), 4));
-        unknown016(binding->m_indexTable, indexTable, num);
+        binding->m_indexTable.unknown002(indexTable, num);
         binding->unknown40.push_back(indexTable);
       } else if (strcmp(name, "index_table") == 0) {
         ElementHandle hImpl = xml.getFirstChildElement(hChild);
@@ -126,7 +120,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
       } else if (strcmp(name, "extra_trucks_binding_count") == 0) {
         u32 num = atoi(xml.getText(hChild));
         ExtraBinding *extraBindings = static_cast<ExtraBinding *>(allocator->allocate(num * sizeof(ExtraBinding), alignof(ExtraBinding)));
-        unknown016(binding->unknown30, extraBindings, num);
+        binding->unknown30.unknown002(extraBindings, num);
         binding->unknown40.push_back(extraBindings);
         new (extraBindings) ExtraBinding[num];
       }
@@ -176,10 +170,10 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
     } else if (strcmp(name, "anotetion_array") == 0) {
       u32 num = unknown017(xml, hChild, "annotetion_count");
       if (num == 0) {
-        unknown016<Annotetion>(animation->unknown30, nullptr, 0);
+        animation->unknown30.unknown002(nullptr, 0);
       } else {
         Annotetion *annotations = static_cast<Annotetion *>(allocator->allocate(num * sizeof(Annotetion), alignof(Annotetion)));
-        unknown016(animation->unknown30, annotations, num);
+        animation->unknown30.unknown002(annotations, num);
         dynamicAnimation->unknown50.push_back(annotations);
       }
     } else if (strcmp(name, "annotetions") == 0) {
@@ -221,7 +215,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
       }
       u32 num = unknown017(xml, hChild, "extract_datas_count");
       mm::Vec4 *keys = static_cast<mm::Vec4 *>(allocator->allocate(num * sizeof(mm::Vec4), alignof(mm::Vec4)));
-      unknown016(locomotion->unknown18, keys, num);
+      locomotion->unknown18.unknown002(keys, num);
       dynamicAnimation->unknown50.push_back(keys);
       {
         ElementHandle hData = xml.getFirstChildElement(hChild, "extract_datas");
@@ -242,7 +236,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
       ElementHandle hCount = xml.getFirstChildElement(hAnimation, "transform_count");
       u32 num = atoi(xml.getText(hCount));
       QsTransform *transforms = static_cast<QsTransform *>(allocator->allocate(num * sizeof(QsTransform), alignof(QsTransform)));
-      unknown016(static_cast<UncompressAnimation *>(animation)->unknown48, transforms, num);
+      static_cast<UncompressAnimation *>(animation)->unknown48.unknown002(transforms, num);
       dynamicAnimation->unknown50.push_back(transforms);
       ElementHandle hImpl = xml.getFirstChildElement(hChild);
       const char *text = xml.getText(hImpl);
@@ -267,7 +261,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
       ElementHandle hCount = xml.getFirstChildElement(hAnimation, "transform_count");
       u32 num = atoi(xml.getText(hCount));
       unknown004 *bones = static_cast<unknown004 *>(allocator->allocate(num * sizeof(unknown004), alignof(unknown004)));
-      unknown016(static_cast<CubicAnimation *>(animation)->unknown48, bones, num);
+      static_cast<CubicAnimation *>(animation)->unknown48.unknown002(bones, num);
       dynamicAnimation->unknown50.push_back(bones);
       ElementHandle hName = xml.getFirstChildElement(hChild);
       ElementHandle hData = xml.getNextSiblingElement(hChild);
@@ -278,7 +272,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
           hName = xml.getNextSiblingElement(hName);
           u32 count = atoi(xml.getText(hName));
           Cubic3Curve *curves = static_cast<Cubic3Curve *>(allocator->allocate(count * sizeof(Cubic3Curve), alignof(Cubic3Curve)));
-          unknown016(bone.unknown00, curves, count);
+          bone.unknown00.unknown002(curves, count);
           dynamicAnimation->unknown50.push_back(curves);
           ElementHandle hCurves = xml.getFirstChildElement(hData, dataName);
           ElementHandle hImpl = xml.getFirstChildElement(hCurves);
@@ -308,7 +302,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
           hName = xml.getNextSiblingElement(hName);
           u32 count = atoi(xml.getText(hName));
           Cubic4Curve *curves = static_cast<Cubic4Curve *>(allocator->allocate(count * sizeof(Cubic4Curve), alignof(Cubic4Curve)));
-          unknown016(bone.unknown10, curves, count);
+          bone.unknown10.unknown002(curves, count);
           dynamicAnimation->unknown50.push_back(curves);
           ElementHandle hCurves = xml.getFirstChildElement(hData, dataName);
           ElementHandle hImpl = xml.getFirstChildElement(hCurves);
@@ -342,7 +336,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
           hName = xml.getNextSiblingElement(hName);
           u32 count = atoi(xml.getText(hName));
           Cubic3Curve *curves = static_cast<Cubic3Curve *>(allocator->allocate(count * sizeof(Cubic3Curve), alignof(Cubic3Curve)));
-          unknown016(bone.unknown20, curves, count);
+          bone.unknown20.unknown002(curves, count);
           dynamicAnimation->unknown50.push_back(curves);
           ElementHandle hCurves = xml.getFirstChildElement(hData, dataName);
           ElementHandle hImpl = xml.getFirstChildElement(hCurves);
@@ -380,7 +374,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
   dynamicAnimation->unknown24 = animation->unknown24;
   dynamicAnimation->unknown28 = animation->unknown28;
   dynamicAnimation->unknown2c = animation->unknown2c;
-  unknown016(dynamicAnimation->unknown30, animation->unknown30.m_pElements, animation->unknown30.size());
+  dynamicAnimation->unknown30.unknown002(animation->unknown30.m_pElements, animation->unknown30.size());
 
   if (binding->unknown30.size() != 0) {
     ElementHandle hArray = xml.getFirstChildElement(hRoot, "extra_trucks_binding_array");
@@ -392,7 +386,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
         u32 num = atoi(xml.getText(hCount));
         if (num != 0) {
           s16 *indexTable = static_cast<s16 *>(allocator->allocate(num * sizeof(s16), alignof(s16)));
-          unknown016(extraBinding.unknown08, indexTable, num);
+          extraBinding.unknown08.unknown002(indexTable, num);
           binding->unknown40.push_back(indexTable);
         }
       } else if (strncmp(name, "extra_truck_index_", 18) == 0) {
@@ -419,7 +413,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
           truck->unknown12 = 0;
           f32 *values = static_cast<f32 *>(allocator->allocate(num * sizeof(f32), alignof(f32)));
           binding->unknown40.push_back(values);
-          unknown016(truck->unknown18, values, num);
+          truck->unknown18.unknown002(values, num);
           ElementHandle hImpl = xml.getFirstChildElement(hData, "impl");
           const char *text = xml.getText(hImpl);
           mm::mtl::Vector<mm::mtl::FixStr<32>> array(allocator);
@@ -438,7 +432,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
           truck->unknown12 = 0;
           Array<CubicCurve> *curveArrays = static_cast<Array<CubicCurve> *>(allocator->allocate(num * sizeof(Array<CubicCurve>), alignof(Array<CubicCurve>)));
           binding->unknown40.push_back(curveArrays);
-          unknown016(truck->unknown18, curveArrays, num);
+          truck->unknown18.unknown002(curveArrays, num);
 
           dataName = "cubic_truck_data_";
           dataName += name + 12;
@@ -448,7 +442,7 @@ Binding *AnimationImporter::importXML(const char *path, XmlInterface &xml, mm::m
             u32 count = atoi(xml.getText(hCurveCount));
             CubicCurve *curves = static_cast<CubicCurve *>(allocator->allocate(count * sizeof(CubicCurve), alignof(CubicCurve)));
             binding->unknown40.push_back(curves);
-            unknown016(truck->unknown18[i], curves, count);
+            truck->unknown18[i].unknown002(curves, count);
           }
 
           for (u32 i = 0; i < num; i++) {

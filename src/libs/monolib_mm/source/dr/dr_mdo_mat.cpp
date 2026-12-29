@@ -1461,14 +1461,6 @@ void DrMdoMat::matCall_WaterFog(const MdsMatInfoHeader *header, int valueIndex, 
   value[9] = mm::clamp(fog, 0.0f, 1.0f);
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: the translation matrix of a point, returned by value. User: matCall_FurShader (0x710082a984). Filled in the body it gives 43 differing rows of 256.
-static inline mm::Mat44 makeTranslationMatrix(const mm::Vec3 &position) {
-  mm::Mat44 matrix;
-  matrix.unknown007(position);
-  return matrix;
-}
-
 void DrMdoMat::matCall_FurShader(const MdsMatInfoHeader *header, int valueIndex, int matIndex) {
   f32 *value = unknown30->unknownf8 + (header->unknown40 + valueIndex);
   unknown007 *furShader = unknown30->unknown138;
@@ -1491,7 +1483,7 @@ void DrMdoMat::matCall_FurShader(const MdsMatInfoHeader *header, int valueIndex,
     mm::Vec3 scale(sqrtf(m_matrix.rows[0][0] * m_matrix.rows[0][0] + m_matrix.rows[0][1] * m_matrix.rows[0][1] + m_matrix.rows[0][2] * m_matrix.rows[0][2]),
                    sqrtf(m_matrix.rows[1][0] * m_matrix.rows[1][0] + m_matrix.rows[1][1] * m_matrix.rows[1][1] + m_matrix.rows[1][2] * m_matrix.rows[1][2]),
                    sqrtf(m_matrix.rows[2][0] * m_matrix.rows[2][0] + m_matrix.rows[2][1] * m_matrix.rows[2][1] + m_matrix.rows[2][2] * m_matrix.rows[2][2]));
-    mm::Mat44 matrix = makeTranslationMatrix(mm::Vec3::zero);
+    mm::Mat44 matrix = mm::Mat44::unknown036(mm::Vec3::zero);
     matrix.unknown012();
     mm::Vec3 direction = mm::unknown019(matrix, length);
     value[0] = direction.x;

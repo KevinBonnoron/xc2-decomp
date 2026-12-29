@@ -13879,18 +13879,6 @@ void BattleCharacter::SetAction(ACTION_ID actionId, bool isForce, bool, int valu
   }
 }
 
-// Inferred role: turns to the position of an object and keeps the turn of the animation move; original name unknown.
-static inline void unknown052(BattleCharacter *character, gf::GF_OBJ_HANDLE *handle) {
-  mm::Vec3 position;
-  if (Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION)) {
-    character->unknownf8c_5 = false;
-    mm::Vec3 direction;
-    if (Misc::CalcDirectionXZ(character->unknown10, position, direction)) {
-      character->TurnDirection(direction, false, true);
-    }
-  }
-}
-
 // Inferred role: turns to the other one of a driver and blade pair; original name unknown.
 static inline void unknown053(BattleCharacter *character, gf::GF_OBJ_HANDLE *handle) {
   mm::Vec3 position;
@@ -14831,7 +14819,7 @@ void BattleCharacter::ActionSpAttack() {
         }
       }
 
-      unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+      unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
       if (m_player && unknowncc8 == 1) {
         const CharacterParameter *parameter = GetCharacterParameterConst(true);
         if (parameter != nullptr) {
@@ -14872,7 +14860,7 @@ void BattleCharacter::ActionSpAttack() {
           RegisterAlphaAnimation(static_cast<ALPHA_PROC_ID>(6), 0.0f, 4.0f / 30.0f, false);
         }
       } else {
-        unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+        unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
         SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_2, 0, true, true);
         unknown066(true, true);
         DispBladeLine(true, 1.5f);
@@ -15065,7 +15053,7 @@ void BattleCharacter::ActionSpAttack() {
       phase = 7;
       break;
     }
-    unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+    unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
     SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_0, 1, true, true);
@@ -15076,7 +15064,7 @@ void BattleCharacter::ActionSpAttack() {
     break;
   }
   case 9: {
-    unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+    unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
     SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_0, 2, true, true);
@@ -15100,7 +15088,7 @@ void BattleCharacter::ActionSpAttack() {
       phase = 10;
       break;
     }
-    unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+    unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
     FinalizeArtsEffect(true);
     ResetCollisionPriority();
     ARTS_DATA arts;
@@ -15116,7 +15104,7 @@ void BattleCharacter::ActionSpAttack() {
     return;
   }
   case 12: {
-    unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+    unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
     SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_2, 1, true, true);
@@ -15141,7 +15129,7 @@ void BattleCharacter::ActionSpAttack() {
       phase = 13;
       break;
     }
-    unknown052(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
+    unknown049(this, unknown128 != gf::unknown020 ? unknown128 : unknown120);
     ARTS_DATA arts;
     GetSlotArtsData(arts, slot, false, -1);
     SetAnimation(ANIM_ID_C_DEATHBLOW, false, arts.unknownb8_3.unknown24_2, 2, true, true);

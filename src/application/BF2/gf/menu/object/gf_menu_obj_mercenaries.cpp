@@ -46,16 +46,10 @@ namespace gf {
 // Inferred role: mission adapter type of each condition type; original name unknown.
 static const u32 unknown001[4] = {21, 19, 21, 21};
 
-// Inferred role: sends the open event to a layer of a screen; original name unknown.
-static void unknown002(u32 handle, const char *layer) {
+// Inferred role: sends an event, the open or the close one, to a layer of a screen; original name unknown.
+static void unknown002(u32 handle, const char *layer, u16 type) {
   ui::UIObjectAcc root(handle);
-  unknown164(root.searchChild(layer), GfMenuTypes::unknown003_33);
-}
-
-// Inferred role: sends the close event to a layer of a screen; original name unknown.
-static void unknown003(u32 handle, const char *layer) {
-  ui::UIObjectAcc root(handle);
-  unknown164(root.searchChild(layer), GfMenuTypes::unknown003_34);
+  unknown164(root.searchChild(layer), type);
 }
 
 GfMenuObjMercenaries::GfMenuObjMercenaries(u32 handle)
@@ -659,11 +653,11 @@ void GfMenuObjMercenaries::MainListener::reciveEvent(const ui::EventData &event,
     u32 team = GfMenuReference::getReferenceTeamID();
     GfMenuReference::setReferenceMissionID(mission);
     if (GfMenuReference::getReferenceTeamID() == 0) {
-      unknown002(handle, "LAY_mission");
+      unknown002(handle, "LAY_mission", GfMenuTypes::unknown003_33);
     } else if (!isInvokeFieldSkill(mission, team)) {
-      unknown002(handle, "LAY_form");
+      unknown002(handle, "LAY_form", GfMenuTypes::unknown003_33);
     } else {
-      unknown002(handle, "LAY_fs_activate");
+      unknown002(handle, "LAY_fs_activate", GfMenuTypes::unknown003_33);
     }
     break;
   }
@@ -681,13 +675,13 @@ void GfMenuObjMercenaries::MainListener::reciveEvent(const ui::EventData &event,
     while (true) {
       if (team > GfDataMercenaries::getTeamNum()) {
         updateTeamList(m_menuObjMercenaries->m_menuTeamList);
-        unknown002(m_menuObjMercenaries->unknown18, "LAY_location");
+        unknown002(m_menuObjMercenaries->unknown18, "LAY_location", GfMenuTypes::unknown003_33);
         break;
       }
       if (GfDataMercenaries::isTeamStateReward(team)) {
         GfMenuReference::setReferenceMissionID(GfDataMercenaries::getTeamMission(team));
         GfMenuReference::setReferenceTeamID(team);
-        unknown002(m_menuObjMercenaries->unknown18, "LAY_reward");
+        unknown002(m_menuObjMercenaries->unknown18, "LAY_reward", GfMenuTypes::unknown003_33);
         break;
       }
       team++;
@@ -738,7 +732,7 @@ void GfMenuObjMercenaries::LocationListener::reciveEvent(const ui::EventData &ev
     break;
   case 8:
     if (event.unknown0c == 1) {
-      unknown003(m_menuObjMercenaries->unknown18, "LAY_location");
+      unknown002(m_menuObjMercenaries->unknown18, "LAY_location", GfMenuTypes::unknown003_34);
       ui::UIObjectAcc owner(m_menuObjMercenaries->unknown18);
       unknown163(owner.searchChild("LAY_mission"), GfMenuTypes::unknown003_33, 0);
     } else if (event.unknown0c == 2) {
@@ -760,13 +754,13 @@ void GfMenuObjMercenaries::LocationListener::reciveEvent(const ui::EventData &ev
     }
     GfMenuObject::enableInput(handle);
     acc.setDisp(true);
-    unknown002(m_menuObjMercenaries->unknown18, "LAY_loc_select");
+    unknown002(m_menuObjMercenaries->unknown18, "LAY_loc_select", GfMenuTypes::unknown003_33);
     setFadeIn(handle);
     GfMenuObjOperationInfo::open(handle, acc.searchChild("LAY_mis_select"), 0, 0);
     break;
   }
   case GfMenuTypes::unknown003_34: {
-    unknown003(m_menuObjMercenaries->unknown18, "LAY_loc_select");
+    unknown002(m_menuObjMercenaries->unknown18, "LAY_loc_select", GfMenuTypes::unknown003_34);
     GfMenuObject::disableInput(handle);
     setFadeOut(handle);
     break;
@@ -845,7 +839,7 @@ void GfMenuObjMercenaries::MissionFieldSkillListener::reciveEvent(const ui::Even
       ui::UIObjectAcc owner(m_menuObjMercenaries->unknown18);
       ui::UIObjectAcc mission(owner.searchChild("LAY_mission"));
       mission.setAlpha(0.0f);
-      unknown002(m_menuObjMercenaries->unknown18, "LAY_form");
+      unknown002(m_menuObjMercenaries->unknown18, "LAY_form", GfMenuTypes::unknown003_33);
       int ctrl = GfMenuObjUtil::setCommonFadeOut(handle, 6, 0);
       GfMenuObject::hookCtrlEvent(handle, ctrl);
       GfMenuObject::disableInput(handle);
@@ -885,14 +879,14 @@ void GfMenuObjMercenaries::MissionListener::reciveEvent(const ui::EventData &eve
     break;
   case GfMenuTypes::unknown003_33: {
     acc.setDisp(true);
-    unknown002(m_menuObjMercenaries->unknown18, "LAY_mis_list");
+    unknown002(m_menuObjMercenaries->unknown18, "LAY_mis_list", GfMenuTypes::unknown003_33);
     unknown163(acc.searchChild("LAY_mis_select"), GfMenuTypes::unknown003_33, 0);
     int ctrl = GfMenuObjUtil::setCommonFadeIn(handle, 5, 0);
     GfMenuObject::hookCtrlEvent(handle, ctrl);
     break;
   }
   case GfMenuTypes::unknown003_34: {
-    unknown003(m_menuObjMercenaries->unknown18, "LAY_mis_list");
+    unknown002(m_menuObjMercenaries->unknown18, "LAY_mis_list", GfMenuTypes::unknown003_34);
     unknown163(acc.searchChild("LAY_mis_select"), GfMenuTypes::unknown003_34, 0);
     int ctrl = GfMenuObjUtil::setCommonFadeOut(handle, 6, 0);
     GfMenuObject::hookCtrlEvent(handle, ctrl);
@@ -943,7 +937,7 @@ void GfMenuObjMercenaries::MissionDetailListener::reciveEvent(const ui::EventDat
         m_menuObjMercenaries->unknown388 = 0x22;
       } else if (m_menuObjMercenaries->unknown380->unknown0c == 3) {
         openMissionBladeSet(m_menuObjMercenaries, handle);
-        unknown003(handle, "LAY_mission");
+        unknown002(handle, "LAY_mission", GfMenuTypes::unknown003_34);
         setFadeOut(handle);
         break;
       } else {
@@ -1150,13 +1144,13 @@ void GfMenuObjMercenaries::MissionListListener::reciveEvent(const ui::EventData 
     switch (event.unknown0c) {
     case 1:
       if (m_menuObjMercenaries->m_menuMissionList->getSize() != 0) {
-        unknown002(m_menuObjMercenaries->unknown18, "LAY_mis_detail");
+        unknown002(m_menuObjMercenaries->unknown18, "LAY_mis_detail", GfMenuTypes::unknown003_33);
         GfDataMercenaries::clearNewMission(GfMenuReference::getReferenceMissionID());
         GfMenuObject::disableInput(handle);
       }
       break;
     case 2: {
-      unknown003(m_menuObjMercenaries->unknown18, "LAY_mission");
+      unknown002(m_menuObjMercenaries->unknown18, "LAY_mission", GfMenuTypes::unknown003_34);
       {
         ui::UIObjectAcc owner(m_menuObjMercenaries->unknown18);
         unknown163(owner.searchChild("LAY_location"), GfMenuTypes::unknown003_33, 0);
@@ -1252,7 +1246,7 @@ void GfMenuObjMercenaries::LaunchListener::reciveEvent(const ui::EventData &even
       u16 result = event.unknown10_u16;
       GfMenuReference::getReferenceMissionID();
       if (result == 0 && m_menuObjMercenaries->unknown388 == 0x25) {
-        unknown002(m_menuObjMercenaries->unknown18, "LAY_mission");
+        unknown002(m_menuObjMercenaries->unknown18, "LAY_mission", GfMenuTypes::unknown003_33);
         int ctrl = GfMenuObjUtil::setCommonFadeOut(handle, 6, 0);
         GfMenuObject::hookCtrlEvent(handle, ctrl);
         GfMenuObject::disableInput(handle);

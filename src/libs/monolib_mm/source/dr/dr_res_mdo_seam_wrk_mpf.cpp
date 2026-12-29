@@ -25,13 +25,6 @@ struct Vec3NA;
 
 namespace ml {
 
-namespace {
-
-// Inferred helper: the address at a byte offset of a work block; original name unknown.
-template <class T> inline T *unknown531(void *base, int offset) { return static_cast<T *>(static_cast<void *>(static_cast<u8 *>(base) + offset)); }
-
-} // namespace
-
 f32 DrResMdoSeamWrkMpf::SEAM_MPFMAP_READ_CHECK = 60.0f;
 
 DrResMdoSeamWrkMpf::DrResMdoSeamWrkMpf()
@@ -119,14 +112,14 @@ void DrResMdoSeamWrkMpf::setupWork(MdoWrkMatRes *matRes, mtl::ALLOC_HANDLE handl
     m_drMdoCtlMpfAuto->setupAutoMpf(data, data + mpf->unknown1c, static_cast<u8 *>(unknown78) + offset);
     if (reinterpret_cast<const MdsMpfAutoHead *>(data + mpf->unknown1c)->unknown5c != 0) {
       offset += autoSize;
-      unknowna8 = unknown531<_wkMpfAutoBuff>(unknown78, offset);
-      unknownb0 = unknown531<_wkMpfAutoBuff *>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10);
-      unknownb8 = unknown531<DrResMdoSeamMemObj *>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10);
-      unknown98 = unknown531<u16>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10 + sizeof(DrResMdoSeamMemObj *) * 10);
+      unknowna8 = unknown763<_wkMpfAutoBuff>(unknown78, offset);
+      unknownb0 = unknown763<_wkMpfAutoBuff *>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10);
+      unknownb8 = unknown763<DrResMdoSeamMemObj *>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10);
+      unknown98 = unknown763<u16>(unknown78, offset + sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10 + sizeof(DrResMdoSeamMemObj *) * 10);
       offset += sizeof(_wkMpfAutoBuff) * 10 + sizeof(_wkMpfAutoBuff *) * 10 + sizeof(DrResMdoSeamMemObj *) * 10 + sizeof(u16) * 10;
       offset = unknown990<32>(offset);
-      unknown88 = unknown531<u32>(unknown78, offset);
-      unknown90 = unknown531<u32>(unknown78, offset + unknowna0);
+      unknown88 = unknown763<u32>(unknown78, offset);
+      unknown90 = unknown763<u32>(unknown78, offset + unknowna0);
       memset(unknown88, 0, unknowna0);
       m_drMdoCtlMpfAuto->unknown6c |= 0x40;
       unknown5c |= 2;

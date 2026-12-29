@@ -32,20 +32,14 @@ static inline void unknown002(const char *&result, const char *string, mm::mtl::
   dynamics->unknown28.push_back(buffer);
 }
 
-// Inferred helper: points the array at the elements; original name unknown.
-template <typename T> static inline void unknown004(anm::Array<T> &array, T *elements, u32 size) {
-  array.m_pElements = elements;
-  array.m_size = size;
-}
-
 // Inferred helper: hands the elements of a vector to the resource; original name unknown.
 template <typename T> static inline void unknown005(anm::Array<T> &array, mm::mtl::Vector<T> &vector, mm::mtl::IAllocator *allocator, DynamicResDynamics *dynamics) {
   u32 num = vector.size();
   if (num == 0) {
-    unknown004<T>(array, nullptr, 0);
+    array.unknown002(nullptr, 0);
   } else {
     T *elements = static_cast<T *>(allocator->allocate(num * sizeof(T), alignof(T)));
-    unknown004(array, elements, num);
+    array.unknown002(elements, num);
     dynamics->unknown28.push_back(elements);
     std::copy(vector.begin(), vector.end(), array.begin());
   }
@@ -79,10 +73,10 @@ DynamicResDynamics *DynamicsImporter::importXML(const char *path, anm::XmlInterf
       }
       u32 num = spheres.size();
       if (num == 0) {
-        unknown004<ResCollisionShpere>(dynamics->unknown18->unknown00, nullptr, 0);
+        dynamics->unknown18->unknown00.unknown002(nullptr, 0);
       } else {
         ResCollisionShpere *elements = static_cast<ResCollisionShpere *>(allocator->allocate(num * sizeof(ResCollisionShpere), alignof(ResCollisionShpere)));
-        unknown004(dynamics->unknown18->unknown00, elements, num);
+        dynamics->unknown18->unknown00.unknown002(elements, num);
         dynamics->unknown28.push_back(elements);
         std::copy(spheres.begin(), spheres.end(), dynamics->unknown18->unknown00.begin());
       }
@@ -99,10 +93,10 @@ DynamicResDynamics *DynamicsImporter::importXML(const char *path, anm::XmlInterf
       }
       u32 num = capsules.size();
       if (num == 0) {
-        unknown004<ResCollisionCapsule>(dynamics->unknown18->unknown10, nullptr, 0);
+        dynamics->unknown18->unknown10.unknown002(nullptr, 0);
       } else {
         ResCollisionCapsule *elements = static_cast<ResCollisionCapsule *>(allocator->allocate(num * sizeof(ResCollisionCapsule), alignof(ResCollisionCapsule)));
-        unknown004(dynamics->unknown18->unknown10, elements, num);
+        dynamics->unknown18->unknown10.unknown002(elements, num);
         dynamics->unknown28.push_back(elements);
         std::copy(capsules.begin(), capsules.end(), dynamics->unknown18->unknown10.begin());
       }
@@ -117,10 +111,10 @@ DynamicResDynamics *DynamicsImporter::importXML(const char *path, anm::XmlInterf
       }
       u32 num = planes.size();
       if (num == 0) {
-        unknown004<ResCollisionPlane>(dynamics->unknown18->unknown20, nullptr, 0);
+        dynamics->unknown18->unknown20.unknown002(nullptr, 0);
       } else {
         ResCollisionPlane *elements = static_cast<ResCollisionPlane *>(allocator->allocate(num * sizeof(ResCollisionPlane), alignof(ResCollisionPlane)));
-        unknown004(dynamics->unknown18->unknown20, elements, num);
+        dynamics->unknown18->unknown20.unknown002(elements, num);
         dynamics->unknown28.push_back(elements);
         std::copy(planes.begin(), planes.end(), dynamics->unknown18->unknown20.begin());
       }
@@ -210,10 +204,10 @@ DynamicResDynamics *DynamicsImporter::importXML(const char *path, anm::XmlInterf
     }
     u32 num = solvers.size();
     if (num == 0) {
-      unknown004<ResSolver>((*dynamics->unknown20), nullptr, 0);
+      dynamics->unknown20->unknown002(nullptr, 0);
     } else {
       ResSolver *elements = static_cast<ResSolver *>(allocator->allocate(num * sizeof(ResSolver), alignof(ResSolver)));
-      unknown004((*dynamics->unknown20), elements, num);
+      dynamics->unknown20->unknown002(elements, num);
       dynamics->unknown28.push_back(elements);
       std::copy(solvers.begin(), solvers.end(), (*dynamics->unknown20).begin());
     }

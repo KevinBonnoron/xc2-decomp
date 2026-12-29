@@ -45,6 +45,12 @@ public:
     return m_pElements[index];
   }
 
+  // Inferred role: points the array at the elements; original name unknown.
+  void unknown002(T *elements, u32 size) {
+    m_pElements = elements;
+    m_size = size;
+  }
+
   T *m_pElements;
   u32 m_size;
 };

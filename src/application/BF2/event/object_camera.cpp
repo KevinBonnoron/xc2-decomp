@@ -179,13 +179,6 @@ mm::Vec3 ObjectCamera::calcRot() const {
   return rot;
 }
 
-// Inferred helper: translation matrix of a key position; original name unknown. Evidence: inlined in ObjectCamera::OnManiStartPos and OnManiStartTar (1.0.0: 0x710011515c, 0x7100115a7c).
-static mm::Mat44 unknown037(const mm::Vec3 &pos) {
-  mm::Mat44 mat;
-  mat.unknown007(pos);
-  return mat;
-}
-
 bool ObjectCamera::OnManiStartPos(IManiCallback::StartParam &param) {
   if (mm::mtl::Singleton<SeqManager>::getPtr()->unknown001().unknown54 >= 3) {
     return false;
@@ -203,7 +196,7 @@ bool ObjectCamera::OnManiStartPos(IManiCallback::StartParam &param) {
   mm::Mat44 original = unknowna0[unknown4e0].calcOrigMat();
   mm::Mat44 inverse;
   inverse.unknown014(original);
-  mm::Mat44 current = unknown037(unknowna0[unknown4e0].getPos());
+  mm::Mat44 current = mm::Mat44::unknown036(unknowna0[unknown4e0].getPos());
   mm::Mat44 relative = current * inverse;
   param.unknown00 = original;
   param.unknown40 = relative;
@@ -246,7 +239,7 @@ bool ObjectCamera::OnManiStartTar(IManiCallback::StartParam &param) {
   mm::Mat44 original = unknown2d0[unknown4e4].calcOrigMat();
   mm::Mat44 inverse;
   inverse.unknown014(original);
-  mm::Mat44 current = unknown037(unknown2d0[unknown4e4].calcTar(unknowna0[unknown4e0].calcPos()));
+  mm::Mat44 current = mm::Mat44::unknown036(unknown2d0[unknown4e4].calcTar(unknowna0[unknown4e0].calcPos()));
   mm::Mat44 relative = current * inverse;
   param.unknown00 = original;
   param.unknown40 = relative;

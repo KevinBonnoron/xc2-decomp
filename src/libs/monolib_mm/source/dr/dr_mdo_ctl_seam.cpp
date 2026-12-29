@@ -90,9 +90,6 @@ DrMdoCtlSeam::DrMdoCtlSeam(int viewNum)
   unknown528.clear();
 }
 
-// Inferred helper: address inside the seam work memory; original name unknown.
-template <typename T> inline T *unknown763(void *work, int offset) { return static_cast<T *>(static_cast<void *>(static_cast<u8 *>(work) + offset)); }
-
 // Inferred helper: unknown763 with an unsigned offset, for the read bit tables; original name unknown. They differ only by the offset type, and
 // setupSeamMapHead needs both: with only one of them it keeps 1453 instructions, but 6 blocks differ with unknown763 alone and 31 with unknown758 alone.
 template <typename T> inline T *unknown758(void *work, u32 offset) { return static_cast<T *>(static_cast<void *>(static_cast<u8 *>(work) + offset)); }

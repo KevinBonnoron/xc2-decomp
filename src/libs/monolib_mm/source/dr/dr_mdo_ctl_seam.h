@@ -47,6 +47,9 @@ class DrResMdoSortSeamAll;
 class DrResMdoSortSeamEnvMap;
 struct MdoWrkMatRes;
 
+// Inferred helper: the address at a byte offset of a seam work block; original name unknown.
+template <typename T> inline T *unknown763(void *work, int offset) { return static_cast<T *>(static_cast<void *>(static_cast<u8 *>(work) + offset)); }
+
 struct MdsSeamOfsTexTblData {
   u32 unknown00; // Inferred role: texture data offset; original member name unknown.
   u32 unknown04; // Inferred role: texture size; original member name unknown. Unsigned: the game passes it zero-extended as the memcpy size (DrMdoCtlSeamRead::callHeightTexutreStream, ldr w2 at
