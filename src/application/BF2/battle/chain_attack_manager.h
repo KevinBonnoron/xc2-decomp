@@ -46,6 +46,21 @@ public:
     // The game clears the item queue here; removing this redundant clear changes the queue header store order.
     DROP_ITEM_DATA() : unknown00(gf::unknown020), unknown10(mm::Vec3::zero), unknowna0(0), unknowna4(0), unknowna8(0), unknownac(0.0f), unknownb0(mm::DEG_TO_RAD * 180.0f) { unknown20.clear(); }
 
+    // Inferred role: empties the entry after its items were dropped; original name unknown. Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper
+    // whose existence only the match proves; rename if a sibling build gives a symbol. User: DropAllItem (0x710001c54c). Written in its loop, the stores of unknownac and unknownb0 are
+    // merged and it has 440 instructions against 427.
+    void Reset() {
+      unknown00 = gf::unknown020;
+      unknown10 = mm::Vec3::zero;
+      unknowna0 = 0;
+      unknowna4 = 0;
+      unknowna8 = 0;
+      unknownac = 0.0f;
+      unknownb0 = mm::DEG_TO_RAD * 180.0f;
+      unknown80.clear();
+      unknown20.clear();
+    }
+
     gf::GF_OBJ_HANDLE *unknown00;           // Inferred role: drop handle; original member name unknown.
     mm::Vec3 unknown10;                     // Inferred role: drop position; original member name unknown.
     mm::mtl::FixedQueue<u32, 20> unknown20; // Inferred role: dropped item ids; original member name unknown.
@@ -60,11 +75,11 @@ public:
   struct SP_ATTACK_DATA {
     SP_ATTACK_BLADE_DATA unknown00[3]; // Inferred role: blades; original member name unknown.
     u8 unknown18;                      // Inferred role: level; original member name unknown.
-    u8 unknown19;                      // Role and original member name unknown; the constructor zeroes it.
-    u8 unknown1a;                      // Role and original member name unknown; the constructor zeroes it.
+    u8 unknown19;                      // Inferred role: index into unknown00, first argument of StartArts (0x7100018d8c, 0x7100019ee8); original member name unknown.
+    u8 unknown1a;                      // Inferred role: nonzero calls StartArts, zero StartBladeArts with unknown18 - 1 (0x7100019ed8 to 0x7100019f20); original member name unknown.
 
     // Inferred role: initial state of one SP attack; original name unknown.
-    // Inlined into the constructor (0x7100017e54) and into Reset(int) (0x7100018314, the block at 0x710001849c).
+    // Inlined into the constructor (0x7100017e54), Reset(int) (0x7100018314, the block at 0x710001849c) and UpdateProc (0x7100018838, the block at 0x710001a36c).
     void unknown001() {
       for (int i = 0; i < 3; i++) {
         unknown00[i].unknown00 = 0.0f;
@@ -83,6 +98,7 @@ public:
   static void Destroy();
   void Finalize();
   void Reset(int);
+  inline void PopResultCamera(mm::mtl::IntrusivePtr<fw::Camera> &camera);
   void Start(gf::GF_OBJ_HANDLE *handle);
   static void PreUpdate(const fw::UpdateInfo &updateInfo);
   void PreUpdateProc(const fw::UpdateInfo &updateInfo);
@@ -91,6 +107,7 @@ public:
   void AddDamageRate(int rate);
   void ModifyPosition();
   void UpdateDropPos();
+  void DropAllItem();
   void ModifyPositionDriver(gf::GF_OBJ_HANDLE *driver);
   void ModifyPositionBlade(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade);
   f32 GetDamageRate() const;
@@ -103,6 +120,7 @@ public:
   void RecoveryRecastOne(int group, f32 recast);
   bool IsProc(bool isExcludeStartWait) const;
   bool IsResult() const;
+  bool IsExitChainAttack(int group) const;
   void TurnButtonChllengeResultProc(TURN_BTN_RESULT_TYPE type);
   void AddTotalDamage(u32 damage);
   void AddDropData(gf::GF_OBJ_HANDLE *handle, int gold, int goldNum, u32 *items, int itemNum, int type, const mm::Vec3 &position, f32 angle, f32 spread);
@@ -119,7 +137,10 @@ public:
   gf::GfChainAttack *m_chainAttack;                   // Destroyed with GfChainAttack::destroy by Reset (0x7100018334).
   gf::GfMenuCallContext *unknown18;                   // Inferred role: status menu call; original member name unknown. Set from GfMenuCallContext::create (0x710001ab4c).
   mm::mtl::FixedVector<DROP_ITEM_DATA, 32> unknown20; // Inferred role: drop items; original member name unknown.
-  u8 _1830[0x192c - 0x1830];
+  u8 _1830[0x1920 - 0x1830];
+  f32 unknown1920;                               // Role and original member name unknown; UpdateProc adds to it (0x7100019708).
+  f32 unknown1924;                               // Role and original member name unknown; UpdateProc counts it down (0x7100019d38).
+  f32 unknown1928;                               // Role and original member name unknown; UpdateProc compares unknown192c with it (0x71000196d4).
   f32 unknown192c;                               // Inferred role: bonus rate time; original member name unknown.
   u32 unknown1930;                               // Inferred role: total damage; original member name unknown.
   u32 unknown1934;                               // Inferred role: elemental burst slow id; original member name unknown.
@@ -141,24 +162,24 @@ public:
   u8 unknown19ce;                // Inferred role: state; original member name unknown.
   u8 unknown19cf;                // Role and original member name unknown; compared with 8 before opening the round extend menu.
   u8 _19d0;
-  u8 unknown19d1;    // Inferred role: group index; original member name unknown.
-  u8 unknown19d2[3]; // Inferred role: groups; original member name unknown.
-  u8 unknown19d5;    // Inferred role: group count; original member name unknown.
-  u8 unknown19d6[9]; // Inferred role: order attributes; original member name unknown.
-  u8 unknown19df;    // Inferred role: burst count; original member name unknown.
-  u8 unknown19e0;    // Inferred role: elemental burst count used for the Bdat row and the round extend check; original member name unknown.
-  u8 unknown19e1;    // Role and original member name unknown.
-  u8 unknown19e2;    // Role and original member name unknown.
-  u8 unknown19e3;    // Role and original member name unknown.
-  u16 : 1;
+  u8 unknown19d1;        // Inferred role: group index; original member name unknown.
+  u8 unknown19d2[3];     // Inferred role: groups; original member name unknown.
+  u8 unknown19d5;        // Inferred role: group count; original member name unknown.
+  u8 unknown19d6[9];     // Inferred role: order attributes; original member name unknown.
+  u8 unknown19df;        // Inferred role: burst count; original member name unknown.
+  u8 unknown19e0;        // Inferred role: elemental burst count used for the Bdat row and the round extend check; original member name unknown.
+  u8 unknown19e1[3];     // Role and original member name unknown; UpdateProc sets blade set bits in the entry of a group (0x710001addc).
+  u16 unknown19e4_0 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100019bb4).
   u16 unknown19e4_1 : 1; // Inferred role: the bonus was applied; original member name unknown.
   u16 unknown19e4_2 : 1; // Inferred role: party gauge is full (300); original member name unknown.
-  u16 : 1;
+  u16 unknown19e4_3 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100018fb0).
   u16 unknown19e4_4 : 1; // Inferred role: the elemental burst narration was played this update; original member name unknown.
-  u16 : 1;
+  u16 unknown19e4_5 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100018e20).
   u16 unknown19e4_6 : 1; // Inferred role: the SP gauges come from the chain attack; original member name unknown.
   u16 unknown19e4_7 : 1; // Inferred role: round extend menu opened; original member name unknown.
-  u16 : 8;
+  u16 unknown19e5_0 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100018c38).
+  u16 unknown19e5_1 : 1; // Role and original member name unknown; UpdateProc sets it (0x710001b128).
+  u16 : 6;
 };
 
 static_assert(sizeof(ChainAttackManager::DROP_ITEM_DATA) == 0xc0, "");
@@ -176,6 +197,9 @@ static_assert(offsetof(ChainAttackManager, unknown08) == 0x8, "");
 static_assert(offsetof(ChainAttackManager, m_chainAttack) == 0x10, "");
 static_assert(offsetof(ChainAttackManager, unknown18) == 0x18, "");
 static_assert(offsetof(ChainAttackManager, unknown20) == 0x20, "");
+static_assert(offsetof(ChainAttackManager, unknown1920) == 0x1920, "");
+static_assert(offsetof(ChainAttackManager, unknown1924) == 0x1924, "");
+static_assert(offsetof(ChainAttackManager, unknown1928) == 0x1928, "");
 static_assert(offsetof(ChainAttackManager, unknown192c) == 0x192c, "");
 static_assert(offsetof(ChainAttackManager, unknown1930) == 0x1930, "");
 static_assert(offsetof(ChainAttackManager, unknown1934) == 0x1934, "");
@@ -199,5 +223,6 @@ static_assert(offsetof(ChainAttackManager, unknown19d1) == 0x19d1, "");
 static_assert(offsetof(ChainAttackManager, unknown19d2) == 0x19d2, "");
 static_assert(offsetof(ChainAttackManager, unknown19d5) == 0x19d5, "");
 static_assert(offsetof(ChainAttackManager, unknown19d6) == 0x19d6, "");
+static_assert(offsetof(ChainAttackManager, unknown19e1) == 0x19e1, "");
 
 } // namespace btl
