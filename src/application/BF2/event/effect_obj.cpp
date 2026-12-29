@@ -27,6 +27,142 @@ EffectEvaPlayer::EffectEvaPlayer() : m_effectCtrl(nullptr), m_rchaEff(nullptr), 
 
 EffectEvaPlayer::~EffectEvaPlayer() { stop(); }
 
+// Inferred helper: interpolates the position, rotation and scale tracks in EffectEvaPlayer::update (0x71000dacac); original name unknown.
+// As in CharaEvaPlayer, only rotations wrap the second key relative to the first.
+static mm::Vec3 unknown046(const RchaEff *rcha, bool (RchaEff::*get)(mm::Vec3 &, f32) const, f32 frame, bool rotation = false) {
+  mm::Vec3 value;
+  f32 base = static_cast<f32>(static_cast<int>(frame));
+  f32 next = base + 1.0f;
+  if (base == frame) {
+    (rcha->*get)(value, base);
+  } else {
+    mm::Vec3 a;
+    mm::Vec3 b;
+    (rcha->*get)(a, base);
+    (rcha->*get)(b, next);
+    if (rotation) {
+      mm::unknown028(b.x, a.x);
+      mm::unknown028(b.y, a.y);
+      mm::unknown028(b.z, a.z);
+    }
+    value = a + (b - a) * (frame - base);
+  }
+  return value;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// EffectEvaPlayer::update (0x71000dacac): reading the color directly into a local gives 427 instructions, through a scoped temporary 430, against 424.
+// Only RGB is interpolated: 0x71000db120 loads the next key's alpha and 0x71000db124 saves it unchanged.
+static mm::Col4 sampleEffectColor(const RchaEff *rcha, f32 frame) {
+  mm::Col4 value;
+  f32 base = static_cast<f32>(static_cast<int>(frame));
+  f32 next = base + 1.0f;
+  if (base == frame) {
+    rcha->getCol(value, base);
+  } else {
+    mm::Col4 a;
+    mm::Col4 b;
+    rcha->getCol(a, base);
+    rcha->getCol(b, next);
+    f32 rate = frame - base;
+    value = mm::Col4(b.r - a.r, b.g - a.g, b.b - a.b, b.a);
+    value.r *= rate;
+    value.g *= rate;
+    value.b *= rate;
+    value.r += a.r;
+    value.g += a.g;
+    value.b += a.b;
+  }
+  return value;
+}
+
+void EffectEvaPlayer::update(f32 delta) {
+  if (m_effectCtrl == nullptr || m_rchaEff == nullptr) {
+    return;
+  }
+  delta = mm::mtl::Singleton<SkipManager>::getPtr()->isSkip() ? 1.0f : delta;
+  bool isFirst = true;
+  do {
+    f32 frame = unknown18;
+    f32 lastFrame = static_cast<f32>(m_rchaEff->getFrameCount()) - 1.0f;
+    frame = frame < lastFrame ? frame : lastFrame;
+    int current = 0;
+    int total = 0;
+    f32 rest = 0.0f;
+    bool isStep = true;
+    if (delta >= 1.0f) {
+      rest = delta - 1.0f;
+      delta = 1.0f;
+    } else {
+      isStep = static_cast<int>(unknown18) < static_cast<int>(delta + unknown18);
+    }
+
+    mm::Vec3 pos;
+    pos = unknown046(m_rchaEff, &RchaEff::getPos, frame);
+    mm::Vec3 rot;
+    rot = unknown046(m_rchaEff, &RchaEff::getRot, frame, true);
+    rot *= mm::DEG_TO_RAD;
+    mm::Vec3 scale;
+    scale = unknown046(m_rchaEff, &RchaEff::getScl, frame);
+    mm::Col4 color = sampleEffectColor(m_rchaEff, frame);
+
+    f32 speed;
+    const RchaEff *rcha = m_rchaEff;
+    f32 base = static_cast<f32>(static_cast<int>(frame));
+    f32 a;
+    if (base == frame) {
+      rcha->getSpeed(a, base);
+      speed = a;
+    } else {
+      f32 b;
+      rcha->getSpeed(a, base);
+      rcha->getSpeed(b, base + 1.0f);
+      speed = (b - a) * (frame - base) + a;
+    }
+
+    m_rchaEff->getProgress(current, total, frame);
+    bool isGenelate = false;
+    bool isKill = false;
+    bool isEnd = false;
+    if (isStep) {
+      isKill = m_rchaEff->isKill(frame);
+      isEnd = m_rchaEff->isEnd(frame);
+      isGenelate = m_rchaEff->isGenelate(frame);
+    }
+    if (delta <= 0.0f) {
+      isGenelate = false;
+      isKill = false;
+      isEnd = false;
+      current = 0;
+      total = 0;
+    }
+    if (isFirst) {
+      m_effectCtrl->setPos(pos);
+      m_effectCtrl->setRot(rot);
+      m_effectCtrl->setScale(scale);
+      m_effectCtrl->setColor(color);
+      m_effectCtrl->setSpeed(speed);
+      m_effectCtrl->setSkip(static_cast<f32>(current));
+    }
+    if (isKill) {
+      m_effectCtrl->kill();
+    }
+    if (isEnd) {
+      m_effectCtrl->dead();
+    }
+    if (isGenelate) {
+      m_effectCtrl->genelate();
+    }
+    unknown18 += delta;
+    f32 limit = static_cast<f32>(m_rchaEff->getFrameCount()) - 1.0f;
+    if (limit < unknown18) {
+      unknown18 = limit;
+    }
+    delta = rest;
+    isFirst = false;
+  } while (delta > 0.0f);
+}
+
 void EffectEvaPlayer::stop() {
   if (m_rchaEff != nullptr) {
     delete m_rchaEff;
