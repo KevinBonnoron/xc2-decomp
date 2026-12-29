@@ -1134,6 +1134,84 @@ bool NvmshAcObjBase::checkConectChacheRoot(const _NaviCalcResTbl *resTable, cons
   return !isFailed;
 }
 
+void NvmshAcObjBase::calcRootOptimization(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res, bool flag) {
+  if ((unknown28 & 0x400) != 0) {
+    return;
+  }
+  if (res.unknown30.unknown00_u32 == res.unknown34.unknown00_u32) {
+    rootReset();
+    conectReset();
+    return;
+  }
+  if (unknown50 == 0) {
+    return;
+  }
+
+  if ((unknown28 & 0x1000) != 0) {
+    if (unknown52 + 1 < unknown50) {
+      const unknown007 *cell = resTable->unknown190.unknown10 + unknown5a;
+      const _NaviStMeshId &current = m_naviStMeshId[unknown52];
+      const _NaviStMeshId &next = m_naviStMeshId[unknown52 + 1];
+      if (cell->unknown00[0].unknown00 == current.unknown02 && cell->unknown00[0].unknown01 == current.unknown03 && cell->unknown00[0].unknown02 == current.unknown00) {
+        if (cell->unknown00[1].unknown00 == next.unknown02 && cell->unknown00[1].unknown01 == next.unknown03 && cell->unknown00[1].unknown02 == next.unknown00) {
+          unknown52++;
+          createPosRootReadInfo(resTable);
+        }
+      } else if (cell->unknown00[1].unknown00 == current.unknown02 && cell->unknown00[1].unknown01 == current.unknown03 && cell->unknown00[1].unknown02 == current.unknown00 &&
+                 cell->unknown00[0].unknown00 == next.unknown02 && cell->unknown00[0].unknown01 == next.unknown03 && cell->unknown00[0].unknown02 == next.unknown00) {
+        unknown52++;
+        createPosRootReadInfo(resTable);
+      }
+    }
+    return;
+  }
+
+  if (flag) {
+    bool isFound = false;
+    for (unknown54 = 1; unknown54 <= 24; unknown54++) {
+      int index = unknown52 + unknown54;
+      if (index >= unknown50) {
+        if (checkChacheRoot(resTable, res.unknown10, res.unknown20, res.unknown30, res.unknown34, 0.05f, 0.95f, (unknown28 & 0x20000) != 0)) {
+          rootReset();
+          isFound = false;
+        }
+        break;
+      }
+      if ((unknown28 & 0x40000) != 0 && isRootToWayPoint(resTable, m_naviStMeshId[index - 1], m_naviStMeshId[index])) {
+        break;
+      }
+      if (checkChacheRoot(resTable, res.unknown10, res.unknown30, m_naviStMeshId[index], 0.05f, 0.95f, (unknown28 & 0x20000) != 0)) {
+        isFound = true;
+        unknown52 = index;
+      }
+    }
+    if (isFound) {
+      createPosRootReadInfo(resTable);
+    }
+    unknown54 = 0;
+  } else {
+    if (++unknown54 > 24) {
+      unknown54 = 1;
+    }
+    int index = unknown52 + unknown54;
+    if (index >= unknown50) {
+      unknown54 = 0;
+      if (checkChacheRoot(resTable, res.unknown10, res.unknown20, res.unknown30, res.unknown34, 0.05f, 0.95f, (unknown28 & 0x20000) != 0)) {
+        rootReset();
+      }
+      return;
+    }
+    if ((unknown28 & 0x40000) != 0 && isRootToWayPoint(resTable, m_naviStMeshId[index - 1], m_naviStMeshId[index])) {
+      unknown54 = 0;
+      return;
+    }
+    if (checkChacheRoot(resTable, res.unknown10, res.unknown30, m_naviStMeshId[index], 0.05f, 0.95f, (unknown28 & 0x20000) != 0)) {
+      unknown52 = index;
+      createPosRootReadInfo(resTable);
+    }
+  }
+}
+
 void NvmshAcObjBaseDef::release() { unknown10 = 0; }
 
 NvmshAcObjBaseDef::~NvmshAcObjBaseDef() { release(); }
