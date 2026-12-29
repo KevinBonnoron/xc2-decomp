@@ -172,10 +172,16 @@ struct unknown007 {
 
 static_assert(sizeof(unknown007) == 0x1c, "");
 
-// Inferred role: chunk data read into the object at 0xa8, 0x40 bytes (marker count first); original type name unknown.
+// Inferred role: common or marker chunk at 0xa8; original type name unknown. ReadAiffCommon (0x71009a5778) loads the frame count at 0xaa and the sample depth at 0xae.
 struct unknown011 {
-  u16 unknown00; // Inferred role: marker count; original member name unknown.
-  u8 unknown02[0x40 - 0x02];
+  // Inferred role: leading big-endian count of channels or markers; original name unknown.
+  u16 unknown001() const { return unknown010(unknown00); }
+
+  u16 unknown00;    // Inferred role: channel or marker count; original member name unknown.
+  u8 unknown02[4];  // Inferred role: unaligned frame count; original member name unknown.
+  u16 unknown06;    // Inferred role: sample bit depth; original member name unknown.
+  u16 unknown08[5]; // Inferred role: extended precision sample rate; original member name unknown.
+  u8 _12[0x40 - 0x12];
 };
 
 static_assert(sizeof(unknown011) == 0x40, "");
@@ -188,6 +194,7 @@ public:
   void SetPositionBySample(u64 sample) override;
   void ReadAiffInstrument(AudioChunk *chunk);
   void ReadAiffMarker(AudioChunk *chunk);
+  void ReadAiffCommon(AudioChunk *chunk);
   void ReadAiffSound(AudioChunk *chunk);
   void CheckAiffLoopPosition();
 

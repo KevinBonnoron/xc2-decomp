@@ -3,6 +3,7 @@
 #include "ssd/ssd_audio_file.h"
 #include "ssd/ssd_buffer.h"
 #include "ssd/ssd_debug.h"
+#include "ssd/ssd_extended_float.h"
 #include "ssd/ssd_io_stream.h"
 #include "ssd/ssd_text.h"
 #include "ssd/ssd_wave_info.h"
@@ -59,6 +60,23 @@ Result AudioFileAiff::Close() {
 
 void AudioFileAiff::SetPositionBySample(u64 sample) {}
 
+void AudioFileAiff::ReadAiffCommon(AudioChunk *chunk) {
+  u32 size = unknown004(chunk->unknown04);
+  m_ioStreamBase->Read(size, &unknowna8, nullptr);
+  unknown34.unknown002(unknowna8.unknown001());
+  u32 frames;
+  memcpy(&frames, unknowna8.unknown02, sizeof(frames));
+  dataInfo_.unknown14 = unknown004(frames);
+
+  // The game loads the five halfwords separately (0x71009a57e4 to 0x71009a57f8). A loop or a direct memcpy gives 41 instructions instead of 47.
+  const u16 *words = unknowna8.unknown08;
+  const u16 value[5] = {words[0], words[1], words[2], words[3], words[4]};
+  unknown34.unknown001(static_cast<s16>(unknown010(unknowna8.unknown06)));
+  ExtendedFloat rate;
+  memcpy(rate.unknown00, value, sizeof(value));
+  dataInfo_.unknown10 = rate.FP80toFP64();
+}
+
 void AudioFileAiff::ReadAiffSound(AudioChunk *chunk) {
   unknown003 sound;
   m_ioStreamBase->Read(8, &sound.unknown08, nullptr);
@@ -80,7 +98,7 @@ void AudioFileAiff::ReadAiffMarker(AudioChunk *chunk) {
   buffer.unknown00 = reinterpret_cast<u8 *>(&unknowna8);
   buffer.unknown08 = sizeof(unknowna8);
   buffer.unknown10 = sizeof(unknowna8.unknown00);
-  int count = unknown010(unknowna8.unknown00);
+  int count = unknowna8.unknown001();
   for (int i = 0; i < count; i++) {
     u16 id;
     buffer.Read(2, &id);
