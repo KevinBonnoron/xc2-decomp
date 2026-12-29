@@ -1,14 +1,7 @@
 #include "font/color.h"
+#include "mm_math/mm_math.h"
 
 #include "types.h"
-
-// Inferred helper: clamps a sum or product of two components to 255; original name unknown.
-static u8 unknown001(u32 value) {
-  if (value > 255) {
-    return 255;
-  }
-  return value;
-}
 
 // Inferred helper: clamps a difference of two components to 0; original name unknown.
 static u8 unknown002(int value) {
@@ -85,10 +78,10 @@ Color Color::operator+(const Color &color) const {
 }
 
 Color &Color::operator+=(const Color &color) {
-  unknown00 = unknown001(unknown00 + color.unknown00);
-  unknown01 = unknown001(unknown01 + color.unknown01);
-  unknown02 = unknown001(unknown02 + color.unknown02);
-  unknown03 = unknown001(unknown03 + color.unknown03);
+  unknown00 = mm::min<u32>(unknown00 + color.unknown00, 255);
+  unknown01 = mm::min<u32>(unknown01 + color.unknown01, 255);
+  unknown02 = mm::min<u32>(unknown02 + color.unknown02, 255);
+  unknown03 = mm::min<u32>(unknown03 + color.unknown03, 255);
   return *this;
 }
 
@@ -111,19 +104,19 @@ Color &Color::operator-=(const Color &color) {
 }
 
 Color &Color::operator*=(u32 color) {
-  unknown00 = unknown001(unknown00 * (color >> 24));
-  unknown01 = unknown001(unknown01 * (color >> 16 & 0xff));
-  unknown02 = unknown001(unknown02 * (color >> 8 & 0xff));
-  unknown03 = unknown001(unknown03 * (color & 0xff));
+  unknown00 = mm::min<u32>(unknown00 * (color >> 24), 255);
+  unknown01 = mm::min<u32>(unknown01 * (color >> 16 & 0xff), 255);
+  unknown02 = mm::min<u32>(unknown02 * (color >> 8 & 0xff), 255);
+  unknown03 = mm::min<u32>(unknown03 * (color & 0xff), 255);
   return *this;
 }
 
 Color Color::operator*(u32 color) const {
   Color result(*this);
-  result.unknown00 = unknown001((color >> 24) * unknown00);
-  result.unknown01 = unknown001((color >> 16 & 0xff) * unknown01);
-  result.unknown02 = unknown001((color >> 8 & 0xff) * unknown02);
-  result.unknown03 = unknown001((color & 0xff) * unknown03);
+  result.unknown00 = mm::min<u32>((color >> 24) * unknown00, 255);
+  result.unknown01 = mm::min<u32>((color >> 16 & 0xff) * unknown01, 255);
+  result.unknown02 = mm::min<u32>((color >> 8 & 0xff) * unknown02, 255);
+  result.unknown03 = mm::min<u32>((color & 0xff) * unknown03, 255);
   return result;
 }
 

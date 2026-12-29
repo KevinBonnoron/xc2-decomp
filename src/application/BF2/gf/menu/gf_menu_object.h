@@ -406,16 +406,6 @@ inline void unknown192(ui::UIObjectAcc &acc, const u32 &handle) {
   GfMenuObject::disableInput(handle);
 }
 
-// Inferred helper: requests an event with a parameter on the object attached to a call unless it is terminating; original name unknown.
-inline void unknown159(u32 call, u16 type, u32 param) {
-  u32 handle = GfMenuObject::getAttachedObject(call);
-  if (ui::UIObjectAcc(handle).isValid()) {
-    if (!ui::UIObjectAcc(handle).isTerm()) {
-      unknown140(handle, type, param, 0.0f);
-    }
-  }
-}
-
 // Inferred helper: starts a call context on the object attached to a call, true when the object exists; original name unknown.
 inline bool unknown151(GfMenuCallContext *context, u32 call) {
   ui::UIObjectAcc acc(GfMenuObject::getAttachedObject(call));

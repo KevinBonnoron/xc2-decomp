@@ -36,15 +36,6 @@ void unknown003(void *pointer) {
   }
 }
 
-// Inferred role: takes a block from the movie allocator, null without an ICMovie instance; original name unknown.
-void *unknown004(size_t size) {
-  CMovieNX::CMovie *movie = static_cast<CMovieNX::CMovie *>(ICMovie::get());
-  if (movie == nullptr) {
-    return nullptr;
-  }
-  return movie->unknown20->allocate(size, 0x1000);
-}
-
 // Inferred role: releases a block of the movie allocator and clears the pointer to it; original name unknown.
 void unknown005(void *&pointer) {
   if (pointer != nullptr) {
@@ -413,7 +404,7 @@ movie::Status VideoRenderer::Initialize(char *buffer, u64 length, MediaClock *cl
   unknown288 = 0;
   unknown28c = true;
   nn::os::InitializeMutex(&unknown230, false, 0);
-  unknown28 = unknown004(unknown20);
+  unknown28 = MultimediaAllocate(unknown20, 0x1000, nullptr);
   nn::Result result = nn::os::CreateThread(&unknown30, VideoRendererThreadFunction, this, unknown28, unknown20, 15);
   unknown0a = true;
   if (!result.IsSuccess()) {
@@ -559,7 +550,7 @@ movie::Status AudioOutRenderer::Initialize(MediaClock *clock) {
   unknown378[0] = nullptr;
   unknown478 = new movie::Buffer(0x4000);
   unknown478->SetRange(0, 0);
-  unknown390 = unknown004(unknown398);
+  unknown390 = MultimediaAllocate(unknown398, 0x1000, nullptr);
   if (unknown390 == nullptr) {
     return movie::Status_UNKNOWN_4098;
   }
@@ -569,7 +560,7 @@ movie::Status AudioOutRenderer::Initialize(MediaClock *clock) {
     offset += unknown418.unknown04;
     unknown448.push_back(buffer);
   }
-  unknown38 = unknown004(unknown30);
+  unknown38 = MultimediaAllocate(unknown30, 0x1000, nullptr);
   nn::Result result = nn::os::CreateThread(&unknown40, AudioOutRendererThreadFunction, this, unknown38, unknown30, 8);
   unknown0a = true;
   if (!result.IsSuccess()) {
@@ -689,7 +680,7 @@ movie::Status AudioOutRenderer::Start() {
   nn::audio::GetAudioOutSampleRate(&unknown200);
   nn::audio::GetAudioOutSampleFormat(&unknown200);
   for (int i = 0; i < 3; i++) {
-    unknown378[i] = unknown004(unknown488);
+    unknown378[i] = MultimediaAllocate(unknown488, 0x1000, nullptr);
     memset(unknown378[i], 0, 0x400);
     nn::audio::SetAudioOutBufferInfo(&unknown3a0[i], unknown378[i], unknown488, 0x400);
     nn::audio::AppendAudioOutBuffer(&unknown200, &unknown3a0[i]);
@@ -1757,11 +1748,11 @@ movie::Status MovieDecoderPlayer::Initialize(u64 coreMask) {
   nn::os::InitializeMultiWaitHolder(&unknown330[2], &unknown190[2]);
   nn::os::InitializeMultiWaitHolder(&unknown330[0], &unknown190[0]);
   nn::os::InitializeMultiWaitHolder(&unknown330[1], &unknown190[1]);
-  unknowna60 = static_cast<size_t *>(unknown004(unknowna58 << 3));
+  unknowna60 = static_cast<size_t *>(MultimediaAllocate(unknowna58 << 3, 0x1000, nullptr));
   if (unknowna60 == nullptr) {
     return movie::Status_UNKNOWN_4098;
   }
-  unknownab0 = static_cast<size_t *>(unknown004(unknowna58 << 3));
+  unknownab0 = static_cast<size_t *>(MultimediaAllocate(unknowna58 << 3, 0x1000, nullptr));
   if (unknownab0 == nullptr) {
     return movie::Status_UNKNOWN_4098;
   }

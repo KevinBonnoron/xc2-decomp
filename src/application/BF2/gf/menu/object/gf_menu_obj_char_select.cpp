@@ -436,7 +436,14 @@ void GfMenuObjCharSelect::dispOffChar(u32 type) {
   }
 }
 
-void GfMenuObjCharSelect::execCharPosScale(u32 type) { unknown159(unknown001, 0x109, type); }
+void GfMenuObjCharSelect::execCharPosScale(u32 type) {
+  u32 handle = GfMenuObject::getAttachedObject(unknown001);
+  if (ui::UIObjectAcc(handle).isValid()) {
+    if (!ui::UIObjectAcc(handle).isTerm()) {
+      unknown140(handle, 0x109, type, 0.0f);
+    }
+  }
+}
 
 void GfMenuObjCharSelect::updateSpecialOperation() {
   ui::UIObjectAcc acc(unknown18, "LAY_char");

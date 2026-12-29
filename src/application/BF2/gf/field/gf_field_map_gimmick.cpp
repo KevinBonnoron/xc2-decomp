@@ -432,13 +432,6 @@ static GfObj *unknown001(GF_OBJ_HANDLE *handle) {
 // The map object gimmick of a bdat id. With the lookup written in seqMapObj_init the manager is loaded before the id is extended (one more instruction).
 static const gmk::GmkMapObj *findMapObj(u32 bdatId) { return static_cast<const gmk::GmkMapObj *>(gmk::GmkManager::get()->findFirstGmkInstByBdatId(gmk::GmkMapObj::GMK_TYPE, bdatId)); }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-static void playMapObjSe(u32 &handle, u32 seId, fw::SoundPack *pack, const gmk::GmkMapObj *mapObj) {
-  handle = fw::SoundManager::get()->playSe(seId, pack, 1.0f, static_cast<fw::SoundCategory>(0));
-  fw::SoundManager::get()->isLoop(handle);
-  fw::SoundManager::get()->setPos(handle, mapObj->m_createBaseInfo.m_xform->unknown00);
-}
-
 void GfFieldMapGimmick::seqMapObj_init(f32) {
   const gmk::AGmkBase *gmk = m_gmkAcc.m_aGmkBase;
   u8 *bdat = gmk->getBindedBdatFp();
@@ -500,7 +493,10 @@ void GfFieldMapGimmick::seqMapObj_init(f32) {
       }
       unknown4d0 = 0;
     }
-    playMapObjSe(unknown4d0, seId, GfFieldSound::get()->getMapPack(), mapObj);
+    fw::SoundPack *pack = GfFieldSound::get()->getMapPack();
+    unknown4d0 = fw::SoundManager::get()->playSe(seId, pack, 1.0f, static_cast<fw::SoundCategory>(0));
+    fw::SoundManager::get()->isLoop(unknown4d0);
+    fw::SoundManager::get()->setPos(unknown4d0, mapObj->m_createBaseInfo.m_xform->unknown00);
   }
   unknown248 = static_cast<u16>(Bdat::getValCheck(bdat, "mapobj_nextwait", id, gmk::BDAT_TYPE_UNKNOWN_2));
   unknown24c = 0.0f;

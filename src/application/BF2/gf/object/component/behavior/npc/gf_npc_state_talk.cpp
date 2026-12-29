@@ -41,19 +41,6 @@ enum {
 
 StateTalk::StateTalk() : unknown18(), unknown50(nullptr), unknown60(false) {}
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Used by StateTalk::enter (0x7100538ca0), the only game function that builds a GfSetupPfTalk. The game loads the event, the handle and the object field first and
-// then stores the three members next to each other (ldr x9, [x20, #8]; ldrh w8, [x20, #176]; ldr x9, [x9, #248]; str w8, [sp, #8]; str x9, [sp, #16]; str wzr, [sp, #24]).
-// Member assignments in the function (all six orders, with and without an object local, aggregate initialisation) interleave the loads and stores; a helper that
-// takes the values gives the game's code (59 instructions).
-static GfSetupPfTalk makeTalk(int event, GF_OBJ_HANDLE *handle) {
-  GfSetupPfTalk talk;
-  talk.unknown00 = event;
-  talk.m_GF_OBJ_HANDLE = handle;
-  talk.unknown10 = 0;
-  return talk;
-}
-
 void StateTalk::enter(GfComBehaviorNpc *behavior, ai::State *previous) {
   if (previous != nullptr) {
     unknown60 = previous->m_state == npc::STATE_ID_UNKNOWN_0;
@@ -64,7 +51,12 @@ void StateTalk::enter(GfComBehaviorNpc *behavior, ai::State *previous) {
   }
   gmk::AGmkBase *gmkInst = behavior->getBindedGmkInst();
   if (gmkInst != nullptr) {
-    GfSetupPfTalk talk = makeTalk(behavior->m_bdatInfo.unknown18, static_cast<GfObj *>(behavior->unknown08)->unknownf8);
+    int event = behavior->m_bdatInfo.unknown18;
+    GF_OBJ_HANDLE *handle = static_cast<GfObj *>(behavior->unknown08)->unknownf8;
+    GfSetupPfTalk talk;
+    talk.unknown00 = event;
+    talk.m_GF_OBJ_HANDLE = handle;
+    talk.unknown10 = 0;
     talk.unknown14 = static_cast<u8>(Bdat::getValCheck(gmkInst->getBindedBdatFp(), "NpcTurn", gmkInst->m_createInfo.unknown18, gmk::BDAT_TYPE_UNKNOWN_1));
     if (talk.unknown14 == 0) {
       execEndSchedule(*behavior);

@@ -1,4 +1,5 @@
 // Original file name from the game string C:/Monolithsoft/BF2/prog/libs/skdlib/src/skdlib/composite/skd_solver.cpp.
+#include <algorithm>
 #include <float.h>
 #include <math.h>
 
@@ -37,15 +38,6 @@ void DynamicsSolver::convertCoordinateSystem(const anm::QsTransform &transform) 
 
 void DynamicsSolver::resetNodes(const Packet &packet) { CalcUtil::initNodes(*packet.m_pBindPose, &unknown10); }
 
-// Inferred role: clears the force vector; original name unknown.
-static void unknown001(mm::mtl::Vector<mm::Vec3> *forces) {
-  mm::Vec3 *first = forces->begin();
-  mm::Vec3 *last = forces->end();
-  for (long n = last - first; n > 0; n--, first++) {
-    *first = mm::Vec3::zero;
-  }
-}
-
 #line 60
 void DynamicsSolver::solve(f32 deltaTime, const CollionArray &collisions, const Packet &packet) {
   if (!unknown80) {
@@ -53,7 +45,7 @@ void DynamicsSolver::solve(f32 deltaTime, const CollionArray &collisions, const 
   }
   MM_ASSERT(deltaTime > 1.1920928955078125e-07F);
   CalcUtil::cacheNode(*packet.m_pBindPose, &unknown10);
-  unknown001(&unknown50);
+  std::fill(unknown50.begin(), unknown50.end(), mm::Vec3::zero);
   if (packet.unknown08 != nullptr) {
     packet.unknown08->calcForce(deltaTime, *this, &unknown50);
   }
@@ -82,7 +74,7 @@ void DynamicsSolver::solveMT(f32 deltaTime, const CollionArray &collisions, cons
   }
   MM_ASSERT(deltaTime > 1.1920928955078125e-07F);
   CalcUtil::cacheNode(*packet.m_pBindPose, &unknown10);
-  unknown001(&unknown50);
+  std::fill(unknown50.begin(), unknown50.end(), mm::Vec3::zero);
   if (packet.unknown08 != nullptr) {
     packet.unknown08->calcForce(deltaTime, *this, &unknown50);
   }

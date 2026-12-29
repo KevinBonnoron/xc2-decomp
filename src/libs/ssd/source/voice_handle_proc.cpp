@@ -190,16 +190,6 @@ Result VoiceHandle::EnableBuffer() {
   return static_cast<Result>(0);
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// User: ssd::VoiceHandle::AcquireBuffer (0x7100999bdc). Tried without it: the statements written out in the arm in all 60 orders, one helper for both arms.
-static inline void setIntroWaveBuffer(nn::audio::WaveBuffer *buffer, int end) {
-  buffer->context = nullptr;
-  buffer->endSampleOffset = end;
-  buffer->shouldLoop = false;
-  buffer->isEndOfStream = false;
-  buffer->contextSize = 0;
-}
-
 Result VoiceHandle::AcquireBuffer() {
   if (isPregap_) {
     if (SystemCorePlatform::GetSystemTime() - soundHandle_->unknown60 < soundHandle_->unknown68) {
@@ -266,7 +256,12 @@ Result VoiceHandle::AcquireBuffer() {
           buffer->contextSize = 0;
           nn::audio::AppendWaveBuffer(&unknown90[i].unknown00, buffer);
         } else {
-          setIntroWaveBuffer(buffer, wave->unknown44.unknown00);
+          int end = wave->unknown44.unknown00;
+          buffer->context = nullptr;
+          buffer->endSampleOffset = end;
+          buffer->shouldLoop = false;
+          buffer->isEndOfStream = false;
+          buffer->contextSize = 0;
           nn::audio::AppendWaveBuffer(&unknown90[i].unknown00, buffer);
           unknown88++;
           buffer = &unknown90[i].unknown08[1];
