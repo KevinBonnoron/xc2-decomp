@@ -23,6 +23,23 @@ namespace btl {
 constexpr int DAMAGE_RATE_MIN = 1783;
 constexpr int DAMAGE_RATE_MAX = 11782;
 
+ChainAttackManager::ChainAttackManager() {
+  unknown1950 = 0;
+  unknown194c = 0.0f;
+  unknown1948 = 0;
+  unknown1940 = nullptr;
+  unknown1938 = nullptr;
+  unknown1968 = 0;
+  unknown1960 = nullptr;
+  unknown1958 = nullptr;
+  unknown1970 = 0;
+  m_chainAttack = nullptr;
+  unknown18 = nullptr;
+  for (int i = 0; i < 3; i++) {
+    unknown1974[i].unknown001();
+  }
+}
+
 ChainAttackManager::~ChainAttackManager() {}
 
 void ChainAttackManager::Initialize() { Reset(0); }
