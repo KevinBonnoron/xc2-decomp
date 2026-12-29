@@ -2173,4 +2173,57 @@ void DrMdoCtlNom::nomRender(const MdsMdlTopHeader *top, DrResChkList *list) {
   unknowne0 = alpha;
 }
 
+void DrMdoCtlNom::calcScreenShare(DrCalcViewWork *viewWork) {
+  mm::Vec3 extent = unknown140;
+  for (int i = 0; i < mm::Vec3::MAX_NUM; i++) {
+    if (extent[i] < 1.0f) {
+      extent[i] = 1.0f;
+    }
+  }
+
+  mm::Vec3 maxPos = m_center + extent;
+  mm::Vec3 minPos = m_center - extent;
+  // Ruling 8: a shared inline helper assigning the eight corners gives 106 here but 131/130 in IDColiInputUtil::getOBB and 292/291 in IDColiPrimitive::calcPosDataSetup.
+  const mm::Vec3 corners[8] = {maxPos,
+                               {maxPos.x, maxPos.y, minPos.z},
+                               {minPos.x, maxPos.y, maxPos.z},
+                               {minPos.x, maxPos.y, minPos.z},
+                               {maxPos.x, minPos.y, maxPos.z},
+                               {maxPos.x, minPos.y, minPos.z},
+                               {minPos.x, minPos.y, maxPos.z},
+                               minPos};
+
+  f32 maxX = -10000.0f;
+  f32 minY = 10000.0f;
+  f32 minX = 10000.0f;
+  f32 maxY = -10000.0f;
+  const mm::Mat44 &viewProj = viewWork->unknown340;
+  for (int i = 0; i < 8; i++) {
+    const mm::Vec3 &point = corners[i];
+    f32 w = (point.x * viewProj.rows[0][3] + point.y * viewProj.rows[1][3] + point.z * viewProj.rows[2][3]) + viewProj.rows[3][3];
+    f32 x = (point.x * viewProj.rows[0][0] + point.y * viewProj.rows[1][0] + point.z * viewProj.rows[2][0]) + viewProj.rows[3][0];
+    f32 y = (point.x * viewProj.rows[0][1] + point.y * viewProj.rows[1][1] + point.z * viewProj.rows[2][1]) + viewProj.rows[3][1];
+    if (!(fabsf(w) <= 1.0e-6f)) {
+      w = 1.0f / w;
+      x = w * x;
+      y = w * y;
+    }
+    f32 screenX = x * 0.5f + 0.5f;
+    f32 screenY = 0.5f - y * 0.5f;
+    if (maxX < screenX) {
+      maxX = screenX;
+    }
+    if (maxY < screenY) {
+      maxY = screenY;
+    }
+    if (minX > screenX) {
+      minX = screenX;
+    }
+    if (minY > screenY) {
+      minY = screenY;
+    }
+  }
+  unknowne4 = (maxX - minX) * (maxY - minY);
+}
+
 } // namespace ml
