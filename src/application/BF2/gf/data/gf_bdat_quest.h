@@ -45,6 +45,22 @@ static_assert(sizeof(QIDXINFO) == 0x14, "");
 template <size_t N> struct unknown099 {
   CBdatWrapper *getFp(u32 index) const { return index >= secondBegin ? secondFp : fp; }
 
+  // Inferred role: extend the category's range across up to two tables; original name unknown.
+  void unknown001(CBdatWrapper *table, u32 &count) {
+    if (fp == nullptr) {
+      fp = table;
+      begin = count;
+      end = count + 1;
+    } else {
+      if (fp != table && secondFp == nullptr) {
+        secondFp = table;
+        secondBegin = count;
+      }
+      end++;
+    }
+    count++;
+  }
+
   void clear() {
     begin = 0;
     end = 0;
@@ -67,12 +83,6 @@ typedef unknown099<0x1000> QuestTaskCategory;
 
 static_assert(sizeof(QuestListCategory) == 0x3f60, "");
 static_assert(sizeof(QuestTaskCategory) == 0x2020, "");
-
-// Inferred role: quest index table; original type name unknown.
-struct unknown100 {
-  u32 unknown00[QUEST_UNKNOWN_16000]; // Inferred role: indices; original member name unknown.
-  u32 unknownfa00;                    // Inferred role: count; original member name unknown.
-};
 
 class qlist_iterator {
 public:
@@ -401,10 +411,18 @@ public:
   u32 getTaskFlag(u32 purpose, u32 taskIndex) const;
 
 private:
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // In clear (0x71002cc980), direct resets or one shared array/count helper give 212 instructions but move category stores before memset.
+  // Grouping each array with its count instead changes the address calculations in addListCategory (0x71002cd458) and addTaskCategory (0x71002cd5b4).
+  void clearListIndices();
+  void clearTaskIndices();
+
   QuestListCategory unknown00[QTYPE_COUNT];                // Inferred role: list categories; original member name unknown.
-  unknown100 unknown17c40;                                 // Inferred role: list indices; original member name unknown.
+  u32 unknown17c40[QUEST_UNKNOWN_16000];                   // Inferred role: list indices; original member name unknown.
+  u32 unknown27640;                                        // Inferred role: list count; original member name unknown.
   QuestTaskCategory unknown27648[QTYPE_COUNT];             // Inferred role: task categories; original member name unknown.
-  unknown100 unknown33708;                                 // Inferred role: task indices; original member name unknown.
+  u32 unknown33708[QUEST_UNKNOWN_16000];                   // Inferred role: task indices; original member name unknown.
+  u32 unknown43108;                                        // Inferred role: task count; original member name unknown.
   u16 unknown4310c[QUEST_UNKNOWN_16000 * QUEST_UNKNOWN_4]; // Inferred role: collect flag indices; original member name unknown.
   mm::mtl::FixedVector<u16, 0x400> unknown62510;           // Inferred role: collect flags; original member name unknown.
 
@@ -413,8 +431,10 @@ private:
 
 struct QuestListAccLayout {
   static_assert(offsetof(QuestListAcc, unknown17c40) == 0x17c40, "");
+  static_assert(offsetof(QuestListAcc, unknown27640) == 0x27640, "");
   static_assert(offsetof(QuestListAcc, unknown27648) == 0x27648, "");
   static_assert(offsetof(QuestListAcc, unknown33708) == 0x33708, "");
+  static_assert(offsetof(QuestListAcc, unknown43108) == 0x43108, "");
   static_assert(offsetof(QuestListAcc, unknown4310c) == 0x4310c, "");
   static_assert(offsetof(QuestListAcc, unknown62510) == 0x62510, "");
   static_assert(sizeof(QuestListAcc) == 0x62d18, "");

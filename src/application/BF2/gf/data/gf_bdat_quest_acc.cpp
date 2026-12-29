@@ -3274,13 +3274,23 @@ u32 QuestListAcc::getFLD_DevelopmentLevelValue(u32 level) const { return _gfbqa:
 
 QuestListAcc::QuestListAcc() { clear(); }
 
+inline void QuestListAcc::clearListIndices() {
+  memset(unknown17c40, 0, sizeof(unknown17c40));
+  unknown27640 = 0;
+}
+
+inline void QuestListAcc::clearTaskIndices() {
+  memset(unknown33708, 0, sizeof(unknown33708));
+  unknown43108 = 0;
+}
+
 void QuestListAcc::clear() {
-  __builtin_memset(&unknown17c40, 0, sizeof(unknown17c40));
+  clearListIndices();
   for (u32 type = 0; type < QTYPE_COUNT; type++) {
     unknown00[type].clear();
   }
 
-  __builtin_memset(&unknown33708, 0, sizeof(unknown33708));
+  clearTaskIndices();
   for (u32 type = 0; type < QTYPE_COUNT; type++) {
     unknown27648[type].clear();
   }
@@ -3289,6 +3299,13 @@ void QuestListAcc::clear() {
 QuestListAcc::~QuestListAcc() {}
 
 QuestListAcc *QuestListAcc::get() { return GfBdatQuest::get()->m_questListAcc; }
+
+void QuestListAcc::addListCategory(u16 id, u32 type, CBdatWrapper *fp) {
+  QuestListCategory &category = unknown00[type - 1];
+  category.ids.push_back(id);
+  unknown17c40[id] = unknown27640 | (type << 24);
+  category.unknown001(fp, unknown27640);
+}
 
 QuestID QuestListAcc::getQuestID(u32 index) const {
   CBdatWrapper *fp;
@@ -3337,12 +3354,12 @@ void QuestListAcc::getQuestInfo(QIDXINFO &info) const {
       return;
     }
 
-    u32 entry = unknown17c40.unknown00[info.m_questID.unknown00];
+    u32 entry = unknown17c40[info.m_questID.unknown00];
     info.unknown08 = static_cast<QTYPE>(entry >> 24);
     info.unknown00 = entry & 0xffffff;
     info.unknown04 = unknown00[info.unknown08 - 1].begin;
   } else {
-    u32 entry = unknown33708.unknown00[info.unknown0c];
+    u32 entry = unknown33708[info.unknown0c];
     info.unknown08 = static_cast<QTYPE>(entry >> 24);
     info.unknown00 = entry & 0xffffff;
     info.unknown04 = unknown27648[info.unknown08 - 1].begin;
@@ -3352,7 +3369,7 @@ void QuestListAcc::getQuestInfo(QIDXINFO &info) const {
 u32 QuestListAcc::getQuestListCount(QTYPE type) const {
   switch (type) {
   case QTYPE_UNKNOWN_0:
-    return unknown17c40.unknownfa00;
+    return unknown27640;
   case QTYPE_UNKNOWN_1:
   case QTYPE_UNKNOWN_2:
   case QTYPE_UNKNOWN_3:
@@ -3418,6 +3435,13 @@ qlist_iterator qlist_iterator::operator++() {
   }
 
   return *this;
+}
+
+void QuestListAcc::addTaskCategory(u16 purpose, u32 type, CBdatWrapper *fp) {
+  QuestTaskCategory &category = unknown27648[type - 1];
+  category.ids.push_back(purpose);
+  unknown33708[purpose] = unknown43108 | (type << 24);
+  category.unknown001(fp, unknown43108);
 }
 
 void QuestListAcc::makeQuestTaskInfo() {
