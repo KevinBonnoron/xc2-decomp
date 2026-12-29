@@ -106,7 +106,7 @@ void GfMenuObjStaffroll::start(f32 time, int type) {
   }
 }
 
-void GfMenuObjStaffroll::fadeout() { unknown144(unknown001, GfMenuTypes::unknown003_34); }
+void GfMenuObjStaffroll::fadeout() { unknown141(unknown001, GfMenuTypes::unknown003_34, 0, 0); }
 
 void GfMenuObjStaffroll::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);

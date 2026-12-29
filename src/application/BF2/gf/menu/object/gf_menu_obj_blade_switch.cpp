@@ -68,9 +68,9 @@ void GfMenuObjBladeSwitch::update() {
   GfMenuObject::update();
 }
 
-void GfMenuObjBladeSwitch::open() { unknown144(unknown001, GfMenuTypes::unknown003_33); }
+void GfMenuObjBladeSwitch::open() { unknown141(unknown001, GfMenuTypes::unknown003_33, 0, 0); }
 
-void GfMenuObjBladeSwitch::close() { unknown144(unknown001, GfMenuTypes::unknown003_34); }
+void GfMenuObjBladeSwitch::close() { unknown141(unknown001, GfMenuTypes::unknown003_34, 0, 0); }
 
 void GfMenuObjBladeSwitch::setActive(bool isActive) { unknown150(unknown001, 0x100, isActive); }
 

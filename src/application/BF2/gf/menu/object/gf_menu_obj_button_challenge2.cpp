@@ -236,13 +236,13 @@ u32 GfMenuObjButtonChallenge2::getResultPoint() const {
 
 void GfMenuObjButtonChallenge2::resume(GfMenuCallContext *context) {
   if (GfMenuObjUtil::checkCCNext(context, unknown001)) {
-    unknown144(unknown001, 0x101);
+    unknown141(unknown001, 0x101, 0, 0);
   }
 }
 
 void GfMenuObjButtonChallenge2::close(GfMenuCallContext *context) {
   if (GfMenuObjUtil::checkCCNext(context, unknown001)) {
-    unknown144(unknown001, GfMenuTypes::unknown003_34);
+    unknown141(unknown001, GfMenuTypes::unknown003_34, 0, 0);
   }
 }
 

@@ -30,7 +30,7 @@ GfMenuObjOpeningTelop::~GfMenuObjOpeningTelop() { mm::mtl::safeRelease(unknown30
 
 void GfMenuObjOpeningTelop::openCenter(u32 telop) { unknown141(unknown001, GfMenuTypes::unknown003_33, unknown002_0, telop); }
 
-void GfMenuObjOpeningTelop::closeCenter() { unknown144(unknown001, GfMenuTypes::unknown003_34); }
+void GfMenuObjOpeningTelop::closeCenter() { unknown141(unknown001, GfMenuTypes::unknown003_34, 0, 0); }
 
 void GfMenuObjOpeningTelop::openLeft(u32 telop) { unknown141(unknown001, GfMenuTypes::unknown003_33, unknown002_1, telop); }
 

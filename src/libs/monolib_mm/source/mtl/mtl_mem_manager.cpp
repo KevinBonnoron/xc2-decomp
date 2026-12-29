@@ -139,9 +139,6 @@ size_t AllocatorWrapper::getAllocSize(const void *pointer) const {
   return m_allocator->getAllocSize(pointer);
 }
 
-// Inferred role: numeric address for region bounds; original name unknown.
-static size_t unknown024(const void *pointer) { return reinterpret_cast<size_t>(pointer); }
-
 bool AllocatorWrapper::isArea(const void *pointer) const {
   if (m_allocator == nullptr) {
     return false;
@@ -149,7 +146,7 @@ bool AllocatorWrapper::isArea(const void *pointer) const {
   if (pointer < m_buffer) {
     return false;
   }
-  return m_capacity + unknown024(m_buffer) > unknown024(pointer);
+  return m_capacity + reinterpret_cast<size_t>(m_buffer) > reinterpret_cast<size_t>(pointer);
 }
 
 size_t AllocatorWrapper::getCapacity() const { return m_capacity; }
@@ -542,7 +539,7 @@ MemManager::Region *MemManager::Region::getArea(const void *pointer) {
   Region *area = nullptr;
   if (m_iMemAllocator != nullptr && unknown08 <= pointer) {
     area = this;
-    if (unknown10 + unknown024(unknown08) <= unknown024(pointer)) {
+    if (unknown10 + reinterpret_cast<size_t>(unknown08) <= reinterpret_cast<size_t>(pointer)) {
       area = nullptr;
     }
   }
@@ -644,7 +641,7 @@ namespace {
 // Inferred role: backing range registered by create (0x710077fde0), tested by deallocate_section (0x7100781dfc); original name unknown.
 struct unknown017 {
   // Inferred role: half-open range membership; original name unknown.
-  bool unknown001(const void *pointer) const { return unknown00 <= pointer && unknown024(pointer) < unknown08 + unknown024(unknown00); }
+  bool unknown001(const void *pointer) const { return unknown00 <= pointer && reinterpret_cast<size_t>(pointer) < unknown08 + reinterpret_cast<size_t>(unknown00); }
 
   const void *unknown00; // Inferred role: start of the buffer; original member name unknown.
   size_t unknown08;      // Inferred role: buffer size; original member name unknown.
@@ -1230,7 +1227,7 @@ bool CallStackManager::validMemoryRange(void *pointer) {
   if (pointer < m_buffer) {
     return false;
   }
-  return unknown024(pointer) < m_bufferSize + unknown024(m_buffer);
+  return reinterpret_cast<size_t>(pointer) < m_bufferSize + reinterpret_cast<size_t>(m_buffer);
 }
 
 void CallStackManager::remove(CallStackInfo *info) {
@@ -1387,7 +1384,7 @@ bool DlAllocator::getMemInfo1(MemoryInfo1 *info, u32 num) const {
           if (is_inuse(q) && count < num && index > 0) {
             unknown001 *footer = unknown016(q);
             MemoryInfo1 &entry = info[count];
-            entry.unknown00 = unknown024(chunk2mem(q));
+            entry.unknown00 = reinterpret_cast<size_t>(chunk2mem(q));
             entry.unknown08 = footer->unknown08;
             entry.unknown10 = footer->m_callStackInfo != nullptr ? footer->m_callStackInfo->unknown98 : "noname";
             entry.unknown18 = footer->m_callStackInfo != nullptr ? footer->m_callStackInfo->unknowna0 : 0;

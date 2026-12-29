@@ -38,11 +38,9 @@ void AiData::init() {}
 
 void AiData::destroy() {}
 
-static bool unknown001(gf::GF_OBJ_HANDLE *handle, btl::Utility::CHECK_STATE state) { return btl::Utility::AI_CheckState(handle, state, 0); }
-
 void AiData::update(const fw::UpdateInfo &) {
   if (m_frameCount > 0.0f && m_handle != gf::unknown020) {
-    if (!unknown001(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_1)) {
+    if (!btl::Utility::AI_CheckState(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_1, 0)) {
       m_frameCount -= 1.0f;
     }
   }
@@ -81,11 +79,12 @@ bool AiData::isValid() const {
   if (!objAcc.isBattle()) {
     return false;
   }
-  if (unknown001(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_1) || unknown001(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_3) || unknown001(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_4) ||
-      unknown001(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_5) || unknown001(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_7) || unknown001(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_8)) {
+  if (btl::Utility::AI_CheckState(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_1, 0) || btl::Utility::AI_CheckState(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_3, 0) ||
+      btl::Utility::AI_CheckState(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_4, 0) || btl::Utility::AI_CheckState(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_5, 0) ||
+      btl::Utility::AI_CheckState(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_7, 0) || btl::Utility::AI_CheckState(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_8, 0)) {
     return false;
   }
-  return !unknown001(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_9);
+  return !btl::Utility::AI_CheckState(m_handle, btl::Utility::CHECK_STATE_UNKNOWN_9, 0);
 }
 
 int AiData::getParam(int index) const { return m_param[index]; }

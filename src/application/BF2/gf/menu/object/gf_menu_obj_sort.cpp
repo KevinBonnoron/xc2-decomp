@@ -67,7 +67,7 @@ void GfMenuObjSort::update() {
   GfMenuObject::update();
 }
 
-void GfMenuObjSort::close() { unknown144(unknown001, GfMenuTypes::unknown003_34); }
+void GfMenuObjSort::close() { unknown141(unknown001, GfMenuTypes::unknown003_34, 0, 0); }
 
 void GfMenuObjSort::open(u32 object, u32 label, u16 type, u16 index) {
   ui::UIObjectAcc acc(getAttachedObject(unknown001));

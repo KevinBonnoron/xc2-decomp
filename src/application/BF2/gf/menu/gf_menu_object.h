@@ -263,9 +263,6 @@ inline bool unknown143(u32 call, u16 type) {
   return false;
 }
 
-// Inferred helper: sends an event to the object attached to a call; original name unknown.
-inline void unknown144(u32 call, u16 type) { unknown141(call, type, 0, 0); }
-
 // Inferred helper: sends an event with only its type to the object attached to a call (parameters left to the event's
 // constructor, unlike unknown144); original name unknown.
 inline void unknown155(u32 call, u16 type) {

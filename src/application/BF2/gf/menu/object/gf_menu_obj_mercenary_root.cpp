@@ -38,7 +38,7 @@ bool GfMenuObjMercenaryRoot::seqWaitBGStream() {
   return true;
 }
 
-void GfMenuObjMercenaryRoot::closeBg() { unknown144(unknown001, GfMenuTypes::unknown003_34); }
+void GfMenuObjMercenaryRoot::closeBg() { unknown141(unknown001, GfMenuTypes::unknown003_34, 0, 0); }
 
 void GfMenuObjMercenaryRoot::initialize() {
   ui::UIObjectAcc main(unknown18, "LAY_main");

@@ -67,7 +67,7 @@ void GfMenuObjSpecialGauge::initialize() {
   }
 }
 
-void GfMenuObjSpecialGauge::push() { unknown144(unknown001, unknown002); }
+void GfMenuObjSpecialGauge::push() { unknown141(unknown001, unknown002, 0, 0); }
 
 void GfMenuObjSpecialGauge::finalize() { GfMenuObject::finalize(); }
 

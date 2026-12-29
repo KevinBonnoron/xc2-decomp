@@ -55,9 +55,9 @@ void GfMenuObjHelpHud::update() {
   GfMenuObject::update();
 }
 
-void GfMenuObjHelpHud::enable() { unknown144(unknown001, unknown002); }
+void GfMenuObjHelpHud::enable() { unknown141(unknown001, unknown002, 0, 0); }
 
-void GfMenuObjHelpHud::disable() { unknown144(unknown001, unknown003); }
+void GfMenuObjHelpHud::disable() { unknown141(unknown001, unknown003, 0, 0); }
 
 void GfMenuObjHelpHud::ctrlFadeOut(u32 handle) {
   GfMenuObjUtil::CtrlParam param;

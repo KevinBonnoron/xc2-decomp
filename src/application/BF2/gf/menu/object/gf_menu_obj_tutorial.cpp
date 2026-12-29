@@ -51,7 +51,7 @@ void GfMenuObjTutorial::update() {
   GfMenuObject::update();
 }
 
-void GfMenuObjTutorial::closeAll() { unknown144(unknown001, GfMenuTypes::unknown003_34); }
+void GfMenuObjTutorial::closeAll() { unknown141(unknown001, GfMenuTypes::unknown003_34, 0, 0); }
 
 void GfMenuObjTutorial::openText(u32 param, const TextParam &text) {
   if (GfMenuObjUtil::checkCCStart(unknown002)) {

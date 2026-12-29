@@ -55,7 +55,7 @@ void GfMenuObjArtsPalette::push(unsigned int slot) { unknown149(unknown001, unkn
 
 void GfMenuObjArtsPalette::startChainAttack() { unknown157(unknown001, unknown003, 1); }
 
-void GfMenuObjArtsPalette::exitChainAttack() { unknown144(unknown001, unknown003); }
+void GfMenuObjArtsPalette::exitChainAttack() { unknown141(unknown001, unknown003, 0, 0); }
 
 void GfMenuObjArtsPalette::close() { unknown145(unknown001, unknown004); }
 
