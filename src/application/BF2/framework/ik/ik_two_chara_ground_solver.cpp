@@ -1,25 +1,22 @@
 #include "framework/ik/ik_two_chara_ground_solver.h"
 
 #include "anm/anm_pose.h"
+#include "anm/anm_qs_transform.h"
 #include "anm/anm_skeleton.h"
 #include "framework/ik/ik_foot_placement_solver.h"
+#include "framework/ik/ik_raycaster.h"
 #include "framework/memory/allocator.h"
 #include "framework/memory/framework_memory.h"
 #include "framework/reference_frame.h"
 #include "fw/fw_param_manager.h"
 #include "fw/fw_transform.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/reference_object.h"
 
-namespace anm {
-struct QsTransform;
-} // namespace anm
-namespace mm {
-struct Vec3;
-} // namespace mm
-
 namespace fw {
-class IKFootGroundInterface;
 struct UpdateInfo;
 
 TwoCharaGroundSolver::TwoCharaGroundSolver()
@@ -105,6 +102,124 @@ FootPlacementIKSolver *TwoCharaGroundSolver::createFootPlacementIKSub(IKFootInde
     solver->release();
   }
   return solver;
+}
+
+void TwoCharaGroundSolver::doPlacementRoot() {
+  // Sharing the entire foot loop changes the induction variable (402 instructions); moving the minimum into getHit reverses all three fcmp operands.
+  auto getHit = [](IKFootGroundInterface *ground) { return ground != nullptr ? ground->getHitPos() : nullptr; };
+  // Keeping the transform live through the sub offset calculation moves the -1.0f load at 0x710018afd4.
+  auto getMainHeight = [this]() {
+    Transform transform;
+    calcMainBodyTransform(&transform);
+    return transform.unknown00.y;
+  };
+  auto getMainOffset = [this](f32 lowest, f32 height) {
+    f32 offset;
+    if (!unknownb9) {
+      offset = 0.0f;
+    } else {
+      offset = mm::clamp<f32>(lowest - height, -m_description.unknown00, 0.0f);
+    }
+    if (offset > unknownac) {
+      f32 limit = unknownac + 0.05f;
+      offset = offset < limit ? offset : limit;
+    } else {
+      f32 limit = unknownac - 0.03f;
+      offset = offset > limit ? offset : limit;
+    }
+    return offset;
+  };
+
+  switch (unknowna8) {
+  case 0: {
+    if ((unknownb9 && unknownba) || unknownac < 0.0f) {
+      Transform transform;
+      calcMainBodyTransform(&transform);
+      f32 lowest = transform.unknown00.y;
+      for (u32 i = 0; i < unknown20.size(); i++) {
+        if (unknown20[i].get() != nullptr) {
+          if (const mm::Vec3 *hitPos = getHit(m_iKGroundInterface->getFootGround(static_cast<IKFootIndex>(i)))) {
+            lowest = lowest < hitPos->y ? lowest : hitPos->y;
+          }
+        }
+      }
+
+      f32 offset = getMainOffset(lowest, transform.unknown00.y);
+      if (offset < 0.0f) {
+        anm::QsTransform mainBone = unknown18->getBoneModelSpace(unknownb4);
+        mainBone.unknown00.y += offset;
+        unknown18->setBoneModelSpace(unknownb4, mainBone, anm::Pose::PROPAGATE_TYPE_UNKNOWN_1);
+      }
+      unknownac = offset;
+    }
+
+    if ((!unknownb9 || !unknownbb) && unknownb0 == 0.0f) {
+      return;
+    }
+
+    const mm::Vec3 *subHitPos = m_iKGroundInterface->getHitPosSub();
+    f32 lowest = subHitPos == nullptr ? getMainHeight() : subHitPos->y;
+    for (u32 i = 0; i < unknown58.size(); i++) {
+      if (unknown58[i].get() != nullptr) {
+        if (const mm::Vec3 *hitPos = getHit(m_iKGroundInterface->getFootGround(static_cast<IKFootIndex>(i)))) {
+          lowest = lowest < hitPos->y ? lowest : hitPos->y;
+        }
+      }
+    }
+
+    f32 height = getMainHeight();
+    f32 offset = 0.0f;
+    if (unknownb9) {
+      offset = lowest - height;
+    }
+    if (offset > unknownb0) {
+      f32 limit = unknownb0 + 1.0f;
+      offset = offset < limit ? offset : limit;
+    } else {
+      f32 limit = unknownb0 - 1.0f;
+      offset = offset > limit ? offset : limit;
+    }
+    if (offset != 0.0f) {
+      anm::QsTransform subBone = unknown18->getBoneModelSpace(unknownb6);
+      subBone.unknown00.y += offset;
+      unknown18->setBoneModelSpace(unknownb6, subBone, anm::Pose::PROPAGATE_TYPE_UNKNOWN_1);
+    }
+    unknownb0 = offset;
+    break;
+  }
+  case 1: {
+    if (!unknownb9 && !(unknownac < 0.0f)) {
+      return;
+    }
+
+    const Transform &transform = unknown10->unknown40;
+    f32 lowest = transform.unknown00.y;
+    for (u32 i = 0; i < unknown58.size(); i++) {
+      if (unknown58[i].get() != nullptr) {
+        if (const mm::Vec3 *hitPos = getHit(m_iKGroundInterface->getFootGround(static_cast<IKFootIndex>(i)))) {
+          lowest = lowest < hitPos->y ? lowest : hitPos->y;
+        }
+      }
+    }
+
+    f32 offset = getMainOffset(lowest, transform.unknown00.y);
+    if (offset < 0.0f) {
+      {
+        anm::QsTransform mainBone = unknown18->getBoneModelSpace(unknownb4);
+        mainBone.unknown00.y += offset;
+        unknown18->setBoneModelSpace(unknownb4, mainBone, anm::Pose::PROPAGATE_TYPE_UNKNOWN_1);
+      }
+      {
+        anm::QsTransform subBone = unknown18->getBoneModelSpace(unknownb6);
+        subBone.unknown00.y += offset;
+        unknown18->setBoneModelSpace(unknownb6, subBone, anm::Pose::PROPAGATE_TYPE_UNKNOWN_1);
+      }
+    }
+    unknownac = offset;
+    unknownb0 = offset;
+    break;
+  }
+  }
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
