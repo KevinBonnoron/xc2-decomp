@@ -625,12 +625,12 @@ u32 GfMenuObjUtil::setupPartyDriver(const mm::mtl::FixedVector<u16, 16> &drivers
 
 bool GfMenuObjUtil::isLeaderBladeEnable() {
   u32 blade = GfDataDriver::getBlade(GfDataParty::getDriver(0), -1);
-  return blade != 0 && !GfDataBlade::isDummyBlade(blade);
+  return isValidBlade(blade);
 }
 
 bool GfMenuObjUtil::isBladeEnable(u32 partyId, int slot) {
   u32 blade = GfDataDriver::getBlade(GfDataParty::getDriver(partyId), -1);
-  return blade != 0 && !GfDataBlade::isDummyBlade(blade);
+  return isValidBlade(blade);
 }
 
 bool GfMenuObjUtil::isValidBlade(u32 blade) { return blade != 0 && !GfDataBlade::isDummyBlade(blade); }
@@ -688,7 +688,7 @@ bool GfMenuObjUtil::isBladeEnableOffset(u32 partyId, int offset) {
     return false;
   }
   u32 blade = GfDataDriver::getBlade(driver, slot);
-  return blade != 0 && !GfDataBlade::isDummyBlade(blade);
+  return isValidBlade(blade);
 }
 
 bool GfMenuObjUtil::isBladeContorolable(u32 blade) {
@@ -1327,7 +1327,7 @@ u16 GfMenuObjUtil::getMsgIDFromList(u32 bdat, u16 id) {
 }
 
 bool GfMenuObjUtil::isBladeAchivementReleased(u32 blade) {
-  if (blade != 0 && !GfDataBlade::isDummyBlade(blade)) {
+  if (isValidBlade(blade)) {
     u32 level = 1;
     do {
       for (u32 line = 0; line < 10; line++) {

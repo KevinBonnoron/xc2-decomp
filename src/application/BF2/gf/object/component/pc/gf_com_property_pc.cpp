@@ -331,7 +331,7 @@ void GfComPropertyPc::setInputDirPow(const mm::Vec3 &direction, f32 power) {
 EnviromentSensor *GfComPropertyPc::getEnvSensor() const { return &unknown08->getComponent<GfComEnvSensor>()->m_envSensor; }
 
 void GfComPropertyPc::setEnvSensorCheckFlags(u32 flags, bool isEnable) {
-  EnviromentSensor *sensor = &unknown08->getComponent<GfComEnvSensor>()->m_envSensor;
+  EnviromentSensor *sensor = getEnvSensor();
   if (isEnable) {
     sensor->m_envSensorCheckFlags |= flags;
   } else {

@@ -88,7 +88,7 @@ void TitleMain::finalize() {
   destroyMaskVolume();
   unknown94 = true;
   while (m_fsm.getState()->m_state != 8) {
-    ml::MicroThread::get()->sleep(1, true);
+    sleep(1);
   }
   stopTitleBGM(0.0f);
   m_titleMenu.destroyMenuCallContext();
@@ -123,7 +123,7 @@ void TitleMain::createSaveBuffer() {
 void TitleMain::fnUpdate(TitleMain *main) {
   main->m_fsm.update(&main->m_updateInfo);
   while (main->m_fsm.getState()->m_state != 8) {
-    ml::MicroThread::get()->sleep(1, true);
+    sleep(1);
     main->m_fsm.update(&main->m_updateInfo);
   }
 }

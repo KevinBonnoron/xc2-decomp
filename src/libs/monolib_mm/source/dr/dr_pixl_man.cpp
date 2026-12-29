@@ -20,7 +20,6 @@
 #include "dr/dr_pixl_post_obj_cube_map_ibl.h"
 #include "dr/dr_pixl_post_obj_motion_blur.h"
 #include "dr/dr_pixl_post_obj_motion_blur2.h"
-#include "dr/dr_pixl_post_obj_tssao.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_cube_map_array_mip_map.h"
 #include "dr/dr_pixl_render_target.h"
@@ -2020,9 +2019,7 @@ void DrPixlMan::fastDeferredRender() {
   unknown7f0->m_drPixlDeferred->globalIBLRender();
   unknown7f0->m_drPixlDeferred->shadowTexRender(unknown860);
   unknown7f0->m_drPixlPostMan->renderDeferredTemporal();
-  if (unknown7f0->m_drPixlPostMan->m_drPixlPostObjTSSAO != nullptr) {
-    unknown7f0->m_drPixlPostMan->m_drPixlPostObjTSSAO->render_afterTemporal();
-  }
+  unknown7f0->m_drPixlPostMan->renderDeferredFast_AfterTemporal();
   // Ruling 6: the game never sets the argument register (0x71008435b4); DrPixlDeferred::fastDeferredRender never reads its parameter, and
   // the original expression cannot be checked. unknown860 is the cate that shadowTexRender takes above.
   unknown7f0->m_drPixlDeferred->fastDeferredRender(unknown860);

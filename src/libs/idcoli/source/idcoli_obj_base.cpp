@@ -145,7 +145,7 @@ void IDColiObjBase::defTreeUpdate() { unknown1c8 = m_iDColiTreeTop->setupTreeLis
 void IDColiObjBase::updateBaseTree() {
   unknown1c8 = -1;
   if (!(unknown1c & 0x80)) {
-    unknown1c8 = m_iDColiTreeTop->setupTreeList(&m_iDColiTreeObj, m_max, m_min);
+    defTreeUpdate();
   }
 }
 

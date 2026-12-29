@@ -42,7 +42,7 @@ void GfDataDriverArts::setSlotArts(u32 driver, u32 weaponType, const mm::mtl::Fi
 u32 GfDataDriverArts::getArtsLevel(u32 driver, u32 arts) { return GfDataDriver::getSDataDriver(driver).unknown2f0[arts]; }
 
 u32 GfDataDriverArts::getNeedLevelupWp(u32 driver, u32 arts) {
-  u32 level = GfDataDriver::getSDataDriver(driver).unknown2f0[arts];
+  u32 level = getArtsLevel(driver, arts);
   if (level >= ARTS_LEVEL_UNKNOWN_5) {
     return 0;
   }

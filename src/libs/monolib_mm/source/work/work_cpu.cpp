@@ -898,9 +898,7 @@ void WorkCpu::beginFrame() {
   for (u32 i = 0; i < get()->m_cpuNum; i++) {
     WorkCpuThread *thread = cpu->unknown1740[i];
     if (thread != nullptr) {
-      thread->unknown1e0 = 0.0f;
-      DevClock::getClockNow(thread->unknown1d0);
-      thread->unknown1d8 = thread->unknown1d0;
+      thread->beginUpdate();
     }
   }
   DevGraph::cb(RCB_UNKNOWN_0);

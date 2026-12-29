@@ -79,7 +79,7 @@ gf::GF_OBJ_HANDLE *Utility::GetControlCharacterHandle() {
     }
   }
 
-  return gf::GfGameManager::getPartyLeaderDriver();
+  return GetLeader();
 }
 
 bool Utility::IsSatisfyCondition(int condition) {
@@ -414,7 +414,7 @@ int Utility::GetResistantAttrMaxHP() { return BtlSystemBalanceAccess::get()->unk
 int Utility::GetTrustRank(int blade) { return gf::GfDataBlade::getTrustRank(blade); }
 
 bool Utility::IsEnableFieldBladeChange() {
-  BattleCharacter *leader = CharacterManager::get()->GetCharacterConst(gf::GfGameManager::getPartyLeaderDriver());
+  BattleCharacter *leader = CharacterManager::get()->GetCharacterConst(GetLeader());
   if (leader != nullptr && leader->IsBattle() && leader->unknown107c != BattleCharacter::ACTION_ID_PUT_AWAY_WEAPON) {
     return false;
   }
@@ -462,7 +462,7 @@ void Utility::AI_SetResistantAttr(int attribute) {
 
 bool Utility::AI_IsPartyMember(u32 id) {
   mm::mtl::FixedVector<u8, 90> list;
-  gf::GF_OBJ_HANDLE *leaderHandle = gf::GfGameManager::getPartyLeaderDriver();
+  gf::GF_OBJ_HANDLE *leaderHandle = GetLeader();
   CharacterManager *characterManager = CharacterManager::get();
   BattleCharacter *leader = characterManager->GetCharacterConst(leaderHandle);
   if (leader == nullptr) {

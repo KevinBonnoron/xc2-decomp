@@ -196,7 +196,7 @@ void GfAssetResource::destroyStreamObject() { mm::mtl::safeRelease(unknownc8); }
 
 void GfAssetResource::setupStreamObject() {
   if (unknownc8 == nullptr) {
-    unknownc8 = ml::ScnObjAccStmReadObj::create(unknown3c.c_str());
+    createStreamObject();
   }
 }
 

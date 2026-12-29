@@ -18,7 +18,7 @@ namespace ml {
 void DrResMdoTexList::createTexInfoList() {
   release();
   unknown70 = 0;
-  unknown68 = reinterpret_cast<const MdsTexHeader *>(unknown80)->texNum;
+  unknown68 = calcTextureMax(unknown80);
   u32 size = reinterpret_cast<const MdsTexHeader *>(unknown80)->texNum * 0x70;
   m_buffer = mtl::MemManager::allocate(DrMan::get()->unknown14, size, 0x10, false, "no name", 0);
   m_texObj = static_cast<grlib::CGLibTextureBuffer *>(m_buffer);
@@ -46,7 +46,7 @@ void DrResMdoTexList::createTexList(const u8 *texHeader, const u8 *texData) {
 void DrResMdoTexList::createStmTexInfoList(DrCalcStmListObj *stmList, const u8 *stmHeader, bool isCreate) {
   release();
   unknown70 = 0;
-  u32 texNum = reinterpret_cast<const MdsTexHeader *>(unknown80)->texNum;
+  u32 texNum = calcTextureMax(unknown80);
   unknown68 = texNum;
   u32 texSize = reinterpret_cast<const MdsTexHeader *>(unknown80)->texNum * 0x70;
   size_t texOffset = texSize;

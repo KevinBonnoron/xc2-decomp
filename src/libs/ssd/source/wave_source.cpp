@@ -130,7 +130,7 @@ size_t WaveSource::GetDataSize() const {
 
 Result WaveSource::InitWithFile(const TextRef &name) {
   unknown19 = true;
-  static_cast<TextRef &>(m_string).Set(name);
+  SetName(name);
   unknown70 = nullptr;
   unknown78 = 0;
   return static_cast<Result>(0);

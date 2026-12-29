@@ -174,7 +174,7 @@ void DataManager::AddPartyGauge(f32 value, int partyId, bool isNotify) {
     value += GetPouchBuffParam(5, partyId) * 0.01f * value;
   }
 
-  int gauge = gf::GfGameParty::getPartyGauge();
+  int gauge = GetPartyGauge();
   if (isNotify) {
     int level = gauge / 100;
     const BtlSystemBalanceAccess *balance = BtlSystemBalanceAccess::get();
@@ -198,7 +198,7 @@ void DataManager::SetPartyGauge(int partyGauge, bool isNotify) {
     return;
   }
 
-  int current = gf::GfGameParty::getPartyGauge();
+  int current = GetPartyGauge();
   if (partyGauge <= 0) {
     partyGauge = 0;
     if (unknown1328c < 0.0f) {

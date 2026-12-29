@@ -710,9 +710,7 @@ void DrPixlPostMan::render() {
   if (m_drPixlPostObjTMAA != nullptr) {
     m_drPixlPostObjTMAA->render();
   }
-  if (m_drPixlPostObjRainDrop != nullptr) {
-    m_drPixlPostObjRainDrop->render();
-  }
+  renderRainDrop();
   if (m_drMan->unknown1d7d || m_drMan->unknown1d7e) {
     m_drPixlMan->setMainRenderTarget();
   } else {

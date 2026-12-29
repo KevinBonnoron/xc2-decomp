@@ -238,7 +238,7 @@ u32 WorkCpuThread::threadFunc(void *argument) {
       DevClock::getClockNow(thread->unknown1d8);
       current->unknown38 = cpu;
       thread->terminateWorkingJob(current);
-      DevClock::getClockNow(_mlwcpu::s_aHearBeat[cpu - 1]);
+      WorkCpu::setHeartBeatCpu(cpu);
     } while (!thread->unknown671);
     if (cpu == CPUID_UNKNOWN_1) {
       return 0;
