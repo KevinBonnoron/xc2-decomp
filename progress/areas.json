@@ -35,7 +35,7 @@
     "name": "battle",
     "code": {
       "total": 577708,
-      "matching": 491184,
+      "matching": 492456,
       "non_matching": 0
     }
   },
@@ -43,7 +43,7 @@
     "name": "framework",
     "code": {
       "total": 491144,
-      "matching": 460168,
+      "matching": 461072,
       "non_matching": 0
     }
   },
@@ -99,7 +99,7 @@
     "name": "eflib",
     "code": {
       "total": 175688,
-      "matching": 85140,
+      "matching": 85584,
       "non_matching": 0
     }
   },

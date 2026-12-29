@@ -1882,6 +1882,118 @@ bool NvmshUtilSeach::calcAStar() {
   return stockResult(&unknown3c[best].unknown00, &unknown3c[best].unknown0c);
 }
 
+bool NvmshUtilColi::testMeshVectorRay(const _NaviCalcResTbl *resTable, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, const mm::Vec3 &beginPos, const mm::Vec3 &endPos) {
+  const unknown003 *grid = resTable->unknown1b8;
+  int x = beginId.unknown02 - grid->unknown48_s16.unknown00;
+  int y = beginId.unknown03 - grid->unknown48_s16.unknown02;
+  const bool isOutside = x > 4 || (y | x) < 0;
+  if (y > 4 || isOutside) {
+    return false;
+  }
+  if (resTable->unknown08[y * 5 + x] == nullptr) {
+    return false;
+  }
+
+  mm::Vec3 direction = endPos - beginPos;
+  _NaviStMeshId idsA[16];
+  _NaviStMeshId idsB[16];
+  s16 skipsA[16];
+  s16 skipsB[16];
+  const u8 cellX0 = beginId.unknown02 - grid->unknown48_s16.unknown00;
+  const u8 cellY0 = beginId.unknown03 - grid->unknown48_s16.unknown02;
+  idsA[0].unknown00 = beginId.unknown00;
+  idsA[0].unknown02 = cellX0;
+  idsA[0].unknown03 = cellY0;
+  skipsA[0] = -1;
+  int count = 1;
+  _NaviStMeshId *current = idsA;
+  _NaviStMeshId *next = idsB;
+  s16 *currentSkips = skipsA;
+  s16 *nextSkips = skipsB;
+  int dx;
+  int dy;
+  _NaviStMeshId nextId;
+  for (int depth = 0; depth < 1000; depth++) {
+    int nextCount = 0;
+    int i;
+    for (i = 0; i < count; i++) {
+      const _NaviStMeshId &id = current[i];
+      const NvmshResObj *cell = resTable->unknown08[id.unknown03 * 5 + id.unknown02];
+      const unknown030 *mesh = cell->unknown18 + id.unknown00;
+      const unknown001 *header = cell->unknown10;
+      const unknown033 *vertices = cell->unknown20;
+      const u16 *indices = reinterpret_cast<const u16 *>(cell->unknown08 + mesh->unknown04);
+      const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(cell->unknown08 + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
+      bool found = false;
+      int skip = currentSkips[i];
+      // Declared before the loop, not in it: otherwise i and nextCount take each other's register.
+      int e = 0;
+      for (; e < mesh->unknown00; e++, edge++) {
+        if (skip == e) {
+          continue;
+        }
+
+        mm::Vec3 begin = unknown034(header, vertices[indices[e]]);
+        mm::Vec3 end = unknown034(header, vertices[indices[(e + 1) % mesh->unknown00]]);
+        if (!NvmshUtil::getSubLineToLine(beginPos, direction, begin, end)) {
+          continue;
+        }
+
+        u16 flags = edge->unknown02;
+        if ((flags & 0x4000) == 0) {
+          return false;
+        }
+
+        if ((flags & 0x8000) != 0) {
+          NvmshUtil::getConectDirXY(dx, dy, edge);
+          int cellX = id.unknown00_037.unknown02 + dx;
+          int cellY = id.unknown03 + dy;
+          const bool isOut = cellX > 4 || (cellY | cellX) < 0;
+          if (cellY > 4 || isOut) {
+            return true;
+          }
+          if (resTable->unknown08[cellY * 5 + cellX] == nullptr) {
+            return false;
+          }
+          nextId.unknown02 = cellX;
+          nextId.unknown03 = cellY;
+        } else {
+          nextId.unknown00_u32 = id.unknown00_u32;
+        }
+
+        u16 neighbor = edge->unknown00;
+        next[nextCount].unknown02 = nextId.unknown02;
+        next[nextCount].unknown03 = nextId.unknown03;
+        next[nextCount].unknown00 = neighbor;
+        nextSkips[nextCount] = edge->unknown02 & 7;
+        nextCount++;
+        found = true;
+        if (nextCount > 15) {
+          i = count;
+          break;
+        }
+      }
+
+      if (found && endId.unknown00_u32 == id.unknown00_u32) {
+        return false;
+      }
+    }
+
+    if (nextCount == 0) {
+      return true;
+    }
+
+    _NaviStMeshId *ids = current;
+    current = next;
+    next = ids;
+    s16 *skips = currentSkips;
+    currentSkips = nextSkips;
+    nextSkips = skips;
+    count = nextCount;
+  }
+  return false;
+}
+
 // found is an int whose bit 0 is tested: the game keeps it in a w register and branches with tbz #0; with a bool, clang gives one instruction more (292 against 291 in stockFastResult) in every form
 // tried.
 int NvmshUtilSeach::stockFastResult(u32 *mask, const _NaviClcMeshId *start) {
