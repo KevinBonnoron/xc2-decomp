@@ -582,6 +582,40 @@ void BattleGlobal::Tutorial(BTL_TUTORIAL_COND cond, int combo, void *character) 
   }
 }
 
+void BattleGlobal::BattleEndInitialize() {
+  unknown65de_0 = false;
+  ResetBGM();
+  unknown864 = unknown864 == -1 ? 1 : unknown864 + 1;
+  unknown5ae8.unknown5ae8 = 0;
+  unknown5ae8.unknown5aec = 0;
+  unknown5b8e = 0;
+  unknown868 = 0.0f;
+  unknown5b68 = -1.0f;
+  unknown5b70 = -1.0f;
+  unknown65df_3 = false;
+  unknown65df_4 = false;
+  unknown65e0_2 = false;
+  unknown65e0_3 = false;
+  unknown65e1_0 = false;
+  unknown65e1_1 = false;
+  unknown65e1_4 = false;
+  unknown65e1_5 = false;
+  unknown65e1_6 = false;
+  unknown65e1_7 = false;
+  unknown65e2_1 = false;
+  unknown65d6[1] = 0;
+  unknown65d6[2] = 0;
+  for (SPECIAL_EFFECT_DATA &data : unknown6a8) {
+    EndSpecialEffect(data);
+  }
+  unknown6a8.clear();
+  unknown620.clear();
+  unknown65df_7 = false;
+  if (!unknown5b5f) {
+    DeleteUniteComboDirection();
+  }
+}
+
 void BattleGlobal::ResetBGM() {
   unknown65d2 = 0;
   unknown65d4 = 0xff;
@@ -999,6 +1033,27 @@ const BattleGlobal::SLOW_PROC_DATA *BattleGlobal::GetSlowProcDataConst(u32 slow)
   }
 
   return nullptr;
+}
+
+int BattleGlobal::RegisterSlow(f32 rate, f32 time, f32 fade) {
+  if (unknown6c0.size() >= unknown6c0.capacity()) {
+    unknown6c0.begin()->Finalize();
+    unknown6c0.erase(unknown6c0.begin());
+  }
+  SLOW_PROC_DATA data;
+  data.unknown00 = rate;
+  data.unknown04 = time;
+  data.unknown08 = fade > 0.0f ? -fade : 0.0f;
+  u32 id = unknown860;
+  do {
+    unknown860++;
+  } while (unknown860 == 0);
+  data.unknown0c = id;
+  data.unknown10 = 0x5a;
+  // Decision 62: push_back copies unknown12, which nothing writes. The game loads the bytes 0x11 to 0x13 of the data from [sp, #0xe] (0x7100009530) and [sp, #0xc] (0x710000953c) and
+  // never stores there. Setting unknown12 to 0 gives 100 instructions, to 0xffff 101, `data = {}` 108 and an aggregate initializer of the five known values 101, against 106.
+  unknown6c0.push_back(data);
+  return id;
 }
 
 void BattleGlobal::SetSlowDynamicsSpeed(u32 slow, int characterId, u32 speed) {
