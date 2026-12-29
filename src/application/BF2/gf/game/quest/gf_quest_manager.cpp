@@ -611,22 +611,26 @@ void GfQuestManager::setCompleteState(QuestID quest, QuestID child, QSTATE state
   }
 }
 
-// Inlined into every caller: the game keeps an out-of-line copy this code does not match yet.
-inline QuestID GfQuestManager::getCurrentQuest(QTYPE type) {
-  QuestID quest;
-  if (type == QTYPE_UNKNOWN_0) {
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// In getCurrentQuest (0x710036d1f0), writing the result directly with either this if chain or a default-first switch reverses the two csel and the final orr.
+// Selecting the halves separately fixes the csel but not the orr. The same three instructions occur in getProgressCurrentQuest (0x710036d8ac).
+static inline void selectCurrentQuest(QuestID &quest, QTYPE type) {
+  if (type == QTYPE_UNKNOWN_1) {
+    quest = GfDataQuest::getScenario();
+  } else if (type == QTYPE_UNKNOWN_0) {
     QuestID select = GfDataQuest::getSelect();
     quest = select.empty() ? GfDataQuest::getScenario() : select;
-  } else if (type == QTYPE_UNKNOWN_1) {
-    quest = GfDataQuest::getScenario();
   } else {
     quest = GfDataQuest::getSelect();
     if (GfDataQuest::getListQuestCategory(quest) != type) {
-      quest.unknown00 = 0;
-      quest.unknown02 = 0;
+      quest = QuestID();
     }
   }
+}
 
+QuestID GfQuestManager::getCurrentQuest(QTYPE type) {
+  QuestID quest;
+  selectCurrentQuest(quest, type);
   return quest;
 }
 
@@ -705,8 +709,7 @@ void GfQuestManager::getLinkQuest(mm::mtl::FixedVector<QuestID, 16> &quests, Que
   quests.push_back(quest);
 }
 
-// Inlined into every caller: the game keeps an out-of-line copy this code does not match yet.
-inline QuestID GfQuestManager::getProgressCurrentQuest(QTYPE type) {
+QuestID GfQuestManager::getProgressCurrentQuest(QTYPE type) {
   QuestID progress = GfQuestInfo::getProgressQuest(getCurrentQuest(type));
   return progress.empty() ? toQuestID(0) : progress;
 }
