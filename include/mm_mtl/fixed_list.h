@@ -160,7 +160,9 @@ public:
 #line 241
     MM_ASSERT(m_free_index_top > 0);
     Index index = mFreeIndices[m_free_index_top--];
-    ListNode *added = node(index);
+    // Not node(index): with it EffectManager::RegisterCreateEffect (0x710007b728) gives 233 instructions against 232, the address of mIndex takes a register
+    // of its own. The same byte offset inside node() breaks the destructor of FixedList<REGISTER_PROC_DATA, 30> (0x710007c470).
+    ListNode *added = reinterpret_cast<ListNode *>(reinterpret_cast<u8 *>(head()) + index * sizeof(ListNode));
     new (&added->mValue) T(value);
     added->mIndex = index;
     m_num_nodes++;
