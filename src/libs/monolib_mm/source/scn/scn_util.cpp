@@ -13,6 +13,7 @@
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_dbl.h"
 #include "types.h"
 
 namespace ml {
@@ -39,7 +40,46 @@ bool getPlaneCross(const mm::Plane &plane, const mm::Vec3 &point, const mm::Vec3
   return true;
 }
 
+// Inferred role: double-precision plane; original name unknown.
+struct unknown007 {
+  mm::Vec3d unknown00; // Inferred role: unit normal; original member name unknown.
+  f64 unknown20;       // Inferred role: signed plane offset; original member name unknown.
+};
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Double-precision plane intersection for getLine2Point (0x7100754f3c). Writing it in the caller differs in three instructions, passing the normal and offset separately in one.
+bool getPlaneCross(const unknown007 &plane, const mm::Vec3d &point, const mm::Vec3d &direction, mm::Vec3d &result) {
+  mm::Vec3d line = direction;
+  f64 denominator = plane.unknown00.unknown005(line);
+  if (fabs(denominator) < 0.000001f) {
+    return false;
+  }
+  f64 ratio = -(plane.unknown00.unknown005(point) + plane.unknown20) / denominator;
+  result = line;
+  result *= ratio;
+  result += point;
+  return true;
+}
+
 } // namespace
+
+bool ScnUtil::getLine2Point(const mm::Vec3d &a, const mm::Vec3d &b, const mm::Vec3d &c, const mm::Vec3d &d, mm::Vec3d &result) {
+  mm::Vec3d toStart = a - c;
+  f64 distance = sqrt(toStart.unknown005(toStart));
+  mm::Vec3d directionAB = b - a;
+  mm::Vec3d directionAC = c - a;
+  mm::Vec3d::unknown001(directionAB);
+  mm::Vec3d::unknown001(directionAC);
+  f64 cosine = directionAB.unknown005(directionAC);
+  mm::Vec3d foot = a + directionAB * (distance * cosine);
+  unknown007 plane;
+  mm::Vec3d::unknown001(plane.unknown00, c - foot);
+  plane.unknown20 = -plane.unknown00.unknown005(a);
+  if (!getPlaneCross(plane, c, d - c, result)) {
+    return false;
+  }
+  return (a - result).unknown005(b - result) < 0.0;
+}
 
 bool ScnUtil::getLine2Point(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c, const mm::Vec3 &d, mm::Vec3 &result) {
   mm::Vec3 toStart = a - c;
