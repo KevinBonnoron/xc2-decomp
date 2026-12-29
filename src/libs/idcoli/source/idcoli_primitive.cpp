@@ -212,6 +212,45 @@ void IDColiInputUtil::getRay(IDColiInput &input, const IDColiInput &source, cons
   input.unknowna0 = source.unknowna0;
 }
 
+void IDColiInputUtil::getCapsule(IDColiInput &input, const mm::Vec3 &start, const mm::Vec3 &end, f32 radius, bool isTree) {
+  input.unknown70 = start;
+  input.unknown80 = end;
+  if (start.x > end.x) {
+    input.unknown00.x = start.x + radius;
+    input.unknown10.x = end.x - radius;
+  } else {
+    input.unknown00.x = end.x + radius;
+    input.unknown10.x = start.x - radius;
+  }
+  if (start.y > end.y) {
+    input.unknown00.y = start.y + radius;
+    input.unknown10.y = end.y - radius;
+  } else {
+    input.unknown00.y = end.y + radius;
+    input.unknown10.y = start.y - radius;
+  }
+  if (start.z > end.z) {
+    input.unknown00.z = start.z + radius;
+    input.unknown10.z = end.z - radius;
+  } else {
+    input.unknown00.z = end.z + radius;
+    input.unknown10.z = start.z - radius;
+  }
+  input.unknown20 = start;
+  input.unknown90 = radius;
+  input.unknown94 = radius * radius;
+  input.unknown30.x = end.x - start.x;
+  input.unknown30.y = end.y - start.y;
+  input.unknown30.z = end.z - start.z;
+  input.unknown98 = sqrtf(input.unknown30.x * input.unknown30.x + input.unknown30.y * input.unknown30.y + input.unknown30.z * input.unknown30.z);
+  input.unknowna0 = 0.0f;
+  calcTreeAABB(input, input.unknown00, input.unknown10);
+  input.unknown60.x = fabsf(input.unknown50.x) + 0.000001f;
+  input.unknown60.y = fabsf(input.unknown50.y) + 0.000001f;
+  input.unknown60.z = fabsf(input.unknown50.z) + 0.000001f;
+  IDColiPrimitive::createCapsule(input.capsule, input);
+}
+
 void IDColiPrimitive::createCapsule(CLCapsuleWork &capsule, const IDColiInput &input) {
   capsule.unknown00 = input.unknown70;
   capsule.unknown10 = input.unknown80;
