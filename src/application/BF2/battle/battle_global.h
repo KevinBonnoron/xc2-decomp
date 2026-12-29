@@ -260,7 +260,8 @@ public:
   u8 _6bc[0x6c0 - 0x6bc];
   mm::mtl::FixedVector<SLOW_PROC_DATA, 20> unknown6c0; // Inferred role: slow procs; original member name unknown.
   f32 unknown858;                                      // Inferred role: time rate of the special attack, sets the lip speed; original member name unknown. Evidence: 0x710053da38.
-  u8 _85c[0x864 - 0x85c];
+  u8 _85c[0x860 - 0x85c];
+  u32 unknown860; // Inferred role: next slow id, 0 is skipped; original member name unknown. Evidence: RegisterSlow (0x71000093c8).
   s32 unknown864; // Inferred role: battle count; original member name unknown.
   f32 unknown868; // Role and original member name unknown.
   f32 unknown86c; // Inferred role: battle time; original member name unknown.
@@ -402,6 +403,7 @@ static_assert(offsetof(BattleGlobal, unknown5ae4) == 0x5ae4, "");
 static_assert(offsetof(BattleGlobal, unknown5af0) == 0x5af0, "");
 static_assert(offsetof(BattleGlobal, unknown6b8) == 0x6b8, "");
 static_assert(offsetof(BattleGlobal, unknown6c0) == 0x6c0, "");
+static_assert(offsetof(BattleGlobal, unknown860) == 0x860, "");
 static_assert(offsetof(BattleGlobal, unknown864) == 0x864, "");
 static_assert(offsetof(BattleGlobal, unknown86c) == 0x86c, "");
 static_assert(offsetof(BattleGlobal, unknown870) == 0x870, "");
