@@ -3,6 +3,7 @@
 #include <float.h>
 #include <math.h>
 
+#include "battle/btl_system_balance_access.h"
 #include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
@@ -18,6 +19,7 @@
 #include "bdat.h"
 #include "framework/dynamics/dynamics_updater.h"
 #include "framework/effect/effect_manager.h"
+#include "fw/fw_param_manager.h"
 #include "fw/fw_update_info.h"
 #include "gf/camera/fusion_combo/gf_camera_fusion_combo.h"
 #include "gf/data/gf_bdat_id.h"
@@ -29,6 +31,7 @@
 #include "gf/gf_allocator.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
+#include "gf/object/component/env_sensor/gf_com_env_sensor.h"
 #include "gf/object/component/gf_com_dynamics.h"
 #include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/gf_obj.h"
@@ -542,6 +545,102 @@ void BattleGlobal::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(
 bool BattleGlobal::IsSlowProc(u32 slow) const { return GetSlowProcDataConst(slow) != nullptr; }
 
 void BattleGlobal::PostUpdate(const fw::UpdateInfo &updateInfo) { get()->PostUpdateProc(updateInfo); }
+
+void BattleGlobal::PreUpdateProc(const fw::UpdateInfo &updateInfo) {
+  unknown5b60 = 0.0f;
+  unknown65e2_0 = gf::GfGameManager::isExecTutorial();
+  unknown65e2_3 = gf::GfGameManager::isRoom();
+  {
+    // List 8, entry 0: the same ground-search height and margin as in GfBehaviorEnemyField.
+    mm::mtl::IntrusivePtr<fw::ParamList> list = fw::ParamManager::get()->unknown408[8];
+    const gf::GfComEnvSensor::unknown001 *param = list->unknown007(0).get<gf::GfComEnvSensor::unknown001>();
+    if (param != nullptr) {
+      unknown5b74 = -(param->unknown04 - 0.1f);
+    } else {
+      unknown5b74 = -10.0f;
+    }
+  }
+  if (unknown65df_3 || unknown5b68 >= 0.0f) {
+    if (Utility::IsEnableKakusei(-1)) {
+      if (unknown5b68 >= 0.0f) {
+        unknown5b68 -= updateInfo.unknown04;
+        if (unknown5b68 <= 0.0f) {
+          unknown5b68 = -1.0f;
+          unknown65df_3 = true;
+        }
+      }
+    } else {
+      unknown5b68 = -1.0f;
+      unknown65df_3 = false;
+    }
+  }
+  if (unknown65df_4) {
+    unknown5b64 += updateInfo.unknown04;
+  } else {
+    unknown5b64 = 0.0f;
+  }
+  if (unknown65e0_4) {
+    unknown5b6c = BtlSystemBalanceAccess::get()->unknownac;
+    unknown65e0_5 = true;
+  } else {
+    bool active = false;
+    if (unknown5b6c >= 0.0f) {
+      unknown5b6c -= updateInfo.unknown04;
+      if (unknown5b6c > 0.0f) {
+        active = true;
+      } else {
+        unknown5b6c = -1.0f;
+      }
+    }
+    unknown65e0_5 = active;
+  }
+  unknown65da = unknown65d9;
+  unknown65d9 = 0;
+  CharacterManager *manager = CharacterManager::get();
+  unknown65df_1 = gf::GfGameManager::isEnableRoomForHikariLv4() && !manager->IsExistHikariSp();
+  if (!unknown65de_10) {
+    unknown65de_10 = manager->IsExistAlwaysKakusei();
+  }
+  if (unknown65de_10) {
+    unknown65df_4 = true;
+    unknown65df_5 = true;
+  }
+  if (!unknown65e0_6) {
+    if (unknown65de_0 || unknown65da) {
+      unknown65e0_6 = true;
+      BattleCharacter *character = manager->GetControlCharacter();
+      if (character != nullptr) {
+        unknown10 = character->unknown120;
+      }
+    } else {
+      BattleCharacter *character = manager->GetControlCharacter();
+      if (character != nullptr && character->unknown1106_5) {
+        unknown65e0_6 = true;
+        unknown10 = character->unknown128;
+      }
+    }
+  } else if (!unknown65de_0 && !manager->IsExistBattlePlayer()) {
+    unknown65e0_6 = false;
+    unknown10 = gf::unknown020;
+  } else {
+    if (unknown65da) {
+      BattleCharacter *character = manager->GetControlCharacter();
+      if (character != nullptr) {
+        unknown10 = character->unknown120;
+      }
+    }
+    if (unknown10 != gf::unknown020 && manager->SearchCharacter(unknown10) < 0) {
+      unknown10 = gf::unknown020;
+    }
+  }
+  if (BattleGlobal::get()->unknown65e2_0 || ChainAttackManager::get()->IsProc(true)) {
+    unknown65e1_6 = false;
+  } else if (unknown65de_5) {
+    unknown65e1_6 = false;
+  } else if (!unknown65e1_6) {
+    unknown65e1_6 = unknown65e1_7;
+  }
+}
 
 void BattleGlobal::PostUpdateProc(const fw::UpdateInfo &updateInfo) {
   const f32 deltaTime = updateInfo.unknown00;
