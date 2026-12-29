@@ -7,7 +7,6 @@
 #include "gmk/gmk_list.h"
 #include "gmk/gmk_manager.h"
 #include "mm_math/mm_vec3_na.h"
-#include "mm_mtl/vector.h"
 #include "types.h"
 
 namespace mm {
@@ -58,9 +57,8 @@ public:
   bool getNearestPos(mm::Vec3 &nearestPos, const mm::Vec3 &position) const;
   const GmkRoutedFootPrintPointList *getBindedRoutePointList() const;
 
-  void *unknown48; // Role and original member name unknown.
-  void *unknown50; // Role and original member name unknown.
-  void *unknown58; // Role and original member name unknown.
+  void *unknown48;    // Role and original member name unknown.
+  void *unknown50[2]; // Inferred role: effects for even and odd route points (update, 0x7100620e24); original member name unknown.
 
   const Data *getData() const { return static_cast<const Data *>(m_createInfo.unknown08); }
   const BdatInfo *getBdatInfo() const { return reinterpret_cast<const BdatInfo *>(m_createInfo.unknown10); }
@@ -69,7 +67,6 @@ public:
 static_assert(sizeof(GmkRoutedFootPrint::BdatInfo) == 0x18, "");
 static_assert(offsetof(GmkRoutedFootPrint, unknown48) == 0x48, "");
 static_assert(offsetof(GmkRoutedFootPrint, unknown50) == 0x50, "");
-static_assert(offsetof(GmkRoutedFootPrint, unknown58) == 0x58, "");
 static_assert(sizeof(GmkRoutedFootPrint) == 0x60, "");
 
 typedef TGmkList<GmkRoutedFootPrint, GmkRoutedFootPrint::BdatInfo, 0x54504652, 2, GmkRoutedFootPrintGobCustom> GmkRoutedFootPrintList;
@@ -114,9 +111,6 @@ static_assert(sizeof(GmkRoutedFootPrintPoint) == 0x58, "");
 class GmkRoutedFootPrintPointList : public TGmkList<GmkRoutedFootPrintPoint, GmkRoutedFootPrintPoint::BdatInfo, 0x50504652, 1, GmkRoutedFootPrintPointGobCustom> {
 public:
   explicit GmkRoutedFootPrintPointList(u32 updateGmkNumPerFrame) : TGmkList(updateGmkNumPerFrame) {}
-
-  // Inlined access to the point vector; the original helper name is unknown.
-  const GmkRoutedFootPrintPoint *unknown001(u32 index) const { return &gmkInsts[index]; }
 };
 
 } // namespace gmk

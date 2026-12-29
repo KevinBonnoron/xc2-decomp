@@ -1,16 +1,16 @@
 #include "gmk/gmk_foot_print.h"
-#include "framework/debug/debug_draw.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
-#include "mm_math/mm_line2.h"
 
 #include "eflib/effect_send_param.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/field/gf_field_manager.h"
 #include "gf/game/gf_game_cond.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "gmk/gmk_set.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_line2.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
@@ -48,7 +48,7 @@ bool GmkRoutedFootPrint::BdatInfo::isPopCondMatched() const {
   return true;
 }
 
-GmkRoutedFootPrint::GmkRoutedFootPrint() : unknown48(nullptr), unknown50(nullptr), unknown58(nullptr) {}
+GmkRoutedFootPrint::GmkRoutedFootPrint() : unknown48(nullptr), unknown50{} {}
 
 GmkType GmkRoutedFootPrint::getGmkType() const { return GMK_TYPE; }
 
@@ -59,13 +59,13 @@ const GmkRoutedFootPrintPointList *GmkRoutedFootPrint::getBindedRoutePointList()
 }
 
 const GmkRoutedFootPrintPoint *GmkRoutedFootPrint::getRoutePoint(u32 index) const {
-  const IGmkList *list = getBindedRoutePointList();
+  const GmkRoutedFootPrintPointList *list = getBindedRoutePointList();
   if (list == nullptr) {
     return nullptr;
   }
   u32 pointIndex = getData()->unknown0c + index;
   if (list->getInstNum() > pointIndex) {
-    return static_cast<const GmkRoutedFootPrintPointList *>(list)->unknown001(pointIndex);
+    return static_cast<const GmkRoutedFootPrintPoint *>(list->TGmkList::getInst(pointIndex));
   }
   return nullptr;
 }
@@ -139,6 +139,31 @@ bool GmkRoutedFootPrint::getNearestPos(mm::Vec3 &nearestPos, const mm::Vec3 &pos
   return true;
 }
 
+void GmkRoutedFootPrint::update(f32 deltaTime) {
+  AGmkBase::update(deltaTime);
+  if (!isValid()) {
+    return;
+  }
+  bool isMatch = getBdatInfo()->isPopCondMatched();
+  u32 num = getRoutePointNum();
+  bool isEven = true;
+  for (u32 i = 0; i < num; i++, isEven = !isEven) {
+    GmkRoutedFootPrintPoint *point = const_cast<GmkRoutedFootPrintPoint *>(getRoutePoint(i));
+    if (point == nullptr || !point->isValid()) {
+      continue;
+    }
+    void *data = unknown50[isEven ? 0 : 1];
+    if (data == nullptr) {
+      continue;
+    }
+    if (isMatch) {
+      point->updateConcrete(data, deltaTime);
+    } else {
+      point->disposeEffInst(false);
+    }
+  }
+}
+
 void GmkRoutedFootPrint::create(const CreateInfo &info) {
   AGmkBase::create(info);
   if (info.unknown10 == nullptr) {
@@ -150,17 +175,17 @@ void GmkRoutedFootPrint::create(const CreateInfo &info) {
     fw::EffectPack *pack = gf::GfFieldManager::getEffectPack();
     if (pack != nullptr) {
       mm::mtl::FixStr<32> effectName = bdatInfo->unknown00;
-      unknown50 = fw::EffectManager::get()->search(effectName.c_str(), pack);
+      unknown50[0] = fw::EffectManager::get()->search(effectName.c_str(), pack);
       effectName[effectName.length() - 1]++;
-      unknown58 = fw::EffectManager::get()->search(effectName.c_str(), pack);
+      unknown50[1] = fw::EffectManager::get()->search(effectName.c_str(), pack);
     }
   }
 }
 
 void GmkRoutedFootPrint::dispose() {
   AGmkBase::dispose();
-  unknown50 = nullptr;
-  unknown58 = nullptr;
+  unknown50[0] = nullptr;
+  unknown50[1] = nullptr;
 }
 
 GmkRoutedFootPrintPoint::GmkRoutedFootPrintPoint() : unknown50(0), unknown54(true) {
