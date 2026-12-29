@@ -10273,7 +10273,7 @@ static inline bool unknown044(BattleCharacter *self) {
     return false;
   }
   BattleGlobal *global = BattleGlobal::get();
-  if (!global->unknown65de_0 || (global->unknown65d6[4] & 1) != 0 || ChainAttackManager::get()->IsProc(true) || self->unknownf8d_5) {
+  if (!global->unknown65de_0 || (global->unknown65da & 1) != 0 || ChainAttackManager::get()->IsProc(true) || self->unknownf8d_5) {
     return false;
   }
   gf::GF_OBJ_HANDLE *handle = self->unknown120;
@@ -11919,7 +11919,7 @@ bool BattleCharacter::AI_Order(ACTION_ID) {
       if (Utility::GetCharacterList(list, unknown118, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_EXCLUDE_BLADE | Utility::CHARACTER_LIST_EXCLUDE_SELF) <= 0) {
         return false;
       }
-      BattleGlobal::get()->unknown65d6[3] |= 1;
+      BattleGlobal::get()->unknown65d9 |= 1;
       TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(23), 0, 0);
       isOrder = true;
     }

@@ -139,7 +139,7 @@ void UIManager::UpdateMenuData(const fw::UpdateInfo &) {
   unknown45_0 = false;
   bool isLock = BattleGlobal::get()->unknown65de_0;
   gf::GfMenuManager::setBattleState(1, isLock);
-  if ((BattleGlobal::get()->unknown65d6[4] & 1) != 0) {
+  if ((BattleGlobal::get()->unknown65da & 1) != 0) {
     gf::GfMenuObjBladeChange::pushGroupUp();
   }
 
@@ -325,10 +325,8 @@ void UIManager::UpdateMenuData(const fw::UpdateInfo &) {
         level = chainAttack->GetSpAttackLevel(i);
       } else {
         gf::GF_OBJ_HANDLE *bladeHandle = gf::GfGameParty::getHandleBlade(i, -1);
-        BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(bladeHandle);
-        if (blade != nullptr) {
-          const CharacterParameter *bladeParameter = blade->GetCharacterParameterConst(true);
-          if (bladeParameter != nullptr) {
+        if (BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(bladeHandle)) {
+          if (const CharacterParameter *bladeParameter = blade->GetCharacterParameterConst(true)) {
             recast = bladeParameter->GetArtsPaletteDataConst(-1)->GetSlotDataConst(15, false).unknown04;
             if (recast >= 1.0f) {
               level = 4;
@@ -459,13 +457,14 @@ void UIManager::UpdateMenuData(const fw::UpdateInfo &) {
       setElemComboRoot(count == 0 ? 1 : 2, 0, 0, attributeFlags, partyId, stage < 2);
     }
   } else {
+    // Ruling 8: UpdateMenuData (0x710008dba8) resets roots 0 through 5, then 4 again, not 6.
+    // A loop for 0 through 5 gives 1532 instructions instead of 1631; iterating over all seven indices gives 1496.
     setElemComboRoot(0, 0, 0, attributeFlags, partyId, true);
     setElemComboRoot(1, 0, 0, attributeFlags, partyId, true);
     setElemComboRoot(2, 0, 0, attributeFlags, partyId, true);
     setElemComboRoot(3, 0, 0, attributeFlags, partyId, true);
     setElemComboRoot(4, 0, 0, attributeFlags, partyId, true);
     setElemComboRoot(5, 0, 0, attributeFlags, partyId, true);
-    // The game resets the root 4 twice and never the root 6.
     setElemComboRoot(4, 0, 0, attributeFlags, partyId, true);
   }
 

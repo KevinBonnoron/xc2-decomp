@@ -54,6 +54,55 @@ static const u8 unknown002[3] = {25, 50, 100};               // Inferred role: c
 constexpr f32 DAMAGE_RATE_SCALE = 65536.0f;
 constexpr u32 SE_COMMON_ERROR = 2;
 
+BattleGlobal::BattleGlobal()
+    : unknown08(gf::unknown020), unknown10(gf::unknown020), unknown5e0(nullptr), unknown6b8(0.0f), unknown860(1), unknown864(1), unknown868(0.0f), unknown86c(0.0f), unknown870(1), unknown5ae4(0),
+      unknown5b28(gf::unknown020), unknown5b30(gf::unknown020), unknown5b40(0), unknown5b44(0.0f), unknown5b48(0.0f), unknown5b4c(0.0f), unknown5b50(-1), unknown5b52(0), unknown5b54(0),
+      unknown5b56(0), unknown5b58_0(0), unknown5b58_5(0), unknown5b58_10(0), unknown5b5a(0), unknown5b5b(0), unknown5b5c(0), unknown5b5d(0), unknown5b5e(0), unknown5b5f(false), unknown5b60(0.0f),
+      unknown5b64(0.0f), unknown5b68(-1.0f), unknown5b6c(-1.0f), unknown5b70(-1.0f), unknown5b74(0.0f), unknown5b78(-1), unknown5b7c(0.0f), unknown5b80(0.0f), unknown5b84(0.0f), unknown5b88(0),
+      unknown5b8c(0), unknown5b8e(0), unknown65d0(0), unknown65d2(0), unknown65d4(0xff), unknown65d5(0), unknown65d9(0), unknown65da(0), unknown65db(-1), unknown65dc(-1), unknown65dd(0) {
+  // The mask at 0x7100004d44 leaves bit 9 (unknown65df_1) untouched.
+  unknown65de_0 = false;
+  unknown65de_1 = false;
+  unknown65de_2 = false;
+  unknown65de_3 = false;
+  unknown65de_4 = false;
+  unknown65de_5 = false;
+  unknown65de_6 = false;
+  unknown65de_7 = false;
+  unknown65df_0 = false;
+  unknown65de_10 = false;
+  unknown65df_3 = false;
+  unknown65df_4 = false;
+  unknown65df_5 = false;
+  unknown65df_6 = false;
+  unknown65df_7 = false;
+  unknown65e0_0 = false;
+  unknown65e0_1 = false;
+  unknown65e0_2 = false;
+  unknown65e0_3 = false;
+  unknown65e0_4 = false;
+  unknown65e0_5 = false;
+  unknown65e0_6 = false;
+  unknown65e0_7 = false;
+  unknown65e1_0 = false;
+  unknown65e1_1 = false;
+  unknown65e1_2 = false;
+  unknown65e1_3 = false;
+  unknown65e1_4 = false;
+  unknown65e1_5 = false;
+  unknown65e1_6 = false;
+  unknown65e1_7 = false;
+  unknown65e2_0 = false;
+  unknown65e2_1 = false;
+  unknown65e2_2 = false;
+  unknown65e2_3 = false;
+  __builtin_memset(unknown18, 0, sizeof(unknown18));
+  __builtin_memset(unknown5b90, 0, sizeof(unknown5b90));
+  __builtin_memset(unknown65b0, 0, sizeof(unknown65b0));
+  unknown65d6[0] = 0;
+  unknown65d6[1] = 0;
+  unknown65d6[2] = 0;
+}
 BattleGlobal::~BattleGlobal() {}
 
 void BattleGlobal::Create() {
@@ -1103,15 +1152,12 @@ void BattleGlobal::SLOW_PROC_DATA::Finalize() {
 }
 
 void BattleGlobal::FinalizeJingle() {
-  if (unknown5aa0 != reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1) && gf::GfSound::get() != nullptr) {
-    gf::GfSound::get()->releaseCategoryHandle(unknown5aa0);
-    unknown5aa0 = reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1);
+  if (unknown5aa0.m_GF_SE_CATEGORY_HANDLE != reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1) && gf::GfSound::get() != nullptr) {
+    gf::GfSound::get()->releaseCategoryHandle(unknown5aa0.m_GF_SE_CATEGORY_HANDLE);
+    unknown5aa0.m_GF_SE_CATEGORY_HANDLE = reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1);
   }
 
-  unknown5aa8.clear();
-  unknown5ab0 = 0;
-  unknown5ab4 = 0;
-  unknown5ab8 = 0;
+  unknown5aa0.unknown001();
   unknown65d5 = 0;
 }
 
@@ -1258,17 +1304,17 @@ void BattleGlobal::PlayJingle(JINGLE_TYPE jingle) {
   StopJingle(true);
   gf::GfSound *sound = gf::GfSound::get();
   if (sound != nullptr) {
-    if (unknown5aa0 == reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1)) {
-      unknown5aa0 = sound->createCategoryHandle();
-      if (unknown5aa0 == reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1)) {
+    if (unknown5aa0.m_GF_SE_CATEGORY_HANDLE == reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1)) {
+      unknown5aa0.m_GF_SE_CATEGORY_HANDLE = sound->createCategoryHandle();
+      if (unknown5aa0.m_GF_SE_CATEGORY_HANDLE == reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1)) {
         return;
       }
     }
     for (int category : unknown001) {
-      sound->setCategoryVolume(unknown5aa0, static_cast<fw::SoundCategory>(category), 0.0f, 0.7f);
+      sound->setCategoryVolume(unknown5aa0.m_GF_SE_CATEGORY_HANDLE, static_cast<fw::SoundCategory>(category), 0.0f, 0.7f);
     }
-    unknown5ab0 = jingle;
-    unknown5ab4 = 1;
+    unknown5aa0.unknown10 = jingle;
+    unknown5aa0.unknown14 = 1;
   }
 }
 
@@ -1282,21 +1328,21 @@ void BattleGlobal::UpdateJingle(const fw::UpdateInfo &updateInfo) {
       return;
     }
   }
-  if (unknown5aa0 == reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1)) {
+  if (unknown5aa0.m_GF_SE_CATEGORY_HANDLE == reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1)) {
     return;
   }
-  u32 state = unknown5ab4;
+  u32 state = unknown5aa0.unknown14;
   switch (state) {
   case 1:
-    unknown5ab8 = 0.0f;
+    unknown5aa0.unknown18 = 0.0f;
     // fallthrough
   case 2:
-    unknown5ab8 += updateInfo.unknown00;
-    if (!(unknown5ab8 < 0.7f)) {
-      unknown5ab8 = 0.0f;
+    unknown5aa0.unknown18 += updateInfo.unknown00;
+    if (!(unknown5aa0.unknown18 < 0.7f)) {
+      unknown5aa0.unknown18 = 0.0f;
       gf::GfSound *sound = gf::GfSound::get();
       if (sound != nullptr) {
-        unknown5aa8 = sound->playBgm(0x71, 1.0f, false, -1, static_cast<fw::SoundCategory>(3));
+        unknown5aa0.m_soundHandle = sound->playBgm(0x71, 1.0f, false, -1, static_cast<fw::SoundCategory>(3));
       }
       CharacterManager::get()->SetupBGM();
       state = 3;
@@ -1305,26 +1351,23 @@ void BattleGlobal::UpdateJingle(const fw::UpdateInfo &updateInfo) {
     }
     break;
   case 3:
-    if (gf::GfSound::get() != nullptr && gf::GfSound::get()->isPlaying(unknown5aa8)) {
+    if (gf::GfSound::get() != nullptr && gf::GfSound::get()->isPlaying(unknown5aa0.m_soundHandle)) {
       state = 3;
     } else {
       StopJingle(false);
-      unknown5ab8 = 0.0f;
+      unknown5aa0.unknown18 = 0.0f;
       state = 4;
     }
     break;
   case 4:
-    unknown5ab8 += updateInfo.unknown00;
-    if (!(unknown5ab8 < 0.9f)) {
+    unknown5aa0.unknown18 += updateInfo.unknown00;
+    if (!(unknown5aa0.unknown18 < 0.9f)) {
       gf::GfSound *sound = gf::GfSound::get();
       if (sound != nullptr) {
-        sound->releaseCategoryHandle(unknown5aa0);
-        unknown5aa0 = reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1);
+        sound->releaseCategoryHandle(unknown5aa0.m_GF_SE_CATEGORY_HANDLE);
+        unknown5aa0.m_GF_SE_CATEGORY_HANDLE = reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1);
       }
-      unknown5aa8.clear();
-      unknown5ab0 = 0;
-      unknown5ab4 = 0;
-      unknown5ab8 = 0.0f;
+      unknown5aa0.unknown001();
       unknown65d5 = 0;
       return;
     } else {
@@ -1334,30 +1377,27 @@ void BattleGlobal::UpdateJingle(const fw::UpdateInfo &updateInfo) {
   default:
     break;
   }
-  unknown5ab4 = state;
+  unknown5aa0.unknown14 = state;
 }
 
 void BattleGlobal::StopJingle(bool isReset) {
   gf::GfSound *sound = gf::GfSound::get();
   if (sound != nullptr) {
-    if (unknown5aa8.isValid()) {
-      if (sound->isPlaying(unknown5aa8)) {
-        sound->stopBgm(unknown5aa8, 0.13333334f);
+    if (unknown5aa0.m_soundHandle.isValid()) {
+      if (sound->isPlaying(unknown5aa0.m_soundHandle)) {
+        sound->stopBgm(unknown5aa0.m_soundHandle, 0.13333334f);
       }
-      unknown5aa8.clear();
+      unknown5aa0.m_soundHandle.clear();
       CharacterManager::get()->SetupBGM();
     }
-    if (unknown5aa0 != reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1)) {
+    if (unknown5aa0.m_GF_SE_CATEGORY_HANDLE != reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1)) {
       for (int category : unknown001) {
-        sound->setCategoryVolume(unknown5aa0, static_cast<fw::SoundCategory>(category), 1.0f, 0.7f);
+        sound->setCategoryVolume(unknown5aa0.m_GF_SE_CATEGORY_HANDLE, static_cast<fw::SoundCategory>(category), 1.0f, 0.7f);
       }
     }
   }
   if (isReset) {
-    unknown5aa8.clear();
-    unknown5ab0 = 0;
-    unknown5ab4 = 0;
-    unknown5ab8 = 0;
+    unknown5aa0.unknown001();
   }
 }
 
@@ -1411,7 +1451,7 @@ void BattleGlobal::SetBGM(u32 bgm) {
 
 void BattleGlobal::RequestJingle(JINGLE_TYPE jingle) { unknown65d5 = jingle; }
 
-bool BattleGlobal::IsJinglePlaying() const { return unknown5aa0 != reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1); }
+bool BattleGlobal::IsJinglePlaying() const { return unknown5aa0.m_GF_SE_CATEGORY_HANDLE != reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1); }
 
 void BattleGlobal::EndSpecialEffect(SPECIAL_EFFECT_DATA &data) {
   if (data.unknown00 != 0 && fw::EffectManager::get() != nullptr) {
@@ -1575,7 +1615,7 @@ void BattleGlobal::DeleteElementalComboCamera() {
 
 void BattleGlobal::NotifyMapChange() {
   BattleEndInitialize();
-  unknown65b0[16] = 0;
+  unknown65d0 = 0;
   unknown65d6[0] = 0;
   unknown6b8 = 0.0f;
   DeleteSlowAll();

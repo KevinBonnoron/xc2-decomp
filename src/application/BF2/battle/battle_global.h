@@ -4,6 +4,7 @@
 #include "battle/button_challenge.h"
 #include "fw/fw_camera.h" // IWYU pragma: keep
 #include "gf/data/gf_data_weapon.h"
+#include "gf/object/gf_obj_handle.h"
 #include "gf/sound/gf_sound.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_vector.h"
@@ -112,6 +113,8 @@ public:
   };
 
   struct ELEMENTAL_COMBO_FLOW_DATA {
+    // The constructor clears just the 18 bytes at +2 in each 0x14-byte entry (0x7100004658).
+    ELEMENTAL_COMBO_FLOW_DATA() : unknown02() {}
     u8 unknown00;       // Inferred role: parent combo; original member name unknown.
     u8 unknown01_0 : 3; // Inferred role: stage; original member name unknown.
     u8 unknown01_3 : 5; // Inferred role: attribute; original member name unknown.
@@ -120,6 +123,8 @@ public:
 
   struct LEVER_GACHA_DATA {
     enum BUTTON {};
+
+    LEVER_GACHA_DATA() : unknown00(), unknown10(0xffff), unknown12(0xffff), unknown14(0), unknown15(0), unknown16(false) {}
 
     f32 unknown00[4]; // Inferred role: button gauges; original member name unknown.
     u16 unknown10;    // Inferred role: last accepted stick input; original member name unknown.
@@ -131,6 +136,7 @@ public:
   };
 
   struct MAP_DRIVER_REV_DATA {
+    MAP_DRIVER_REV_DATA() : unknown00_0(1000), unknown01_3(4), unknown01_7(true), unknown02(100), unknown03(100) {}
     u16 unknown00_0 : 11; // Inferred role: kizuna max; original member name unknown.
     u16 unknown01_3 : 4;  // Inferred role: SP level max; original member name unknown.
     u16 unknown01_7 : 1;  // Inferred role: support enabled; original member name unknown.
@@ -270,22 +276,39 @@ public:
   mm::mtl::FixedVector<ATTACK_DAMAGE_DATA, 1000> unknown878; // Inferred role: attack damages; original member name unknown.
   ELEMENTAL_COMBO_FLOW_DATA unknown56a0[50];                 // Inferred role: elemental combo flows; original member name unknown.
   LEVER_GACHA_DATA unknown5a88;                              // Inferred role: lever gacha; original member name unknown.
-  gf::GF_SE_CATEGORY_HANDLE *unknown5aa0;                    // Inferred role: jingle handle; original member name unknown.
-  gf::SoundHandle unknown5aa8;                               // Inferred role: jingle sound; original member name unknown.
-  u32 unknown5ab0;                                           // Inferred role: current jingle type; original member name unknown.
-  u32 unknown5ab4;                                           // Inferred role: jingle play state; original member name unknown.
-  f32 unknown5ab8;                                           // Inferred role: jingle timer; original member name unknown.
-  u8 _5abc[0x5ac0 - 0x5abc];
+  // Inferred role: jingle state; original type name unknown. SoundHandle::clear at 0x7100004b4c precedes construction of the two camera pointers.
+  struct unknown008 {
+    unknown008() : m_GF_SE_CATEGORY_HANDLE(reinterpret_cast<gf::GF_SE_CATEGORY_HANDLE *>(-1)) { unknown001(); }
+
+    // Inferred role: resets playback without releasing the category; original name unknown.
+    void unknown001() {
+      m_soundHandle.clear();
+      unknown10 = 0;
+      unknown14 = 0;
+      unknown18 = 0.0f;
+    }
+
+    gf::GF_SE_CATEGORY_HANDLE *m_GF_SE_CATEGORY_HANDLE;
+    gf::SoundHandle m_soundHandle;
+    u32 unknown10; // Inferred role: current jingle type; original member name unknown.
+    u32 unknown14; // Inferred role: jingle play state; original member name unknown.
+    f32 unknown18; // Inferred role: jingle timer; original member name unknown.
+  };
+  unknown008 unknown5aa0;             // Inferred role: jingle state; original member name unknown.
   MAP_DRIVER_REV_DATA unknown5ac0[9]; // Inferred role: map driver revisions; original member name unknown.
   int unknown5ae4;                    // Inferred role: anti blade area bdat id; original member name unknown.
   // Inferred role: chain count data; original type name unknown.
   struct unknown004 {
+    unknown004() : unknown5ae8(0), unknown5aec(0) {}
+
     u32 unknown5ae8; // Inferred role: chain count; original member name unknown.
     int unknown5aec; // Inferred role: chain stage; original member name unknown.
   };
   unknown004 unknown5ae8; // Inferred role: chain count data; original member name unknown.
   // Inferred role: elemental combo state; original type name unknown.
   struct unknown005 {
+    unknown005() : unknown5af0(gf::unknown020), m_elementalComboImmortal(gf::unknown020), unknown5b08(), unknown5b18(), unknown5b20(0) {}
+
     gf::GF_OBJ_HANDLE *unknown5af0; // Role and original member name unknown.
     gf::GF_OBJ_HANDLE *m_elementalComboImmortal;
     mm::mtl::IntrusivePtr<fw::Camera> unknown5b00; // Inferred role: elemental combo camera; original member name unknown.
@@ -309,19 +332,19 @@ public:
   u16 unknown5b58_5 : 5;                         // Inferred role: unite combo time bonus count; original member name unknown.
   u16 unknown5b58_10 : 5;                        // Inferred role: unite combo party bonus count; original member name unknown.
   u16 : 1;
-  u8 unknown5b5a;   // Inferred role: combo id; original member name unknown.
-  u8 unknown5b5b;   // Inferred role: elemental combo id; original member name unknown.
-  u8 unknown5b5c;   // Inferred role: unite combo id; original member name unknown.
-  u8 unknown5b5d;   // Inferred role: unite combo direction bdat row; original member name unknown.
-  u8 unknown5b5e;   // Inferred role: unite combo direction shown flags; original member name unknown.
-  bool unknown5b5f; // Inferred role: unite combo direction; original member name unknown.
-  f32 unknown5b60;  // Inferred role: rate added by enhance 321; original member name unknown.
-  u8 _5b64[0x5b68 - 0x5b64];
-  f32 unknown5b68; // Inferred role: kakusei rest time; original member name unknown.
-  u8 _5b6c[0x5b70 - 0x5b6c];
-  f32 unknown5b70; // Inferred role: time set before a summon; original member name unknown.
-  f32 unknown5b74; // Inferred role: lowest vertical move of the characters; original member name unknown.
-  u8 _5b78[0x5b7c - 0x5b78];
+  u8 unknown5b5a;                                         // Inferred role: combo id; original member name unknown.
+  u8 unknown5b5b;                                         // Inferred role: elemental combo id; original member name unknown.
+  u8 unknown5b5c;                                         // Inferred role: unite combo id; original member name unknown.
+  u8 unknown5b5d;                                         // Inferred role: unite combo direction bdat row; original member name unknown.
+  u8 unknown5b5e;                                         // Inferred role: unite combo direction shown flags; original member name unknown.
+  bool unknown5b5f;                                       // Inferred role: unite combo direction; original member name unknown.
+  f32 unknown5b60;                                        // Inferred role: rate added by enhance 321; original member name unknown.
+  f32 unknown5b64;                                        // Inferred role: elapsed kakusei time (0x7100005a48); original member name unknown.
+  f32 unknown5b68;                                        // Inferred role: kakusei rest time; original member name unknown.
+  f32 unknown5b6c;                                        // Inferred role: countdown after scouting (0x7100005a94); original member name unknown.
+  f32 unknown5b70;                                        // Inferred role: time set before a summon; original member name unknown.
+  f32 unknown5b74;                                        // Inferred role: lowest vertical move of the characters; original member name unknown.
+  u32 unknown5b78;                                        // Inferred role: previous money amount, subtracted from getMoney() at 0x7100005e38; original member name unknown.
   f32 unknown5b7c;                                        // Role and original member name unknown.
   f32 unknown5b80;                                        // Role and original member name unknown.
   f32 unknown5b84;                                        // Role and original member name unknown.
@@ -329,11 +352,14 @@ public:
   u16 unknown5b8c;                                        // Inferred role: dead party member count; original member name unknown.
   u16 unknown5b8e;                                        // Inferred role: enemy kill count; original member name unknown.
   u16 unknown5b90[16][gf::WEAPON_TYPE_UNKNOWN_26 + 1][3]; // Inferred role: normal attack arts ids; original member name unknown.
-  u16 unknown65b0[17];                                    // Inferred role: condition parameters; original member name unknown.
+  u16 unknown65b0[16];                                    // Inferred role: condition parameters; original member name unknown. The clear at 0x7100004d80 ends at 0x65d0.
+  u16 unknown65d0;                                        // Inferred role: last BGM id, compared with unknown65d2 in UpdateProc (0x7100006018); original member name unknown.
   u16 unknown65d2;                                        // Inferred role: BGM id; original member name unknown.
   u8 unknown65d4;                                         // Inferred role: BGM priority; original member name unknown.
   u8 unknown65d5;                                         // Inferred role: requested jingle; original member name unknown.
-  u8 unknown65d6[5];                                      // Inferred role: pause flags and tutorial condition flags; original member name unknown.
+  u8 unknown65d6[3];                                      // Inferred role: pause flags and tutorial condition flags; original member name unknown.
+  u8 unknown65d9;                                         // Inferred role: flags copied to unknown65da and cleared in PreUpdateProc (0x7100005acc); original member name unknown.
+  u8 unknown65da;                                         // Inferred role: previous frame's flags; original member name unknown.
   s8 unknown65db;                                         // Inferred role: party slot of the main driver; original member name unknown.
   s8 unknown65dc;                                         // Inferred role: blade change type; original member name unknown.
   u8 unknown65dd;                                         // Inferred role: link join max level; original member name unknown.
@@ -344,9 +370,9 @@ public:
   u64 unknown65de_4 : 1;                                  // Inferred role: leader has a target, written by the pc battle state; original member name unknown.
   u64 unknown65de_5 : 1;                                  // Role and original member name unknown; PostUpdateProc copies unknown65de_6 into it (0x7100007a7c to 0x7100007ab0).
   u64 unknown65de_6 : 1;                                  // Role and original member name unknown; PostUpdateProc passes it to StateUtil::setTargetLock and clears it (0x7100007a70, 0x7100007ab0).
-  u64 : 1;
-  u64 unknown65df_0 : 1; // Role and original member name unknown.
-  u64 unknown65df_1 : 1; // Role and original member name unknown.
+  u64 unknown65de_7 : 1;                                  // Role and original member name unknown; cleared by the constructor (0x7100004d4c).
+  u64 unknown65df_0 : 1;                                  // Role and original member name unknown.
+  u64 unknown65df_1 : 1;                                  // Role and original member name unknown.
   u64 unknown65de_10 : 1;
   u64 unknown65df_3 : 1; // Inferred role: kakusei order; original member name unknown.
   u64 unknown65df_4 : 1; // Inferred role: kakusei; original member name unknown.
@@ -411,8 +437,9 @@ static_assert(offsetof(BattleGlobal, unknown870) == 0x870, "");
 static_assert(offsetof(BattleGlobal, unknown878) == 0x878, "");
 static_assert(offsetof(BattleGlobal, unknown56a0) == 0x56a0, "");
 static_assert(offsetof(BattleGlobal, unknown5aa0) == 0x5aa0, "");
-static_assert(offsetof(BattleGlobal, unknown5aa8) == 0x5aa8, "");
-static_assert(offsetof(BattleGlobal, unknown5ab0) == 0x5ab0, "");
+static_assert(sizeof(BattleGlobal::unknown008) == 0x20, "");
+static_assert(offsetof(BattleGlobal::unknown008, m_soundHandle) == 0x08, "");
+static_assert(offsetof(BattleGlobal::unknown008, unknown10) == 0x10, "");
 static_assert(offsetof(BattleGlobal, unknown5ac0) == 0x5ac0, "");
 static_assert(offsetof(BattleGlobal, unknown5b28) == 0x5b28, "");
 static_assert(offsetof(BattleGlobal, unknown5b30) == 0x5b30, "");
@@ -422,13 +449,19 @@ static_assert(offsetof(BattleGlobal, unknown5b40) == 0x5b40, "");
 static_assert(offsetof(BattleGlobal, unknown5b50) == 0x5b50, "");
 static_assert(offsetof(BattleGlobal, unknown5b5a) == 0x5b5a, "");
 static_assert(offsetof(BattleGlobal, unknown5b5f) == 0x5b5f, "");
+static_assert(offsetof(BattleGlobal, unknown5b64) == 0x5b64, "");
 static_assert(offsetof(BattleGlobal, unknown5b68) == 0x5b68, "");
+static_assert(offsetof(BattleGlobal, unknown5b6c) == 0x5b6c, "");
+static_assert(offsetof(BattleGlobal, unknown5b78) == 0x5b78, "");
 static_assert(offsetof(BattleGlobal, unknown5b88) == 0x5b88, "");
 static_assert(offsetof(BattleGlobal, unknown5b8e) == 0x5b8e, "");
 static_assert(offsetof(BattleGlobal, unknown5b90) == 0x5b90, "");
 static_assert(offsetof(BattleGlobal, unknown65b0) == 0x65b0, "");
+static_assert(offsetof(BattleGlobal, unknown65d0) == 0x65d0, "");
 static_assert(offsetof(BattleGlobal, unknown65d2) == 0x65d2, "");
 static_assert(offsetof(BattleGlobal, unknown65d6) == 0x65d6, "");
+static_assert(offsetof(BattleGlobal, unknown65d9) == 0x65d9, "");
+static_assert(offsetof(BattleGlobal, unknown65da) == 0x65da, "");
 static_assert(offsetof(BattleGlobal, unknown65dc) == 0x65dc, "");
 static_assert(offsetof(BattleGlobal, unknown65dd) == 0x65dd, "");
 static_assert(sizeof(BattleGlobal) == 0x65e8, "");
