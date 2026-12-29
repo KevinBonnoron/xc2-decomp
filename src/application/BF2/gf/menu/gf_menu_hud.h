@@ -23,6 +23,12 @@ public:
   // Inferred role: capacity of the layers; original name unknown.
   static const u32 LAYER_UNKNOWN_8 = 8;
 
+  // Inferred role: a layer of the HUD; original name unknown. A class type, not a plain u32: sceneChangeStart (0x71003bd3b4) tests
+  // `begin() != end()` as `size << 2`, while the compiler reduces it to the size when the element is the storage word itself.
+  struct unknown001 {
+    u32 unknown00; // Inferred role: layer id; original member name unknown.
+  };
+
   GfMenuHUD(const GfSetupParam &param);
   void initialize(const GfSetupParam &param);
   ~GfMenuHUD() override;
@@ -46,12 +52,12 @@ public:
   void systemWait();
   void systemUpdate();
 
-  bool m_initialized;                                   // Inferred role: initialized; named after the game accessor gf::GfMenuHUD::isInitialized.
-  u32 unknown0c;                                        // Inferred role: scene id; original member name unknown.
-  u32 unknown10;                                        // Inferred role: next scene id; original member name unknown.
-  mm::mtl::FixedVector<u32, LAYER_UNKNOWN_8> unknown18; // Inferred role: layers; original member name unknown.
-  mm::mtl::Delegate<void()> unknown40;                  // Inferred role: system updater; original member name unknown.
-  mm::mtl::Delegate<void()> unknown60;                  // Inferred role: scene updater; original member name unknown.
+  bool m_initialized;                                          // Inferred role: initialized; named after the game accessor gf::GfMenuHUD::isInitialized.
+  u32 unknown0c;                                               // Inferred role: scene id; original member name unknown.
+  u32 unknown10;                                               // Inferred role: next scene id; original member name unknown.
+  mm::mtl::FixedVector<unknown001, LAYER_UNKNOWN_8> unknown18; // Inferred role: layers; original member name unknown.
+  mm::mtl::Delegate<void()> unknown40;                         // Inferred role: system updater; original member name unknown.
+  mm::mtl::Delegate<void()> unknown60;                         // Inferred role: scene updater; original member name unknown.
 };
 
 static_assert(offsetof(GfMenuHUD, m_initialized) == 0x08, "");

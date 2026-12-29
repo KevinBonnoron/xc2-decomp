@@ -86,6 +86,16 @@ u32 GfMenuHUD::getSceneID() {
   return scene;
 }
 
+void GfMenuHUD::sceneChangeStart() {
+  for (unknown001 *layer = unknown18.begin(); layer != unknown18.end(); ++layer) {
+    ui::UIManager::get()->terminateLayer(layer->unknown00, false);
+  }
+  unknown18.clear();
+  unknown0c = unknown10;
+  unknown10 = 0;
+  unknown60.bind(this, &GfMenuHUD::sceneWaitChange);
+}
+
 void GfMenuHUD::systemStart() { unknown40.bind(this, &GfMenuHUD::systemWait); }
 
 void GfMenuHUD::sceneWaitChange() {}
