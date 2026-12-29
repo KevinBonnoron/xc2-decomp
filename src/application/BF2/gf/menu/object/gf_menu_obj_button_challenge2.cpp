@@ -489,6 +489,44 @@ void GfMenuObjButtonChallenge2::nextChallenge() {
   }
 }
 
+// Inferred role: whether the challenges are of the second kind; original name unknown.
+static bool unknown100(const GfMenuObjButtonChallenge2::OpenParam &param) { return param.unknown08.size() != 0 && param.unknown08[0].unknown0e != 0 && param.unknown08[0].unknown10 != 0; }
+
+bool GfMenuObjButtonChallenge2::seqCheckSequence() {
+  u32 id = 0;
+  if (unknown90 != 0) {
+    u8 *bdat = GfDataBdat::getFP(BDAT_MNU_BTN_CHALLENGE_SEQ);
+    mm::mtl::FixStr<32> name;
+    unknown94++;
+    name.format("challenge%02d", unknown94 + 1);
+    if (Bdat::getMember(bdat, name.c_str()) != nullptr) {
+      id = Bdat::getVal(bdat, name.c_str(), unknown90).valueU16;
+    }
+  }
+  if (id != 0) {
+    importOpenParam(m_openParam, id);
+    if (unknown100(m_openParam)) {
+      unknown4a0 = false;
+      unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqWaitRestartV2);
+    } else {
+      setup(m_openParam, 0, false);
+      unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqAppearCursor);
+      unknown80 = 0;
+    }
+    return true;
+  }
+  unknown94--;
+  if (m_openParam.m_optionParam.unknown01) {
+    unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqResultStart);
+    unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqResultWait);
+  } else {
+    unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqClose);
+  }
+  unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqEnd);
+  notifyChallengeResult();
+  return true;
+}
+
 bool GfMenuObjButtonChallenge2::seqWaitRestartV2() {
   if (!unknown4a0) {
     return false;
@@ -1216,9 +1254,6 @@ static u8 unknown101(u32 input) {
   }
   return 0;
 }
-
-// Inferred role: whether the challenges are of the second kind; original name unknown.
-static bool unknown100(const GfMenuObjButtonChallenge2::OpenParam &param) { return param.unknown08.size() != 0 && param.unknown08[0].unknown0e != 0 && param.unknown08[0].unknown10 != 0; }
 
 void GfMenuObjButtonChallenge2::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
