@@ -100,8 +100,9 @@ public:
   u32 unknowna8;  // Inferred role: unknown, cleared by the constructor; original member name unknown.
   u32 unknownac;  // Inferred role: passes of the render entries; original member name unknown.
   s32 unknownb0;  // Inferred role: memory size; original member name unknown.
-  u16 unknownb4;  // Inferred role: unknown, cleared by the constructor; original member name unknown.
-  u16 unknownb6;  // Inferred role: unknown, cleared by setupWork; original member name unknown.
+  // update reads +0xb4 with ldrsh (0x710088a264) and sign-extends the fade at +0xb6 before clamping it (0x710088a2f0).
+  s16 unknownb4; // Inferred role: hidden frame count; original member name unknown.
+  s16 unknownb6; // Inferred role: fade alpha, 0 to 255; original member name unknown.
 };
 
 static_assert(offsetof(DrResMdoSeamWrkLow, m_mdsSeamLowMapHead) == 0x18, "");

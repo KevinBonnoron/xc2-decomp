@@ -3,12 +3,15 @@
 
 #include <string.h>
 
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_mdo_mat.h"
+#include "dr/dr_res_bit_tbl.h"
 #include "dr/dr_res_mdo_alp_tbl.h"
 #include "dr/dr_res_mdo_seam_res.h"
 #include "dr/dr_res_mdo_seam_wrk_base.h"
 #include "grlib/cglib_vtx_instans.h"
 #include "ml/align.h"
+#include "mm_math/mm_vec3.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -85,6 +88,61 @@ void DrResMdoSeamWrkLow::setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniformA
 void DrResMdoSeamWrkLow::changeMemCall() {
   m_mdsSeamLowMapHead = reinterpret_cast<const MdsSeamLowMapHead *>(m_drResMdoSeamMemObj->m_buffer);
   unknown9c |= 0x60;
+}
+
+bool DrResMdoSeamWrkLow::update(DrCalcViewWork *view, const mm::Vec3 &position, const u32 *hideBits, bool isOpen) {
+  bool isRelease = false;
+  unknown9c &= ~0x10;
+  if (m_mdoWrkMatRes != nullptr) {
+    if (m_drResMdoSeamMemObj->unknown24 & 2) {
+      unknown9c |= 0x10;
+      changeMemCall();
+    }
+    if (isOpen) {
+      return true;
+    }
+    bool isHidden = false;
+    for (int axis = 0; axis < 3; axis++) {
+      if (unknown20->unknown00[axis] + SEAM_LOWEMAP_READ_CHECK < (&position.x)[axis] || unknown20->unknown0c[axis] - SEAM_LOWEMAP_READ_CHECK > (&position.x)[axis]) {
+        isHidden = true;
+        break;
+      }
+    }
+    u16 id = unknown20->unknown30;
+    if (id != 0 && ML_BIT_TEST(hideBits, id)) {
+      if (unknownb4 < 10) {
+        unknownb4 = 10;
+      }
+      isHidden = true;
+    }
+    if (isHidden) {
+      unknownb4++;
+      if (view->unknown9aa) {
+        unknownb6 = 0;
+      } else {
+        unknownb6 -= 20;
+        if (unknownb6 < 0) {
+          unknownb6 = 0;
+        }
+      }
+      if (unknownb4 > 13) {
+        isRelease = true;
+      }
+    } else {
+      unknownb4 = 0;
+      if (view->unknown9aa) {
+        unknownb6 = 255;
+      } else {
+        unknownb6 += 20;
+        if (unknownb6 > 255) {
+          unknownb6 = 255;
+        }
+      }
+    }
+  } else {
+    unknownb4 = 0;
+  }
+  return isRelease;
 }
 
 void DrResMdoSeamWrkLow::callRenderListLowMap(const MdsMdlInfoHeader *info, u32 offset, int index, bool isFade) {
