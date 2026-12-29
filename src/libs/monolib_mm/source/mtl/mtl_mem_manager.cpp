@@ -31,10 +31,6 @@
 
 #include "mtl/dlmalloc.inl"
 
-// Decision 51: the shared allocate body matches the file pool (0x710072da40), not Region (0x710077f97c).
-// Remove this declaration when the Region instantiation matches. The three create overloads call that game symbol.
-template <> mtl::MemManager::Region *mm::mtl::FixedObjectAllocator<mtl::MemManager::Region, 512>::allocate();
-
 namespace mm {
 namespace mtl {
 class IAllocator;

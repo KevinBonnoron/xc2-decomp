@@ -13,6 +13,12 @@ class IMemAllocator;
 
 class MemManager::Region {
 public:
+  // No Region constructor symbol remains. The defaulted handle is inferred: initializing unknown68 directly to ALLOC_HANDLE() puts both handle stores before the name byte.
+  // FixedObjectAllocator<Region, 512>::allocate stores zero at 0x68 twice (0x710077fa98 and 0x710077faf0), before lock construction and after the child list (ruling 5).
+  explicit Region(ALLOC_HANDLE handle = ALLOC_HANDLE()) : m_iMemAllocator(nullptr), unknown08(nullptr), unknown10(0), m_allocs(0), unknown68(handle), m_blockSize(1), unknownb0(0) {
+    unknown68 = handle;
+  }
+
   void initialize(IMemAllocator *allocator, void *buffer, size_t size, const char *name, bool isSection, bool isCritical);
   void destroy();
   void addChild(ALLOC_HANDLE handle);

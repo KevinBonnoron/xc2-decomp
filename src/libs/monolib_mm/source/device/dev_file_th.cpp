@@ -30,10 +30,6 @@
 #include "nn/result.h"
 #include "nn/time_span.h"
 
-// Follows the mtl_mem_manager.cpp:36 precedent for decisions 51 and 53: declare the specialization so the call uses the game symbol; remove this declaration once FixedObjectAllocator<FileHandleTh,
-// 640>::allocate matches.
-template <> ml::FileHandleTh *mm::mtl::FixedObjectAllocator<ml::FileHandleTh, 640>::allocate();
-
 // nn::fs::CreateDirectory(char const*) is imported by the game and not declared by include/nn/fs.h; signature of open-ead nnheaders (nn/fs/fs_directories.h).
 namespace nn {
 namespace fs {

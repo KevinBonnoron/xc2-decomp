@@ -96,11 +96,7 @@ public:
 #line 132
   bool test(unsigned int index) const {
     MM_ASSERT(index < Size);
-    if (unknown003 > 1) {
-      return (mBits[wordIndex(index)] & bit(index)) != 0;
-    }
-
-    return (bit(index) & mBits[0]) != 0;
+    return (bit(index) & mBits[wordIndex(index)]) != 0;
   }
 
   // Inferred role: tells whether any bit is set; original name unknown. The game keeps the loop over a single word (gf::GfMenuReference::isPartyStatusLock, 0x71003cd7f8,

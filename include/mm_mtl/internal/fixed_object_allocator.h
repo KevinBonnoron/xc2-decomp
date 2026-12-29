@@ -28,7 +28,7 @@ public:
   // where clang inlines ~T and then leaves the whole destructor out of line in the user.
   void destroySlot(u32 i) {
     if (unknown001.unknown005(i)) {
-      reinterpret_cast<T *>(&unknown00[i * static_cast<u32>(sizeof(T)) / sizeof(Unit)])->~T();
+      unknown002(i)->~T();
       unknown001.set(i, false);
     }
   }
@@ -36,7 +36,7 @@ public:
   void clear() {
     for (u32 i = 0; i < m_capacity; i++) {
       if (unknown001.unknown005(i)) {
-        destruct(reinterpret_cast<T *>(&unknown00[i * static_cast<u32>(sizeof(T)) / sizeof(Unit)]));
+        destruct(unknown002(i));
         unknown001.set(i, false);
       }
     }
@@ -55,10 +55,20 @@ public:
     return offset / static_cast<u32>(sizeof(T));
   }
 
+  // Inferred role: address of a slot in the object storage; original name unknown.
+  T *unknown002(u32 i) { return reinterpret_cast<T *>(&unknown00[i * static_cast<u32>(sizeof(T)) / sizeof(Unit)]); }
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // FixedObjectAllocator<FileHandleTh, 640>::allocate (0x7100732c5c) reads m_capacity by register offset for the assert and computes its address again for the loop.
+  // With the assert in allocate, direct access, a capacity getter and a word-limit helper all share the address (107 instructions instead of 109).
 #line 117
-  T *allocate() {
+  bool full() const {
     MM_ASSERT(m_allocated <= m_capacity);
-    if (m_allocated != N) {
+    return m_allocated == N;
+  }
+
+  T *allocate() {
+    if (!full()) {
       for (u32 word = 0; word < (N + 31) / 32; word++) {
         if (unknown001.unknown001(word) != 0xffffffff) {
           u32 last = word * 32 + 32;
@@ -67,7 +77,7 @@ public:
           }
           for (u32 i = word * 32; i < last; i++) {
             if (!unknown001.test(i)) {
-              T *object = unknown002() + i;
+              T *object = unknown002(i);
               if (object != nullptr) {
                 new (object) T;
                 unknown001.set(i);
@@ -94,10 +104,6 @@ public:
       m_allocated--;
     }
   }
-
-  // Inferred role: first slot of the storage; original name unknown.
-  T *unknown002() { return reinterpret_cast<T *>(unknown00); }
-  const T *unknown002() const { return reinterpret_cast<const T *>(unknown00); }
 
   // Storage unit of the alignment of T: the game addresses the slot it destroys in these units (`uxtw #4` at 0x7100731120).
   typedef typename FixedVectorUnit<alignof(T)>::type Unit;

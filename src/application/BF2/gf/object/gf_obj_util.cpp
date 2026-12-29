@@ -941,7 +941,7 @@ bool GfObjUtil::isEnemyBlade(GF_OBJ_HANDLE *handle) {
 
 bool GfObjUtil::testFlag(GF_OBJ_HANDLE *handle, u32 flag) {
   GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
-  return info != nullptr && info->unknown38.test(flag);
+  return info != nullptr && info->unknown38.unknown005(flag);
 }
 
 bool GfObjUtil::setFlag(GF_OBJ_HANDLE *handle, u32 flag, bool value) {
@@ -978,7 +978,7 @@ bool GfObjUtil::setFlag(GfObj *obj, u32 flag, bool value) {
 
 bool GfObjUtil::testFlag(const GFOBJ_INFO *info, u32 flag) { return info != nullptr && info->unknown38.unknown005(flag); }
 
-bool GfObjUtil::testFlag(const GfObj *obj, u32 flag) { return obj->unknown100 != nullptr && obj->unknown100->unknown38.test(flag); }
+bool GfObjUtil::testFlag(const GfObj *obj, u32 flag) { return obj->unknown100 != nullptr && obj->unknown100->unknown38.unknown005(flag); }
 
 void GfObjUtil::copyTransformToSetup(GF_OBJ_HANDLE *handle, GF_OBJ_HANDLE *setupHandle) {
   GfObjAcc acc(handle);
