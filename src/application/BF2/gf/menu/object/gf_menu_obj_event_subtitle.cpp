@@ -152,12 +152,12 @@ void GfMenuObjEventSubtitle::dispText(u8 *bdat, u32 textId, u32 position) {
 
 void GfMenuObjEventSubtitle::hideText() {
   u32 object = getAttachedObject(CALL_UNKNOWN_1);
-  unknown189(object, EVENT_UNKNOWN_257);
+  unknown164(object, EVENT_UNKNOWN_257);
 }
 
 void GfMenuObjEventSubtitle::endText() {
   u32 object = getAttachedObject(CALL_UNKNOWN_1);
-  unknown189(object, EVENT_UNKNOWN_69);
+  unknown164(object, EVENT_UNKNOWN_69);
 }
 
 } // namespace gf

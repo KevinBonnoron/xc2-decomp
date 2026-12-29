@@ -332,15 +332,6 @@ void GfQuestTask::destroyTaskAchieve(QuestID quest) {
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Its user is unknown004 (1.0.0: 0x7100374c7c, 97 instructions). Forms tried without it: the search and the push written out in the loop (96 instructions, 62 differing rows), a helper
-// that only holds the push (97 instructions, 53 rows).
-static void addIfMissing(mm::mtl::FixedVector<unknown106, 128> &achieves, unknown106 achieve) {
-  if (mm::mtl::find(achieves.begin(), achieves.end(), achieve) == achieves.end()) {
-    achieves.push_back(achieve);
-  }
-}
-
 // Inferred role: registers the achieves of the achieve tasks of a quest; original name unknown.
 static void unknown004(QuestID quest) {
   u32 purpose = GfDataQuest::getListPurposeID(quest);
@@ -353,7 +344,7 @@ static void unknown004(QuestID quest) {
     QuestTaskParam param(quest, taskIndex, TASK_STATE_UNKNOWN_0);
     if (param.unknown10 == TASK_TYPE_UNKNOWN_12) {
       unknown106 achieve = {quest.unknown00, static_cast<u16>(purpose), static_cast<u16>(taskIndex)};
-      addIfMissing(achieves, achieve);
+      achieves.unknown002(achieve);
     }
   }
 }

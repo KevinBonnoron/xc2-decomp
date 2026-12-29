@@ -352,7 +352,7 @@ void GfMenuObjFieldSkill::openTotalInfo(GfMenuCallContext *context, const OpenTo
 
 void GfMenuObjFieldSkill::closeTotalInfo(GfMenuCallContext *context) {
   if (context != nullptr && context->unknown10 == unknown007) {
-    unknown189(context->unknown14, 0x101);
+    unknown164(context->unknown14, 0x101);
     GfMenuObject::nextCallContext(context, unknown008);
   }
 }

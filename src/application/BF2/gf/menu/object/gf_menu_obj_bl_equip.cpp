@@ -480,7 +480,7 @@ void GfMenuObjBlEquip::ItemSelectListener::reciveEvent(const ui::EventData &even
     if (plugin != nullptr) {
       plugin->release();
     }
-    unknown189(handle, 0x102);
+    unknown164(handle, 0x102);
     u32 selected = m_menuObjBlEquip->unknown28->getIndex(true);
     refreshItemList(owner, m_menuObjBlEquip->unknown38, m_menuObjBlEquip->unknown40, selected);
     u16 sort = GfMenuObjSort::getSortID(15, 0);

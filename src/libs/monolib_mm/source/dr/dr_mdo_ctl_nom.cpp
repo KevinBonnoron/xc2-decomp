@@ -1286,26 +1286,11 @@ void DrMdoCtlNom::calcMdlUniformBlock() {
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// True when the clip test must test every plane; user DrMdoCtlNom::createRenderList (0x71008079a8), two calls. Forms tried: the expression written as the argument (1041 instructions
-// against 1036), in a local before the call (1044 and 1039), and both helpers removed (1040).
-static inline bool isClipForced(u32 flags, u8 isForce) { return flags != 0 || isForce != 0; }
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // The clip test with the plane choice evaluated first; user DrMdoCtlNom::createRenderList (0x71008079a8), two calls. Forms tried: DrResClip::clipChk called directly (1035
 // instructions against 1036), with the choice in a local (1039, 1044).
 static inline bool checkClip(bool isAll, DrResClip *clip, DrCalcViewWork *viewWork, const mm::Vec3 &center, const mm::Vec3 &size, f32 length) {
   return clip->clipChk(viewWork, center, size, length, isAll);
 }
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// True when a translucency flag is not set; user DrMdoCtlNom::createRenderList (0x71008079a8), two calls. Forms tried: `!isNone && ...`, `hasBit14 && ...`, the two tests nested
-// under `if (hasBit14)` and `!(isNone || ...)` written out (1033 instructions against 1036).
-static inline bool isSkipped(bool isNone, bool isOpaque) { return isNone || isOpaque; }
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// True when the value is under the limit, with the limit read first; user DrMdoCtlNom::createRenderList (0x71008079a8). Forms tried: the comparison written out in both directions
-// and negated (1036 instructions, one or two blocks differ) and a local for the limit (41 rows in other registers).
-static inline bool isBelow(u32 limit, u32 value) { return value < limit; }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Sets or clears a flag; user DrMdoCtlNom::createRenderList (0x71008079a8). Forms tried: the if / else written out and the ternary (1036 instructions, one and two blocks in another
@@ -1547,7 +1532,7 @@ bool DrMdoCtlNom::createRenderList() {
   u32 occOff = unknownfc & unknown027_18;
   if ((m_disp & 2) == 0) {
     if (!occOff) {
-      if (checkClip(isClipForced(unknownfc & unknown027_23, viewWork->unknown9aa), m_drResClip, viewWork, m_center, unknown140, m_length)) {
+      if (checkClip(viewWork->unknown9aa || (unknownfc & unknown027_23), m_drResClip, viewWork, m_center, unknown140, m_length)) {
         if ((m_drResClip->unknown08 & 0x80) != 0) {
           unknownec = 0;
           isVisible = false;
@@ -1579,7 +1564,7 @@ bool DrMdoCtlNom::createRenderList() {
       unknownec = 80000000;
     }
   } else {
-    if (checkClip(isClipForced(unknownfc & unknown027_23, viewWork->unknown9aa), m_drResClip, viewWork, m_center, unknown140, m_length)) {
+    if (checkClip(viewWork->unknown9aa || (unknownfc & unknown027_23), m_drResClip, viewWork, m_center, unknown140, m_length)) {
       unknownec = 0;
       isVisible = false;
       if ((m_drResClip->unknown08 & 0x80) == 0) {
@@ -1607,12 +1592,12 @@ bool DrMdoCtlNom::createRenderList() {
     return false;
   }
   setFlag(unknownfc, unknown027_23, viewWork->unknown9aa);
-  const bool isNone = !hasBit14;
-  if (!isSkipped(isNone, !((unknowne0 < 1.0f) || hasWeakBit14))) {
+  if (((unknowne0 < 1.0f) || hasWeakBit14) && hasBit14) {
     unknownf8 |= unknown028_24;
   }
-  if (!isSkipped(isNone, (unknownfc & unknown027_8) != 0)) {
-    if (isBelow(static_cast<u32>(m_drMan->unknown1ce0[m_drMan->unknown1ccc] * 1000), unknownec) || !m_drMan->unknown1cc2) {
+  if ((unknownfc & unknown027_8) == 0 && hasBit14) {
+    const u32 limit = static_cast<u32>(m_drMan->unknown1ce0[m_drMan->unknown1ccc] * 1000);
+    if (unknownec < limit || !m_drMan->unknown1cc2) {
       if ((unknownf8 & unknown028_24) != 0) {
         unknownf8 |= unknown028_22;
       }

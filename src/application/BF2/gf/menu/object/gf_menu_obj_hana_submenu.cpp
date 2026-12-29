@@ -187,14 +187,14 @@ void GfMenuObjHanaSubmenu::SubmenuListener::reciveEvent(const ui::EventData &eve
       u32 index = m_menuObjHanaSubmenu->unknown30;
       if (GfMenuObjUtil::getMenuCondition(unknown004[index].unknown04)) {
         GfMenuObjOperationInfo::remove(owner.searchChild("LAY_sub_menu"), 0, 0, 0);
-        unknown189(handle, GfMenuTypes::unknown003_259);
+        unknown164(handle, GfMenuTypes::unknown003_259);
         if (m_menuObjHanaSubmenu->unknown30 < 3) {
           GfMenuObjCharSelect::dispOffChar(1);
           GfMenuObject::changeFSSubLayer(owner.unknown10, 3, GfMenuObject::getMenuLayerID(unknown004[index].unknown00), true);
         }
       }
     } else if (event.unknown0c == 2) {
-      unknown189(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34);
+      unknown164(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34);
       GfMenuObject::disableInput(handle);
     }
     break;

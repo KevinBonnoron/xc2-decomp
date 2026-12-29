@@ -41,6 +41,9 @@ struct Vec3NA {
 
 static_assert(sizeof(Vec3NA) == 0x0c, "");
 
+// Inferred role: copies the packed vector into a Vec3 (DrResMdoPosInstAnm::getAnmMatrix 0x71008729c8, EffectMoveComponent::Initialize); original name unknown.
+inline Vec3 unknown036(Vec3NA vector) { return Vec3(vector.x, vector.y, vector.z); }
+
 inline Vec3 &Vec3::operator=(const Vec3NA &vector) {
   x = vector.x;
   y = vector.y;

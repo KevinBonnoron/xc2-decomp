@@ -32,7 +32,6 @@
 #include "ui/input/ui_input_pointer.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
-#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -527,13 +526,6 @@ bool GfMenuObjBlKizunaRing::seqWaitVoice() {
   return true;
 }
 
-// Inferred role: sends an event of a type without parameters; original name unknown.
-static inline void unknown006(u32 handle, u16 type) {
-  ui::EventData event;
-  event.unknown00 = type;
-  ui::UIManager::sys()->requestObjectEvent(handle, event, 0.0f);
-}
-
 void GfMenuObjBlKizunaRing::RingListener::reciveEvent(const ui::EventData &event, u32 handle) {
   mm::Pnt<s16> pos;
   ui::UIObjectAcc owner(m_menuObjBlKizunaRing->unknown18);
@@ -614,7 +606,7 @@ void GfMenuObjBlKizunaRing::RingListener::reciveEvent(const ui::EventData &event
     } else {
       GfMenuReference::setReferenceNumber(0, 9);
       GfMenuReference::setReferenceNumber(1, 1);
-      unknown006(owner.searchChild("LAY_skillinfo"), 0x22);
+      unknown164(owner.searchChild("LAY_skillinfo"), 0x22);
       if (index < 0) {
         break;
       }

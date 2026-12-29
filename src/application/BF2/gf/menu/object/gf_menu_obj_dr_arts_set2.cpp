@@ -548,7 +548,7 @@ void GfMenuObjDrArtsSet2::ArtsListListener::reciveEvent(const ui::EventData &eve
         refreshLvCap(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, selected);
         refreshParam(acc, driver, weaponType, m_menuObjDrArtsSet2->m_menuArtsList, selected);
         u32 effect = owner.searchChild("LAY_lvup_eff");
-        unknown189(effect, GfMenuTypes::unknown003_33);
+        unknown164(effect, GfMenuTypes::unknown003_33);
         GfMenuObject::disableInput(handle);
         GfMenuObjUtil::playSE(10);
       }
@@ -591,7 +591,7 @@ void GfMenuObjDrArtsSet2::LevelupListener::reciveEvent(const ui::EventData &even
     break;
   case 3: {
     u32 arts = owner.searchChild("LAY_arts");
-    unknown189(arts, GfMenuTypes::unknown003_258);
+    unknown164(arts, GfMenuTypes::unknown003_258);
     acc.setDisp(false);
     break;
   }

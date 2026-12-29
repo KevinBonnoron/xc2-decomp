@@ -27,13 +27,6 @@
 
 namespace gf {
 
-template <typename T> static T *castSolver(const mm::mtl::IntrusivePtr<fw::IkSolver> &solver) {
-  if (solver.get() == nullptr) {
-    return nullptr;
-  }
-  return mm::mtl::dynamicCast<T>(solver.get());
-}
-
 // Inferred helper: stores the smoothed target into the solver; original name unknown. The one body of updateIkSolver serves both solvers: fw::LookIkSolver has the out-of-line
 // setTarget (symbol _ZN2fw12LookIkSolver9setTargetERKN2mm4Vec3E), fw::LookAtIkSolver has no such symbol and the game stores the target inline (1.0.0: 0x7100341fcc), so the
 // store is one overload per solver (a member name shared by the two classes would be an invented name for the second).
@@ -101,7 +94,7 @@ void GfFieldLookIk::dispose() {
         GfComIK *ik = obj->getComponent<GfComIK>();
         if (ik != nullptr) {
           const mm::mtl::Vector<mm::mtl::IntrusivePtr<fw::IkSolver>> &solvers = ik->m_ikResolver.unknown10;
-          fw::LookIkSolver *look = castSolver<fw::LookIkSolver>(solvers[unknown08]);
+          fw::LookIkSolver *look = mm::mtl::dynamicCast<fw::LookIkSolver>(solvers[unknown08]);
           if (look != nullptr) {
             look->fadeOut(unknown18);
           }
@@ -128,12 +121,12 @@ void GfFieldLookIk::update(f32 deltaTime) {
   if (ik != nullptr) {
     const mm::mtl::Vector<mm::mtl::IntrusivePtr<fw::IkSolver>> &solvers = ik->m_ikResolver.unknown10;
     if (unknown08 == 3) {
-      fw::LookIkSolver *look = castSolver<fw::LookIkSolver>(solvers[unknown002_3]);
+      fw::LookIkSolver *look = mm::mtl::dynamicCast<fw::LookIkSolver>(solvers[unknown002_3]);
       if (look != nullptr) {
         updateIkSolver(*look);
       }
     } else if (unknown08 == 5) {
-      fw::LookIkSolver *look = castSolver<fw::LookIkSolver>(solvers[unknown002_3]);
+      fw::LookIkSolver *look = mm::mtl::dynamicCast<fw::LookIkSolver>(solvers[unknown002_3]);
       if (look != nullptr && look->unknown28.get() != nullptr) {
         updateIkSolver(*look->unknown28.get());
       }

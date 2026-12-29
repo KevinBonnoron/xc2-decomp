@@ -301,18 +301,6 @@ void GfMenuObjHanaPartsCrystal::PartsListListener::reciveEvent(const ui::EventDa
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// The game loads the event word before the item list (0x7100470d48): written in the case, the list is loaded first (1 differing line).
-// User: GfMenuObjHanaPartsCrystal::ItemListListener::reciveEvent 0x7100470c4c.
-static void changeItemCursor(GfMenuObjHanaPartsCrystal::ItemListListener &listener, ui::UIObjectAcc &acc, u32 index) {
-  listener.m_menuObjHanaPartsCrystal->m_menuItemList->setIndex(index);
-  u32 cursor = listener.m_menuObjHanaPartsCrystal->m_menuItemList->getIndex(true);
-  if (listener.m_menuObjHanaPartsCrystal->unknown50->inputChange(cursor)) {
-    u32 category = listener.m_menuObjHanaPartsCrystal->m_menuIDList->getContents(listener.m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false)).unknown00;
-    GfMenuObjHanaCustom::refreshItemInfo(acc, listener.m_menuObjHanaPartsCrystal->m_menuItemList, category, 1);
-  }
-}
-
 void GfMenuObjHanaPartsCrystal::ItemListListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjHanaPartsCrystal->unknown18);
   ui::UIObjectAcc acc(handle);
@@ -334,9 +322,16 @@ void GfMenuObjHanaPartsCrystal::ItemListListener::reciveEvent(const ui::EventDat
     GfMenuObject::disableInput(handle);
     break;
   }
-  case 6:
-    changeItemCursor(*this, acc, event.unknown08);
+  case 6: {
+    u32 index = event.unknown08;
+    m_menuObjHanaPartsCrystal->m_menuItemList->setIndex(index);
+    u32 cursor = m_menuObjHanaPartsCrystal->m_menuItemList->getIndex(true);
+    if (m_menuObjHanaPartsCrystal->unknown50->inputChange(cursor)) {
+      u32 category = m_menuObjHanaPartsCrystal->m_menuIDList->getContents(m_menuObjHanaPartsCrystal->m_menuIDList->getIndex(false)).unknown00;
+      GfMenuObjHanaCustom::refreshItemInfo(acc, m_menuObjHanaPartsCrystal->m_menuItemList, category, 1);
+    }
     break;
+  }
   case 8:
     switch (event.unknown0c) {
     case 1:

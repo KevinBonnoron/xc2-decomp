@@ -169,13 +169,6 @@ void GfMenuObjBladeKizunaRing::setupRing(ui::UIObjectAcc &acc, ui::UISelectObjLi
   list->addObject(face.unknown10);
 }
 
-// Inferred role: sends an event of a type without parameters; original name unknown.
-static inline void unknown002(u32 handle, u16 type) {
-  ui::EventData event;
-  event.unknown00 = type;
-  ui::UIManager::sys()->requestObjectEvent(handle, event, 0.0f);
-}
-
 void GfMenuObjBladeKizunaRing::RingListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
   ui::UIObjectAcc main(m_menuObjBladeKizunaRing->unknown18);
@@ -236,17 +229,17 @@ void GfMenuObjBladeKizunaRing::RingListener::reciveEvent(const ui::EventData &ev
       m_menuObjBladeKizunaRing->unknown3e = rect.height;
       m_menuObjBladeKizunaRing->unknown44 = index;
       if (GfKizunaringBlade::getReleaseAchievement(blade, line, level) != 0) {
-        unknown002(main.searchChild("LAY_detail"), 0x21);
+        unknown164(main.searchChild("LAY_detail"), 0x21);
       }
     } else {
-      unknown002(main.searchChild("LAY_detail"), 0x22);
+      unknown164(main.searchChild("LAY_detail"), 0x22);
     }
     break;
   }
   case 8:
     switch (event.unknown0c) {
     case 2:
-      unknown002(main.searchChild("LAY_main"), 0x22);
+      unknown164(main.searchChild("LAY_main"), 0x22);
       break;
     case 9:
       m_menuObjBladeKizunaRing->unknown50 += 0.25f;

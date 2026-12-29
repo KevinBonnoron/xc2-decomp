@@ -714,32 +714,8 @@ void GfMenuObjCommonText::openNumSelect(GfMenuCallContext *context, const OpenNu
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
-// existence only the match proves; rename if a sibling build gives a symbol.
-// The event words are its arguments: the game loads both before the owner's cursor (0x710043d604).
-static void moveDialogCursor(GfMenuObjCommonText::DialogListener &listener, u32 index, u32 previous) {
-  listener.m_menuObjCommonText->unknown28->inputChange(index);
-  unknown008(index, previous);
-}
-
 // Inferred role: reports the result of a dialog to the layout that opened it; original name unknown.
 static void unknown011(ui::UIObjectAcc &owner, u32 result) { GfMenuObject::addResultCallContext(owner.searchChild("LAY_main"), result, 0); }
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
-// existence only the match proves; rename if a sibling build gives a symbol.
-// The position arrives as an argument: the game loads it before the fade (0x710043d50c).
-static void openDialogWindow(ui::UIObjectAcc &acc, u32 handle, u32 bottom) {
-  GfMenuObjCommonText::setFadeIn(handle);
-  acc.setDisp(true);
-  mm::Rect<s16> rect;
-  acc.getLayoutRect(bottom == 0 ? "dialog_top" : "dialog_bottom", rect);
-  acc.setPosCenter(mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2));
-  ui::UIObjectAcc title(acc.unknown10, "TXT_dialog_title");
-  mm::Pnt<s16> center;
-  title.getPosCenter(center);
-  center.x = rect.width / 2;
-  title.setPosCenter(center);
-}
 
 void GfMenuObjCommonText::DialogListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjCommonText->unknown18);
@@ -777,9 +753,13 @@ void GfMenuObjCommonText::DialogListener::reciveEvent(const ui::EventData &event
       break;
     }
     break;
-  case 6:
-    moveDialogCursor(*this, event.unknown08, event.unknown0c);
+  case 6: {
+    u32 index = event.unknown08;
+    u32 previous = event.unknown0c;
+    m_menuObjCommonText->unknown28->inputChange(index);
+    unknown008(index, previous);
     return;
+  }
   case 8:
     if (event.unknown0c == 1) {
       unknown011(owner, event.unknown08 != 0);
@@ -791,9 +771,20 @@ void GfMenuObjCommonText::DialogListener::reciveEvent(const ui::EventData &event
     }
     GfMenuObjUtil::playSECommonFromInput(event.unknown0c);
     return;
-  case GfMenuTypes::unknown003_257:
-    openDialogWindow(acc, handle, event.unknown08);
+  case GfMenuTypes::unknown003_257: {
+    u32 bottom = event.unknown08;
+    GfMenuObjCommonText::setFadeIn(handle);
+    acc.setDisp(true);
+    mm::Rect<s16> rect;
+    acc.getLayoutRect(bottom == 0 ? "dialog_top" : "dialog_bottom", rect);
+    acc.setPosCenter(mm::Pnt<s16>(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    ui::UIObjectAcc title(acc.unknown10, "TXT_dialog_title");
+    mm::Pnt<s16> center;
+    title.getPosCenter(center);
+    center.x = rect.width / 2;
+    title.setPosCenter(center);
     break;
+  }
   case GfMenuTypes::unknown003_33: {
     u16 texts[] = {event.unknown08_u16, event.unknown0a, event.unknown0c_u16, event.unknown0e};
     u16 type = event.unknown10_u16;

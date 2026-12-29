@@ -58,9 +58,6 @@ f32 EffectMoveComponent::CalcFakeGravity(const mm::Vec3 &position, const mm::Vec
 
 void EffectMoveComponent::SetGravity(f32 gravity) { this->unknown84 = gravity * 0.5f; }
 
-// Inferred role: copies a packed vector into a Vec3; original name unknown.
-static inline mm::Vec3 unknown001(mm::Vec3NA vector) { return mm::Vec3(vector.x, vector.y, vector.z); }
-
 void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
   mm::Vec3 offset;
   unknown40 = mm::Vec3::zero;
@@ -82,8 +79,8 @@ void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
   switch (unknowna5) {
   case MOVE_TYPE_PARABOLA: {
     unknown78 = 0.0f;
-    mm::Vec3 start = unknown001(param.unknown40_3.unknown40);
-    mm::Vec3 target = unknown001(param.unknown40_3.unknown4c);
+    mm::Vec3 start = mm::unknown036(param.unknown40_3.unknown40);
+    mm::Vec3 target = mm::unknown036(param.unknown40_3.unknown4c);
     gravity = CalcFakeGravity(start, target, -1.0f);
     break;
   }
@@ -91,7 +88,7 @@ void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
     gravity = 9.80665f;
     break;
   case MOVE_TYPE_LINK_OBJ: {
-    offset = unknown001(param.unknown40_1.unknown50);
+    offset = mm::unknown036(param.unknown40_1.unknown50);
     mm::Vec3NA linkPosition = mm::Mat44::identity.unknown004();
     {
       gf::GfObjAcc acc(param.unknown40_1.unknown40);
@@ -102,7 +99,7 @@ void EffectMoveComponent::Initialize(const MOVE_PARAM &param) {
         linkPosition = transform.unknown00;
       }
     }
-    mm::Vec3 position = unknown001(linkPosition);
+    mm::Vec3 position = mm::unknown036(linkPosition);
     mm::Vec3 direction;
     direction.x = position.x - offset.x;
     direction.y = position.y - offset.y;
@@ -247,7 +244,7 @@ bool EffectMoveComponent::IsEnd(const mm::Vec3 &previous, mm::Vec3 &position, f3
           target.y += character->GetCharacterParameterConst(true)->unknown38;
         }
       } else {
-        target = unknown001(unknown00_0.unknown08);
+        target = mm::unknown036(unknown00_0.unknown08);
       }
       if ((position - target).unknown007() <= param.unknown00_1) {
         return true;
@@ -337,7 +334,7 @@ void EffectMoveComponent::UpdateHoming(f32 time, f32 frame, const mm::Vec3 &posi
           }
         }
       } else {
-        target = unknown001(unknown00_0.unknown08);
+        target = mm::unknown036(unknown00_0.unknown08);
       }
 
       f32 distance = Misc::CalcLength(position, target);
@@ -348,7 +345,7 @@ void EffectMoveComponent::UpdateHoming(f32 time, f32 frame, const mm::Vec3 &posi
         if (distance >= 15.0f) {
           if (unknown00_0.unknown2c > 0.0f) {
             unknown00_0.unknown2c -= time;
-            target = unknown001(unknown00_0.unknown14);
+            target = mm::unknown036(unknown00_0.unknown14);
           } else {
             mm::Vec3 direction;
             Misc::CalcDirection(position, target, direction);

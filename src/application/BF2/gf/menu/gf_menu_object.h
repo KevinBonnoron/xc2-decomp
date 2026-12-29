@@ -198,13 +198,6 @@ inline void unknown186(u32 previous, u32 index) {
 // 0x7100416078, GfMenuObjWorldMap::PointSelectListener::reciveEvent 0x71004e9dd8).
 inline bool unknown194(u32 flag, u32 param, u32 call) { return flag == 0 && call == param; }
 
-// Inferred helper: requests an event with only its type on a UI object; original name unknown.
-inline void unknown189(u32 handle, u16 type) {
-  ui::EventData event;
-  event.unknown00 = type;
-  ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
-}
-
 // Inferred role: reads the position an event of type 10 carries in its first parameter; original name unknown.
 inline void unknown191(const ui::EventData &event, s16 &x, s16 &y) {
   x = event.unknown08_u16;
@@ -390,6 +383,16 @@ inline void unknown163(u32 handle, u16 type, u32 param) {
   event.unknown0c = 0;
   event.unknown00 = type;
   event.unknown08 = param;
+  ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
+}
+
+// Inferred helper: requests an event with its first two parameters on a UI object, the last two cleared; original name unknown.
+inline void unknown195(u32 handle, u16 type, u32 param0, u32 param1) {
+  ui::EventData event;
+  event.unknown10_u64 = 0;
+  event.unknown0c = param1;
+  event.unknown00 = type;
+  event.unknown08 = param0;
   ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
 }
 

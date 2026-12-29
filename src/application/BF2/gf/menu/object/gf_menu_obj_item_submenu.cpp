@@ -170,7 +170,7 @@ void GfMenuObjItemSubmenu::SubmenuListener::reciveEvent(const ui::EventData &eve
   case 8:
     if (event.unknown0c == 1) {
       GfMenuObjOperationInfo::remove(owner.searchChild("LAY_item_submenu"), 0, 0, 0);
-      unknown189(handle, GfMenuTypes::unknown003_259);
+      unknown164(handle, GfMenuTypes::unknown003_259);
       GfMenuObject::changeFSSubLayer(owner.unknown10, 2, GfMenuObject::getMenuLayerID(m_menuObjItemSubmenu->unknown2c != 0 ? 0x2c : 0x2b), true);
       GfMenuObjMainMenu2::setSystemKeyEnable(false);
     }

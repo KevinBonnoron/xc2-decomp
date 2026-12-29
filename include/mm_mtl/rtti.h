@@ -27,5 +27,14 @@ static_assert(sizeof(RTTI) == 0x18, "");
 
 template <typename T, typename U> T *dynamicCast(U *object) { return object->getRTTI()->isKindOf(&T::m_rtti) ? static_cast<T *>(object) : nullptr; }
 
+template <typename T> class IntrusivePtr;
+
+template <typename T, typename U> T *dynamicCast(const IntrusivePtr<U> &object) {
+  if (object.get() == nullptr) {
+    return nullptr;
+  }
+  return dynamicCast<T>(object.get());
+}
+
 } // namespace mtl
 } // namespace mm

@@ -397,11 +397,6 @@ static u8 getPopActType(const gmk::AGmkBase *gmkInst) {
   return Bdat::getValCheck(bdat, "pop_act_type", gmkInst->m_createInfo.unknown18, 1);
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Its user is onPopped (0x7100519704, 133 instructions). Forms tried without the helper, with getPopActType: the two comparisons written in the function with the local as u8 or
-// s32 give 139 instructions (the test is threaded into every case of the switch).
-static bool isPopActType3Or4(s32 popActType) { return popActType == 3 || popActType == 4; }
-
 void GfComBehaviorEnemy::onPopped() {
   createBehField();
   GfObjSetupEnemy *setup = GfObjUtil::getObjSetup<GfObjSetupEnemy>(static_cast<GfObj *>(unknown08)->unknownf8);
@@ -441,8 +436,13 @@ void GfComBehaviorEnemy::onPopped() {
       if (m_behaviorEnemyField.unknown37 != 0 && (isOtherMemberBattle<gmk::GmkEnemy>() || isOtherMemberBattle<gmk::GmkRoutedEnemy>())) {
         stateId = enemy::STATE_ID_UNKNOWN_0;
       }
-      if (isPopActType3Or4(popActType) && setup->unknownb1) {
-        unknown54e2 = true;
+      switch (popActType) {
+      case 3:
+      case 4:
+        if (setup->unknownb1) {
+          unknown54e2 = true;
+        }
+        break;
       }
     }
   }

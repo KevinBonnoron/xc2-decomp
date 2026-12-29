@@ -653,7 +653,7 @@ void GfMenuObjMercenaries::MainListener::reciveEvent(const ui::EventData &event,
       GfMenuObject::removeFSLayerParam(m_menuObjMercenaries->unknown20);
     }
     if (m_menuObjMercenaries->unknowna0 != 1) {
-      unknown189(handle, GfMenuTypes::unknown003_260);
+      unknown164(handle, GfMenuTypes::unknown003_260);
       break;
     }
     u32 team = GfMenuReference::getReferenceTeamID();

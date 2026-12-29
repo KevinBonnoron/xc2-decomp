@@ -260,46 +260,6 @@ u32 GfMenuObjUtil::playAnime(u32 handle, const char *name, const char *anime) {
 
 u32 GfMenuObjUtil::getMenuIcon(u32 id) { return Bdat::getVal(GfDataBdat::getFP(BDAT_MNU_ICON_LIST), "icon_index", id).valueU8; }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Sets the reaction icon from the first hit that has a reaction, returns 2 when it has an icon and 0 otherwise. Written into getArtsIconInfo with a bool flag the loop gives 125 instructions against
-// 126.
-static int setArtsReactionIcon(const btl::ARTS_DATA &data, GfMenuObjUtil::ArtsIconInfo &info) {
-  for (u32 i = 0; i < data.unknown09_3; i++) {
-    switch (data.unknown30[i].unknown02) {
-    case 0:
-      continue;
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-      info.unknown08 = 1;
-      return 2;
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-      info.unknown08 = 2;
-      return 2;
-    case 1:
-      info.unknown08 = 3;
-      return 2;
-    case 2:
-      info.unknown08 = 4;
-      return 2;
-    case 3:
-      info.unknown08 = 5;
-      return 2;
-    case 4:
-      info.unknown08 = 6;
-      return 2;
-    }
-    break;
-  }
-  return 0;
-}
-
 bool GfMenuObjUtil::getArtsIconInfo(u32 arts, u32 level, ArtsIconInfo &info) {
   if (arts == 0) {
     return false;
@@ -327,7 +287,46 @@ bool GfMenuObjUtil::getArtsIconInfo(u32 arts, u32 level, ArtsIconInfo &info) {
       }
     }
     info.unknown08 = 0;
-    int reaction = setArtsReactionIcon(data, info);
+    int reaction = 0;
+    for (u32 i = 0; i < data.unknown09_3; i++) {
+      switch (data.unknown30[i].unknown02) {
+      case 0:
+        continue;
+      case 5:
+      case 6:
+      case 7:
+      case 8:
+      case 9:
+        info.unknown08 = 1;
+        reaction = 2;
+        break;
+      case 10:
+      case 11:
+      case 12:
+      case 13:
+      case 14:
+        info.unknown08 = 2;
+        reaction = 2;
+        break;
+      case 1:
+        info.unknown08 = 3;
+        reaction = 2;
+        break;
+      case 2:
+        info.unknown08 = 4;
+        reaction = 2;
+        break;
+      case 3:
+        info.unknown08 = 5;
+        reaction = 2;
+        break;
+      case 4:
+        info.unknown08 = 6;
+        reaction = 2;
+        break;
+      }
+      break;
+    }
     switch (data.unknown0a_0) {
     case 0:
       info.unknown10 = 0;

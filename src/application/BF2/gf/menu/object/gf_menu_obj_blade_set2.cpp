@@ -31,7 +31,6 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
-#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 
 namespace gf {
@@ -43,16 +42,6 @@ struct unknown001 {
 
 // Inferred role: menu id; original name unknown.
 constexpr u32 unknown002 = 0x1e;
-
-// Inferred helper: requests an event with its type and first two parameters on a UI object; original name unknown.
-static inline void unknown003(u32 handle, u16 type, u32 param0, u32 param1) {
-  ui::EventData event;
-  event.unknown10_u64 = 0;
-  event.unknown0c = param1;
-  event.unknown00 = type;
-  event.unknown08 = param0;
-  ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
-}
 
 GfMenuObjBladeSet2::GfMenuObjBladeSet2(u32 handle)
     : GfMenuObject(handle), unknown28(nullptr), unknown30(nullptr), unknown38(nullptr), unknown40(nullptr), m_menuDriverList(nullptr), unknown50(nullptr), unknown58(0), unknown60(nullptr),
@@ -199,8 +188,8 @@ static inline void unknown004(GfMenuObjBladeSet2::BladeListListener &listener, u
         GfGameMercenaries::clearTeamMember(team);
       }
       unknown164(handle, GfMenuTypes::unknown003_258);
-      unknown003(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_259, 0, 0);
-      unknown003(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_257, 0, 0);
+      unknown195(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_259, 0, 0);
+      unknown195(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_257, 0, 0);
       listener.m_menuObjBladeSet2->unknown88 = true;
     } else {
       unknown164(handle, GfMenuTypes::unknown003_257);
@@ -329,7 +318,7 @@ void GfMenuObjBladeSet2::BladeListListener::reciveEvent(const ui::EventData &eve
             m_menuObjBladeSet2->unknown60->reset();
             m_menuObjBladeSet2->unknown68 = 0xc5;
           } else {
-            unknown003(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_259, 0, 0);
+            unknown195(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_259, 0, 0);
             GfMenuObjUtil::playSECommonDecide();
             return;
           }
@@ -358,7 +347,7 @@ void GfMenuObjBladeSet2::BladeListListener::reciveEvent(const ui::EventData &eve
     }
     case 2:
       unknown164(handle, GfMenuTypes::unknown003_258);
-      unknown003(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_257, 0, 0);
+      unknown195(owner.searchChild("LAY_dr_team"), GfMenuTypes::unknown003_257, 0, 0);
       GfMenuReference::setDriverVirtualBladeID(0);
       GfMenuObjMainMenu2::disableCharChange();
       GfMenuObjUtil::playSECommonCancel();
@@ -473,8 +462,8 @@ void GfMenuObjBladeSet2::BladeSlotListener::reciveEvent(const ui::EventData &eve
     m_menuObjBladeSet2->unknown30 = GfMenuObjUtil::createCursor(param);
     m_menuObjBladeSet2->unknown30->open(0);
     GfMenuReference::setReferenceBladeID(0, 0);
-    unknown003(handle, GfMenuTypes::unknown003_257, 1, 0);
-    unknown003(owner.searchChild("LAY_bl_list"), GfMenuTypes::unknown003_258, 0, 0);
+    unknown195(handle, GfMenuTypes::unknown003_257, 1, 0);
+    unknown195(owner.searchChild("LAY_bl_list"), GfMenuTypes::unknown003_258, 0, 0);
     GfMenuObjUtil::setChildDisp(handle, "LAY_release", false);
     break;
   }
@@ -580,14 +569,14 @@ void GfMenuObjBladeSet2::BladeSlotListener::reciveEvent(const ui::EventData &eve
     case 1:
       if (m_menuObjBladeSet2->unknown38->getSize() != 0) {
         unknown164(handle, GfMenuTypes::unknown003_258);
-        unknown003(owner.searchChild("LAY_bl_list"), GfMenuTypes::unknown003_257, 0, 0);
+        unknown195(owner.searchChild("LAY_bl_list"), GfMenuTypes::unknown003_257, 0, 0);
         GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
         GfMenuObjUtil::playSECommonDecide();
       }
       break;
     case 2:
       unknown164(handle, GfMenuTypes::unknown003_258);
-      unknown003(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34, 0, 0);
+      unknown195(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34, 0, 0);
       GfMenuReference::setDriverVirtualBladeSlot(0);
       GfMenuObjMainMenu2::disableCharChange();
       GfMenuObjUtil::playSECommonCancel();
@@ -1069,7 +1058,7 @@ bool GfMenuObjBladeSet2::seqWaitCommand() { return !GfReqSmallCom::get()->isVali
 
 bool GfMenuObjBladeSet2::seqReturnBlSlot() {
   ui::UIObjectAcc acc(unknown18, "LAY_dr_team");
-  unknown003(acc.unknown10, 0x101, 1, 0);
+  unknown195(acc.unknown10, 0x101, 1, 0);
   refreshBladeList();
   return true;
 }

@@ -17,13 +17,6 @@ class IkSolver;
 
 namespace gf {
 
-template <typename T> static T *castSolver(const mm::mtl::IntrusivePtr<fw::IkSolver> &solver) {
-  if (solver.get() == nullptr) {
-    return nullptr;
-  }
-  return mm::mtl::dynamicCast<T>(solver.get());
-}
-
 constexpr u32 IK_SOLVER_UNKNOWN_0 = 0; // Inferred role: ik solver slope; original name unknown.
 constexpr u32 IK_SOLVER_UNKNOWN_2 = 2; // Inferred role: ik solver ground; original name unknown.
 
@@ -34,8 +27,8 @@ bool FootIkControllerPlugin::setup(GfComBehavior &behavior) {
   const GfComIK *ik = behavior.unknown08->getComponent<GfComIK>();
   if (ik != nullptr) {
     const mm::mtl::Vector<mm::mtl::IntrusivePtr<fw::IkSolver>> &solvers = ik->m_ikResolver.unknown10;
-    fw::PlacementGroundSolver *placement = castSolver<fw::PlacementGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
-    if (castSolver<fw::SlopeGroundSolver>(solvers[IK_SOLVER_UNKNOWN_0]) != nullptr) {
+    fw::PlacementGroundSolver *placement = mm::mtl::dynamicCast<fw::PlacementGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
+    if (mm::mtl::dynamicCast<fw::SlopeGroundSolver>(solvers[IK_SOLVER_UNKNOWN_0]) != nullptr) {
       unknown18 = MODE_UNKNOWN_2;
       if (placement != nullptr) {
         unknown1c = true;
@@ -43,7 +36,7 @@ bool FootIkControllerPlugin::setup(GfComBehavior &behavior) {
     } else if (placement != nullptr) {
       unknown18 = MODE_UNKNOWN_1;
     }
-    if (castSolver<fw::TwoCharaGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]) != nullptr) {
+    if (mm::mtl::dynamicCast<fw::TwoCharaGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]) != nullptr) {
       unknown18 = MODE_UNKNOWN_3;
     }
   }
@@ -73,18 +66,18 @@ void FootIkControllerPlugin::setGroundPlacement(bool enable) {
   if (ik != nullptr) {
     const mm::mtl::Vector<mm::mtl::IntrusivePtr<fw::IkSolver>> &solvers = ik->m_ikResolver.unknown10;
     if (unknown18 == MODE_UNKNOWN_1) {
-      fw::PlacementGroundSolver *solver = castSolver<fw::PlacementGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
+      fw::PlacementGroundSolver *solver = mm::mtl::dynamicCast<fw::PlacementGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
       if (solver != nullptr) {
         solver->setEnablePlacement(enable);
       }
     } else if (unknown18 == MODE_UNKNOWN_2) {
-      fw::SlopeGroundSolver *solver = castSolver<fw::SlopeGroundSolver>(solvers[IK_SOLVER_UNKNOWN_0]);
+      fw::SlopeGroundSolver *solver = mm::mtl::dynamicCast<fw::SlopeGroundSolver>(solvers[IK_SOLVER_UNKNOWN_0]);
       if (solver != nullptr) {
         solver->setEnablePlacement(enable);
         solver->unknown88 = enable;
       }
     } else if (unknown18 == MODE_UNKNOWN_3) {
-      fw::TwoCharaGroundSolver *solver = castSolver<fw::TwoCharaGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
+      fw::TwoCharaGroundSolver *solver = mm::mtl::dynamicCast<fw::TwoCharaGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
       if (solver != nullptr) {
         solver->setEnablePlacement(enable);
       }
@@ -115,11 +108,11 @@ void FootIkControllerPlugin::update(GfComBehavior &behavior, const fw::UpdateInf
   const GfComIK *ik = behavior.unknown08->getComponent<GfComIK>();
   if (ik != nullptr) {
     const mm::mtl::Vector<mm::mtl::IntrusivePtr<fw::IkSolver>> &solvers = ik->m_ikResolver.unknown10;
-    fw::PlacementGroundSolver *placement = castSolver<fw::PlacementGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
+    fw::PlacementGroundSolver *placement = mm::mtl::dynamicCast<fw::PlacementGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
     if (placement != nullptr) {
       placement->unknown65 = isFit;
     }
-    fw::TwoCharaGroundSolver *twoChara = castSolver<fw::TwoCharaGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
+    fw::TwoCharaGroundSolver *twoChara = mm::mtl::dynamicCast<fw::TwoCharaGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
     if (twoChara != nullptr) {
       twoChara->unknownb9 = isFit;
     }
@@ -129,7 +122,7 @@ void FootIkControllerPlugin::update(GfComBehavior &behavior, const fw::UpdateInf
     ik = behavior.unknown08->getComponent<GfComIK>();
     if (ik != nullptr) {
       const mm::mtl::Vector<mm::mtl::IntrusivePtr<fw::IkSolver>> &solvers = ik->m_ikResolver.unknown10;
-      fw::TwoCharaGroundSolver *twoChara = castSolver<fw::TwoCharaGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
+      fw::TwoCharaGroundSolver *twoChara = mm::mtl::dynamicCast<fw::TwoCharaGroundSolver>(solvers[IK_SOLVER_UNKNOWN_2]);
       if (twoChara != nullptr) {
         if ((attribute & 2) == 0 && !unknown20) {
           twoChara->unknowna8 = 0;

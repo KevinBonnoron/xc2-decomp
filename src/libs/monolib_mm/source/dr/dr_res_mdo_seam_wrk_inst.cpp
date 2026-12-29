@@ -712,10 +712,6 @@ static u8 renderChildChunks(DrResMdoSeamWrkInst *self, const MdsPosRangeTreeData
 }
 
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
-// symbol. Role: clip test of a sub model against the view planes, used by objPartsRenderMdl (0x71008864ac). The test written in place gives 2 differing blocks.
-static bool isInViewPlane(DrCalcViewWork *view, const mm::Vec3 &center, f32 radius) { return view->m_drCalcClipWorkViewPlane.clipTest(center, radius); }
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
 // symbol. Role: renders the sub model of a lod here or through the linked instance, used by objPartsRenderMdl (0x71008864ac). Written in place, as an `if` or a
 // conditional, the function has 573 instructions against 574.
 static bool renderSubMdl(DrResMdoSeamWrkInst *self, const u16 &index, MdoArgSeamInst &arg) {
@@ -775,7 +771,8 @@ bool DrResMdoSeamWrkInst::objPartsRenderMdl(const MdsPosKeepData *keep, DrResMdo
         if (!isSubMdl(mdl & 0x7fffffff)) {
           continue;
         }
-        if (!isInViewPlane(view, *reinterpret_cast<const mm::Vec3 *>(keep->unknown50), keep->unknown4c)) {
+        const mm::Vec3 &center = *reinterpret_cast<const mm::Vec3 *>(keep->unknown50);
+        if (!view->m_drCalcClipWorkViewPlane.clipTest(center, keep->unknown4c)) {
           return true;
         }
         MdoArgSeamInst sub;

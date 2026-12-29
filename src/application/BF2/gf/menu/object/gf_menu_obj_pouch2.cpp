@@ -35,7 +35,6 @@
 #include "ui/event/ui_event_data.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
-#include "ui/ui_manager.h"
 #include "ui/ui_object_acc.h"
 #include "ui/ui_str.h"
 
@@ -46,16 +45,6 @@ static const u32 unknown002[13] = {0, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22
 
 // Inferred role: call id passed to attachExternalCall in initialize(); taken from the game disassembly, original name unknown.
 constexpr u32 unknown005 = 0x70;
-
-// Inferred helper: requests an event with its type and first two parameters on a UI object; original name unknown.
-static inline void unknown001(u32 handle, u16 type, u32 param0, u32 param1) {
-  ui::EventData event;
-  event.unknown10_u64 = 0;
-  event.unknown0c = param1;
-  event.unknown00 = type;
-  event.unknown08 = param0;
-  ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
-}
 
 GfMenuObjPouch2::GfMenuObjPouch2(u32 handle)
     : GfMenuObject(handle), unknown28(nullptr), unknown30(nullptr), unknown40(nullptr), unknown48(nullptr), unknown50(nullptr), unknown5c(0), unknown60(0), unknown64(0), unknown68(nullptr),
@@ -636,9 +625,9 @@ bool GfMenuObjPouch2::seqFavPouchIn() {
 bool GfMenuObjPouch2::seqFavClose() {
   ui::UIObjectAcc acc(unknown18);
   sendEvent(acc.searchChild("LAY_fvstock_fevitem"), 0x22, 0);
-  unknown001(acc.searchChild("LAY_stock_filter2"), 0x22, 0, 0);
-  unknown001(acc.searchChild("LAY_chr_fevinfo"), 0x102, 0, 0);
-  unknown001(acc.searchChild("LAY_eqp_fevitem"), 0x101, 1, 0);
+  unknown195(acc.searchChild("LAY_stock_filter2"), 0x22, 0, 0);
+  unknown195(acc.searchChild("LAY_chr_fevinfo"), 0x102, 0, 0);
+  unknown195(acc.searchChild("LAY_eqp_fevitem"), 0x101, 1, 0);
   unknown3c0 = 0;
   unknown3c4 = 0;
   return true;
@@ -725,9 +714,9 @@ void GfMenuObjPouch2::SlotListener::reciveEvent(const ui::EventData &event, u32 
         setup.unknown14 = 1;
         m_menuObjPouch2->m_menuBladeList->setupFromDriver(setup);
         unknown164(handle, GfMenuTypes::unknown003_258);
-        unknown001(owner.searchChild("LAY_chr_fevinfo"), GfMenuTypes::unknown003_257, 0, 0);
-        unknown001(owner.searchChild("LAY_fvstock_fevitem"), GfMenuTypes::unknown003_33, 0, 0);
-        unknown001(owner.searchChild("LAY_stock_filter2"), GfMenuTypes::unknown003_33, 0, 0);
+        unknown195(owner.searchChild("LAY_chr_fevinfo"), GfMenuTypes::unknown003_257, 0, 0);
+        unknown195(owner.searchChild("LAY_fvstock_fevitem"), GfMenuTypes::unknown003_33, 0, 0);
+        unknown195(owner.searchChild("LAY_stock_filter2"), GfMenuTypes::unknown003_33, 0, 0);
         GfMenuObjMainMenu2::closeCharChange();
         GfMenuObjUtil::playSECommonDecide();
       } else {
@@ -737,7 +726,7 @@ void GfMenuObjPouch2::SlotListener::reciveEvent(const ui::EventData &event, u32 
       break;
     case 2:
       unknown164(owner.searchChild("LAY_main"), GfMenuTypes::unknown003_34);
-      unknown001(handle, GfMenuTypes::unknown003_258, 0, 0);
+      unknown195(handle, GfMenuTypes::unknown003_258, 0, 0);
       GfMenuObjMainMenu2::disableCharChange();
       GfMenuObjUtil::playSECommonCancel();
       break;
@@ -766,7 +755,7 @@ void GfMenuObjPouch2::SlotListener::reciveEvent(const ui::EventData &event, u32 
       setup.unknown14 = 1;
       m_menuObjPouch2->m_menuBladeList->setupFromDriver(setup);
       unknown164(handle, GfMenuTypes::unknown003_258);
-      unknown001(owner.searchChild("LAY_result"), GfMenuTypes::unknown003_257, 0, 0);
+      unknown195(owner.searchChild("LAY_result"), GfMenuTypes::unknown003_257, 0, 0);
       GfMenuObjCharSelect::dispOffChar(0);
       m_menuObjPouch2->unknown64 = 0;
       GfMenuObjMainMenu2::closeCharChange();
@@ -832,7 +821,7 @@ void GfMenuObjPouch2::ItemListListener::reciveEvent(const ui::EventData &event, 
     m_menuObjPouch2->unknown40->setIndex(index);
     u32 item = m_menuObjPouch2->unknown40->getContents(index).unknown04;
     refreshItemList(acc, m_menuObjPouch2->unknown40, m_menuObjPouch2->unknown48, item);
-    unknown001(owner.searchChild("LAY_chr_fevinfo"), 0x103, item, 0);
+    unknown195(owner.searchChild("LAY_chr_fevinfo"), 0x103, item, 0);
     unknown009(index, previous);
     break;
   }
@@ -862,14 +851,14 @@ void GfMenuObjPouch2::ItemListListener::reciveEvent(const ui::EventData &event, 
     }
     case 2:
       sendEvent(handle, 0x22, 0);
-      unknown001(owner.searchChild("LAY_stock_filter2"), 0x22, 0, 0);
-      unknown001(owner.searchChild("LAY_chr_fevinfo"), 0x102, 0, 0);
-      unknown001(owner.searchChild("LAY_eqp_fevitem"), 0x101, 0, 0);
+      unknown195(owner.searchChild("LAY_stock_filter2"), 0x22, 0, 0);
+      unknown195(owner.searchChild("LAY_chr_fevinfo"), 0x102, 0, 0);
+      unknown195(owner.searchChild("LAY_eqp_fevitem"), 0x101, 0, 0);
       GfMenuObjUtil::playSECommonCancel();
       break;
     case 10:
       sendEvent(handle, 0x102, 0);
-      unknown001(owner.searchChild("LAY_result"), 0x101, 0, 0);
+      unknown195(owner.searchChild("LAY_result"), 0x101, 0, 0);
       setFadeOut(handle, 1);
       setFadeOut(owner.searchChild("LAY_chr_fevinfo"), 2);
       m_menuObjPouch2->unknown64 = 1;
@@ -885,13 +874,13 @@ void GfMenuObjPouch2::ItemListListener::reciveEvent(const ui::EventData &event, 
   case 0x21:
     GfMenuObjCharSelect::dispOffChar(0);
     setFadeIn(handle, 1);
-    unknown001(handle, 0x101, 0, 0);
+    unknown195(handle, 0x101, 0, 0);
     GfMenuObject::disableInput(handle);
     break;
   case 0x22:
     GfMenuObjCharSelect::dispOnChar(0);
     setFadeOut(handle, 1);
-    unknown001(handle, 0x102, 0, 0);
+    unknown195(handle, 0x102, 0, 0);
     break;
   case 0x41:
     if (m_menuObjPouch2->unknown50 != nullptr && m_menuObjPouch2->unknown50->unknown0c == event.unknown08) {
@@ -931,14 +920,14 @@ void GfMenuObjPouch2::ItemListListener::reciveEvent(const ui::EventData &event, 
     m_menuObjPouch2->unknown5c = 0;
     m_menuObjPouch2->unknown3d8 = 0;
     sendEvent(owner.searchChild("LAY_stock_filter2"), 0x101, 0);
-    unknown001(handle, 0x104, 0, 0);
+    unknown195(handle, 0x104, 0, 0);
     GfMenuObjSort::setSortLabelText(GfMenuObjSort::getSortID(0x10, m_menuObjPouch2->unknown3d8), owner.searchChild("TXT_item_sort_label"));
     // The select list is the game's erased argument: x1 is not set at 0x71004b7b18 (the parameter is never read).
     updateItemList(m_menuObjPouch2->unknown40, m_menuObjPouch2->unknown48, m_menuObjPouch2->unknown5c, m_menuObjPouch2->unknown3d8);
     break;
   case 0x102:
     GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
-    unknown001(owner.searchChild("LAY_stock_filter2"), 0x102, 0, 0);
+    unknown195(owner.searchChild("LAY_stock_filter2"), 0x102, 0, 0);
     refreshItemList(acc, m_menuObjPouch2->unknown40, m_menuObjPouch2->unknown48, 0);
     GfMenuObject::disableInput(handle);
     break;
@@ -1000,8 +989,8 @@ void GfMenuObjPouch2::FilterListener2::reciveEvent(const ui::EventData &event, u
     m_menuObjPouch2->unknown5c = index;
     updateItemList(m_menuObjPouch2->unknown40, m_menuObjPouch2->unknown48, m_menuObjPouch2->unknown5c, m_menuObjPouch2->unknown3d8);
     u32 item = m_menuObjPouch2->unknown40->getContents(m_menuObjPouch2->unknown40->getIndex(false)).unknown04;
-    unknown001(owner.searchChild("LAY_chr_fevinfo"), 0x103, item, 0);
-    unknown001(owner.searchChild("LAY_fvstock_fevitem"), 0x104, 0, 0);
+    unknown195(owner.searchChild("LAY_chr_fevinfo"), 0x103, item, 0);
+    unknown195(owner.searchChild("LAY_fvstock_fevitem"), 0x104, 0, 0);
     if (previous != -1 && index != previous) {
       GfMenuObjUtil::playSECommonTab();
     }
@@ -1224,7 +1213,7 @@ void GfMenuObjPouch2::ResultListener::reciveEvent(const ui::EventData &event, u3
   case 8:
     if (event.unknown0c == 0xb || event.unknown0c == 2) {
       unknown164(handle, GfMenuTypes::unknown003_258);
-      unknown001(owner.searchChild(m_menuObjPouch2->unknown64 == 0 ? "LAY_eqp_fevitem" : "LAY_fvstock_fevitem"), GfMenuTypes::unknown003_257, 0, 0);
+      unknown195(owner.searchChild(m_menuObjPouch2->unknown64 == 0 ? "LAY_eqp_fevitem" : "LAY_fvstock_fevitem"), GfMenuTypes::unknown003_257, 0, 0);
       if (m_menuObjPouch2->unknown64 == 0) {
         GfMenuObjCharSelect::dispOnChar(0);
       } else {

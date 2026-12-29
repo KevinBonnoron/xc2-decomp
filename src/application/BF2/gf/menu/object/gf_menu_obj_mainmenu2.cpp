@@ -842,7 +842,7 @@ void GfMenuObjMainMenu2::MainListener::reciveEvent(const ui::EventData &event, u
   case 3:
     if (event.unknown08 == 2) {
       if (handle != 0) {
-        unknown189(handle, 0x107);
+        unknown164(handle, 0x107);
       }
     } else if (event.unknown08 == 4) {
       GfMenuObjUtil::CtrlParam param;
@@ -1191,7 +1191,7 @@ void GfMenuObjMainMenu2::ChrChangeListener::reciveEvent(const ui::EventData &eve
       break;
     case 3:
       if (handle != 0) {
-        unknown189(handle, 0x10c);
+        unknown164(handle, 0x10c);
       }
       break;
     }

@@ -675,9 +675,6 @@ void DrResMdoSeamWrkBase::callRenderListBaseMap(const MdsMdlInfoHeader *info, u3
   ML_BIT_SET(unknownc0, info->unknown0e);
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-static bool isSphereInView(const DrCalcViewWork *view, const mm::Vec3 &position, f32 radius) { return view->m_drCalcClipWorkViewPlane.clipTest(position, radius); }
-
 u32 DrResMdoSeamWrkBase::updateRenderList(DrCalcViewWork *view, DrCalcClipMan *clip, u16 *textureFlags, DrResMdoSeamTexture *textures, u16 *texListFlags, DrResMdoSeamTexList *texLists,
                                           DrMdoCtlSeamBaseMap *ctl, const MdsSeamOfsTexTblData *table, u32 flags) {
   f32 level;
@@ -714,7 +711,8 @@ u32 DrResMdoSeamWrkBase::updateRenderList(DrCalcViewWork *view, DrCalcClipMan *c
   }
   calcCheckClipInfo(clip);
   size_t id = unknown18->unknown24;
-  if ((id == 0 || !ML_BIT_TEST(ctl->m_drResMdoSeamParmRead.unknown60, id)) && isSphereInView(view, *reinterpret_cast<const mm::Vec3 *>(unknown18->unknown18), unknown18->unknown30)) {
+  const mm::Vec3 &position = *reinterpret_cast<const mm::Vec3 *>(unknown18->unknown18);
+  if ((id == 0 || !ML_BIT_TEST(ctl->m_drResMdoSeamParmRead.unknown60, id)) && view->m_drCalcClipWorkViewPlane.clipTest(position, unknown18->unknown30)) {
     MdoArgSeamBase arg;
     arg.m_drCalcClipMan = clip;
     arg.m_drCalcViewWork = view;

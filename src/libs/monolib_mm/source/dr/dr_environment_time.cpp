@@ -295,26 +295,6 @@ void DrEnvironmentTime::calcTimeInfo(DrFogObjGbl *fog, int index, const LgtGlbFo
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Inferred role: true when the weather blend is off. Its user is calcBlendRate, for setWeatherNum (0x71007e37a8). Written in place, as a local or in one `||`
-// with the view work test, the tests change order or the second one is not merged (4 forms).
-static bool isBlendOff(const DrPixlPostParm &parm, int screen) { return screen != 0 || parm.unknown1104; }
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Inferred role: rate of the blend toward the time color. Its user is setWeatherNum (0x71007e37a8). About 15 forms written in place reset the blend before the rate
-// is computed.
-static f32 calcBlendRate(DrEnvironmentTime *time, const DrMan *drMan, const DrPixlPostParm &parm, int screen) {
-  if (drMan->m_drCalcMan->m_drCalcViewWork->unknown9ac) {
-    time->unknown20 = 0.0f;
-  } else if (isBlendOff(parm, screen)) {
-    time->unknown20 = 0.0f;
-  } else if (time->unknown20 != 0.0f) {
-    f32 value = 1.0f / time->unknown20;
-    return value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
-  }
-  return 1.0f;
-}
-
 void DrEnvironmentTime::setWeatherNum(DrMan *drMan, bool isChange, int screen) {
   DrPixlPostParm *parm = drMan->unknown120[drMan->unknown1c98];
   if (isChange) {
@@ -333,7 +313,13 @@ void DrEnvironmentTime::setWeatherNum(DrMan *drMan, bool isChange, int screen) {
       unknown20 = 0.0f;
     }
   }
-  f32 rate = calcBlendRate(this, drMan, *parm, screen);
+  f32 rate = 1.0f;
+  if (drMan->m_drCalcMan->m_drCalcViewWork->unknown9ac || parm->unknown1104 || screen != 0) {
+    unknown20 = 0.0f;
+  } else if (unknown20 != 0.0f) {
+    f32 value = 1.0f / unknown20;
+    rate = value < 0.0f ? 0.0f : (value > 1.0f ? 1.0f : value);
+  }
   unknown18 = rate;
   unknown1c = rate;
   if (current != weather) {

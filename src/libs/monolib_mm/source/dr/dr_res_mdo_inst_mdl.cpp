@@ -30,13 +30,6 @@ void DrResMdoInstMdlObj::releaseWork() {
   }
 }
 
-namespace {
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-f32 getLength(const mm::Vec3 &vector) { return vector.unknown007(); }
-
-} // namespace
-
 void DrResMdoInstMdlObj::releaseCall() {
   if (m_drMdlObj != nullptr) {
     m_drMdlObj->setDeleteCall(DrMan::s_nDblStockIdx);
@@ -49,7 +42,7 @@ void DrResMdoInstMdlObj::update(DrResMdlInstMdlArg &arg) {
   const mm::Mat44 &matrix = *arg.unknown50;
   mm::Vec3 position(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
   if (m_drMdlObj == nullptr) {
-    bool isDisp = getLength(position - *arg.unknown00) <= arg.unknown40->unknown10 || (arg.unknown08 != nullptr && getLength(position - *arg.unknown08) <= arg.unknown40->unknown10);
+    bool isDisp = (position - *arg.unknown00).unknown007() <= arg.unknown40->unknown10 || (arg.unknown08 != nullptr && (position - *arg.unknown08).unknown007() <= arg.unknown40->unknown10);
     if (arg.unknown48->unknown00 & 1) {
       if (arg.unknown48->unknown04 != 0) {
         isDisp &= !ML_BIT_TEST(DrMan::getIns()->m_gblIdx, arg.unknown48->unknown04);
@@ -68,7 +61,8 @@ void DrResMdoInstMdlObj::update(DrResMdlInstMdlArg &arg) {
     }
     unknown08 = 20;
   } else {
-    bool isDisp = getLength(position - *arg.unknown00) <= arg.unknown40->unknown10 + 10.0f || (arg.unknown08 != nullptr && getLength(position - *arg.unknown08) <= arg.unknown40->unknown10 + 10.0f);
+    bool isDisp =
+        (position - *arg.unknown00).unknown007() <= arg.unknown40->unknown10 + 10.0f || (arg.unknown08 != nullptr && (position - *arg.unknown08).unknown007() <= arg.unknown40->unknown10 + 10.0f);
     bool isRelease = false;
     if (arg.unknown48->unknown00 & 1) {
       if (arg.unknown48->unknown04 != 0 && ML_BIT_TEST(DrMan::getIns()->m_gblIdx, arg.unknown48->unknown04)) {

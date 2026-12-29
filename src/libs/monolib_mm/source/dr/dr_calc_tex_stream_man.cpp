@@ -638,16 +638,10 @@ DrCalcStmListObj *DrCalcTexStreamMan::checkTexStmListObj(const char *path, u32 h
   return nullptr;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: whether a path starts at a root or with a drive letter. The only user is createTexStmListObj(const char *, const u8 *) (0x71008b2f14, 200 instructions). With the two tests written in the
-// condition, joined by || or &&, swapped arms or a helper that takes the pointer, the absolute arm is placed before the relative one (three wrong branch targets); the game's order needs the two
-// characters passed by value, so that both are read before the test.
-static inline bool isRootedPath(char first, char second) { return first == '/' || second == ':'; }
-
 DrCalcStmListObj *DrCalcTexStreamMan::createTexStmListObj(const char *path, const u8 *header) {
   CS cs(getCriticalSection());
   DrCalcStmListObj *list;
-  if (path[0] != '\0' && !isRootedPath(path[0], path[1])) {
+  if (path[0] != '\0' && path[1] != ':' && path[0] != '/') {
     mm::mtl::FixStr<256> name;
     name = "/";
     name += path;

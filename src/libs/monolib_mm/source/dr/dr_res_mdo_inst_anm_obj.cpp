@@ -120,12 +120,8 @@ f32 DrResMdoPosInstAnm::getHermiteAttr(const MdsInstAnmInf *inf, f32 frame) cons
   return 0.0f;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol. User: getAnmMatrix
-// (0x71008729c8, 640 instructions). Without it: the Vec3NA conversion to const Vec3 & gives 630 instructions, the three components written in the initializer 624.
-static inline mm::Vec3 copyVec3(const mm::Vec3NA &v) { return mm::Vec3(v.x, v.y, v.z); }
-
 void DrResMdoPosInstAnm::getAnmMatrix(mm::Mat44 *matrix, f32 frame) const {
-  mm::Vec3 transform[3] = {copyVec3(m_mdsInstAnmObj->unknown00), copyVec3(m_mdsInstAnmObj->unknown0c), copyVec3(m_mdsInstAnmObj->unknown18)};
+  mm::Vec3 transform[3] = {mm::unknown036(m_mdsInstAnmObj->unknown00), mm::unknown036(m_mdsInstAnmObj->unknown0c), mm::unknown036(m_mdsInstAnmObj->unknown18)};
   f32 time = unknown154 + frame;
   if (m_mdsInstAnmObj->unknown38 != 0) {
     const MdsInstAnmInf *inf = reinterpret_cast<const MdsInstAnmInf *>(unknown08 + m_mdsInstAnmObj->unknown34);

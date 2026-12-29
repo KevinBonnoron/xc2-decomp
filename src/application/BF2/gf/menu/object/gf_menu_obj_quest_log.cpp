@@ -716,14 +716,6 @@ void GfMenuObjQuestLog::OrderListener::reciveEvent(const ui::EventData &event, u
 // Without it the two first tests merge into one 64-bit compare: 445 instructions written as one `&&`, as nested switches, with a u64 local, with a helper
 // holding the two first tests, and with the whole arm in a helper.
 static bool isTaskItemGetParam(const ui::EventData &event) { return event.unknown0c == 1 && static_cast<int>(event.unknown14) > 0; }
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: whether the quest is the one shown. User: LogListener::reciveEvent (0x71004c2d74).
-// Written out in the case with its QuestID local: 447 instructions, 29 differing rows.
-static bool isShownQuest(GfMenuObjQuestLog *owner, QuestID target) {
-  QuestID quest;
-  owner->unknown30->getQuest(quest);
-  return quest == target;
-}
 
 void GfMenuObjQuestLog::LogListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
@@ -811,7 +803,10 @@ void GfMenuObjQuestLog::LogListener::reciveEvent(const ui::EventData &event, u32
     if (!m_menuObjQuestLog->unknown59) {
       break;
     }
-    if (!isShownQuest(m_menuObjQuestLog, toQuestID(event.unknown08))) {
+    QuestID target = toQuestID(event.unknown08);
+    QuestID quest;
+    m_menuObjQuestLog->unknown30->getQuest(quest);
+    if (!(quest == target)) {
       break;
     }
     u32 index = event.unknown0c;

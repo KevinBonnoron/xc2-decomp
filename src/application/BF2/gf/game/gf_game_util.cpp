@@ -2295,19 +2295,12 @@ void GfGameUtil::execEquipMercenariesBlade(u32 driver, u32 blade) {
   }
 }
 
-// Inferred helper: adds a blade to a list unless it is already in it; original name unknown.
-static void unknown003(mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> &blades, u16 blade) {
-  if (mm::mtl::find(blades.begin(), blades.end(), blade) == blades.end()) {
-    blades.push_back(blade);
-  }
-}
-
 // Inferred helper: adds the blades set to a driver, except the dummy ones, to a list; original name unknown (0x7100350e28).
 static void unknown004(mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> &blades, u32 driver) {
   for (u32 slot = 0; slot < 3; slot++) {
     u32 blade = GfDataDriver::getBlade(driver, slot);
     if (blade != 0 && !GfDataBlade::isDummyBlade(blade)) {
-      unknown003(blades, blade);
+      blades.unknown002(blade);
     }
   }
 }
@@ -2318,12 +2311,12 @@ void GfGameUtil::addTrusuPointByLastKizunaTalk() {
   unknown004(blades, DRIVER_UNKNOWN_2);
   unknown004(blades, DRIVER_UNKNOWN_6);
   unknown004(blades, DRIVER_UNKNOWN_3);
-  unknown003(blades, BLADE_HOMURA);
-  unknown003(blades, BLADE_HIKARI);
-  unknown003(blades, BLADE_UNKNOWN_1011);
-  unknown003(blades, BLADE_UNKNOWN_1005);
-  unknown003(blades, BLADE_UNKNOWN_1006);
-  unknown003(blades, BLADE_UNKNOWN_1007);
+  blades.unknown002(BLADE_HOMURA);
+  blades.unknown002(BLADE_HIKARI);
+  blades.unknown002(BLADE_UNKNOWN_1011);
+  blades.unknown002(BLADE_UNKNOWN_1005);
+  blades.unknown002(BLADE_UNKNOWN_1006);
+  blades.unknown002(BLADE_UNKNOWN_1007);
   for (u16 blade : blades) {
     addTrustPoint(blade, 300);
   }
