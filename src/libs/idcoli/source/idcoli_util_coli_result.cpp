@@ -488,6 +488,99 @@ bool IDColiUtilColiResult::isCapsuleInBox(IDColiResult &result, const IDColiInpu
   return isHit;
 }
 
+bool IDColiUtilColiResult::isCapsuleBox(IDColiResult &result, const IDColiInput &input, const void *data) {
+  const CLBoxWork *box = static_cast<const CLBoxWork *>(data);
+  const CLCapsuleWork &capsule = input.capsule;
+  if (capsule.unknown30.x < box->unknown90.x || capsule.unknown40.x > box->unknown80.x) {
+    return false;
+  }
+  if (capsule.unknown30.z < box->unknown90.z || capsule.unknown40.z > box->unknown80.z) {
+    return false;
+  }
+  if (capsule.unknown30.y < box->unknown90.y || capsule.unknown40.y > box->unknown80.y) {
+    return false;
+  }
+
+  mm::Vec3 local[2];
+  mm::Vec3 delta0(capsule.unknown00.x - box->unknown60.x, capsule.unknown00.y - box->unknown60.y, capsule.unknown00.z - box->unknown60.z);
+  mm::Vec3 delta1(capsule.unknown10.x - box->unknown60.x, capsule.unknown10.y - box->unknown60.y, capsule.unknown10.z - box->unknown60.z);
+  local[0] = mm::Vec3(delta0.unknown005(box->unknown30), delta0.unknown005(box->unknown40), delta0.unknown005(box->unknown50));
+  local[1] = mm::Vec3(delta1.unknown005(box->unknown30), delta1.unknown005(box->unknown40), delta1.unknown005(box->unknown50));
+  f32 radius = capsule.unknown50 * box->unknowna4;
+  f32 distance = radius;
+  for (s32 i = 0; i < 2; i++) {
+    mm::Vec3 normal;
+    mm::Vec3 near;
+    s32 count = calcNearBoxPoint(near, box, local[i]);
+    if (count != 3) {
+      normal.x = local[i].x - near.x;
+      normal.y = local[i].y - near.y;
+      normal.z = local[i].z - near.z;
+      f32 lengthSq = normal.unknown005(normal);
+      if (radius * radius >= lengthSq) {
+        if (lengthSq > 0.000001f) {
+          f32 length = sqrtf(lengthSq);
+          normal *= 1.0f / length;
+          distance -= length;
+        } else {
+          normal = mm::Vec3(0.0f, 0.0f, 1.0f);
+        }
+        if (i == 0) {
+          setStockBox(result, box, normal, distance, capsule.unknown00, capsule.unknown50, false);
+        } else {
+          setStockBox(result, box, normal, distance, capsule.unknown10, capsule.unknown50, false);
+        }
+        return true;
+      }
+    } else {
+      calcBoxInPoint(normal, distance, box, local[i], radius);
+      if (i == 0) {
+        setStockBox(result, box, normal, distance, capsule.unknown00, capsule.unknown50, false);
+      } else {
+        setStockBox(result, box, normal, distance, capsule.unknown10, capsule.unknown50, false);
+      }
+      return true;
+    }
+  }
+
+  mm::Vec3 direction = local[1];
+  direction -= local[0];
+  f32 length = sqrtf(direction.unknown005(direction));
+  s32 step = static_cast<s32>(length / radius) - 1;
+  for (s32 j = 0; j < step; j++) {
+    local[0] += direction * (1.0f / step);
+    mm::Vec3 current = local[0];
+    mm::Vec3 normal;
+    mm::Vec3 near;
+    s32 count = calcNearBoxPoint(near, box, current);
+    distance = radius;
+    if (count == 3) {
+      calcBoxInPoint(normal, distance, box, current, radius);
+      mm::Vec3 point(current.unknown005(box->unknown00), current.unknown005(box->unknown10), current.unknown005(box->unknown20));
+      point += box->unknown60;
+      setStockBox(result, box, normal, distance, point, capsule.unknown50, false);
+      return true;
+    }
+    normal = current;
+    normal -= near;
+    f32 lengthSq = normal.unknown005(normal);
+    if (radius * radius >= lengthSq) {
+      if (lengthSq > 0.000001f) {
+        f32 normalLength = sqrtf(lengthSq);
+        normal *= 1.0f / normalLength;
+        distance -= normalLength;
+      } else {
+        normal = mm::Vec3(0.0f, 0.0f, 1.0f);
+      }
+      mm::Vec3 point(current.unknown005(box->unknown00), current.unknown005(box->unknown10), current.unknown005(box->unknown20));
+      point += box->unknown60;
+      setStockBox(result, box, normal, distance, point, capsule.unknown50, false);
+      return true;
+    }
+  }
+  return false;
+}
+
 bool IDColiUtilColiResult::isCapsuleCapsule(IDColiResult &result, const IDColiInput &input, const void *data) {
   const CLCapsuleWork *capsule = static_cast<const CLCapsuleWork *>(data);
   if (input.capsule.unknown30.x < capsule->unknown40.x || input.capsule.unknown40.x > capsule->unknown30.x) {
