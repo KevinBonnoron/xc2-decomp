@@ -13,6 +13,7 @@ class FontSys {
 public:
   // Layout evidence: FontSys::Header::read 0x710078ec0c and the constructor of the font header in FontSys::construct.
   struct Header {
+    Header() : m_signature(0), unknown04(0), unknown08(0), unknown0a(0), m_font_size(0.0f), m_origin_width(0.0f), m_origin_height(0.0f), m_cmp(false) {}
     void read(Stream *stream);
 
     u32 m_signature;
@@ -27,6 +28,7 @@ public:
 
   // Inferred role: glyph metrics and texture coordinates; original type name unknown.
   struct unknown001 {
+    unknown001() : unknown00(0), unknown04(0.0f), unknown08(0.0f), unknown0c(0.0f), unknown10(0.0f), unknown14(0.0f), unknown18(0.0f) {}
     u16 unknown00; // Inferred role: character code; original member name unknown.
     float unknown04;
     float unknown08;
@@ -38,6 +40,7 @@ public:
 
   // Inferred role: node of a hash table bucket chain; original type name unknown.
   struct unknown002 {
+    unknown002() : unknown00(nullptr), unknown08(0), unknown10(nullptr) {}
     unknown002 *unknown00; // Inferred role: next node of the chain; original member name unknown.
     u16 unknown08;         // Inferred role: character code; original member name unknown.
     unknown001 *unknown10; // Inferred role: glyph of the character; original member name unknown.
