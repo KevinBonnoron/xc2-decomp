@@ -38,7 +38,6 @@
 #include "ml/file_res_th.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
-#include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -88,7 +87,7 @@ static void unknown1153(DrLightObjSpt *light, int type) {
     if (light->isInstSelMapShadow()) {
       light->m_drPixlShadowObj->setInstSelMapShadow(true);
     }
-    static_cast<DrPixlShadowObjSpt *>(light->m_drPixlShadowObj)->unknown22c.y = light->unknownd8;
+    static_cast<DrPixlShadowObjSpt *>(light->m_drPixlShadowObj)->unknown230 = light->unknownd8;
   }
 }
 

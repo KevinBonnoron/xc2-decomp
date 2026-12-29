@@ -2,6 +2,8 @@
 
 #include <math.h>
 
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_light_obj.h"
 #include "dr/dr_man.h"
 #include "dr/dr_shd_lgt_hybrid.h"
@@ -19,10 +21,11 @@ DrPixlShadowObjSpt::DrPixlShadowObjSpt(DrMan *man) : DrPixlShadowObj(man, 1, 0) 
   m_parmTbl[2] = 1.0f;
   m_parmTbl[1] = 1.0f;
   m_parmTbl[0] = 1.0f;
-  unknown220[0] = 1.0f;
-  unknown220[1] = 1.0f;
-  unknown220[2] = -1.0f;
-  unknown22c = {-1.0f, 4.0f};
+  unknown220 = 1.0f;
+  unknown224 = 1.0f;
+  unknown228 = -1.0f;
+  unknown22c = -1.0f;
+  unknown230 = 4.0f;
 }
 
 DrPixlShadowObjSpt::~DrPixlShadowObjSpt() {
@@ -30,17 +33,71 @@ DrPixlShadowObjSpt::~DrPixlShadowObjSpt() {
   delete m_drPixlShadowObj;
 }
 
+void DrPixlShadowObjSpt::update() {
+  unknown50 &= ~(FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1 | FLAG_UNKNOWN_3 | FLAG_UNKNOWN_4 | FLAG_UNKNOWN_5 | FLAG_UNKNOWN_6);
+  DrLightObjSpt *light = static_cast<DrLightObjSpt *>(m_drLightObj);
+  if (!light->isCullON()) {
+    unknown50 |= FLAG_UNKNOWN_3;
+    if (!light->isBaseMapShadow() && !light->isInstMapShadow() && !light->isInstSelMapShadow()) {
+      unknown50 |= FLAG_UNKNOWN_4 | FLAG_UNKNOWN_5;
+      unknown220 = -1.0f;
+      unknown224 = -1.0f;
+      unknown228 = 1.0f;
+      unknown22c = 1.0f;
+    } else {
+      unknown50 |= FLAG_UNKNOWN_6;
+      unknown220 = 1.0f;
+      unknown224 = 1.0f;
+      unknown228 = -1.0f;
+      unknown22c = -1.0f;
+    }
+    // The map shadow path writes bit 6 twice (0x7100866e88 and 0x7100866e98).
+    unknown50 |= FLAG_UNKNOWN_6;
+    f32 dot = light->unknown90.x * 0.0f + light->unknown90.y * -1.0f + light->unknown90.z * 0.0f;
+    if (dot >= 0.92f || dot < -0.92f) {
+      getLightMatrix(unknown60, light->m_pos, light->m_pos + light->unknown90, mm::Vec3(1.0f, 0.0f, 0.0f));
+    } else {
+      getLightMatrix(unknown60, light->m_pos, light->m_pos + light->unknown90, mm::Vec3(0.0f, 1.0f, 0.0f));
+    }
+    f32 scale = 1.0f / tanf(light->unknownbc * 0.5f);
+    unknowne0.unknown010(mm::Vec3(scale, scale, -1.0f));
+    unknowne0.rows[3][0] = 0.0f;
+    unknowne0.rows[3][1] = 0.0f;
+    unknowne0.rows[3][2] = 0.0f;
+    unknowne0.rows[3][3] = 0.0f;
+    // The game computes the second element address before loading the light size (0x7100866f64), then stores the identity before the matrix products.
+    f32 *tail = &unknown120.unknown00[1];
+    unknown170 = light->m_size;
+    unknown120.unknown00[0] = 1.0f;
+    for (int i = 0; i < 3; i++) {
+      for (int j = 0; j < 4; j++) {
+        *tail++ = 0.0f;
+      }
+      *tail++ = 1.0f;
+    }
+    mm::Mat44 matrix;
+    matrix.unknown009(m_drMan->m_drCalcMan->m_drCalcViewWork->unknown00, unknown60);
+    matrix.unknown009(matrix, unknowne0);
+    unknown120 = matrix;
+    unknowna0.unknown009(unknown60, unknowne0);
+    m_drCalcClipWorkCone.setConeWork(light->m_pos, light->unknown90, light->unknownbc, light->m_size);
+    if (m_drPixlShadowObj != nullptr) {
+      m_drPixlShadowObj->update();
+    }
+  }
+}
+
 bool DrPixlShadowObjSpt::dispChk() { return (unknown50 & FLAG_UNKNOWN_1) != 0; }
 
 bool DrPixlShadowObjSpt::clipChk(const mm::Vec3 &position, f32 value, bool flag) {
-  if (unknown22c.y < value) {
+  if (unknown230 < value) {
     return false;
   }
   return m_drCalcClipWorkCone.clipTest(position, value);
 }
 
 int DrPixlShadowObjSpt::clipTypeChk(const mm::Vec3 &position, f32 value) {
-  if (unknown22c.y < value) {
+  if (unknown230 < value) {
     return 0;
   }
   return m_drCalcClipWorkCone.clipTypeTest(position, value);
@@ -49,7 +106,7 @@ int DrPixlShadowObjSpt::clipTypeChk(const mm::Vec3 &position, f32 value) {
 // 0x7100867b64. The point goes through the light view projection matrix (Mat44::unknown023: `(x * m00 + y * m10 + z * m20) + m30`); the extents are the
 // diagonal of unknowne0 (0xe0 and 0xf4) times the radius, divided by |z| when that is above 1. The bit 6 flag is set only when the cone test ran (0x7100867ca4).
 bool DrPixlShadowObjSpt::setSptCalcPos(const mm::Vec3 &position, f32 value) {
-  if (unknown22c.y < value) {
+  if (unknown230 < value) {
     return false;
   }
   if (!(unknown50 & FLAG_UNKNOWN_3)) {
@@ -71,17 +128,17 @@ bool DrPixlShadowObjSpt::setSptCalcPos(const mm::Vec3 &position, f32 value) {
     f32 maxY = (pos.y + extentY) * scale;
     f32 minX = (pos.x - extentX) * scale;
     f32 minY = (pos.y - extentY) * scale;
-    if (unknown220[0] < maxX) {
-      unknown220[0] = maxX;
+    if (unknown220 < maxX) {
+      unknown220 = maxX;
     }
-    if (unknown220[1] < maxY) {
-      unknown220[1] = maxY;
+    if (unknown224 < maxY) {
+      unknown224 = maxY;
     }
-    if (unknown220[2] > minX) {
-      unknown220[2] = minX;
+    if (unknown228 > minX) {
+      unknown228 = minX;
     }
-    if (unknown22c.x > minY) {
-      unknown22c.x = minY;
+    if (unknown22c > minY) {
+      unknown22c = minY;
     }
     unknown50 |= FLAG_UNKNOWN_6;
   }
@@ -107,23 +164,23 @@ void DrPixlShadowObjSpt::afterUpdate() {
     unknown50 |= FLAG_UNKNOWN_1;
     f32 *buff = static_cast<f32 *>(m_cGLibDblUniformBlock.getBuff());
     grlib::ShdMat44TransposeMat34(buff, unknown120);
-    if (unknown220[0] > 1.0f) {
-      unknown220[0] = 1.0f;
+    if (unknown220 > 1.0f) {
+      unknown220 = 1.0f;
     }
-    if (unknown220[1] > 1.0f) {
-      unknown220[1] = 1.0f;
+    if (unknown224 > 1.0f) {
+      unknown224 = 1.0f;
     }
-    if (unknown220[2] < -1.0f) {
-      unknown220[2] = -1.0f;
+    if (unknown228 < -1.0f) {
+      unknown228 = -1.0f;
     }
-    if (unknown22c.x < -1.0f) {
-      unknown22c.x = -1.0f;
+    if (unknown22c < -1.0f) {
+      unknown22c = -1.0f;
     }
-    f32 width = unknown220[0] - unknown220[2];
-    f32 height = unknown220[1] - unknown22c.x;
+    f32 width = unknown220 - unknown228;
+    f32 height = unknown224 - unknown22c;
     m_parmTbl[0] = 1.0f / unknown170;
-    m_parmTbl[1] = -unknown220[2];
-    m_parmTbl[2] = -unknown22c.x;
+    m_parmTbl[1] = -unknown228;
+    m_parmTbl[2] = -unknown22c;
     m_parmTbl[3] = -1.0f;
     m_parmTbl[4] = 1.0f / width * 2.0f;
     m_parmTbl[5] = 1.0f / height * 2.0f;
