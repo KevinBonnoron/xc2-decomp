@@ -265,6 +265,24 @@ class LocalFunctionTest(ObjectTest):
         ended = check.end_local_spans(rows)
         self.assertEqual([row for row in ended if row[4] and row[3] < row[5]], [("first", TEXT + 0x10, True, 2, True, 4)])
 
+    def game_with_initializer(self, magic=b"MOD0"):
+        """Two unnamed functions, the second one a static initializer: the word at 4 leads to the module header, the header
+        to the dynamic section in .data, and that to the table with the address of the initializer."""
+        code = words(NOP, 0x18, ADRP_X0_TWO_PAGES, ADD_X0, RET, RET) + magic + words(DATA - (TEXT + 0x18))
+        dynamic = struct.pack("<8Q", check.DT_INIT_ARRAY, DATA + 0x40 - TEXT, check.DT_INIT_ARRAYSZ, 8, 0, 0, 0, 0)
+        return make_game([(".text", SHT_PROGBITS, EXEC_ALLOC, TEXT, code),
+                          (".data", SHT_PROGBITS, WRITE_ALLOC, DATA, dynamic + struct.pack("<Q", TEXT + 0x14))],
+                         [(TEXT, 8, "T", "_Z3foov"), (TEXT + 0x18, 8, "T", "_Z3barv")])
+
+    def test_an_unnamed_function_ends_at_the_static_initializer_after_it(self):
+        game = self.game_with_initializer()
+        _, game.calls = game.scan_code()
+        self.assertEqual(game.calls, [TEXT + 0x14])
+        self.assertEqual(game.unnamed_end(TEXT + 8), TEXT + 0x14)
+
+    def test_a_game_without_a_module_header_has_no_static_initializers(self):
+        self.assertEqual(self.game_with_initializer(magic=b"NONE").initializers(), [])
+
     def test_the_writable_data_a_function_reaches_is_mapped_to_a_game_address(self):
         obj = self.local_function()
         verdict = check.verify(self.game(NOP), obj, "_ZL5localv", TEXT + 0x10)

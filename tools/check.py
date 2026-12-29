@@ -39,8 +39,9 @@ symbol in the game. A full check finds the game address of each one where the
 callers that match call it, and checks it too. To diff one by hand, pass its
 game address and its name in your file (mangled, qualified or not), e.g.
   check 0x710028c7ec src/application/BF2/gf/data/gf_data_obj.cpp unknown001
-The game side ends at the next named function or at the next address some bl
-calls, whichever comes first; your function is compared over its own size.
+The game side ends at the next named function, at the next address some bl calls
+or at the next static initializer, whichever comes first; your function is
+compared over its own size.
 
 A full check ends with a report of what the function check does not compare. It
 is only printed and counted (data: N problems, duplicate definitions: N, local
@@ -135,6 +136,7 @@ INCLUDE_CPP = re.compile(r'^#include "([^"]+\.cpp)"', re.M)
 # The last operand of a pc-relative instruction as llvm-mc prints it: an offset from the instruction.
 PC_RELATIVE_OPERAND = re.compile(r"#-?(?:0x[0-9a-f]+|\d+)$")
 SHT_SYMTAB, SHT_RELA, SHT_NOBITS = 2, 4, 8
+DT_INIT_ARRAY, DT_INIT_ARRAYSZ = 25, 27
 SHF_WRITE, SHF_EXECINSTR, SHF_MERGE, SHF_STRINGS = 0x1, 0x4, 0x10, 0x20
 STT_OBJECT, STT_FUNC, STT_SECTION = 1, 2, 3
 STB_LOCAL, STB_GLOBAL = 0, 1
@@ -372,11 +374,11 @@ class Game:
 
     def scan_code(self):
         """The import stubs (adrp x16; ldr x17, [x16, #slot]; add x16; br x17), named after the import they jump to,
-        and every address a bl calls."""
+        and every address where an unnamed function is known to start: what a bl calls and the static initializers."""
         text = next(s for s in self.image.sections if s.name == ".text")
         words = memoryview(self.image.data)[text.offset:text.offset + text.size].cast("I")
         imports = {addr: name[len("__imp_"):] for addr, _, _, name in self.entries if name.startswith("__imp_")}
-        stubs, calls = {}, set()
+        stubs, calls = {}, set(self.initializers())
         for i, word in enumerate(words):
             if word & 0xFC000000 == 0x94000000:
                 calls.add(text.addr + 4 * (i + signed(word & 0x3FFFFFF, 26)))
@@ -388,6 +390,23 @@ class Game:
                     if slot in imports:
                         stubs[pc] = imports[slot]
         return stubs, sorted(calls)
+
+    def initializers(self):
+        """The addresses in the table of static initializers. Nothing calls them with a bl and they have no symbol. The
+        module header, which the second word of the code points to, gives the dynamic section, and that the table."""
+        base = next(s.addr for s in self.image.sections if s.name == ".text")
+        module = base + struct.unpack("<II", self.read(base, 8))[1]
+        if self.read(module, 4) != b"MOD0":
+            return []
+        entries = {}
+        entry = module + struct.unpack("<i", self.read(module + 4, 4))[0]
+        while self.pointer(entry):
+            entries[self.pointer(entry)] = self.pointer(entry + 8)
+            entry += 16
+        if DT_INIT_ARRAY not in entries:
+            return []
+        table = self.read(base + entries[DT_INIT_ARRAY], entries[DT_INIT_ARRAYSZ])
+        return [address for address, in struct.iter_unpack("<Q", table)]
 
     def read(self, addr, size):
         for s in self.image.sections:
@@ -451,7 +470,7 @@ class Game:
         return found or []
 
     def unnamed_end(self, addr):
-        """End of the unnamed function at addr: the next symbol, or the next address some bl calls."""
+        """End of the unnamed function at addr: the next symbol, or the next address where an unnamed function starts."""
         if self.covering(addr):
             return None
         end = self.starts[bisect.bisect_right(self.starts, addr)]
