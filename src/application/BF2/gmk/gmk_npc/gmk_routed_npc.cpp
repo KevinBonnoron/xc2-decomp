@@ -4,11 +4,9 @@
 
 #include "gf/game/gf_game_manager.h"
 #include "gf/object/component/behavior/gf_com_behavior_npc.h"
-#include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_cond.h"
 #include "gmk/gmk_gob_event_listener_impl.h" // IWYU pragma: keep
@@ -75,7 +73,7 @@ bool GmkRoutedNpc::isPopDistCondMatched() const {
   if (!isValid() || gf::GfGameManager::getControlMover() == gf::unknown020) {
     return false;
   }
-  const mm::Vec3 &position = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+  const mm::Vec3 &position = getPlayerPos();
   mm::Vec3 nearest;
   if (!GmkRoute::getNearestPos(nearest, position)) {
     return false;
@@ -87,7 +85,7 @@ bool GmkRoutedNpc::isDepopDistCondMatched() const {
   if (!isValid() || gf::GfGameManager::getControlMover() == gf::unknown020) {
     return false;
   }
-  const mm::Vec3 &position = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+  const mm::Vec3 &position = getPlayerPos();
   mm::Vec3 nearest;
   if (!GmkRoute::getNearestPos(nearest, position)) {
     return false;

@@ -1,17 +1,15 @@
 #include "gmk/gmk_map_obj.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 
 #include "bdat.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
-#include "gf/object/component/gf_com_transform.h"
-#include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "gmk/gmk_set.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/rtti.h"
@@ -185,7 +183,7 @@ bool GmkRoutedMapObj::canDepopGobInst() const {
     return false;
   }
   const GmkMapObj::BdatInfo *info = getBdatInfo();
-  const mm::Vec3 &position = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+  const mm::Vec3 &position = getPlayerPos();
   mm::Vec3 nearest;
   if (GmkRoute::getNearestPos(nearest, position) && info->isDepopCondMatched(nearest)) {
     return true;
@@ -198,7 +196,7 @@ bool GmkRoutedMapObj::canPopGobInst() const {
     return false;
   }
   const GmkMapObj::BdatInfo *info = getBdatInfo();
-  const mm::Vec3 &position = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+  const mm::Vec3 &position = getPlayerPos();
   mm::Vec3 nearest;
   if (GmkRoute::getNearestPos(nearest, position) && info->isPopCondMatched(nearest)) {
     return true;

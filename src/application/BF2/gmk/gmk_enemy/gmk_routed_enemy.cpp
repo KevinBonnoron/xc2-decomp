@@ -7,11 +7,9 @@
 #include "gf/gf_allocator.h"
 #include "gf/object/component/enemy/gf_behavior_enemy_field.h"
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
-#include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_gob_event_listener_impl.h" // IWYU pragma: keep
 #include "gmk/gmk_list_impl.h"               // IWYU pragma: keep
@@ -142,7 +140,7 @@ void GmkRoutedEnemy::update(f32 deltaTime) {
   if (!isValid() || gf::GfGameManager::getControlMover() == gf::unknown020) {
     return;
   }
-  const mm::Vec3 &playerPosition = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+  const mm::Vec3 &playerPosition = getPlayerPos();
   mm::Vec3 nearestPosition;
   if (getNearestPos(nearestPosition, playerPosition)) {
     GmkEnemyInsts::UpdateInfo info;

@@ -6,11 +6,9 @@
 #include "framework/sound/sound_manager.h"
 #include "fw/fw_transform.h"
 #include "gf/game/gf_game_manager.h"
-#include "gf/object/component/gf_com_transform.h"
-#include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
-#include "gf/object/gf_obj_util.h"
+#include "gmk/gmk_manager.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
@@ -88,7 +86,7 @@ void GmkCtrlVolSe::update(f32 deltaTime) {
       unknown70 = mm::Vec3(acc.getWorldTransformNoSync().unknown00);
     }
   }
-  const mm::Vec3 &position = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+  const mm::Vec3 &position = getPlayerPos();
   f32 x = unknown70.x - position.x;
   f32 y = unknown70.y - position.y;
   f32 z = unknown70.z - position.z;

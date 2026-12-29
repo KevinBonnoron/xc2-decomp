@@ -11,7 +11,7 @@ namespace anm {
 
 void CoordinateUtil::convertRCSToSPC(mm::Vec3 *pVec) {
   MM_ASSERT(pVec);
-  f32 radius = sqrtf(pVec->x * pVec->x + pVec->y * pVec->y + pVec->z * pVec->z);
+  f32 radius = pVec->unknown007();
   if (radius < 1.1920929e-07f) {
     *pVec = mm::Vec3::zero;
   } else {

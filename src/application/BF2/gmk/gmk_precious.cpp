@@ -249,7 +249,7 @@ void GmkPrecious::updateInActiveList(f32 deltaTime) {
   if (gf::GfGameManager::getControlMover() == gf::unknown020 || isObtained() || gf::GfGameManager::isBattle() || !gf::GfGameManager::isEnableGetFieldPrecious()) {
     return;
   }
-  const mm::Vec3 &moverPosition = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+  const mm::Vec3 &moverPosition = getPlayerPos();
   mm::Vec3 diff = AGmkBase::m_createBaseInfo.m_xform->unknown00 - moverPosition;
   const unknown091 *param = static_cast<const unknown091 *>(fw::ParamManager::get()->unknown408[5]->unknown10[5].param);
   if (-param->unknown08 <= diff.y && diff.y <= param->unknown04) {

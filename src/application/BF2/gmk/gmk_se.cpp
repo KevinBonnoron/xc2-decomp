@@ -7,10 +7,7 @@
 #include "gf/field/gf_field_sound.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
-#include "gf/object/component/gf_com_transform.h"
-#include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_handle.h"
-#include "gf/object/gf_obj_util.h"
 #include "gf/sound/gf_sound.h"
 #include "gmk/gmk_active_list.h"
 #include "gmk/gmk_bdat.h"
@@ -136,7 +133,7 @@ void GmkSe::updateInActiveList(f32 deltaTime) {
   if (data->unknown00 <= 0.0f || gf::GfGameManager::getControlMover() == gf::unknown020) {
     return;
   }
-  const mm::Vec3 &playerPos = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+  const mm::Vec3 &playerPos = getPlayerPos();
   const mm::Vec3 &pos = AGmkBase::m_createBaseInfo.m_xform->unknown00;
   mm::Vec3 diff = pos - playerPos;
   unknownfc = diff.unknown007();
@@ -333,7 +330,7 @@ void GmkSeLine::updateInActiveList(f32 deltaTime) {
     return;
   }
   unknown64 = 1000000000000.0f;
-  const mm::Vec3 &playerPos = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+  const mm::Vec3 &playerPos = getPlayerPos();
   u32 pointNum = getPointNum();
   for (u32 i = 1; i < pointNum; i++) {
     mm::Vec3 start;
@@ -378,7 +375,7 @@ bool GmkSeLine::isPlayerInsideAabb() const {
   if (gf::GfGameManager::getControlMover() == gf::unknown020) {
     return false;
   }
-  const mm::Vec3 &position = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+  const mm::Vec3 &position = getPlayerPos();
   const Data *data = getData();
   return data->unknown00 <= position.x && position.x < data->unknown10 && data->unknown04 <= position.y && position.y < data->unknown14 && data->unknown08 <= position.z &&
          position.z < data->unknown18;

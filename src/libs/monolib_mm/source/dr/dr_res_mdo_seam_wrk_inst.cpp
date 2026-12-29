@@ -732,7 +732,7 @@ static void setLodArg(MdoArgSeamInst &sub, f32 range, s32 alpha, bool render) {
 bool DrResMdoSeamWrkInst::chankRenderMdl(const MdsPosRangeTreeData *tree, MdoArgSeamInst &arg) {
   DrCalcViewWork *viewWork = unknown1c0;
   mm::Vec3 diff = viewWork->unknown400 - *reinterpret_cast<const mm::Vec3 *>(tree->unknown00);
-  if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z > tree->unknown10) {
+  if (diff.unknown005(diff) > tree->unknown10) {
     return false;
   }
   if (!viewWork->m_drCalcClipWorkViewPlane.clipTest(*reinterpret_cast<const mm::Vec3 *>(tree->unknown00), tree->unknown0c)) {

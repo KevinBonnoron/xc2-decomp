@@ -7,16 +7,11 @@
 #include "gf/field/gf_field_weather.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
-#include "gf/object/component/gf_com_transform.h"
-#include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_handle.h"
-#include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "gmk/gmk_set.h"
-#include "ml/attr_transform.h"
 #include "ml/scn.h"
-#include "ml/threadval.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
@@ -192,12 +187,12 @@ void GmkEffect::updatePopDepopCond() {
     if (ml::Scn::get() == nullptr || ml::Scn::get()->getCam(-1) == nullptr) {
       return;
     }
-    position = ml::Scn::get()->getCam(-1)->unknown70.m_front->unknown00.unknown10;
+    position = getCameraPos();
   } else {
     if (gf::GfGameManager::getControlMover() == gf::unknown020) {
       return;
     }
-    position = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+    position = getPlayerPos();
   }
   bool isPop = m_createBaseInfo.unknown10->unknown0c == SHAPE_TYPE_UNKNOWN_1 || isInsideShape(position, 0.0f);
   unknown001(&unknownb8, UNKNOWN002_UNKNOWN_1, isPop);

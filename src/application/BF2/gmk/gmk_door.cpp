@@ -17,7 +17,6 @@
 #include "gf/game/quest/gf_quest_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/component/gf_com_collider.h"
-#include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_factory.h"
@@ -633,7 +632,7 @@ void GmkDoor::onPlayerAccessed(gf::GF_OBJ_HANDLE *handle) {
     if (gf::GfGameManager::getControlMover() == gf::unknown020) {
       return;
     }
-    const mm::Vec3 &position = gf::GfObjUtil::getObj(gf::GfGameManager::getControlMover())->getComponent<gf::GfComTransform>()->getPosition();
+    const mm::Vec3 &position = getPlayerPos();
     const Xform *xform = m_createBaseInfo.m_xform;
     mm::Vec3 diff = position - xform->unknown00;
     mm::Vec3 rotation = xform->unknown10;

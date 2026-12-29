@@ -9,7 +9,7 @@ namespace anm {
 #line 26
 void projectNormal(const mm::Vec3 &normal, const mm::Vec3 &vector, mm::Vec3 *pPerpendicular, mm::Vec3 *pParallel) {
   MM_ASSERT(normal.isUnit());
-  f32 dot = normal.x * vector.x + normal.y * vector.y + normal.z * vector.z;
+  f32 dot = normal.unknown005(vector);
   *pParallel = normal * dot;
   *pPerpendicular = vector - *pParallel;
 }

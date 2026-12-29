@@ -77,7 +77,7 @@ void ObjectCamera::updateSyncFreeCam() {
     mm::Vec3 delta = freeCam->getTarget() - eye;
     mm::Vec3 local = unknown2d0[0].calcOrigMatInv().unknown026(delta);
     axis.getTar().y = -atan2f(local.x, -local.z);
-    axis.getTar().x = atan2f(local.y, sqrtf(local.x * local.x + local.z * local.z));
+    axis.getTar().x = atan2f(local.y, local.unknown008());
     m_tarAxis = axis;
     unknown2d0[0] = axis;
     m_camObj->getHands()->insertAnmTar(0, axis);

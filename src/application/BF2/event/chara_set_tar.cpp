@@ -183,7 +183,7 @@ ICmd::RESULT CharaSetTar::update(const Param &param) {
     unknown50 = mat.unknown004();
     if (!unknown50.unknown009(unknown80)) {
       mm::Vec3 direction = unknown80 - unknown50;
-      f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+      f32 length = direction.unknown007();
       mat.setTrans(mm::Vec3::zero);
       mm::Vec3 from = mat.unknown023(unknown40 * length);
       mat.setRotY(chara->getRot().y);

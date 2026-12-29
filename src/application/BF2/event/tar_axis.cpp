@@ -90,7 +90,7 @@ mm::Mat44 DataManager::getTarAxis(u32 axis) {
 }
 
 mm::Mat44 TarAxis::calcOrigMatInv() const {
-  mm::Mat44 mat = mm::mtl::Singleton<DataManager>::getPtr()->getTarAxis(unknown08);
+  mm::Mat44 mat = calcOrigMat();
   mat.unknown012();
   return mat;
 }

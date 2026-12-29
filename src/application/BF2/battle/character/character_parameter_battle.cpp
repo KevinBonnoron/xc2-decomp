@@ -853,7 +853,7 @@ bool CharacterParameter::GetBlowRotAxis(mm::Vec3 &axis) const {
   }
 
   axis = mm::Vec3(unknown5aa, unknown5ab, unknown5ac);
-  f32 length = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+  f32 length = axis.unknown007();
   if (length <= 1e-06f) {
     axis = mm::Vec3::zero;
   } else {

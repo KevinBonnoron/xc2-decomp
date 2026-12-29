@@ -77,7 +77,7 @@ mm::Mat44 DataManager::getPosAxis(u32 axis) {
 }
 
 mm::Mat44 PosAxis::calcOrigMatInv() const {
-  mm::Mat44 mat = mm::mtl::Singleton<DataManager>::getPtr()->getPosAxis(unknown08);
+  mm::Mat44 mat = calcOrigMat();
   mat.unknown012();
   return mat;
 }
