@@ -11,13 +11,13 @@
 
 namespace ml {
 
-DevPad::DevPad(const char *name, WorkObj *parent) : WorkObj(name, parent, 0), unknown1b8(), unknown1c0(), unknown1ec(), unknown218(), unknown244(), unknown270() {
+DevPad::DevPad(const char *name, WorkObj *parent) : WorkObj(name, parent, 0), unknown1b8(), unknown1c0(), m_down(), m_up(), m_btn(), m_dbl() {
   for (int i = 0; i < 11; i++) {
-    memcpy(unknown2c8[i], unknown1ec, sizeof(unknown1ec));
+    memcpy(unknown2c8[i], m_down, sizeof(m_down));
   }
   unknown530 = 0;
   DevClock::getClockNow(unknown538);
-  unknown540 = 0.15f;
+  m_lowAnalog = 0.15f;
   unknown034 repeat = {0.0f, 0.1f, 0};
   for (int i = 0; i < 11; i++) {
     unknown4ac[i] = repeat;
@@ -81,7 +81,7 @@ bool DevPad::isDebugPad(int padNo) { return padNo == s_debugPadNo; }
 u32 DevPad::getBtn(int padNo) {
   DevPad *pad = get();
   if (pad != nullptr) {
-    return pad->unknown244[padNo];
+    return pad->m_btn[padNo];
   }
 
   return 0;
@@ -90,7 +90,7 @@ u32 DevPad::getBtn(int padNo) {
 u32 DevPad::getDown(int padNo) {
   DevPad *pad = get();
   if (pad != nullptr) {
-    return pad->unknown1ec[padNo];
+    return pad->m_down[padNo];
   }
 
   return 0;
@@ -99,7 +99,7 @@ u32 DevPad::getDown(int padNo) {
 u32 DevPad::getUp(int padNo) {
   DevPad *pad = get();
   if (pad != nullptr) {
-    return pad->unknown218[padNo];
+    return pad->m_up[padNo];
   }
 
   return 0;
@@ -108,7 +108,7 @@ u32 DevPad::getUp(int padNo) {
 u32 DevPad::getRepeat(int padNo) {
   DevPad *pad = get();
   if (pad != nullptr) {
-    return pad->unknown29c[padNo];
+    return pad->m_repeat[padNo];
   }
 
   return 0;
@@ -117,7 +117,7 @@ u32 DevPad::getRepeat(int padNo) {
 u32 DevPad::getDbl(int padNo) {
   DevPad *pad = get();
   if (pad != nullptr) {
-    return pad->unknown270[padNo];
+    return pad->m_dbl[padNo];
   }
 
   return 0;
@@ -141,7 +141,7 @@ f32 DevPad::getALX(int padNo, bool isLowCut) {
 f32 DevPad::getLowAnalog() {
   DevPad *pad = get();
   if (pad != nullptr) {
-    return pad->unknown540;
+    return pad->m_lowAnalog;
   }
 
   return 0.0f;
@@ -216,7 +216,7 @@ void DevPad::loadVibration(u32 id, void *data, unsigned long size) {
 void DevPad::setLowAnalog(f32 lowAnalog) {
   DevPad *pad = get();
   if (pad != nullptr) {
-    pad->unknown540 = lowAnalog;
+    pad->m_lowAnalog = lowAnalog;
   }
 }
 
@@ -273,6 +273,52 @@ void DevPad::playLocalVibration(int padNo, const PadVibrationInfo &info) {}
 void DevPad::stopLocalVibration(int padNo) {}
 
 void DevPad::loadLocalVibration(u32 id, void *data, unsigned long size) {}
+
+void DevPad::updateLocal() {
+  if (!wkIsWaitException() && wkIsActive()) {
+    f32 time;
+    DevClock::getTimeNow(time, unknown538);
+    // Decision 62: on clock failure 0x71007175e4 branches past the write to v8 at 0x7100717688. The game passes it at 0x7100717694 and adds s8 at 0x710071787c.
+    // Initialising time to zero or assigning zero on failure gives 314 instructions against 313.
+    updateDevice(time);
+    for (int i = 0; i < 11; i++) {
+      u32 btn = getLocalBtn(i);
+      u32 previous = unknown1c0[i];
+      u32 down = m_down[i];
+      unknown1c0[i] = m_btn[i];
+      m_btn[i] = btn;
+      m_down[i] = btn & ~previous & ~down;
+      m_up[i] = (previous ^ btn) & ~btn & ~m_up[i];
+    }
+    for (int i = 0; i < 11; i++) {
+      unknown2c8[unknown530][i] = m_down[i];
+    }
+    unknown530 = unknown530 > 9 ? 0 : unknown530 + 1;
+    for (int i = 0; i < 11; i++) {
+      u32 down = 0;
+      for (int j = unknown530; j < unknown530 + 10; j++) {
+        down |= unknown2c8[j % 11][i];
+      }
+      m_dbl[i] = m_down[i] & down;
+    }
+    for (u32 i = 0; i < 11; i++) {
+      unknown034 &repeat = unknown4ac[i];
+      m_repeat[i] = getDown(i);
+      if (getBtn(i) == 0) {
+        repeat.unknown00 = 0.0f;
+        repeat.unknown08 = 0;
+      } else {
+        repeat.unknown00 += time;
+        if (repeat.unknown00 >= (repeat.unknown08 == 0 ? repeat.unknown04 * 5.0f : repeat.unknown04)) {
+          repeat.unknown00 = 0.0f;
+          m_repeat[i] |= getBtn(i);
+          repeat.unknown08 = 1;
+        }
+      }
+    }
+    DevClock::getClockNow(unknown538);
+  }
+}
 
 void DevPad::viBeginFrame() { updateLocal(); }
 
