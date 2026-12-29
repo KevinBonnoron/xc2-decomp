@@ -23,11 +23,14 @@
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_slow_attack.h"
+#include "gf/game/gf_game_speed.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/gf_allocator.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/object/component/effect/gf_com_effect_caster.h"
 #include "gf/object/component/gf_com_dynamics.h"
+#include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_handle.h"
 #include "mm_math/mm_math.h"
@@ -490,6 +493,83 @@ void BattleGlobal::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(
 bool BattleGlobal::IsSlowProc(u32 slow) const { return GetSlowProcDataConst(slow) != nullptr; }
 
 void BattleGlobal::PostUpdate(const fw::UpdateInfo &updateInfo) { get()->PostUpdateProc(updateInfo); }
+
+void BattleGlobal::PostUpdateProc(const fw::UpdateInfo &updateInfo) {
+  const f32 deltaTime = updateInfo.unknown00;
+  f32 speed = 0.0f;
+  f32 rate = unknown65d6[0] == 0 ? 1.0f : 0.0f;
+  if (unknown6b8 > 0.0f) {
+    unknown6b8 -= deltaTime;
+    if (unknown6b8 <= 0.0f) {
+      unknown6b8 = 0.0f;
+      speed = rate;
+    }
+  } else {
+    speed = rate;
+  }
+
+  f32 minRate = 1.0f;
+  bool isElementalComboSlow = false;
+  for (SLOW_PROC_DATA *it = unknown6c0.begin(); it != unknown6c0.end();) {
+    it->unknown08 += deltaTime;
+    if (it->unknown04 >= 0.0f && it->unknown08 >= it->unknown04) {
+      it->Finalize();
+      unknown6c0.erase(it);
+      continue;
+    }
+    if (it->unknown08 >= 0.0f) {
+      minRate = minRate < it->unknown00 ? minRate : it->unknown00;
+      isElementalComboSlow |= unknown5af0.unknown5b20 == it->unknown0c;
+    }
+    ++it;
+  }
+
+  if (minRate < 1.0f) {
+    if (unknown85c >= 1.0f) {
+      BattleCharacter *control = CharacterManager::get()->GetControlCharacter();
+      if (control != nullptr) {
+        if (isElementalComboSlow) {
+          control->StopSE(BTL_SE_HIT, 130);
+          control->PlaySystemSE(BTL_SE_HIT, 131, true, true);
+        } else {
+          control->StopSE(BTL_SE_HIT, 131);
+          control->PlaySystemSE(BTL_SE_HIT, 130, true, true);
+        }
+      }
+    }
+  } else if (unknown85c < 1.0f) {
+    BattleCharacter *control = CharacterManager::get()->GetControlCharacter();
+    if (control != nullptr) {
+      control->StopSE(BTL_SE_HIT, 130);
+      control->StopSE(BTL_SE_HIT, 131);
+    }
+  }
+  unknown85c = minRate;
+
+  speed = speed < minRate ? speed : minRate;
+  if (speed != unknown858) {
+    gf::GfGameSpeed::setPlaySpeed(speed);
+    unknown858 = speed;
+  }
+  if (speed != 1.0f && speed > 0.0f) {
+    if (gf::GfSlowAttack::get() != nullptr) {
+      gf::GfSlowAttack::get()->executeSlow();
+    }
+  }
+
+  for (LINK_JOIN_DATA *it = unknown620.begin(); it != unknown620.end();) {
+    it->unknown08 -= deltaTime;
+    if (it->unknown08 <= 0.0f) {
+      unknown620.erase(it);
+    } else {
+      ++it;
+    }
+  }
+
+  gf::pc::StateUtil::setTargetLock(unknown65de_6);
+  unknown65de_5 = unknown65de_6;
+  unknown65de_6 = false;
+}
 
 // Inferred role: tutorial ids; original name unknown.
 static const u8 unknown007[23] = {1, 6, 11, 15, 18, 19, 21, 22, 24, 2, 3, 7, 12, 17, 9, 10, 4, 5, 14, 13, 8, 16, 20};

@@ -260,7 +260,7 @@ public:
   u8 _6bc[0x6c0 - 0x6bc];
   mm::mtl::FixedVector<SLOW_PROC_DATA, 20> unknown6c0; // Inferred role: slow procs; original member name unknown.
   f32 unknown858;                                      // Inferred role: time rate of the special attack, sets the lip speed; original member name unknown. Evidence: 0x710053da38.
-  f32 unknown85c;                                      // Role and original member name unknown; BattleGlobal::Initialize sets it to 1.0f with unknown858 (0x7100004f50).
+  f32 unknown85c;                                      // Inferred role: smallest slow rate of the previous update; original member name unknown. Evidence: PostUpdateProc (0x710000783c, 0x7100007908).
   u32 unknown860;                                      // Inferred role: next slow id, 0 is skipped; original member name unknown. Evidence: RegisterSlow (0x71000093c8).
   s32 unknown864;                                      // Inferred role: battle count; original member name unknown.
   f32 unknown868;                                      // Role and original member name unknown.
@@ -342,8 +342,8 @@ public:
   u64 unknown65de_2 : 1;                                  // Role and original member name unknown.
   u64 unknown65de_3 : 1;                                  // Inferred role: enemy of a running quest is in battle; original member name unknown.
   u64 unknown65de_4 : 1;                                  // Inferred role: leader has a target, written by the pc battle state; original member name unknown.
-  u64 : 1;
-  u64 unknown65de_6 : 1; // Role and original member name unknown.
+  u64 unknown65de_5 : 1;                                  // Role and original member name unknown; PostUpdateProc copies unknown65de_6 into it (0x7100007a7c to 0x7100007ab0).
+  u64 unknown65de_6 : 1;                                  // Role and original member name unknown; PostUpdateProc passes it to StateUtil::setTargetLock and clears it (0x7100007a70, 0x7100007ab0).
   u64 : 1;
   u64 unknown65df_0 : 1; // Role and original member name unknown.
   u64 unknown65df_1 : 1; // Role and original member name unknown.
