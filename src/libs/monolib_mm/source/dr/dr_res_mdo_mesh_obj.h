@@ -31,12 +31,6 @@ public:
   void updateAlpha();
   void setResetAlpha(f32 alpha);
 
-  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-  // Role: stores the volume fade effect index of the part. Its only user is DrResMdoMeshObj::setup (0x7100870760). Form tried without the helper, `parts[i].m_extVolumeFadeEffect = entry->unknown08 >>
-  // 20 & 7;`: 130 instructions, 5 rows differ (clang loads the entry word before this->m_drResMdoMeshParts, where the game, 0x7100870830, loads the parts pointer first); a call on the element
-  // evaluates the object first: 130=130.
-  void setExtVolumeFadeEffect(u8 value) { m_extVolumeFadeEffect = value; }
-
   const char *m_name;
   const char *m_boneName;
   mm::Mat44 *unknown10;       // Inferred role: matrix; original member name unknown.

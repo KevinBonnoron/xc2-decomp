@@ -377,11 +377,6 @@ static f32 *setToonLightParams(mm::Vec4 *light, const DrPixlPostParm *postParm, 
   return &light[0].x;
 }
 
-// Inferred role: sets a shader declaration by its name.
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Single user: DrShdLgtClustered::render (0x71008926a4). Tried: the calls written out in render, 1114 of 1115.
-static void setDeclarationByName(DrShdLgtObj *shader, const char *name, u32 value) { shader->setDeclarationIdx(shader->getDeclarationOfs(name), value); }
-
 // Inferred role: view space direction towards a directional light and its intensity.
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Single user: DrShdLgtClustered::render (0x71008926a4). Tried: the block written out in render, 1077 of 1115.
@@ -523,10 +518,11 @@ void DrShdLgtClustered::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
       m_drMan->m_drPixlMan->selectSubtractLightRenderTarget();
       grlib::CGLibColorCtl::setColorChannelMask(grlib::GRL_MRT_TYPE_UNKNOWN_0, 0, 0, 1, 0);
     } else {
-      setDeclarationByName(shader, "matId", i + 1);
-      setDeclarationByName(shader, "ENABLE_FOG", fogDecl);
-      setDeclarationByName(shader, "ENABLE_WET_SURFACE", wetDecl);
-      setDeclarationByName(shader, "HALF_BUFF_FITTING", isFit ? 1 : 2);
+      u32 matId = i + 1;
+      shader->setDeclarationIdx(shader->getDeclarationOfs("matId"), matId);
+      shader->setDeclarationIdx(shader->getDeclarationOfs("ENABLE_FOG"), fogDecl);
+      shader->setDeclarationIdx(shader->getDeclarationOfs("ENABLE_WET_SURFACE"), wetDecl);
+      shader->setDeclarationIdx(shader->getDeclarationOfs("HALF_BUFF_FITTING"), isFit ? 1 : 2);
       shader->shaderSetup(&m_drResFetch);
       m_drMan->m_drPixlMan->selectLightRenderTarget();
     }

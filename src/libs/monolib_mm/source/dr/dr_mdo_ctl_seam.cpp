@@ -572,19 +572,9 @@ bool DrMdoCtlSeam::calcBegin() {
   return isCalc;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Inferred role: tells whether the seam resource is read piece by piece (open mode, first view). Used by DrMdoCtlSeam::calcFastUpdate
-// (0x710081a6e0). Tried without it: the two flags as `int`, `bool` or `u32` locals combined at the call in either order (one row, the operands of
-// the `and`), and helpers of the view number alone (the same row).
-static bool isReadEachView(const DrMan *drMan, int viewNum) { return (drMan->m_seamMapOpenMode != 0) & (viewNum == 0); }
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Inferred role: creates the environment collision object of the seam resource. Used by DrMdoCtlSeam::calcFastUpdate (0x710081a6e0). Tried
-// without it: the call written out in the branch (560 instructions against 563).
-static void createEnvColiObj(DrMdoCtlSeam *seam, const void *data) { seam->m_drEnvColiObj = seam->m_drMan->unknown100[seam->unknown1a]->m_drEnvColiMan->createObj(data); }
-
 void DrMdoCtlSeam::calcFastUpdate() {
-  bool isReadEach = isReadEachView(m_drMan, unknown1a);
+  int viewNum = unknown1a;
+  bool isReadEach = (m_drMan->m_seamMapOpenMode != 0) & (viewNum == 0);
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
   unknownc54 = 0;
   unknownc58 = 0;
@@ -667,7 +657,8 @@ void DrMdoCtlSeam::calcFastUpdate() {
     if (unknown1a8->unknownd4 != 0) {
       if (unknown1a8->unknownc0 & 2) {
         if (m_drEnvColiObj == nullptr) {
-          createEnvColiObj(this, reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknownd4);
+          const void *data = reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknownd4;
+          m_drEnvColiObj = m_drMan->unknown100[unknown1a]->m_drEnvColiMan->createObj(data);
         }
       } else if (m_drEnvColiObj == nullptr) {
         const unknown753 *table = reinterpret_cast<const unknown753 *>(reinterpret_cast<const u8 *>(unknown1a8) + unknown1a8->unknownd4);

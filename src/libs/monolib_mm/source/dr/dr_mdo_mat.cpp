@@ -1624,13 +1624,6 @@ static void writeBillPosition(f32 &x, f32 &y, f32 &z, const mm::Vec3 &value) {
   z = value.z;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: writes the size of a billboard, scaled by the length of the z axis of its matrix. User: updateBillTbl (0x710080971c). Written in the arm it gives 170 instructions.
-static void writeBillSize(f32 &radius, f32 scale, const mm::Mat44 &matrix) {
-  mm::Vec3 axis = mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, 1.0f));
-  radius = scale * axis.unknown007();
-}
-
 void DrMdoMat::updateBillTbl() {
   unknown712 *bill = unknown30->unknown120;
   if (bill != nullptr && bill->unknown10 != 0) {
@@ -1647,7 +1640,9 @@ void DrMdoMat::updateBillTbl() {
         if (position.unknown0e & 1) {
           mm::Vec3 point = matrices[position.unknown0c].unknown023(position);
           writeBillPosition(work[index], work[index + 1], work[index + 2], point);
-          writeBillSize(work[index + 3], scale, matrices[position.unknown0c]);
+          f32 &radius = work[index + 3];
+          mm::Vec3 axis = mm::unknown019(matrices[position.unknown0c], mm::Vec3(0.0f, 0.0f, 1.0f));
+          radius = scale * axis.unknown007();
         } else {
           writeBillPosition(work[index], work[index + 1], work[index + 2], position);
           work[index + 3] = scale;
@@ -1797,41 +1792,19 @@ inline const f32 &unknown865(unknown717 *timer, s32 weather, const DrPixlPostPar
   return timer->unknown08;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// The key list of the current weather, the first one by default. Its only user is unknown867, inlined in DrMdoMat::updateTimerCalc (0x710080b110,
-// 0x7100816784). Forms tried: the loop in unknown867 (191 against 190 and 201 against 200 instructions).
-inline const unknown863 *findTimerKeyList(const unknown863 *lists, s32 count, s32 weather) {
-  if (weather != 0) {
-    for (int i = 0; i < count; i++) {
-      if (lists[i].unknown00 & (1 << weather)) {
-        return &lists[i];
-      }
-    }
-  }
-  return lists;
-}
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Its only user is unknown867, inlined in DrMdoMat::updateTimerCalc (0x710080b110, 0x7100816784). Forms tried: the loop in unknown867 (192 against 190
-// instructions, the found block after the function's end), the whole search in a helper (196 and 190, compare operands swapped) and in place.
-inline void findTimerKey(const unknown864 *keys, s32 count, f32 time, const unknown864 *&current, const unknown864 *&previous) {
-  for (s32 i = 1; i < count; i++) {
-    if (keys[i].unknown08 >= time) {
-      s32 index = count - 1;
-      if (i != 1) {
-        index = i - 2;
-        current = &keys[i - 1];
-      }
-      previous = &keys[index];
-      return;
-    }
-  }
-}
-
 // Inferred role: value of the timer keys at a time of day; original name unknown.
 inline f32 unknown867(const u8 *data, const unknown862 &entry, s32 weather, const f32 &time) {
   const unknown863 *lists = reinterpret_cast<const unknown863 *>(data + entry.unknown10);
-  const unknown863 *list = findTimerKeyList(lists, entry.unknown0c, weather);
+  const s32 listCount = entry.unknown0c;
+  const unknown863 *list = lists;
+  if (weather != 0) {
+    for (int i = 0; i < listCount; i++) {
+      if (lists[i].unknown00 & (1 << weather)) {
+        list = &lists[i];
+        break;
+      }
+    }
+  }
   const s32 count = list->unknown04;
   const unknown864 *keys = reinterpret_cast<const unknown864 *>(data + list->unknown08);
   const unknown864 *key = keys;
@@ -1845,7 +1818,17 @@ inline f32 unknown867(const u8 *data, const unknown862 &entry, s32 weather, cons
     key = &keys[count - 1];
     prev = key - 1;
   } else {
-    findTimerKey(keys, count, time, key, prev);
+    for (s32 i = 1; i < count; i++) {
+      if (keys[i].unknown08 >= time) {
+        s32 index = count - 1;
+        if (i != 1) {
+          index = i - 2;
+          key = &keys[i - 1];
+        }
+        prev = &keys[index];
+        break;
+      }
+    }
   }
   const f32 elapsed = now - key->unknown08;
   f32 value;

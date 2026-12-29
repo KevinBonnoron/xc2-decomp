@@ -1353,14 +1353,6 @@ bool GfComEffectCaster::removeMountEffectEv(u32 effect) {
   return false;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: moves the translation of a matrix. With the three sums written out in applyEvent, or the offset passed as a vector, 28 rows differ (533 instructions).
-static void addTranslation(mm::Mat44 &matrix, f32 x, f32 y, f32 z) {
-  matrix.rows[3][0] += x;
-  matrix.rows[3][1] += y;
-  matrix.rows[3][2] += z;
-}
-
 void GfComEffectCaster::applyEvent(const fw::UpdateInfo &info) {
   for (EventEfHandleTbl *tbl = unknownc3b0.begin(); tbl != unknownc3b0.end();) {
     if (m_effectCaster != nullptr) {
@@ -1385,7 +1377,12 @@ void GfComEffectCaster::applyEvent(const fw::UpdateInfo &info) {
       if (!tbl->unknown40) {
         offset = matrix.unknown023(offset);
       }
-      addTranslation(sendParam.unknown00, offset.x, offset.y, offset.z);
+      f32 x = offset.x;
+      f32 y = offset.y;
+      f32 z = offset.z;
+      sendParam.unknown00.rows[3][0] += x;
+      sendParam.unknown00.rows[3][1] += y;
+      sendParam.unknown00.rows[3][2] += z;
       if (!tbl->unknown42) {
         fw::EffectManager::get()->setParamPosOnly(tbl->unknown24, &sendParam);
       } else {

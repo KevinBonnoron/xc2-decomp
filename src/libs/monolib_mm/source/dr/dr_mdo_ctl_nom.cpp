@@ -566,13 +566,6 @@ void DrMdoCtlNom::resourceInit() {
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: creates the texture list of a stream. Forms tried without it in stmResSetup (0x7100806528): the call written in place, and with a local for the texture
-// manager: 6 different rows each (the manager is loaded before the arguments instead of after).
-inline DrResMdoTexList *DrMdoCtlNom::createStmTextureObj(const u8 *texHeader, DrCalcStmListObj *stmList, const u8 *texData, const u16 *stmTexIdx) {
-  return m_drMan->m_drMdlMan->m_drMdoTextureMan->createTextureObj(texHeader, stmList, texData, stmTexIdx);
-}
-
 bool DrMdoCtlNom::stmResSetup() {
   if (m_drResMdoLight != nullptr) {
     m_drResMdoLight->lgtCreate();
@@ -591,7 +584,9 @@ bool DrMdoCtlNom::stmResSetup() {
       const unknown021 *header = static_cast<const unknown021 *>(unknown50);
       const u8 *stmBytes = static_cast<const u8 *>(unknown50) + header->unknown24;
       const unknown139 *stm = reinterpret_cast<const unknown139 *>(stmBytes);
-      unknown30->m_drResMdoTexList = createStmTextureObj(stmBytes + stm->unknown3c, m_drCalcStmListObj, lowTex->unknown00, reinterpret_cast<const u16 *>(stmBytes + stm->unknown38));
+      const u8 *texHeader = stmBytes + stm->unknown3c;
+      unknown30->m_drResMdoTexList =
+          m_drMan->m_drMdlMan->m_drMdoTextureMan->createTextureObj(texHeader, m_drCalcStmListObj, lowTex->unknown00, reinterpret_cast<const u16 *>(stmBytes + stm->unknown38));
       for (s32 i = 0; i < unknown30->m_drResMdoTexList->unknown68; i++) {
         unknown30->unknowne8[i] = unknown30->m_drResMdoTexList->getTexObj(i);
       }
@@ -1979,17 +1974,6 @@ void DrMdoCtlNom::releaseAfterImage() {
   MTL_SAFE_DELETE(unknown220[DrMan::s_nDblStockIdx]);
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Inferred role: tells whether a mdl info of the thickness pass is not hidden by its vanish effect.
-// Its user, thicknessRender (0x710080eb90), has the game's code only with this helper. Written in the loop, GVN moves the reload of unknown30 that ends the outer loop onto the exit edge of the inner
-// loop (load PRE), one instruction after the game's, which reloads in the join of both edges. GVN refuses that move when the first predecessor of the block that reads the next list entry is not a
-// call; with the helper the inliner and SimplifyCFG create the edge of the not-thickness skip after the edges of the two calls, which makes it the first one. Tried without the helper: the test as one
-// condition, nested ifs, an empty else, `!(a || b)`, the locals of the calls declared outside the if, `continue` in a for or do-while loop (adds a null check of the next entry), an `int` flag (ldr
-// and ubfx instead of ldrb and lsr), and the vanish effect alone in the helper.
-static bool isThicknessVisible(DrMdoCtlNom *mdl, bool isThickness, u32 vanishIndex) {
-  return isThickness && !(mdl->getVanishEffectMax() > vanishIndex && mdl->getVanishEffectWrk(vanishIndex, 2)->unknowna4 > 0.43f);
-}
-
 void DrMdoCtlNom::thicknessRender(bool isFirst) {
   unknown17a = -1;
   unknownf2 = 0;
@@ -2010,7 +1994,8 @@ void DrMdoCtlNom::thicknessRender(bool isFirst) {
         if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_8) {
           vanishIndex = m_drResMdoMeshObj->getParts(info->unknown16)->m_extVolumeFadeEffect;
         }
-        if (isThicknessVisible(this, isThickness, vanishIndex)) {
+        bool isVisible = isThickness && !(getVanishEffectMax() > vanishIndex && getVanishEffectWrk(vanishIndex, 2)->unknowna4 > 0.43f);
+        if (isVisible) {
           DrResMdoMeshParts *parts = nullptr;
           bool isParts = false;
           if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_8) {

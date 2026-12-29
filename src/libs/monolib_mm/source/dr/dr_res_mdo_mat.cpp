@@ -235,7 +235,8 @@ int DrResMdoMeshObj::setup(const u8 *resource, u8 *work) {
     m_drResMdoMeshParts[i].setBoneName(reinterpret_cast<const char *>(resource + entry->unknown04));
     m_drResMdoMeshParts[i].unknown28 = 0;
     m_drResMdoMeshParts[i].setResetAlpha(1.0f);
-    m_drResMdoMeshParts[i].setExtVolumeFadeEffect(entry->unknown08 >> 20 & 7);
+    DrResMdoMeshParts &parts = m_drResMdoMeshParts[i];
+    parts.m_extVolumeFadeEffect = entry->unknown08 >> 20 & 7;
     if (entry->unknown08 & 0x10) {
       m_drResMdoMeshParts[i].unknown28 |= 0x10;
     }

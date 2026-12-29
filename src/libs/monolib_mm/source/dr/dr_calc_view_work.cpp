@@ -304,14 +304,6 @@ void DrCalcViewWork::updateDitherMatrix() {
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a
-// symbol. Role: writes the fog table to its uniform block. Written inline in end() (directly or through fogTbl) the game's load of m_drMan->m_drFogMan before getBuff
-// (0x71008ada6c) comes after it (5 differing lines).
-static void setFogUniform(const DrFogMan *fogMan, grlib::CGLibDblUniformBlock &block) {
-  grlib::ShdF32SetF32Array(static_cast<f32 *>(block.getBuff()), fogMan->unknown60, 0x1c);
-  block.updateData();
-}
-
 // The buffer loops are written out: as one template helper over the block and the table the compiler does not inline it (210 instructions against 286).
 void DrCalcViewWork::end() {
   f32 *work = static_cast<f32 *>(unknown7b0.getBuff());
@@ -326,7 +318,9 @@ void DrCalcViewWork::end() {
     offset += (this->*s_pStockStatic[i])(work + offset, false);
   }
   unknown7e8.updateData();
-  setFogUniform(m_drMan->m_drFogMan, unknown820);
+  const DrFogMan *fogMan = m_drMan->m_drFogMan;
+  grlib::ShdF32SetF32Array(static_cast<f32 *>(unknown820.getBuff()), fogMan->unknown60, 0x1c);
+  unknown820.updateData();
   work = static_cast<f32 *>(unknown858.getBuff());
   offset = 0;
   for (int i = 0; i < 3; i++) {

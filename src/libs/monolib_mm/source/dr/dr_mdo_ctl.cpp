@@ -887,11 +887,6 @@ static inline void unknown920(DrMdoCtl &ctl, const MdsMpfMatInfoHeader *mat) {
   ctl.m_drMan->m_drAPCache->setupCulling(static_cast<DrApCullType>(cull));
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Inferred role: whether partsZPrePassRender (0x71007f6184) writes the stencil for this material. The two bytes are read through references: read in place, or through an inline member
-// of MdsMatInfoHeader, the game's two tests become one ldrh (or `and #0xfe; cmp #6`, or one instruction goes).
-static bool isStencilMaterial(const u8 &flags, const u8 &type) { return (flags & 4) || type == 6 || type == 7; }
-
 void DrMdoCtl::partsZPrePassRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1, DrResMdoAlpTbl *alpTbl, u32 alpIndex) {
   const MdsMatInfoHeader *mat = unknown30->unknown28 + header->unknown0e;
   if (!(mat->unknown08 & MdsMatInfoHeader::unknown030_9)) {
@@ -903,7 +898,8 @@ void DrMdoCtl::partsZPrePassRender(const MdsMdlInfoHeader *header, int shaderPar
     }
     unknown30->m_drResMdoVertex->setVertexBind(header->unknown08);
     bool isZRender = false;
-    if (isStencilMaterial(mat->unknown2c, mat->unknown2d)) {
+    bool isStencil = (mat->unknown2c & 4) || mat->unknown2d == 6 || mat->unknown2d == 7;
+    if (isStencil) {
       setupZPrePassPartsMaterial(mat, 8);
       isZRender = true;
     }
@@ -937,11 +933,7 @@ void DrMdoCtl::partsZPrePassRender(const MdsMdlInfoHeader *header, int shaderPar
     if (header->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_24) {
       unknown30->m_drResMdoVertex->setMofBlendVertexBind(unknown30->unknowna8, header->unknown08, 2);
     }
-    if (header->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_13) {
-      unknown30->m_drResMdoVertex->render(header->unknown0c);
-    } else {
-      unknown30->m_drResMdoVertex->render(header->unknown0a);
-    }
+    unknown005(header);
     if (isZRender) {
       apCache->beginZRender();
     }

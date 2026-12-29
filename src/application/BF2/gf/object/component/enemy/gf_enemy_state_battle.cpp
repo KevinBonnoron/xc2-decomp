@@ -212,10 +212,6 @@ static bool isOutOfHomeRange(const mm::Vec3 &home, const mm::Vec3 &position, f32
   return false;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Whether height is above base by the limit of the system balance or more. Single user: StateBattle::CheckReturnHome (1.0.0: 0x710050c8fc); the game loads base before height.
-static bool isAboveHeightLimit(f32 base, f32 height) { return height - base >= btl::BtlSystemBalanceAccess::get()->unknowna8 * 0.01f; }
-
 bool StateBattle::CheckReturnHome(btl::BattleCharacter *character, GfComBehaviorEnemy *behavior) {
   if (!GfGameManager::isPlayEvent()) {
     if (!btl::BattleGlobal::get()->IsEnableBattle() || btl::BattleGlobal::get()->IsGameOver()) {
@@ -301,7 +297,8 @@ bool StateBattle::CheckReturnHome(btl::BattleCharacter *character, GfComBehavior
               character->StartBackHome();
               return false;
             }
-            if (!character->unknownf90_0 && isAboveHeightLimit(leader->unknown10.y, position.y)) {
+            f32 base = leader->unknown10.y;
+            if (!character->unknownf90_0 && position.y - base >= btl::BtlSystemBalanceAccess::get()->unknowna8 * 0.01f) {
               character->StartBackHome();
             }
             return false;
