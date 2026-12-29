@@ -91,8 +91,7 @@ public:
   u8 unknown7d;            // Row 51; role and original member name unknown.
   u8 unknown7e;            // Row 64; role and original member name unknown.
   u8 unknown7f;            // Row 65; role and original member name unknown.
-  u8 unknown80;            // Row 52; role and original member name unknown.
-  u8 unknown81[5];         // Rows 53 to 57; role and original member name unknown.
+  s8 unknown80[3][2];      // Rows 52 to 57, value * 0.2; one pair per group, signed loads (0x710001b8e4, 0x710001b8f4). Role and original member name unknown.
   u8 unknown86[3];         // Rows 67 to 69; role and original member name unknown.
   u16 unknown8a;           // Row 70; role and original member name unknown.
   u16 unknown8c;           // Row 73; role and original member name unknown.

@@ -62,9 +62,7 @@ public:
     u32 unknown08_0 : 27; // Inferred role: damage rate; original member name unknown.
     u32 unknown0b_3 : 5;  // Inferred role: attribute; original member name unknown.
     u32 unknown0c_0 : 7;  // Inferred role: accumulated damage count; original member name unknown.
-    u32 : 19;
-    u32 unknown0f_2 : 1; // Role and original member name unknown.
-    u32 : 5;
+    u32 unknown0c_7 : 25; // Inferred role: remaining lifetime with 16 fractional bits (UpdateProc, 0x7100006188); original member name unknown.
     u32 : 0;
     u8 unknown10_0 : 1;         // Inferred role: just distance attack; original member name unknown.
     u8 unknown10_1 : 1;         // Inferred role: resistant break damage end; original member name unknown.
@@ -345,9 +343,9 @@ public:
   f32 unknown5b70;                                        // Inferred role: time set before a summon; original member name unknown.
   f32 unknown5b74;                                        // Inferred role: lowest vertical move of the characters; original member name unknown.
   u32 unknown5b78;                                        // Inferred role: previous money amount, subtracted from getMoney() at 0x7100005e38; original member name unknown.
-  f32 unknown5b7c;                                        // Role and original member name unknown.
-  f32 unknown5b80;                                        // Role and original member name unknown.
-  f32 unknown5b84;                                        // Role and original member name unknown.
+  f32 unknown5b7c;                                        // Inferred role: logarithm base for the money gain bonus; original member name unknown.
+  f32 unknown5b80;                                        // Inferred role: accumulated money gain bonus; original member name unknown.
+  f32 unknown5b84;                                        // Inferred role: limit on the money gain bonus; original member name unknown.
   u32 unknown5b88;                                        // Inferred role: debuff flags; original member name unknown.
   u16 unknown5b8c;                                        // Inferred role: dead party member count; original member name unknown.
   u16 unknown5b8e;                                        // Inferred role: enemy kill count; original member name unknown.

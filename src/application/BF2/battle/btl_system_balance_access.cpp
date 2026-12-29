@@ -93,9 +93,9 @@ void BtlSystemBalanceAccess::Initialize() {
   unknown7d = unknown001(bdat, 51);
   unknown7e = unknown001(bdat, 64);
   unknown7f = unknown001(bdat, 65);
-  unknown80 = unknown001(bdat, 52) * 0.2f;
-  for (int i = 0; i < 5; i++) {
-    unknown81[i] = unknown001(bdat, 53 + i) * 0.2f;
+  for (int i = 0; i < 3; i++) {
+    unknown80[i][0] = unknown001(bdat, 52 + i * 2) * 0.2f;
+    unknown80[i][1] = unknown001(bdat, 53 + i * 2) * 0.2f;
   }
   for (int i = 0; i < 2; i++) {
     unknown6c[i].unknown00 = unknown001(bdat, 58 + i * 3);
@@ -146,6 +146,7 @@ void BtlSystemBalanceAccess::Initialize() {
   unknownc0[0] = unknown001(bdat, 108);
   unknownc0[1] = unknown001(bdat, 109);
   unknownc4[0] = unknown001(bdat, 110);
+  // Ruling 8: written out; as a loop of 8 the function has 2320 instructions against 2435.
   unknownc6[0] = unknown001(bdat, 111);
   unknownc6[1] = unknown001(bdat, 112);
   unknownc6[2] = unknown001(bdat, 113);

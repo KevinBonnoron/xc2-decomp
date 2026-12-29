@@ -2,7 +2,9 @@
 
 #include "battle/arts_data.h"
 #include "battle/battle_global.h"
+#include "battle/blade_change_manager.h"
 #include "battle/btl_system_balance_access.h"
+#include "battle/button_challenge.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
@@ -10,20 +12,36 @@
 #include "battle/group_data.h"
 #include "battle/misc_battle.h"
 #include "battle/talk_manager_battle.h"
+#include "battle/ui_manager_battle.h"
 #include "bdat.h"
 #include "framework/effect/effect_manager.h"
 #include "framework/memory/framework_memory.h"
+#include "framework/reference_frame.h"
+#include "fw/fw_transform.h"
+#include "gf/camera/gimmick/gf_camera_gimmick.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
 #include "gf/field/gf_fobj_dropitem.h"
 #include "gf/game/gf_game_chain_attack.h"
 #include "gf/game/gf_game_inside_battle_lock.h"
+#include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_mount.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/object/gf_menu_obj_chain_attack.h"
+#include "gf/object/component/animation/gf_com_asm.h"
+#include "gf/object/component/gf_com_transform.h"
+#include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_util.h"
+#include "gf/scom/gf_scom_fade.h"
 #include "ml/rand.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_math.h"
+#include "mm_mtl/fixed_array.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
+#include "mm_mtl/rtti.h"
 #include "mm_mtl/vector.h"
 
 namespace btl {
@@ -32,11 +50,11 @@ constexpr int DAMAGE_RATE_MIN = 1783;
 constexpr int DAMAGE_RATE_MAX = 11782;
 
 ChainAttackManager::ChainAttackManager() {
-  unknown1950 = 0;
-  unknown194c = 0.0f;
-  unknown1948 = 0;
-  unknown1940 = nullptr;
-  unknown1938 = nullptr;
+  unknown1938.unknown18 = 0;
+  unknown1938.unknown14 = 0.0f;
+  unknown1938.unknown10 = 0;
+  unknown1938.m_menuCallContext = nullptr;
+  unknown1938.unknown00 = nullptr;
   unknown1968 = 0;
   unknown1960 = nullptr;
   unknown1958 = nullptr;
@@ -100,11 +118,7 @@ void ChainAttackManager::Reset(int state) {
     unknown1974[i].unknown001();
   }
   unknown20.clear();
-  unknown1938 = nullptr;
-  unknown1950 = 0;
-  unknown1948 = 0;
-  unknown194c = 0.0f;
-  unknown1940 = nullptr;
+  unknown1938.unknown002();
   for (int i = 0; i < 3; i++) {
     unknown19d2[i] = 3;
   }
@@ -258,6 +272,232 @@ void ChainAttackManager::AddDamageRate(int rate) {
   if (rate != 0 && unknown19ce >= STATE_START_WAIT && unknown19ce < STATE_RESULT) {
     unknown19cc = mm::clamp<int>(unknown19cc + rate, DAMAGE_RATE_MIN, DAMAGE_RATE_MAX);
   }
+}
+
+// Inferred role: color of a 15 bit balance value (5 bits per channel, out of 30) with an alpha; original name unknown.
+static inline mm::Col4 unknown001(u16 color, f32 alpha) { return mm::Col4((color >> 10) * (1.0f / 30.0f), ((color >> 5) & 0x1f) * (1.0f / 30.0f), (color & 0x1f) * (1.0f / 30.0f), alpha); }
+
+// Inferred role: makes a character that is not idle show up again for the chain attack; original name unknown.
+static inline void unknown002(BattleCharacter *character) {
+  if (character->unknown107c != BattleCharacter::ACTION_ID_IDLE) {
+    if (character->IsBattle()) {
+      character->SetAction(BattleCharacter::ACTION_ID_IDLE, false, true, 0, 0.0f);
+    }
+    character->ResetAlphaRate(-1);
+    character->RegisterAlphaAnimation(static_cast<BattleCharacter::ALPHA_PROC_ID>(17), 1.0f, 0.00333333365f, true);
+  }
+}
+
+// Ruling 8: sharing the combo cleanup between states 2 and 7 gives 720 instructions instead of 734.
+// The fades are written out. As one helper with the frame count they give 727 instructions against 734 (arguments by value, the two loads become one) and 720 (by reference).
+bool ChainAttackManager::ChainAttackStartDirectionProc() {
+  int state = unknown1938.unknown18;
+  switch (state) {
+  case 0: {
+    const BtlSystemBalanceAccess::unknown000 &fade = BtlSystemBalanceAccess::get()->unknown6c[0];
+    mm::Col4 color = unknown001(fade.unknown00, 1.0f);
+    gf::SCOM_FADE::create(2, fade.unknown02, color);
+    state = 1;
+    break;
+  }
+  case 1:
+    if (gf::GfGameManager::isFading(-1)) {
+      break;
+    }
+    state = 2;
+  case 2: {
+    if (BladeChangeManager::get()->IsProcDisableCancel()) {
+      break;
+    }
+    int num = unknown19d5;
+    CharacterManager *manager = CharacterManager::get();
+    for (int i = 0; i < num; i++) {
+      u8 party = unknown19d2[i];
+      gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(party);
+      BladeChangeManager::get()->FinishBladeChange(driver);
+      unknown002(manager->GetCharacterConst(driver));
+      unknown002(manager->GetCharacterConst(gf::GfGameParty::getHandleBlade(party, -1)));
+    }
+    BattleGlobal::get()->DeleteElementalComboCamera();
+    BattleGlobal::get()->SetElementalComboImmortal(gf::unknown020);
+    BattleGlobal::get()->DeleteUniteComboDirection();
+    state = 3;
+    break;
+  }
+  case 3:
+    ModifyPosition();
+    state = 4;
+    break;
+  case 4: {
+    m_chainAttack = gf::GfChainAttack::create();
+    if (m_chainAttack == nullptr) {
+      const BtlSystemBalanceAccess::unknown000 &fade = BtlSystemBalanceAccess::get()->unknown6c[0];
+      mm::Col4 color = unknown001(fade.unknown00, 0.0f);
+      gf::SCOM_FADE::create(2, fade.unknown03, color);
+      unknown1938.unknown002();
+      return true;
+    }
+    state = 5;
+    break;
+  }
+  case 5: {
+    if (m_chainAttack->getState() != 2) {
+      break;
+    }
+    int num = unknown19d5;
+    for (int i = 0; i < num; i++) {
+      u8 party = unknown19d2[i];
+      gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(party);
+      if (driver == gf::unknown020) {
+        continue;
+      }
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(driver);
+      if (character == nullptr) {
+        continue;
+      }
+      gf::GF_OBJ_HANDLE *handle = m_chainAttack->getDriverByPartyId(party);
+      if (handle == gf::unknown020) {
+        continue;
+      }
+      gf::GfObjAcc acc(handle);
+      gf::GfObj *object = acc.getObj();
+      acc.setAlphaNormal(1.0f);
+      gf::GfComTransform *transform = object->getComponent<gf::GfComTransform>();
+      if (transform != nullptr) {
+        const BtlSystemBalanceAccess *balance = BtlSystemBalanceAccess::get();
+        fw::Transform &local = transform->unknown001()->unknown002();
+        local.unknown00.x = balance->unknown80[i][0] * 0.05f;
+        local.unknown00.z = balance->unknown80[i][1] * 0.05f;
+      }
+      gf::GfComAsm *comAsm = object->getComponent<gf::GfComAsm>();
+      u32 motion;
+      if (comAsm != nullptr) {
+        if (i == 0) {
+          motion = 1;
+        } else {
+          int value = static_cast<int>(ml::mtRandf1() * 426.0f);
+          // Weighted choice out of 426; the loop gives the game's branch for the first weight and its cinc for the other two (0x710001b940 to 0x710001b96c).
+          static const int weights[] = {128, 255, 43};
+          int total = 0;
+          for (motion = 0; motion < 2; motion++) {
+            total += weights[motion];
+            if (value < total) {
+              break;
+            }
+          }
+        }
+        static const char *const formats[] = {"S_%02d_btidle", "S_%02d_weaponchange_01", "S_cheer"};
+        mm::mtl::FixStr<32> name;
+        int weaponType = character->GetWeaponType(true);
+        if (!comAsm->setState(name.format(formats[motion], weaponType).c_str())) {
+          motion = 0;
+        }
+      } else {
+        motion = 0;
+      }
+      if (motion == 2) {
+        gf::GfWeapon *weapon = m_chainAttack->getWeaponByPartyId(party);
+        if (weapon != nullptr) {
+          for (int hand = 0; hand < 2; hand++) {
+            if (weapon->getCurrentHandles()[hand] != gf::unknown020) {
+              gf::GfObjAcc weaponAcc(weapon->getCurrentHandles()[hand]);
+              weaponAcc.setAlphaNormal(0.0f);
+            }
+          }
+        }
+      } else {
+        gf::GfObjUtil::resetWeaponMotion(handle, static_cast<gf::OPTMNT>(-1));
+        if (character->IsEnableBattleFace()) {
+          comAsm->easeIn("S_eye_battle", 0.01f, static_cast<gf::AnimLayer>(3));
+        }
+      }
+      unknown1938.unknown19[i] = motion;
+      if (i == 0) {
+        u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_CHAIN_ATTACK_START);
+        int id = character->unknowncc8;
+        int type = character->GetWeaponType(true);
+        mm::mtl::FixStr<32> name;
+        const char *column = (motion != 0 ? name.format("Wpn%02db", type) : name.format("Wpn%02d", type)).c_str();
+        mm::mtl::IntrusivePtr<fw::Camera> camera = gf::GimmickCamera::create(reinterpret_cast<const char *>(Bdat::getValCheck(bdat, column, id, 7)), handle);
+        fw::CameraManager::get()->unknown20[1].push(camera, 0.0f);
+        gf::GimmickCamera *gimmick = camera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(camera.get()) : nullptr;
+        gimmick->setCollision(true);
+        gimmick->play();
+        unknown1938.unknown00 = camera;
+      }
+    }
+    fw::EffectManager *manager = fw::EffectManager::get();
+    if (manager != nullptr) {
+      u32 effect = manager->create("cmn_000_050", nullptr, true);
+      unknown1938.unknown10 = effect;
+      if (effect != 0) {
+        manager->setParam(effect, mm::Vec3::zero, mm::Vec3::unit);
+        manager->setViewnum(effect, 1);
+      }
+    }
+    if (!unknown19e4_4) {
+      TalkManager::get()->PlayNarrationVoice(static_cast<TalkManager::NARRATION_TYPE>(3), 1, 2);
+      unknown19e4_4 = true;
+    }
+    unknown1938.m_menuCallContext = gf::GfMenuCallContext::create();
+    if (unknown1938.m_menuCallContext != nullptr) {
+      gf::GfMenuObjChainAttack::openStart(unknown1938.m_menuCallContext);
+    }
+    const BtlSystemBalanceAccess::unknown000 &fade = BtlSystemBalanceAccess::get()->unknown6c[0];
+    mm::Col4 color = unknown001(fade.unknown00, 0.0f);
+    gf::SCOM_FADE::create(2, fade.unknown03, color);
+    state = 6;
+    break;
+  }
+  case 6: {
+    const BtlSystemBalanceAccess *balance = BtlSystemBalanceAccess::get();
+    f32 waitTime = balance->unknown7d;
+    unknown1938.unknown14 += 1.0f;
+    if (unknown1938.unknown14 < waitTime) {
+      break;
+    }
+    const BtlSystemBalanceAccess::unknown000 &fade = balance->unknown6c[1];
+    mm::Col4 color = unknown001(fade.unknown00, 1.0f);
+    gf::SCOM_FADE::create(2, fade.unknown02, color);
+    unknown1938.unknown14 = 0.0f;
+    state = 7;
+    break;
+  }
+  case 7: {
+    if (gf::GfGameManager::isFading(-1)) {
+      break;
+    }
+    unknown1938.unknown14 += 1.0f;
+    if (unknown1938.unknown14 < 60.0f && (BattleGlobal::get()->unknown5e8.IsProc() || !UIManager::get()->unknown44_7)) {
+      break;
+    }
+    if (unknown1938.unknown00.get() != nullptr) {
+      fw::CameraManager::get()->unknown20[1].pop(unknown1938.unknown00, 0.0f);
+      unknown1938.unknown00 = nullptr;
+    }
+    gf::GfChainAttack::destroy();
+    m_chainAttack = nullptr;
+    if (unknown1938.unknown10 != 0 && fw::EffectManager::get() != nullptr) {
+      fw::EffectManager::get()->remove(unknown1938.unknown10);
+      unknown1938.unknown10 = 0;
+    }
+    mm::mtl::safeRelease(unknown1938.m_menuCallContext);
+    BattleGlobal::get()->DeleteElementalComboCamera();
+    BattleGlobal::get()->SetElementalComboImmortal(gf::unknown020);
+    BattleGlobal::get()->DeleteUniteComboDirection();
+    state = 8;
+    break;
+  }
+  case 8: {
+    const BtlSystemBalanceAccess::unknown000 &fade = BtlSystemBalanceAccess::get()->unknown6c[1];
+    mm::Col4 color = unknown001(fade.unknown00, 0.0f);
+    gf::SCOM_FADE::create(2, fade.unknown03, color);
+    unknown1938.unknown002();
+    return true;
+  }
+  }
+  unknown1938.unknown18 = state;
+  return false;
 }
 
 void ChainAttackManager::ModifyPositionDriver(gf::GF_OBJ_HANDLE *driver) {

@@ -105,6 +105,7 @@ public:
   static void Update(const fw::UpdateInfo &updateInfo);
   void UpdateProc(const fw::UpdateInfo &updateInfo);
   void AddDamageRate(int rate);
+  bool ChainAttackStartDirectionProc();
   void ModifyPosition();
   void UpdateDropPos();
   void DropAllItem();
@@ -138,18 +139,31 @@ public:
   gf::GfMenuCallContext *unknown18;                   // Inferred role: status menu call; original member name unknown. Set from GfMenuCallContext::create (0x710001ab4c).
   mm::mtl::FixedVector<DROP_ITEM_DATA, 32> unknown20; // Inferred role: drop items; original member name unknown.
   u8 _1830[0x1920 - 0x1830];
-  f32 unknown1920;                               // Role and original member name unknown; UpdateProc adds to it (0x7100019708).
-  f32 unknown1924;                               // Role and original member name unknown; UpdateProc counts it down (0x7100019d38).
-  f32 unknown1928;                               // Role and original member name unknown; UpdateProc compares unknown192c with it (0x71000196d4).
-  f32 unknown192c;                               // Inferred role: bonus rate time; original member name unknown.
-  u32 unknown1930;                               // Inferred role: total damage; original member name unknown.
-  u32 unknown1934;                               // Inferred role: elemental burst slow id; original member name unknown.
-  mm::mtl::IntrusivePtr<fw::Camera> unknown1938; // Inferred role: direction camera; original member name unknown.
-  gf::GfMenuCallContext *unknown1940;            // Inferred role: start menu call; original member name unknown. Set from GfMenuCallContext::create (0x710001bca0).
-  u32 unknown1948;                               // Inferred role: effect id; original member name unknown. Passed to fw::EffectManager::remove (0x710001b65c).
-  f32 unknown194c;                               // Role and original member name unknown; a float (0x710001b4fc).
-  u8 unknown1950;                                // Role and original member name unknown.
-  u8 _1951[0x1958 - 0x1951];
+  f32 unknown1920; // Role and original member name unknown; UpdateProc adds to it (0x7100019708).
+  f32 unknown1924; // Role and original member name unknown; UpdateProc counts it down (0x7100019d38).
+  f32 unknown1928; // Role and original member name unknown; UpdateProc compares unknown192c with it (0x71000196d4).
+  f32 unknown192c; // Inferred role: bonus rate time; original member name unknown.
+  u32 unknown1930; // Inferred role: total damage; original member name unknown.
+  u32 unknown1934; // Inferred role: elemental burst slow id; original member name unknown.
+  // Inferred start direction state; original type name unknown. ChainAttackStartDirectionProc keeps this + 0x1938
+  // across the switch (0x710001b20c) and reloads it in the loop (0x710001bb50). Flat members give 725 instructions instead of 734.
+  struct unknown003 {
+    // Inferred role: reset the start direction in Reset and on both exits from the sequence; original name unknown.
+    void unknown002() {
+      unknown00 = nullptr;
+      unknown18 = 0;
+      unknown10 = 0;
+      unknown14 = 0.0f;
+      m_menuCallContext = nullptr;
+    }
+
+    mm::mtl::IntrusivePtr<fw::Camera> unknown00; // Inferred role: direction camera; original member name unknown.
+    gf::GfMenuCallContext *m_menuCallContext;    // GfMenuCallContext::create (0x710001bca0).
+    u32 unknown10;                               // Inferred role: effect id; original member name unknown. Passed to fw::EffectManager::remove (0x710001b65c).
+    f32 unknown14;                               // Inferred role: elapsed frames in the current wait; original member name unknown (0x710001b4fc).
+    u8 unknown18;                                // Inferred role: start direction state; original member name unknown.
+    u8 unknown19[3];                             // Inferred role: motion of each group; original member name unknown (0x710001ba70).
+  } unknown1938;
   mm::mtl::IntrusivePtr<fw::Camera> unknown1958; // Inferred role: result camera; original member name unknown.
   gf::GfMenuCallContext *unknown1960;            // Inferred role: full burst menu call; original member name unknown. Set from GfMenuCallContext::create (0x710001959c).
   u32 unknown1968;                               // Inferred role: slow id; original member name unknown.
@@ -204,10 +218,11 @@ static_assert(offsetof(ChainAttackManager, unknown192c) == 0x192c, "");
 static_assert(offsetof(ChainAttackManager, unknown1930) == 0x1930, "");
 static_assert(offsetof(ChainAttackManager, unknown1934) == 0x1934, "");
 static_assert(offsetof(ChainAttackManager, unknown1938) == 0x1938, "");
-static_assert(offsetof(ChainAttackManager, unknown1940) == 0x1940, "");
-static_assert(offsetof(ChainAttackManager, unknown1948) == 0x1948, "");
-static_assert(offsetof(ChainAttackManager, unknown194c) == 0x194c, "");
-static_assert(offsetof(ChainAttackManager, unknown1950) == 0x1950, "");
+static_assert(offsetof(ChainAttackManager, unknown1938.m_menuCallContext) == 0x1940, "");
+static_assert(offsetof(ChainAttackManager, unknown1938.unknown10) == 0x1948, "");
+static_assert(offsetof(ChainAttackManager, unknown1938.unknown14) == 0x194c, "");
+static_assert(offsetof(ChainAttackManager, unknown1938.unknown18) == 0x1950, "");
+static_assert(offsetof(ChainAttackManager, unknown1938.unknown19) == 0x1951, "");
 static_assert(offsetof(ChainAttackManager, unknown1958) == 0x1958, "");
 static_assert(offsetof(ChainAttackManager, unknown1960) == 0x1960, "");
 static_assert(offsetof(ChainAttackManager, unknown1968) == 0x1968, "");

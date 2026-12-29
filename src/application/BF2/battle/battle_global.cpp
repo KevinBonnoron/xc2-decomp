@@ -24,7 +24,9 @@
 #include "gf/camera/fusion_combo/gf_camera_fusion_combo.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_util.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_slow_attack.h"
 #include "gf/game/gf_game_speed.h"
 #include "gf/game/gf_game_util.h"
@@ -35,7 +37,9 @@
 #include "gf/object/component/gf_com_dynamics.h"
 #include "gf/object/component/pc/gf_pc_state_util.h"
 #include "gf/object/gf_obj.h"
+#include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/request/gf_req_scom.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
@@ -642,6 +646,105 @@ void BattleGlobal::PreUpdateProc(const fw::UpdateInfo &updateInfo) {
   }
 }
 
+void BattleGlobal::UpdateProc(const fw::UpdateInfo &updateInfo) {
+  bool isBattle = unknown65de_0;
+  UpdateMapRev();
+  if (isBattle) {
+    u32 money = gf::GfDataUtil::getMoney();
+    if (money > unknown5b78) {
+      f32 base = unknown5b7c;
+      if (base > 0.0f) {
+        f32 rate = logf(money - unknown5b78) / logf(base);
+        rate *= 2.0f;
+        rate *= 0.01f;
+        rate = unknown5b80 + rate;
+        unknown5b80 = rate < unknown5b84 ? rate : unknown5b84;
+      }
+    }
+    unknown5b78 = money;
+    unknown868 += updateInfo.unknown00;
+    if (unknown5b70 > 0.0f) {
+      unknown5b70 -= updateInfo.unknown04;
+      if (unknown5b70 <= 0.0f) {
+        unknown5b70 = -1.0f;
+      }
+    }
+    if (unknown5a88.unknown16) {
+      for (int i = 0; i < 4; i++) {
+        unknown5a88.unknown00[i] -= updateInfo.unknown00;
+      }
+      unknown5a88.unknown14 = unknown5a88.unknown15;
+      unknown5a88.unknown15 = 0;
+    }
+  } else {
+    unknown5b78 = -1;
+    unknown5b7c = 0.0f;
+    unknown5b80 = 0.0f;
+    unknown5b84 = 0.0f;
+    unknown65e0_7 = false;
+    int group = -1;
+    int blade = -1;
+    for (int i = 0; i < 3; i++) {
+      gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleDriver(i);
+      if (handle != gf::unknown020 && gf::GfObjAcc(handle).getBdatId() == 1) {
+        group = i;
+        u8 found = false;
+        for (int j = 0; j < 3 && !found; j++) {
+          if (gf::GfGameParty::getBladeBdatId(group, j) == 1001) {
+            blade = j;
+            found = true;
+          }
+        }
+        break;
+      }
+    }
+    unknown65db = group;
+    unknown65dc = blade;
+  }
+
+  if (unknown65d2 != unknown65d0) {
+    unknown65d0 = unknown65d2;
+    gf::SCOM_BATTLE_BGM::create(unknown65d2);
+  }
+  if (unknown65dd != 0) {
+    if (!(unknown5b70 > 0.0f)) {
+      gf::GF_OBJ_HANDLE *leader = Utility::GetLeader();
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(leader);
+      if (character != nullptr) {
+        int level = character->GetCharacterParameterConst(true)->GetLevel();
+        int diff = unknown65dd - level;
+        TalkManager::get()->NotifyTrigger(character->unknownf7d, static_cast<TalkManager::TRIGGER>(2), diff, 0);
+      }
+    }
+    unknown65dd = 0;
+  }
+
+  u32 delta = static_cast<u32>(updateInfo.unknown04 * DAMAGE_RATE_SCALE);
+  for (ATTACK_DAMAGE_DATA *it = unknown878.begin(); it != unknown878.end();) {
+    if (it->unknown10_7) {
+      it->unknown0c_7 = static_cast<u32>(8.0f * DAMAGE_RATE_SCALE);
+      it->unknown10_7 = false;
+    }
+    if (it->unknown0c_7 <= delta) {
+      unknown878.erase(it);
+    } else {
+      it->unknown0c_7 -= delta;
+      ++it;
+    }
+  }
+
+  if (unknown5e0 != nullptr) {
+    unknown5e0->Update(updateInfo);
+  }
+  unknown5e8.Update(updateInfo);
+  UpdateUniteComboDirection(updateInfo);
+  if (unknown5af0.unknown5b20 != 0 && !IsSlowProc(unknown5af0.unknown5b20)) {
+    DeleteElementalComboSlow();
+  }
+  UpdateJingle(updateInfo);
+  unknown65e2_2 = false;
+}
+
 void BattleGlobal::PostUpdateProc(const fw::UpdateInfo &updateInfo) {
   const f32 deltaTime = updateInfo.unknown00;
   f32 speed = 0.0f;
@@ -915,7 +1018,7 @@ u32 BattleGlobal::AddAttackDamage(gf::GF_OBJ_HANDLE *handle, u32 attack, u32 dam
   data.unknown08_0 = static_cast<u32>(DAMAGE_RATE_SCALE);
   data.unknown0b_3 = ATTACK_ATTRIBUTE_NONE;
   data.unknown0c_0 = 1;
-  data.unknown0f_2 = true;
+  data.unknown0c_7 = static_cast<u32>(8.0f * DAMAGE_RATE_SCALE);
   data.unknown12 = 0xff;
   data.unknown13 = id;
   attacks.push_back(data);
