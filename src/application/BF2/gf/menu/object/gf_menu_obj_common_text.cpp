@@ -100,9 +100,6 @@ static void unknown007(GfMenuObjUtil::CtrlParam &param, int type) {
   param.unknown08 = type;
 }
 
-// Inferred role: plays the cursor sound when the selection moves from a previous entry; original name unknown.
-static void unknown008(u32 index, u32 previous) { unknown186(previous, index); }
-
 // Inferred role: enables the input of a dialog when it opens and tells whether it has closed; original name unknown.
 static bool unknown009(ui::UIObjectAcc &acc, const ui::EventData &event) {
   if (event.unknown08 == 1) {
@@ -757,7 +754,7 @@ void GfMenuObjCommonText::DialogListener::reciveEvent(const ui::EventData &event
     u32 index = event.unknown08;
     u32 previous = event.unknown0c;
     m_menuObjCommonText->unknown28->inputChange(index);
-    unknown008(index, previous);
+    unknown186(previous, index);
     return;
   }
   case 8:
@@ -940,7 +937,7 @@ void GfMenuObjCommonText::MerListener::reciveEvent(const ui::EventData &event, u
       u32 index = event.unknown08;
       u32 previous = event.unknown0c;
       m_menuObjCommonText->unknown30->setIndex(index);
-      unknown008(index, previous);
+      unknown186(previous, index);
     }
     break;
   case 8: {
@@ -1220,7 +1217,7 @@ void GfMenuObjCommonText::SelectListener::reciveEvent(const ui::EventData &event
         layout.updateLayoutSize();
         unknown002(acc, layout, "IMG_select_cursor_l", "IMG_select_cursor_r");
       }
-      // Written out, not unknown008 (ruling 8): the game keeps the previous-index compare as a value (cset eq, 0x710043f874) before the index compare; with the helper the function has 495
+      // Written out, not unknown186 (ruling 8): the game keeps the previous-index compare as a value (cset eq, 0x710043f874) before the index compare; with the helper the function has 495
       // instructions against 496 and 19 differing lines, the first at 0x710043f1a8 (measured). The reverse order of the compares has 495 instructions too.
       if (previous != -1 && index != previous) {
         GfMenuObjUtil::playSECommonCursor();
@@ -1336,7 +1333,7 @@ void GfMenuObjCommonText::DrChangeListener::reciveEvent(const ui::EventData &eve
     u32 previous = event.unknown0c;
     s_pChangeDrList->setIndex(index);
     m_menuObjCommonText->unknown68->setIndex(index);
-    unknown008(index, previous);
+    unknown186(previous, index);
     break;
   }
   case 8:

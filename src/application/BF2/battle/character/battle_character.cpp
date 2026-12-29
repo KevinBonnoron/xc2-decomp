@@ -2435,15 +2435,6 @@ gf::GfComProperty *BattleCharacter::GetComPropertyConst() const {
   return obj->getComponent<gf::GfComProperty>();
 }
 
-// Inferred role: effect caster of an object, nullptr without the object; original name unknown.
-static inline gf::GfComEffectCaster *unknown046(gf::GF_OBJ_HANDLE *handle) {
-  gf::GfObj *obj = gf::GfObjUtil::getObj(handle);
-  if (obj == nullptr) {
-    return nullptr;
-  }
-  return obj->getComponent<gf::GfComEffectCaster>();
-}
-
 gf::GfComEffectCaster *BattleCharacter::GetEffectCaster() {
   gf::GfObj *obj = GetObject();
   if (obj == nullptr) {
@@ -2478,7 +2469,7 @@ gf::GfComEffectCaster *BattleCharacter::GetWeaponEffectCaster() {
     return nullptr;
   }
 
-  return unknown046(handle);
+  return gf::unknown196<gf::GfComEffectCaster>(handle);
 }
 
 void BattleCharacter::SetLimitHP(int limit) {
@@ -6126,7 +6117,7 @@ void BattleCharacter::AttackTimingProc(const ARTS_SLOT_DATA &slot, const ARTS_DA
       if (effectType != 0) {
         bool isAlternate = effect > 100;
         handle = GetWeaponObjectHandle(isAlternate);
-        caster = unknown046(handle);
+        caster = gf::unknown196<gf::GfComEffectCaster>(handle);
         if (caster == nullptr) {
           gf::GF_OBJ_HANDLE *other = GetWeaponObjectHandle(!isAlternate);
           gf::GfObj *obj = gf::GfObjUtil::getObj(other);
@@ -6139,7 +6130,7 @@ void BattleCharacter::AttackTimingProc(const ARTS_SLOT_DATA &slot, const ARTS_DA
         }
       } else {
         handle = unknown118;
-        caster = unknown046(handle);
+        caster = gf::unknown196<gf::GfComEffectCaster>(handle);
       }
 
       if (caster != nullptr) {
@@ -6205,7 +6196,7 @@ void BattleCharacter::AttackTimingProc(const ARTS_SLOT_DATA &slot, const ARTS_DA
         u32 rsc = i == 0 ? weapon->getRscRight() : weapon->getRscLeft();
         gf::GF_OBJ_HANDLE *handle = weapon->getCurrentHandles()[i];
         if (rsc != 0 && handle != gf::unknown020 && Bdat::getFlagVal(bdat, "Flag", rsc, "SpMuz") != 0) {
-          gf::GfComEffectCaster *caster = unknown046(handle);
+          gf::GfComEffectCaster *caster = gf::unknown196<gf::GfComEffectCaster>(handle);
           if (caster != nullptr) {
             gf::GfComEffectCaster::EffectSetUp setup;
             setup.unknown28 = "cmn_000_026";
@@ -10788,7 +10779,7 @@ void BattleCharacter::KizunaAuraEffectProc() {
     fw::EffectManager *manager = fw::EffectManager::get();
     if (unknown130[EFFECT_ID_KIZUNA_AURA] == 0) {
       unknown130[EFFECT_ID_KIZUNA_AURA] = manager->create("cmn_000_011", nullptr, true);
-      gf::GfComEffectCaster *caster = unknown046(unknown118);
+      gf::GfComEffectCaster *caster = gf::unknown196<gf::GfComEffectCaster>(unknown118);
       if (caster != nullptr) {
         caster->setCaster(unknown130[EFFECT_ID_KIZUNA_AURA]);
       }
@@ -13863,15 +13854,6 @@ void BattleCharacter::SetAction(ACTION_ID actionId, bool isForce, bool, int valu
   }
 }
 
-// Inferred role: turns to the other one of a driver and blade pair; original name unknown.
-static inline void unknown053(BattleCharacter *character, gf::GF_OBJ_HANDLE *handle) {
-  mm::Vec3 position;
-  Misc::GetObjectTransform(handle, position, Misc::TRANS_TYPE_POSITION);
-  mm::Vec3 direction;
-  Misc::CalcDirectionXZ(character->unknown10, position, direction);
-  character->TurnDirection(direction, false, true);
-}
-
 // Inferred role: starts the cheer command of the action state machine; original name unknown.
 static inline bool unknown054(BattleCharacter *character) {
   gf::GfComAsm *comAsm = character->GetObject()->getComponent<gf::GfComAsm>();
@@ -14526,7 +14508,11 @@ void BattleCharacter::ActionBladeArts() {
 
   if (IsDriver()) {
     if (unknownf7c == ANIM_ID_C_CHEER) {
-      unknown053(this, GetCharacterParameterConst(true)->unknown10);
+      mm::Vec3 position;
+      Misc::GetObjectTransform(GetCharacterParameterConst(true)->unknown10, position, Misc::TRANS_TYPE_POSITION);
+      mm::Vec3 direction;
+      Misc::CalcDirectionXZ(unknown10, position, direction);
+      TurnDirection(direction, false, true);
     }
     int state = unknown10c6_5;
     if (phase >= 4 && phase <= 8 && state == 0 && BladeArtsManager::get()->IsBladeAttack(unknown118)) {

@@ -156,23 +156,18 @@ bool GfDataMercenaries::getReserver(mm::mtl::FixedVector<u16, 422> &reservers) {
   return !reservers.empty();
 }
 
-// Inferred role: keeps the common blade at `it` or erases the other one, and tells whether blades are left to visit; original name unknown.
-static bool unknown001(mm::mtl::FixedVector<u16, 422> &reservers, u16 *&it) {
-  if (GfDataBlade::isCommonBlade(*it)) {
-    ++it;
-  } else {
-    it = reservers.erase(it);
-  }
-  return it != reservers.end();
-}
-
 u32 GfDataMercenaries::getReserverNum() {
   mm::mtl::FixedVector<u16, 422> reservers;
   GfDataBlade::getListReserver(reservers);
   u16 *it = reservers.begin();
   bool isNext = !reservers.empty();
   while (isNext) {
-    isNext = unknown001(reservers, it);
+    if (GfDataBlade::isCommonBlade(*it)) {
+      ++it;
+    } else {
+      it = reservers.erase(it);
+    }
+    isNext = it != reservers.end();
   }
   return reservers.size();
 }

@@ -76,12 +76,6 @@ class ScnObjModel;
 
 namespace gf {
 
-// Inferred helper: ik component of the object; original name unknown.
-static GfComIK *unknown001(GF_OBJ_HANDLE *handle) {
-  GfObj *obj = GfObjUtil::getObj(handle);
-  return obj != nullptr ? obj->getComponent<GfComIK>() : nullptr;
-}
-
 void GfObjUtil::addDebugName(GF_OBJ_HANDLE *handle) {}
 
 void GfObjUtil::addGfObj(GF_OBJ_HANDLE *handle, GfObj *obj) {
@@ -236,7 +230,7 @@ void GfObjUtil::setEnableAllIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) {
 }
 
 void GfObjUtil::setEnableBlowRotateIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) {
-  GfComIK *ik = unknown001(handle);
+  GfComIK *ik = unknown196<GfComIK>(handle);
   if (ik != nullptr) {
     fw::BlowRotateIkSolver *solver = mm::mtl::dynamicCast<fw::BlowRotateIkSolver>(ik->m_ikResolver.unknown10[unknown002_1]);
     if (solver != nullptr) {
@@ -250,7 +244,7 @@ void GfObjUtil::setEnableBlowRotateIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 
 }
 
 void GfObjUtil::setEnableBodyIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) {
-  GfComIK *ik = unknown001(handle);
+  GfComIK *ik = unknown196<GfComIK>(handle);
   if (ik != nullptr) {
     fw::RotateIkSolver *rotate = mm::mtl::dynamicCast<fw::RotateIkSolver>(ik->m_ikResolver.unknown10[unknown002_0]);
     if (rotate != nullptr) {
@@ -272,7 +266,7 @@ void GfObjUtil::setEnableBodyIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) 
 }
 
 void GfObjUtil::setEnableLookIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) {
-  GfComIK *ik = unknown001(handle);
+  GfComIK *ik = unknown196<GfComIK>(handle);
   if (ik != nullptr) {
     fw::LookIkSolver *look = mm::mtl::dynamicCast<fw::LookIkSolver>(ik->m_ikResolver.unknown10[unknown002_3]);
     if (look != nullptr) {
@@ -302,7 +296,7 @@ void GfObjUtil::setEnableLookIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) 
 }
 
 void GfObjUtil::setEnableFootIK(GF_OBJ_HANDLE *handle, bool isEnable) {
-  GfComIK *ik = unknown001(handle);
+  GfComIK *ik = unknown196<GfComIK>(handle);
   if (ik != nullptr) {
     fw::PlacementGroundSolver *placement = mm::mtl::dynamicCast<fw::PlacementGroundSolver>(ik->m_ikResolver.unknown10[unknown002_2]);
     if (placement != nullptr) {
@@ -323,7 +317,7 @@ void GfObjUtil::setEnableFootIK(GF_OBJ_HANDLE *handle, bool isEnable) {
 }
 
 void GfObjUtil::setEnableSPCIK(GF_OBJ_HANDLE *handle, bool isEnable) {
-  GfComIK *ik = unknown001(handle);
+  GfComIK *ik = unknown196<GfComIK>(handle);
   if (ik != nullptr) {
     fw::SphericalCoordinatesIkSolver *solver = mm::mtl::dynamicCast<fw::SphericalCoordinatesIkSolver>(ik->m_ikResolver.unknown10[unknown002_8]);
     if (solver != nullptr) {
@@ -333,7 +327,7 @@ void GfObjUtil::setEnableSPCIK(GF_OBJ_HANDLE *handle, bool isEnable) {
 }
 
 void GfObjUtil::setBlowRotate(GF_OBJ_HANDLE *handle, const mm::Quat &rotation) {
-  GfComIK *ik = unknown001(handle);
+  GfComIK *ik = unknown196<GfComIK>(handle);
   if (ik != nullptr) {
     fw::BlowRotateIkSolver *solver = mm::mtl::dynamicCast<fw::BlowRotateIkSolver>(ik->m_ikResolver.unknown10[unknown002_1]);
     if (solver != nullptr) {
@@ -408,7 +402,7 @@ const mm::Quat &GfObjUtil::getBlowRotate(GF_OBJ_HANDLE *handle) {
 }
 
 void GfObjUtil::setEnableEyeIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) {
-  GfComIK *ik = unknown001(handle);
+  GfComIK *ik = unknown196<GfComIK>(handle);
   if (ik != nullptr) {
     u32 type = getEyeIKType(handle);
     if (isEnable) {
@@ -448,7 +442,7 @@ void GfObjUtil::setEnableEyeIK(GF_OBJ_HANDLE *handle, bool isEnable, f32 time) {
 }
 
 void GfObjUtil::setMoveEyeIK(GF_OBJ_HANDLE *handle, f32 moveX, f32 moveY) {
-  GfComIK *ik = unknown001(handle);
+  GfComIK *ik = unknown196<GfComIK>(handle);
   if (ik != nullptr) {
     u32 type = getEyeIKType(handle);
     u32 control;

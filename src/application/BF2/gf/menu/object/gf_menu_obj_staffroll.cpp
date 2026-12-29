@@ -141,9 +141,6 @@ void GfMenuObjStaffroll::MainListener::reciveEvent(const ui::EventData &event, u
   }
 }
 
-// Inferred role: the height of a row once a column of the given font size is added; original name unknown.
-static int unknown003(int height, int size) { return height < size ? mm::max(size, 24) : height; }
-
 void GfMenuObjStaffroll::update() {
   if (unknown28 == nullptr) {
     return;
@@ -180,7 +177,7 @@ void GfMenuObjStaffroll::update() {
           if (!row.unknown04) {
             height = 0;
             for (int i = 0; i < 3; i++) {
-              height = unknown003(height, row.unknown10[i].unknown04);
+              height = height < row.unknown10[i].unknown04 ? mm::max(row.unknown10[i].unknown04, 24) : height;
             }
           } else {
             height = static_cast<u32>(row.unknown00) > 10 ? 24 : 8;

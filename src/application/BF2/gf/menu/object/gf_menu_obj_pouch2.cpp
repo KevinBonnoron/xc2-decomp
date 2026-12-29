@@ -633,9 +633,6 @@ bool GfMenuObjPouch2::seqFavClose() {
   return true;
 }
 
-// Inferred role: plays the cursor sound when the selection moved from a valid previous index; original name unknown.
-static void unknown009(u32 index, u32 previous) { unknown186(previous, index); }
-
 void GfMenuObjPouch2::SlotListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjPouch2->unknown18);
   ui::UIObjectAcc acc(handle);
@@ -699,7 +696,7 @@ void GfMenuObjPouch2::SlotListener::reciveEvent(const ui::EventData &event, u32 
       ui::UIObjectAcc cursor(acc.searchChild("IMG_slotcursor"));
       cursor.setImageIndex(pouch.unknown04 != 0);
     }
-    unknown009(index, previous);
+    unknown186(previous, index);
     break;
   }
   case 8:
@@ -822,7 +819,7 @@ void GfMenuObjPouch2::ItemListListener::reciveEvent(const ui::EventData &event, 
     u32 item = m_menuObjPouch2->unknown40->getContents(index).unknown04;
     refreshItemList(acc, m_menuObjPouch2->unknown40, m_menuObjPouch2->unknown48, item);
     unknown195(owner.searchChild("LAY_chr_fevinfo"), 0x103, item, 0);
-    unknown009(index, previous);
+    unknown186(previous, index);
     break;
   }
   case 8:

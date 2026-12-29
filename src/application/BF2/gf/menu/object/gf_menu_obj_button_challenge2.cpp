@@ -714,8 +714,11 @@ bool GfMenuObjButtonChallenge2::seqResultWait() {
   return true;
 }
 
-// Inferred role: starts a ring interpolation over one range; original name unknown.
-static inline void unknown006(ui::UICtrlSimple<1> &ctrl, const ui::UICtrlSimple<1>::Range (&ranges)[1], f32 duration) {
+// Inferred role: shrinks a ring from its full size; original name unknown.
+static inline void unknown007(ui::UICtrlSimple<1> &ctrl, f32 duration, f32 to) {
+  ui::UICtrlSimple<1>::Range ranges[1];
+  ranges[0].from = 1.0f;
+  ranges[0].to = to;
   ctrl.time = 0.0f;
   ctrl.duration = duration;
   ctrl.speedFactor = 1.0f;
@@ -723,14 +726,6 @@ static inline void unknown006(ui::UICtrlSimple<1> &ctrl, const ui::UICtrlSimple<
   ctrl.ranges[0] = ranges[0];
   ctrl.values[0] = ranges[0].from;
   ctrl.loop = false;
-}
-
-// Inferred role: shrinks a ring from its full size; original name unknown.
-static inline void unknown007(ui::UICtrlSimple<1> &ctrl, f32 duration, f32 to) {
-  ui::UICtrlSimple<1>::Range ranges[1];
-  ranges[0].from = 1.0f;
-  ranges[0].to = to;
-  unknown006(ctrl, ranges, duration);
 }
 
 bool GfMenuObjButtonChallenge2::seqMovePush() {

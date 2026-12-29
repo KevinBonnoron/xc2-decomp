@@ -359,9 +359,6 @@ void GfMenuObjHanaPartsMake::makeCategoryItemList(GfMenuIDList *idList, GfMenuIt
   }
 }
 
-// Inferred helper with three users; original name unknown. Plays the cursor sound when the selection moves from a previous entry.
-static void unknown004(int current, int previous) { unknown186(previous, current); }
-
 // Ruling 8 (P4): the prologue of the PartsList, ItemList and NumSelect listeners (the owner and handle accessors, the dropped getReferenceBladeID(0), then the switch on the event) is written out in
 // each of them. A file-local struct that builds both accessors and makes that call in its constructor, used through references named owner and acc, gives NO MATCH in all three (ItemList: 272-byte
 // frame against the game's 256 with an extra pair of saved registers; PartsList 416, ItemList 671 and NumSelect 607 game instructions).
@@ -398,7 +395,7 @@ void GfMenuObjHanaPartsMake::PartsListListener::reciveEvent(const ui::EventData 
       u32 type = m_menuObjHanaPartsMake->m_menuIDList->getContents(m_menuObjHanaPartsMake->m_menuIDList->getIndex(false)).unknown00;
       refreshItemList(owner, m_menuObjHanaPartsMake->m_menuItemList, m_menuObjHanaPartsMake->unknown48, type, m_menuObjHanaPartsMake->unknown70);
       GfMenuObjHanaCustom::refreshItemInfo(owner, m_menuObjHanaPartsMake->m_menuItemList, type, 1);
-      unknown004(current, previous);
+      unknown186(previous, current);
       u16 table;
       if (m_menuObjHanaPartsMake->unknown70 == 0) {
         table = GfMenuHanaAdapter::getMakeSortTableId(type);
@@ -512,7 +509,7 @@ void GfMenuObjHanaPartsMake::ItemListListener::reciveEvent(const ui::EventData &
       u32 type = m_menuObjHanaPartsMake->m_menuIDList->getContents(m_menuObjHanaPartsMake->m_menuIDList->getIndex(false)).unknown00;
       refreshItemList(acc, m_menuObjHanaPartsMake->m_menuItemList, m_menuObjHanaPartsMake->unknown48, type, m_menuObjHanaPartsMake->unknown70);
       GfMenuObjHanaCustom::refreshItemInfo(acc, m_menuObjHanaPartsMake->m_menuItemList, type, 1);
-      unknown004(current, previous);
+      unknown186(previous, current);
     }
     break;
   }
@@ -668,7 +665,7 @@ void GfMenuObjHanaPartsMake::NumSelectListener::reciveEvent(const ui::EventData 
     ItemProperty property;
     GfItemUtil::getProperty(property, parts, 0);
     m_menuObjHanaPartsMake->unknown68->unknown0c = (m_menuObjHanaPartsMake->unknown70 == 0 ? property.unknown68 : property.unknown6c) * count;
-    unknown004(count, previous);
+    unknown186(previous, count);
     break;
   }
   case 8:

@@ -240,20 +240,13 @@ void unknown042(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurre
 void unknown043(mm::mtl::FixedVector<u16, 64> &enhances, u32 blade, bool isCurrent);
 void unknown045(mm::mtl::FixedVector<u16, 64> &enhances, const mm::mtl::FixedVector<u16, 64> &list);
 
-// Inferred role: adds a blade to the list unless it is already in it; original name unknown.
-void unknown007(mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> &blades, u16 blade) {
-  if (mm::mtl::find(blades.begin(), blades.end(), blade) == blades.end()) {
-    blades.push_back(blade);
-  }
-}
-
 // Inferred role: releases the driver arts of a driver for the weapon types it can use with the blades (all the party blades when no blade is given); original name unknown.
 void unknown006(u32 driver, u32 blade, bool isNew) {
   mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> blades;
   if (blade == 0) {
     GfDataBlade::getListParty(blades, true, true);
   }
-  unknown007(blades, blade);
+  blades.unknown002(blade);
 
   GfBdatBtl *bdatBattle = GfBdatBtl::get();
   u32 artsStart = bdatBattle->getArtsDrStart();

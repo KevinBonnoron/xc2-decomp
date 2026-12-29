@@ -211,4 +211,10 @@ public:
   }
 };
 
+// Inferred role: component of the object behind a handle, nullptr without the object; original name unknown.
+template <typename T> T *unknown196(GF_OBJ_HANDLE *handle) {
+  GfObj *obj = GfObjUtil::getObj(handle);
+  return obj != nullptr ? obj->getComponent<T>() : nullptr;
+}
+
 } // namespace gf

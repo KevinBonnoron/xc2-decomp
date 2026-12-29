@@ -103,12 +103,6 @@ const char *const unknown016[4][2] = {{"bc_00_000", "bc_10_000"}, {"bc_01_000", 
 // Inferred role: sound effect of each booster; original name unknown.
 const char *const unknown017[4] = {"se_fld_allmap_707", "se_fld_allmap_708", "se_fld_allmap_709", "se_fld_allmap_710"};
 
-// Inferred role: sets the weapon type of a driver in the model view; original name unknown.
-static void unknown006(GfMenuModelView *view, u32 driver, int weaponType) { view->setObjectCommandValue(view->findGfObj(unknown003, driver), "V_weaponselect", weaponType); }
-
-// Inferred role: starts the blade arts animation of a driver in the model view; original name unknown.
-static void unknown007(GfMenuModelView *view, u32 driver) { view->sendObjectCommand(view->findGfObj(unknown003, driver), "C_bladearts_01"); }
-
 // Inferred role: gets a crystal object of the model view; original name unknown.
 static GF_OBJ_HANDLE *unknown011(GfMenuModelView *view, u32 index) { return view->findGfObj(unknown009, view->getMapObjID(index)); }
 
@@ -148,13 +142,6 @@ static void unknown018(GfMenuObjBladeCreate *menu, u32 page, ui::UIObjectListene
   if (listener != nullptr) {
     listener->release();
   }
-}
-
-// Inferred role: creates the select object list of a page of the creation screen; original name unknown.
-static ui::UISelectObjList *unknown026() {
-  ui::UISelectObjList::CreateParam createParam;
-  createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
-  return ui::UISelectObjList::create(createParam);
 }
 
 // Inferred role: sets up the name of an item row of a select page of the creation screen and links its layer; original name unknown.
@@ -391,7 +378,7 @@ void GfMenuObjBladeCreate::initialize() {
     {
       ui::UIObjectAcc crystalSelect(getPageObject(unknown18, 1, false));
       mm::mtl::FixStr<32> name;
-      unknown1150 = unknown026();
+      unknown1150 = unknown185();
       unknown1150->pickupObject(crystalSelect.unknown10, "LAY_core_select_base@%02d", 1);
       ui::UICtrlCursorSelect::CursorSetting setting;
       setting.setType(0);
@@ -413,7 +400,7 @@ void GfMenuObjBladeCreate::initialize() {
     {
       ui::UIObjectAcc boosterSelect(getPageObject(unknown18, 2, false));
       mm::mtl::FixStr<32> name;
-      unknown1160 = unknown026();
+      unknown1160 = unknown185();
       unknown1160->pickupObject(boosterSelect.unknown10, "LAY_bst_select_base@%02d", 1);
       {
         ui::UICtrlCursorSelect::CursorSetting setting;
@@ -1199,8 +1186,10 @@ bool GfMenuObjBladeCreate::seqResultAppearBlade() {
   GfMenuModelView::CtrlParam param(m_pageContext.m_menuModelView->findGfObj(4, blade), 0.5f, false);
   param.setMovePosX(-1.0f, 1.0f);
   m_pageContext.m_menuModelView->startObjectCtrl(param);
-  unknown006(m_pageContext.m_menuModelView, driver, GfDataBlade::getBladeWpnType(blade));
-  unknown007(m_pageContext.m_menuModelView, driver);
+  GfMenuModelView *view = m_pageContext.m_menuModelView;
+  int weaponType = GfDataBlade::getBladeWpnType(blade);
+  view->setObjectCommandValue(view->findGfObj(unknown003, driver), "V_weaponselect", weaponType);
+  m_pageContext.m_menuModelView->sendObjectCommand(m_pageContext.m_menuModelView->findGfObj(unknown003, driver), "C_bladearts_01");
   return true;
 }
 

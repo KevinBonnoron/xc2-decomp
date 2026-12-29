@@ -41,18 +41,12 @@ void CharaEffectPlayer::destroy() {
   unknown08 = 0;
 }
 
-// Inferred role: model component of the object behind a handle, null when there is no object; original name unknown.
-static gf::GfComModel *unknown001(gf::GF_OBJ_HANDLE *handle) {
-  gf::GfObj *obj = gf::GfObjUtil::getObj(handle);
-  return obj != nullptr ? obj->getComponent<gf::GfComModel>() : nullptr;
-}
-
 void CharaEffectPlayer::stopAfterImage() {
   if (unknown10 == gf::unknown020 || !(unknown08 & FLAG_UNKNOWN_3)) {
     return;
   }
 
-  gf::GfComModel *model = unknown001(unknown10);
+  gf::GfComModel *model = gf::unknown196<gf::GfComModel>(unknown10);
   if (model != nullptr) {
     ml::ScnObjAccResMdlInfo info(model->unknown18->getInterface());
     info.releaseAfterImage();
@@ -83,7 +77,7 @@ void CharaEffectPlayer::stopVolumeFade(VF_TYPE type) {
 
   u32 fadeFlag = type == VF_TYPE_UNKNOWN_1 ? FLAG_UNKNOWN_1 : FLAG_UNKNOWN_0;
   if (unknown08 & fadeFlag) {
-    gf::GfComModel *model = unknown001(unknown10);
+    gf::GfComModel *model = gf::unknown196<gf::GfComModel>(unknown10);
     if (model != nullptr) {
       ml::ScnObjAccVolumeFade fade(model->unknown18->getInterface());
       fade.setRatio(0.0f, unknown70[type]);
@@ -217,7 +211,7 @@ void CharaEffectPlayer::playAfterImage(int id, int count, f32 interval, f32 alph
     params.unknown00 = interval;
     params.unknown04 = alpha;
     params.unknown08 = life;
-    gf::GfComModel *model = unknown001(unknown10);
+    gf::GfComModel *model = gf::unknown196<gf::GfComModel>(unknown10);
     if (model != nullptr) {
       ml::ScnObjAccResMdlInfo info(model->unknown18->getInterface());
       info.createAfterImage(params);

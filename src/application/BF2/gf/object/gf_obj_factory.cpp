@@ -3453,18 +3453,6 @@ static void unknown033(GF_OBJ_HANDLE *handle) {
   GfObjUtil::createVolumeFade(handle);
 }
 
-// Inferred role: binds the model of a map object; original name unknown.
-static void unknown036(GF_OBJ_HANDLE *handle, GfObj *obj) {
-  if (obj->getComponent<GfComModel>() == nullptr) {
-    obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
-  }
-  GfObjUtil::getAssetHandle(handle);
-  GfObjUtil::getObjSetup<GfObjSetupMap>(handle);
-  if (obj->getComponent<GfComModel>() != nullptr) {
-    unknown021(handle, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_FFFFFFFF, nullptr, 1.0f, false);
-  }
-}
-
 // Inferred role: binds the model of a map object without its own model; original name unknown.
 static void unknown037(GF_OBJ_HANDLE *handle, GfObj *obj) {
   if (obj->getComponent<GfComModel>() == nullptr) {
@@ -4577,7 +4565,14 @@ void GfObjFactory::createComponent(GF_OBJ_HANDLE *handle) {
     bool hasModel = mm::mtl::dynamicCast<GfObjSetupMap>(GfObjManager::getObjInfo(handle)->unknown30)->unknown74;
     GfObj *obj = GfObjUtil::getObj(handle);
     if (hasModel) {
-      unknown036(handle, obj);
+      if (obj->getComponent<GfComModel>() == nullptr) {
+        obj->registComponentLocal(GfComModel::COMPONENT_INDEX, fw::ComponentObject::unknown001<GfComModel>());
+      }
+      GfObjUtil::getAssetHandle(handle);
+      GfObjUtil::getObjSetup<GfObjSetupMap>(handle);
+      if (obj->getComponent<GfComModel>() != nullptr) {
+        unknown021(handle, FILE_IDX_UNKNOWN_0, FILE_IDX_UNKNOWN_FFFFFFFF, nullptr, 1.0f, false);
+      }
     } else {
       unknown037(handle, obj);
     }

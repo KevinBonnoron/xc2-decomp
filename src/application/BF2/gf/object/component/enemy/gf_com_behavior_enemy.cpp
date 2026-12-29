@@ -88,12 +88,6 @@
 namespace gf {
 struct GF_OBJ_HANDLE;
 
-// Inferred helper: the enemy instances embedded in the gimmick; original name unknown.
-static const gmk::GmkEnemyInsts &unknown002(const gmk::GmkEnemy &gmk) { return gmk.m_gmkEnemyInsts; }
-
-// Inferred helper: the enemy instances embedded in the gimmick; original name unknown.
-static const gmk::GmkEnemyInsts &unknown002(const gmk::GmkRoutedEnemy &gmk) { return gmk.m_gmkEnemyInsts; }
-
 namespace enemy {
 
 // Named as the game's global symbols gf::enemy::ASM_CB_NAME_FIELD_ENEMY and gf::enemy::ASM_CB_NAME_BATTLE_ENEMY.
@@ -681,11 +675,11 @@ void GfComBehaviorEnemy::updateInvincible() {
               isInvincible = true;
               isTargetable = true;
             } else {
-              isInvincible = unknown002(*static_cast<gmk::GmkEnemy *>(gmkInst)).m_bdatInfo.isInvincibleCondMatched();
+              isInvincible = gmk::unknown011(*static_cast<gmk::GmkEnemy *>(gmkInst)).m_bdatInfo.isInvincibleCondMatched();
               isTargetable = !isInvincible;
             }
           } else if (type == gmk::GmkRoutedEnemy::GMK_TYPE) {
-            isInvincible = unknown002(*static_cast<gmk::GmkRoutedEnemy *>(gmkInst)).m_bdatInfo.isInvincibleCondMatched();
+            isInvincible = gmk::unknown011(*static_cast<gmk::GmkRoutedEnemy *>(gmkInst)).m_bdatInfo.isInvincibleCondMatched();
             isTargetable = !isInvincible;
           } else {
             isTargetable = true;
@@ -1099,7 +1093,7 @@ void GfComBehaviorEnemy::updateField(const fw::UpdateInfo &info) {
 template <typename T> void GfComBehaviorEnemy::reqChangeBattleToOtherMember() const {
   gmk::AGmkBase *gmkInst = getBindedGmkInst();
   if (gmkInst != nullptr && gmkInst->getGmkType() == T::GMK_TYPE) {
-    const gmk::GmkEnemyInsts &insts = unknown002(*static_cast<T *>(gmkInst));
+    const gmk::GmkEnemyInsts &insts = gmk::unknown011(*static_cast<T *>(gmkInst));
     GF_OBJ_HANDLE *handle = static_cast<GfObj *>(unknown08)->unknownf8;
     u32 num = insts.m_popInfo.getGobInstNum();
     for (u32 i = 0; i < num; i++) {
@@ -1131,7 +1125,7 @@ template <typename T> bool GfComBehaviorEnemy::isOtherMemberBattle() const {
     return false;
   }
 
-  const gmk::GmkEnemyInsts &insts = unknown002(*static_cast<T *>(gmkInst));
+  const gmk::GmkEnemyInsts &insts = gmk::unknown011(*static_cast<T *>(gmkInst));
   GF_OBJ_HANDLE *handle = static_cast<GfObj *>(unknown08)->unknownf8;
   u32 num = insts.m_popInfo.getGobInstNum();
   for (u32 i = 0; i < num; i++) {
@@ -1159,7 +1153,7 @@ template <typename T> bool GfComBehaviorEnemy::isOtherMemberHome() const {
   if (m_behaviorEnemyField.unknown37 != 0) {
     gmk::AGmkBase *gmkInst = getBindedGmkInst();
     if (gmkInst != nullptr && gmkInst->getGmkType() == T::GMK_TYPE) {
-      const gmk::GmkEnemyInsts &insts = unknown002(*static_cast<T *>(gmkInst));
+      const gmk::GmkEnemyInsts &insts = gmk::unknown011(*static_cast<T *>(gmkInst));
       GF_OBJ_HANDLE *handle = static_cast<GfObj *>(unknown08)->unknownf8;
       u32 num = insts.m_popInfo.getGobInstNum();
       for (u32 i = 0; i < num; i++) {

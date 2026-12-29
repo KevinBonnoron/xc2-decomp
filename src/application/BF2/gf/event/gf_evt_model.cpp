@@ -36,16 +36,6 @@ namespace gf {
 
 namespace {
 
-// Inferred role: finds a component of an object; original name unknown.
-template <typename T> T *unknown001(GF_OBJ_HANDLE *handle) {
-  GfObj *obj = GfObjUtil::getObj(handle);
-  if (obj == nullptr) {
-    return nullptr;
-  }
-
-  return obj->getComponent<T>();
-}
-
 // Inferred role: finds the pack animation component of a weapon handle of an object; original name unknown.
 GfComPackAnim *unknown002(GF_OBJ_HANDLE *owner, u32 index) {
   GfWeapon *weapon = GfMountManager::getGfWeapon(owner, GFATTACH_UNKNOWN_0);
@@ -53,7 +43,7 @@ GfComPackAnim *unknown002(GF_OBJ_HANDLE *owner, u32 index) {
     return nullptr;
   }
 
-  return unknown001<GfComPackAnim>(weapon->getCurrentHandles()[index]);
+  return unknown196<GfComPackAnim>(weapon->getCurrentHandles()[index]);
 }
 
 // Inferred role: sets the animation state of an object; original name unknown.
@@ -755,14 +745,14 @@ void GfEvtModelBlade::setWeaponFieldState() {
 }
 
 void GfEvtModelWeapon::playAnimCS(GF_OBJ_HANDLE *handle, const char *name) {
-  GfComPackAnim *anim = unknown001<GfComPackAnim>(handle);
+  GfComPackAnim *anim = unknown196<GfComPackAnim>(handle);
   if (anim != nullptr) {
     anim->play(name);
   }
 }
 
 bool GfEvtModelWeapon::isPlayEndAnimCS(GF_OBJ_HANDLE *handle) {
-  GfComPackAnim *anim = unknown001<GfComPackAnim>(handle);
+  GfComPackAnim *anim = unknown196<GfComPackAnim>(handle);
   if (anim != nullptr && !anim->isPlayEnd()) {
     return false;
   }
@@ -771,14 +761,14 @@ bool GfEvtModelWeapon::isPlayEndAnimCS(GF_OBJ_HANDLE *handle) {
 }
 
 void GfEvtModelWeapon::setAnimSpeedCS(GF_OBJ_HANDLE *handle, f32 speed) {
-  GfComPackAnim *anim = unknown001<GfComPackAnim>(handle);
+  GfComPackAnim *anim = unknown196<GfComPackAnim>(handle);
   if (anim != nullptr) {
     anim->setSpeed(speed);
   }
 }
 
 void GfEvtModelWeapon::playAnimData(void *data) {
-  GfComPackAnim *anim = unknown001<GfComPackAnim>(m_GF_OBJ_HANDLE);
+  GfComPackAnim *anim = unknown196<GfComPackAnim>(m_GF_OBJ_HANDLE);
   if (anim != nullptr) {
     anim->play(data);
   }
@@ -790,14 +780,14 @@ void GfEvtModelWeapon::setScale(f32 scale) {
 }
 
 void GfEvtModelWeapon::playAnimCS(const char *name) {
-  GfComPackAnim *anim = unknown001<GfComPackAnim>(m_GF_OBJ_HANDLE);
+  GfComPackAnim *anim = unknown196<GfComPackAnim>(m_GF_OBJ_HANDLE);
   if (anim != nullptr) {
     anim->play(name);
   }
 }
 
 bool GfEvtModelWeapon::isPlayEndAnimCS() {
-  GfComPackAnim *anim = unknown001<GfComPackAnim>(m_GF_OBJ_HANDLE);
+  GfComPackAnim *anim = unknown196<GfComPackAnim>(m_GF_OBJ_HANDLE);
   if (anim != nullptr && !anim->isPlayEnd()) {
     return false;
   }
@@ -806,7 +796,7 @@ bool GfEvtModelWeapon::isPlayEndAnimCS() {
 }
 
 void GfEvtModelWeapon::setAnimSpeedCS(f32 speed) {
-  GfComPackAnim *anim = unknown001<GfComPackAnim>(m_GF_OBJ_HANDLE);
+  GfComPackAnim *anim = unknown196<GfComPackAnim>(m_GF_OBJ_HANDLE);
   if (anim != nullptr) {
     anim->setSpeed(speed);
   }

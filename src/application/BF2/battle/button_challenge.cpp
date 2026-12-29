@@ -12,6 +12,7 @@
 #include "gf/menu/object/gf_menu_obj_button_challenge2.h"
 #include "gf/object/gf_obj_handle.h"
 #include "mm_mtl/fixed_vector.h"
+#include "mm_mtl/reference_object.h"
 
 namespace gf {
 struct GF_OBJ_HANDLE;
@@ -21,18 +22,11 @@ namespace btl {
 
 constexpr int CHALLENGE_SEQUENCE = 223;
 
-static void unknown001(gf::GfMenuCallContext *&context) { // Inferred role: releaseContext; original function name unknown.
-  if (context != nullptr) {
-    context->release();
-    context = nullptr;
-  }
-}
-
 ButtonChallenge::ButtonChallenge() : unknown08(nullptr), unknown10(nullptr), unknown28(1), unknown2c(0), unknown30(0), unknown34(0), unknown35(false), unknown36(true), unknown37(false) {}
 
 ButtonChallenge::~ButtonChallenge() {
-  unknown001(unknown08);
-  unknown001(unknown10);
+  mm::mtl::safeRelease(unknown08);
+  mm::mtl::safeRelease(unknown10);
 }
 
 void ButtonChallenge::OpenButtonChallenge(int id, int challenge) {
@@ -78,7 +72,7 @@ int ButtonChallenge::Start(const BUTTON_CHALLENGE_PARAM &param) {
 void ButtonChallenge::CancelProc() {
   gf::GfMenuCallContext *closing = unknown08;
   if (closing != nullptr) {
-    unknown001(unknown10);
+    mm::mtl::safeRelease(unknown10);
     unknown08 = nullptr;
     unknown10 = closing;
     gf::GfMenuObjButtonChallenge2::close(closing);
@@ -109,7 +103,7 @@ void ButtonChallenge::ProgressSeparately() {
 
 void ButtonChallenge::Update(const fw::UpdateInfo &updateInfo) {
   if (unknown10 != nullptr && unknown10->isTerm()) {
-    unknown001(unknown10);
+    mm::mtl::safeRelease(unknown10);
   }
 
   gf::GfMenuCallContext *context = unknown08;
@@ -162,7 +156,7 @@ void ButtonChallenge::Update(const fw::UpdateInfo &updateInfo) {
         ResultProc(-1);
         unknown35 = false;
       }
-      unknown001(unknown08);
+      mm::mtl::safeRelease(unknown08);
       unknown18 = BUTTON_CHALLENGE_PARAM();
       unknown2c = 0;
       FinalizeExProc();
