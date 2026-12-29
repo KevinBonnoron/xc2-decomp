@@ -14,6 +14,7 @@
 #include "event/cs_snd_manager.h"
 #include "event/debug_manager.h"
 #include "event/effect_manager.h"
+#include "event/effect_util.h"
 #include "event/env_manager.h"
 #include "event/extend.h"
 #include "event/fade_ctrl.h"
@@ -965,8 +966,7 @@ void SeqManager::init() {
         mm::mtl::Singleton<TextManager>::getPtr()->setReplaceMode(true, voice);
       }
     }
-    mm::mtl::Singleton<DebugManager>::getPtr()->playMessage(
-        "blade=%d attr=%d\"%s\" voice=\"%s\"", blade, attr, reinterpret_cast<const char *>(Bdat::getValCheck(Bdat::getFP("EVT_attrtype"), "name", attr, 7)), voice != nullptr ? voice : "");
+    mm::mtl::Singleton<DebugManager>::getPtr()->playMessage("blade=%d attr=%d\"%s\" voice=\"%s\"", blade, attr, EffectUtil::getAttrName(attr), voice != nullptr ? voice : "");
   }
   if (m_seqInfo.unknown54 < 2) {
     mm::mtl::Singleton<CharaManager>::getPtr()->setAutoTalkMode(true);

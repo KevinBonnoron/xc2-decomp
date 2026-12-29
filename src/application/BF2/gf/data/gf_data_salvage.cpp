@@ -2,8 +2,6 @@
 
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
-#include "gf/data/gf_data_game.h"
-#include "gf/data/gf_data_manager.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_party.h"
 #include "gf/data/gf_object_type.h"
@@ -31,7 +29,7 @@ static bool hasSalvageSkill(const SDataBlade &dataBlade) {
 bool GfDataSalvage::getSalvageSkillBlade(mm::mtl::FixedVector<u16, 422> &blades) {
   blades.clear();
   for (u32 member = 0; member < MEMBER_UNKNOWN_5; member++) {
-    DataParamAcc dataParamAcc(OBJECT_TYPE_PC, GfDataManager::getDataGame()->m_sDataParty.m_partyMember[member].m_driver, static_cast<GimmickType>(0));
+    DataParamAcc dataParamAcc(OBJECT_TYPE_PC, GfDataParty::getDriver(member), static_cast<GimmickType>(0));
     if (dataParamAcc.isValid() && dataParamAcc.isValid() && dataParamAcc.getObjType() == OBJECT_TYPE_PC) {
       int setBladeNum = GfDataDriver::getMaxSetBladeNum(dataParamAcc.getBdatId());
       for (int slot = 0; slot < setBladeNum; slot++) {

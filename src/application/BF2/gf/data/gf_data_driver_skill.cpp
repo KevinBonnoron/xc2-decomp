@@ -209,7 +209,7 @@ u32 GfDataDriverSkill::getNextSkillPoint(u32 driver, u32 row, bool isHidden) {
     return 0;
   }
 
-  u32 level = getSkillLevel(GfDataDriver::getSDataDriver(driver), row, isHidden);
+  u32 level = getSkillLevel(driver, row, isHidden);
   if (level >= SKILL_UNKNOWN_3) {
     return 0;
   }

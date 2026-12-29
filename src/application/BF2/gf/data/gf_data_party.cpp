@@ -49,7 +49,7 @@ int GfDataParty::getDriverPartyID(u32 driver) {
 }
 
 bool GfDataParty::setDriver(u32 member, u32 driver) {
-  unknown123 &partyMember = GfDataManager::getDataGame()->m_sDataParty.m_partyMember[member];
+  unknown123 &partyMember = getPartyMember(member);
   u16 previousDriver = partyMember.m_driver;
   partyMember.m_driver = driver;
   partyMember.m_hierarchyDriver = 0;
@@ -100,7 +100,7 @@ bool GfDataParty::isEmptyDriver() {
 }
 
 bool GfDataParty::isExistBlade(u32 member, u32 blade) {
-  unknown123 &partyMember = GfDataManager::getDataGame()->m_sDataParty.m_partyMember[member];
+  unknown123 &partyMember = getPartyMember(member);
   if (partyMember.m_driver == 0) {
     return false;
   }

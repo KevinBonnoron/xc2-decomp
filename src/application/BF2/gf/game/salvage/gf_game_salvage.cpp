@@ -126,7 +126,7 @@ void GfGameSalvage::update(const fw::UpdateInfo &info) {
 
 void GfGameSalvage::startSalvage(GF_OBJ_HANDLE *handle) {
   get()->m_GF_OBJ_HANDLE = handle;
-  if (GfGameManager::getState() == GF_STATE_UNKNOWN_11 && !GfGameManager::isBattle() && get()->m_fsm.getState()->m_state == STATE_UNKNOWN_0) {
+  if (GfGameManager::getState() == GF_STATE_UNKNOWN_11 && !GfGameManager::isBattle() && isStateWait()) {
     get()->m_fsm.setState(STATE_UNKNOWN_1);
   }
 }

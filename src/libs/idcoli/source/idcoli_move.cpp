@@ -590,7 +590,7 @@ bool IDColiMove::moveDataColi() {
       const u16 *list = reinterpret_cast<const u16 *>(binary + info->unknown28.unknown00);
       for (int j = 0; j < info->unknown28.unknown04; j++) {
         const unknown008 *prim = &object->unknown1e8[list[j]];
-        IDColiPrimitive::s_CallBasePos[prim->unknownb0](unknown170, unknown180, unknown1ea, unknown1b8, unknown1bc, prim);
+        callBasePos(unknown170, unknown180, unknown1ea, unknown1b8, unknown1bc, prim, prim->unknownb0);
         unknown170 += work;
         setupBaseColiParam();
         const mm::Vec3 position = unknown150;

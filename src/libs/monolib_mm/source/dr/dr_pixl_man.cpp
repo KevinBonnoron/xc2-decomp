@@ -30,8 +30,6 @@
 #include "dr/dr_pixl_tile_parm.h"
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
-#include "dr/dr_shd_lgt_global_ibl.h"
-#include "dr/dr_shd_lgt_man.h"
 #include "dr/dr_shd_man.h"
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_ctl_shader.h"
@@ -512,11 +510,7 @@ void DrPixlMan::occRenderBegin(bool isFirst) {
     unknown7f0->unknown1b0->setRenderTarget();
   }
   DrPixlOccQuery *occQuery = m_drPixlOccQuery;
-  DrAPGxType::beginOccQuery();
-  occQuery->m_drShdDataList->bindShdBoxVertex();
-  occQuery->unknown28 = 0;
-  occQuery->m_drShdDataObj->setupShader(0u);
-  occQuery->unknown24 = occQuery->m_drShdDataObj->unknown001()->getUniformBlockOfs("U_POST");
+  occQuery->begin();
 }
 
 void DrPixlMan::setShadowDirRenderTarget(int index) { m_drPixlShadowCacheMan->m_SHCACHE_WORK_TBL[index].m_cGLibDepthTarget.setRenderTarget(); }
@@ -2023,8 +2017,7 @@ void DrPixlMan::fastDeferredRender() {
     debugGBuffRender();
   }
   unknown7f0->m_drPixlPostMan->renderDeferredFast();
-  DrShdLgtMan *shdLgtMan = unknown7f0->m_drPixlDeferred->m_drMan->m_drShdMan->m_drShdLgtMan;
-  shdLgtMan->m_drShdLgtGlobalIBL->render(shdLgtMan);
+  unknown7f0->m_drPixlDeferred->globalIBLRender();
   unknown7f0->m_drPixlDeferred->shadowTexRender(unknown860);
   unknown7f0->m_drPixlPostMan->renderDeferredTemporal();
   if (unknown7f0->m_drPixlPostMan->m_drPixlPostObjTSSAO != nullptr) {

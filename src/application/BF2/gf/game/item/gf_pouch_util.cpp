@@ -95,7 +95,7 @@ void GfPouchUtil::setTimeUpForDebug(u32 driver, u32 slot) {
 }
 
 void GfPouchUtil::execOpen(u32 driver) {
-  if (GfItemBox::get()->countItem(ITEM_UNKNOWN_25305) != 0) {
+  if (isExistOpenItem()) {
     SDataPouch pouch = GfDataDriver::getPouchData(driver, 0);
     u32 slot = 0;
     if (pouch._06 != 0) {

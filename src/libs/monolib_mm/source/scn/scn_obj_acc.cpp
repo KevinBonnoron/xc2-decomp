@@ -432,9 +432,9 @@ bool ScnObjAccResAvatar::isAvatarEyeTex() const {
 
 bool ScnObjAccResAvatar::isAvatarMapMode() const { return m_drMdl->m_avatarMapColor != nullptr; }
 
-void ScnObjAccResAvatar::setAvatarCharColor(int index, const mm::Col4 &color) { *reinterpret_cast<mm::Col4 *>(static_cast<f32 *>(m_avatar->unknown40->m_mapping) + index * 4) = color; }
+void ScnObjAccResAvatar::setAvatarCharColor(int index, const mm::Col4 &color) { *reinterpret_cast<mm::Col4 *>(getAvatarCharColor(index)) = color; }
 
-void ScnObjAccResAvatar::setAvatarDollColor(int index, const mm::Col4 &color) { *reinterpret_cast<mm::Col4 *>(static_cast<f32 *>(m_avatar->unknown48->m_mapping) + index * 4) = color; }
+void ScnObjAccResAvatar::setAvatarDollColor(int index, const mm::Col4 &color) { *reinterpret_cast<mm::Col4 *>(getAvatarDollColor(index)) = color; }
 
 void ScnObjAccResAvatar::setAvatarDollMat(bool isEnable) { m_avatar->m_avatarDollMat = isEnable; }
 

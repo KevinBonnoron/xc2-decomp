@@ -42,7 +42,7 @@ bool GfDataBladeArts::getCaption(u8 *&bdat, u32 &textId, u32 arts) {
 u32 GfDataBladeArts::getEnhance(u32 arts, u32 level) { return GfBdatBtl::get()->getArtsBlEnhance(arts, level - 1); }
 
 bool GfDataBladeArts::getEnhanceCaption(u8 *&bdat, u32 &textId, u32 arts, u32 level) {
-  u32 enhance = GfBdatBtl::get()->getArtsBlEnhance(arts, level - 1);
+  u32 enhance = getEnhance(arts, level);
   if (enhance == 0) {
     return false;
   }

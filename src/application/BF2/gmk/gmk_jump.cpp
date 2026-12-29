@@ -9,7 +9,6 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
-#include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_setup.h"
@@ -246,10 +245,7 @@ void GmkJump::onGobEvent(gf::IGfObjListener::OBJEVT event, gf::GF_OBJ_HANDLE *ha
 
 void GmkJump::validateDisp() const {
   bool isDisp = unknown79 && debugIsDispGmkType(getGmkType());
-  gf::GfObjAcc acc(unknown58);
-  if (acc.isValid()) {
-    acc.setDisp(gf::OBJDISP_UNKNOWN_3, isDisp);
-  }
+  setEventDisp(unknown58, isDisp);
   if (unknown70 != 0) {
     fw::EffectManager::get()->setDisp(unknown70, isDisp);
   }

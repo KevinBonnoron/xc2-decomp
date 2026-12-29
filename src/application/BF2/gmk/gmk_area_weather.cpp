@@ -1,9 +1,7 @@
 #include "gmk/gmk_area_weather.h"
-#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 
-#include "framework/coli/coli_object.h"
+#include "gmk/gmk_list_impl.h" // IWYU pragma: keep
 #include "gmk/gmk_set.h"
-#include "mm_mtl/reference_object.h"
 
 namespace gmk {
 
@@ -27,13 +25,7 @@ void GmkAreaWeather::createGmkPhantom() {
 }
 
 void GmkAreaWeather::dispose() {
-  if (m_gmkPhantom.unknown78 != nullptr) {
-    m_gmkPhantom.unknown78->setColiUserData(nullptr);
-    m_gmkPhantom.unknown78->setListener(nullptr);
-  }
-  m_gmkPhantom.unknown83 = false;
-  mm::mtl::safeRelease(m_gmkPhantom.unknown78);
-  m_gmkPhantom.unknown70 = nullptr;
+  m_gmkPhantom.dispose();
   AGmkBase::dispose();
 }
 

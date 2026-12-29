@@ -908,11 +908,7 @@ void DrMdoShdSetShadow::shwShd_Fw(int index, const MdsMatInfoHeader *header, int
   if (decAType != 1) {
     setOneTexShaderSet(header->unknown62, shw->unknown08[0]);
   }
-  unknown009 *flagWaves = m_drMdoSetup->unknown30->unknown140;
-  if (flagWaves != nullptr) {
-    u16 waveIndex = flagWaves->unknown00[flagWaveIndex];
-    (*flagWaves->unknown18)[waveIndex].setUniformBlock(shw->unknown08[4]);
-  }
+  DrMdoShdSet::setFlagWaveUniform(flagWaveIndex, shw->unknown08[4]);
   m_drMdoSetup->unknown17a = uniformIndex;
 }
 

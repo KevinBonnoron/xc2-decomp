@@ -720,7 +720,7 @@ bool GfGameManager::isGmkTutorialOK() {
       }
       break;
     case 0:
-      if (GfGameScene::get() != nullptr && GfGameScene::get()->isControlFree()) {
+      if (isControlFree()) {
         result = GfGameState::getStateReserve() == GF_STATE_UNKNOWN_3 || GfGameState::getStateReserve() == GF_STATE_UNKNOWN_18;
       }
       break;
@@ -1177,7 +1177,7 @@ void GfGameManager::callbackBladeActivateForGimmick() {
 }
 
 bool GfGameManager::isEnableOpenMainMenuSequence() {
-  if (GfGameScene::get() == nullptr || GfGameScene::get()->unknown1c9) {
+  if (isStartGame()) {
     return false;
   }
 

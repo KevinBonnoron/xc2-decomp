@@ -400,7 +400,7 @@ int CharacterParameter::GetClass() const {
 }
 
 f32 CharacterParameter::GetHPRate() const {
-  int hp = gf::GfGameUtil::getNowHp(unknown08, unknown5a7Data.unknown5a7_0, unknown18);
+  int hp = GetHP();
   int maxHp = GetMaxHP();
   if (hp <= 0 || maxHp <= 0) {
     return 0.0f;

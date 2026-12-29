@@ -521,7 +521,7 @@ GF_OBJ_HANDLE *GfGameParty::getHandleBladeByBdatID(u32 blade) {
 GfWeapon *GfGameParty::getHandleWeapon(u32 partyId, int slot) { return GfMountManager::getGfWeapon(getHandleBlade(partyId, getBladeSetId(partyId, slot)), GFATTACH_UNKNOWN_0); }
 
 void GfGameParty::destroyHandleWeapon(u32 partyId, int slot) {
-  GfWeapon *weapon = GfMountManager::getGfWeapon(getHandleBlade(partyId, getBladeSetId(partyId, slot)), GFATTACH_UNKNOWN_0);
+  GfWeapon *weapon = getHandleWeapon(partyId, slot);
   if (weapon == nullptr) {
     return;
   }

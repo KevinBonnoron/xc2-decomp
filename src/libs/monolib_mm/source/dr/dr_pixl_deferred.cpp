@@ -16,8 +16,6 @@
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_man.h"
-#include "dr/dr_pixl_post_obj_histgram.h"
-#include "dr/dr_pixl_post_obj_tone_map.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
@@ -559,12 +557,7 @@ void DrPixlDeferred::lastDeferredRender() {
   lgtCalcRender();
   m_drPixlMan->endGBuffTexture();
   DrPixlPostMan *postMan = m_drPixlMan->unknown7f0->m_drPixlPostMan;
-  if (postMan->m_drPixlPostObjToneMap != nullptr) {
-    postMan->m_drPixlPostObjToneMap->fastRender();
-  }
-  if (postMan->m_drPixlPostObjHistgram != nullptr) {
-    postMan->m_drPixlPostObjHistgram->render();
-  }
+  postMan->renderDeferredLast();
   DrAPGxType::setupBlend(0);
   m_drPixlMan->setMainViewPort();
   m_drPixlMan->resetRenderTarget();

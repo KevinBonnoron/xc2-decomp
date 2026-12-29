@@ -25,7 +25,7 @@ bool GfDataBladeSkill::getName(u8 *&bdat, u32 &textId, u32 skill) {
 u32 GfDataBladeSkill::getEnhance(u32 skill, u32 level) { return GfBdatBtl::get()->getBTL_Skill_BlEnhance(skill, level - 1); }
 
 bool GfDataBladeSkill::getEnhanceCaption(u8 *&bdat, u32 &textId, u32 skill, u32 level) {
-  u32 enhance = GfBdatBtl::get()->getBTL_Skill_BlEnhance(skill, level - 1);
+  u32 enhance = getEnhance(skill, level);
   if (enhance == 0) {
     return false;
   }
