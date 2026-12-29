@@ -26,11 +26,16 @@ public:
   struct ELEMENTAL_DATA {
     ELEMENTAL_DATA() : unknown00(0.0f), unknown04(0.0f), unknown08(0.0f), unknown0c(0) {
       unknownb4 = 0;
-      unknownb8 = -1;
+      unknownb8 = 0xff;
       unknownb9 = 0;
       unknownba = ELEMENTAL_STAGE_UNKNOWN_3;
       unknownbb = 0;
       unknown10 = 0;
+      unknown014();
+    }
+
+    // Inferred role: clears the attack ids and their recorded damage; original name unknown.
+    void unknown014() {
       __builtin_memset(unknown14, 0, sizeof(unknown14));
       __builtin_memset(unknown64, 0, sizeof(unknown64));
     }
@@ -43,18 +48,32 @@ public:
     u32 unknown14[ELEMENTAL_ATTACK_COUNT]; // Inferred role: attack ids; original member name unknown.
     u32 unknown64[ELEMENTAL_ATTACK_COUNT]; // Inferred role: damages; original member name unknown.
     u32 unknownb4;                         // Inferred role: total damage; original member name unknown.
-    s8 unknownb8;                          // Inferred role: burst character; original member name unknown.
+    u8 unknownb8;                          // Inferred role: burst character, 0xff for none; original member name unknown.
     u8 unknownb9;                          // Inferred role: combo id; original member name unknown.
     u8 unknownba;                          // Inferred role: stage; original member name unknown.
     u8 unknownbb;                          // Inferred role: attribute; original member name unknown.
   };
 
+  // Inferred role: one hit of the finisher; original type name unknown. UpdateElement (0x710006f4e4) writes DDf, DmgRt and ReAct at offsets 0, 2 and 3 with stride 4.
+  struct unknown012 {
+    u16 unknown00;  // Inferred role: frame of the finisher effect; original member name unknown.
+    u8 unknown02;   // Inferred role: share of the damage; original member name unknown.
+    bool unknown03; // Inferred role: the hit causes the reaction; original member name unknown.
+  };
+
   struct ELEMENTAL_COMBO_DATA {
     ELEMENTAL_COMBO_DATA() { unknown002(); }
 
+    // Inferred role: marks a character which took part; original name unknown.
+    void unknown013(int id) {
+      int index = id >> 3;
+      int bit = id & 7;
+      unknown7a[index] |= 1 << bit;
+    }
+
     // Inferred role: clears the combo; original name unknown.
     void unknown002() {
-      unknown00 = 0.0f;
+      unknown00 = 0;
       unknown04 = 0;
       unknown08 = 0;
       unknown0c = 0.0f;
@@ -67,42 +86,48 @@ public:
       unknown28 = 0.0f;
       unknown2c = 0.0f;
       unknown70 = 0;
+      unknown72 = 0;
       unknown74 = 2000;
       unknown76 = 0;
       unknown77 = 0;
       unknown78 = 0xff;
-      unknown79 = 0;
-      unknown88_0 = false;
+      unknown79_0 = 0;
+      unknown79_4 = 0;
       unknown86 = 0;
+      unknown87 = 0;
+      unknown88_0 = false;
       unknown88_1 = false;
       for (int i = 0; i < 12; i++) {
         unknown7a[i] = 0;
       }
     }
 
-    f32 unknown00; // Role and original member name unknown.
-    u32 unknown04; // Inferred role: damage base against enemies; original member name unknown.
-    u32 unknown08; // Inferred role: damage added by each hit character; original member name unknown.
-    f32 unknown0c; // Inferred role: rest time max; original member name unknown.
-    f32 unknown10; // Inferred role: rest time; original member name unknown.
-    f32 unknown14; // Inferred role: suspend ratio; original member name unknown.
-    f32 unknown18; // Role and original member name unknown.
-    f32 unknown1c; // Inferred role: damage rate of the finisher; original member name unknown.
-    f32 unknown20; // Inferred role: damage over time rate; original member name unknown.
-    f32 unknown24; // Inferred role: damage bonus rate; original member name unknown.
-    f32 unknown28; // Role and original member name unknown.
-    f32 unknown2c; // Role and original member name unknown.
-    u8 _30[0x70 - 0x30];
-    u32 unknown70;      // Role and original member name unknown.
-    u16 unknown74;      // Inferred role: rest time speed; original member name unknown.
-    u8 unknown76;       // Inferred role: combo id; original member name unknown.
-    u8 unknown77;       // Inferred role: rim bloom id; original member name unknown.
-    u8 unknown78;       // Inferred role: character id, 0xff for none; original member name unknown.
-    u8 unknown79;       // Role and original member name unknown.
-    u8 unknown7a[12];   // Inferred role: bit of each character which took part; original member name unknown.
-    u16 unknown86;      // Role and original member name unknown.
-    u8 unknown88_0 : 1; // Inferred role: suspend; original member name unknown.
-    u8 unknown88_1 : 1; // Role and original member name unknown.
+    u32 unknown00;            // Inferred role: effect identifier of the finisher; original member name unknown.
+    u32 unknown04;            // Inferred role: damage base against enemies; original member name unknown.
+    u32 unknown08;            // Inferred role: damage added by each hit character; original member name unknown.
+    f32 unknown0c;            // Inferred role: rest time max; original member name unknown.
+    f32 unknown10;            // Inferred role: rest time; original member name unknown.
+    f32 unknown14;            // Inferred role: suspend ratio; original member name unknown.
+    f32 unknown18;            // Role and original member name unknown.
+    f32 unknown1c;            // Inferred role: damage rate of the finisher; original member name unknown.
+    f32 unknown20;            // Inferred role: damage over time rate; original member name unknown.
+    f32 unknown24;            // Inferred role: damage bonus rate; original member name unknown.
+    f32 unknown28;            // Role and original member name unknown.
+    f32 unknown2c;            // Role and original member name unknown.
+    unknown012 unknown30[16]; // Inferred role: hits of the finisher; original member name unknown.
+    u16 unknown70;            // Inferred role: interval of the damage over time; original member name unknown.
+    u16 unknown72;            // Inferred role: total of the damage shares; original member name unknown.
+    u16 unknown74;            // Inferred role: rest time speed; original member name unknown.
+    u8 unknown76;             // Inferred role: combo id; original member name unknown.
+    u8 unknown77;             // Inferred role: rim bloom id; original member name unknown.
+    u8 unknown78;             // Inferred role: character id, 0xff for none; original member name unknown.
+    u8 unknown79_0 : 4;       // Inferred role: reaction of the hits; original member name unknown.
+    u8 unknown79_4 : 4;       // Inferred role: reaction level of the hits; original member name unknown.
+    u8 unknown7a[12];         // Inferred role: bit of each character which took part; original member name unknown.
+    u8 unknown86;             // Inferred role: number of hits; original member name unknown.
+    u8 unknown87;             // Inferred role: next hit; original member name unknown.
+    u8 unknown88_0 : 1;       // Inferred role: suspend; original member name unknown.
+    u8 unknown88_1 : 1;       // Role and original member name unknown.
     u8 : 6;
     u8 _89[0x8c - 0x89];
   };
@@ -182,7 +207,13 @@ public:
 };
 
 static_assert(sizeof(ElementalComboManager::ELEMENTAL_DATA) == 0xbc, "");
+static_assert(sizeof(ElementalComboManager::unknown012) == 4, "");
+static_assert(offsetof(ElementalComboManager::unknown012, unknown02) == 2, "");
+static_assert(offsetof(ElementalComboManager::unknown012, unknown03) == 3, "");
 static_assert(sizeof(ElementalComboManager::ELEMENTAL_COMBO_DATA) == 0x8c, "");
+static_assert(offsetof(ElementalComboManager::ELEMENTAL_COMBO_DATA, unknown30) == 0x30, "");
+static_assert(offsetof(ElementalComboManager::ELEMENTAL_COMBO_DATA, unknown72) == 0x72, "");
+static_assert(offsetof(ElementalComboManager::ELEMENTAL_COMBO_DATA, unknown86) == 0x86, "");
 static_assert(sizeof(ElementalComboManager::BALL_DATA) == 0x40, "");
 static_assert(offsetof(ElementalComboManager, unknown08) == 0x8, "");
 static_assert(offsetof(ElementalComboManager, unknown1c) == 0x1c, "");

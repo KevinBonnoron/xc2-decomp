@@ -10,6 +10,7 @@
 #include "battle/character/character_parameter_battle.h"
 #include "battle/data_manager_battle.h"
 #include "battle/misc_battle.h"
+#include "battle/talk_manager_battle.h"
 #include "battle/ui_manager_battle.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
@@ -22,6 +23,7 @@
 #include "mm_math/mm_mat33.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_plane.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 
 namespace btl {
@@ -112,9 +114,7 @@ void ElementalComboManager::Rub(const ElementalComboManager &other, f32 rate) {
         combo.unknown20 = static_cast<u32>(static_cast<u16>(Bdat::getValCheck(bdat, "Dot", id, 2))) * 0.01f;
       }
       __builtin_memset(combo.unknown7a, 0, sizeof(combo.unknown7a));
-      int index = unknown10 >> 3;
-      int bit = unknown10 & 7;
-      combo.unknown7a[index] |= 1 << bit;
+      combo.unknown013(unknown10);
       combo.unknown88_0 = false;
     }
   }
@@ -246,6 +246,268 @@ void ElementalComboManager::Update(f32 time) {
   }
 }
 
+// Inferred role: whether this combo receives the slow effect; original name unknown.
+static bool unknown015(BattleGlobal *global, gf::GF_OBJ_HANDLE *handle) { return global->unknown5af0.unknown5af0 == handle; }
+
+void ElementalComboManager::UpdateElement(ELEMENTAL_DATA &element, f32 time) {
+  bool isStop = ChainAttackManager::get()->IsStopTime();
+  if (element.unknown10 != 0 && !fw::EffectManager::get()->isExist(element.unknown10)) {
+    element.unknown10 = 0;
+  }
+  if (isStop) {
+    time = 0.0f;
+  }
+  if (unknownaa5 != 0) {
+    if (element.unknown00 <= 0.0f) {
+      return;
+    }
+  } else {
+    element.unknown04 = 1.0f;
+  }
+
+  int state = element.unknown0c;
+  if (state < 4) {
+    for (int i = 0; i < ELEMENTAL_ATTACK_COUNT; i++) {
+      if (element.unknown14[i] != 0) {
+        int damage = BattleGlobal::get()->GetAttackDamage(element.unknown14[i]);
+        if (damage >= 0) {
+          if (static_cast<u32>(damage) > element.unknown64[i]) {
+            element.unknown64[i] = damage;
+          }
+        } else {
+          element.unknownb4 += element.unknown64[i];
+          element.unknown14[i] = 0;
+          element.unknown64[i] = 0;
+        }
+      }
+    }
+  }
+
+  switch (state) {
+  case 0:
+    if (element.unknown04 < 1.0f) {
+      break;
+    }
+    state = 1;
+    // fallthrough
+  case 1:
+    if (element.unknown04 < 1.0f) {
+      state = 0;
+    }
+    break;
+  case ELEMENTAL_STATE_BURST: {
+    bool isSlow = unknown015(BattleGlobal::get(), unknown08);
+    if (isSlow) {
+      BattleGlobal::get()->RegisterElementalComboSlow();
+      TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_4, 3, 0);
+    }
+    fw::EffectManager *effectManager = fw::EffectManager::get();
+    if (element.unknown10 != 0) {
+      effectManager->dead(element.unknown10);
+      element.unknown10 = 0;
+    }
+    mm::mtl::FixStr<32> name;
+    name.format("cmn_098_%03d", element.unknownba);
+    element.unknown10 = effectManager->create(name.c_str(), nullptr, true);
+    if (element.unknown10 != 0) {
+      BattleCharacter *owner = CharacterManager::get()->GetCharacterConst(unknown10);
+      effectManager->setParam(element.unknown10, owner->unknown10, mm::Vec3::unit);
+      if (isSlow) {
+        BattleGlobal::get()->RegisterElementalComboInvalidSlowEffect(0, element.unknown10, nullptr);
+      }
+    }
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+    if (character != nullptr) {
+      character->PlaySE(BTL_SE_HIT, element.unknownba + 76, nullptr, isSlow);
+    }
+    BtlSystemBalanceAccess *balance = BtlSystemBalanceAccess::get();
+    element.unknown08 = balance->unknown4f[element.unknownba - 1];
+    state = ELEMENTAL_STATE_DIRECTING;
+    break;
+  }
+  case ELEMENTAL_STATE_DIRECTING: {
+    element.unknown08 -= unknown015(BattleGlobal::get(), unknown08) ? 1.0f : time;
+    if (element.unknown08 > 0.0f) {
+      break;
+    }
+    element.unknown08 = 0.0f;
+
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+    u32 effect = 0;
+    if (character != nullptr) {
+      effect = character->CreateElementalComboEffect(element.unknownb9);
+    }
+    int stage = element.unknownba;
+    int id = element.unknownb9;
+    unknownaa4_0 = stage;
+    ELEMENTAL_COMBO_DATA &combo = unknown6b8[stage - 1];
+    combo.unknown002();
+    combo.unknown00 = effect;
+    BattleCharacter *burst = nullptr;
+    if (element.unknownb8 != 0xff) {
+      burst = CharacterManager::get()->GetCharacterConst(element.unknownb8);
+    }
+
+    u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_ELEMENTAL_COMBO);
+    u32 damage = element.unknownb4;
+    for (int i = 0; i < ELEMENTAL_ATTACK_COUNT; i++) {
+      if (element.unknown14[i] != 0) {
+        damage += element.unknown64[i];
+      }
+    }
+    combo.unknown04 = damage;
+    if (!unknownaaf_0) {
+      u32 dot = 0;
+      for (int i = 0; i < stage - 1; i++) {
+        ELEMENTAL_COMBO_DATA &previous = unknown6b8[i];
+        if (previous.unknown76 != 0) {
+          if (previous.unknown70 != 0) {
+            f32 interval = previous.unknown70;
+            f32 rest = previous.unknown10;
+            f32 ratio = mm::min(powf(rest, 1.035f), rest * 1.6f) / interval;
+            dot += static_cast<u32>(previous.unknown04 * previous.unknown20 * ratio);
+          }
+          previous.unknown002();
+        }
+      }
+      combo.unknown08 = dot;
+    }
+    if (unknownaaf_0) {
+      combo.unknown1c = Bdat::unknown008(bdat, "DDEn", id) * 0.01f;
+      combo.unknown20 = Bdat::unknown008(bdat, "DotEn", id) * 0.01f;
+    } else {
+      combo.unknown1c = static_cast<u32>(static_cast<u16>(Bdat::getValCheck(bdat, "DD", id, 2))) * 0.01f;
+      combo.unknown20 = static_cast<u32>(static_cast<u16>(Bdat::getValCheck(bdat, "Dot", id, 2))) * 0.01f;
+    }
+
+    int frameMax = 0;
+    int total = 0;
+    int count = 0;
+    {
+      mm::mtl::FixStr<32> name;
+      for (int i = 0; i < static_cast<int>(sizeof(combo.unknown30) / sizeof(combo.unknown30[0])); ++i) {
+        u16 frame = static_cast<u16>(Bdat::getValCheck(bdat, name.format("DDf%d", i + 1).c_str(), id, 2));
+        if (i > 0 && !frame) {
+          break;
+        }
+        unknown012 &hit = combo.unknown30[i];
+        hit.unknown00 = frame;
+        frameMax = frameMax > frame ? frameMax : frame;
+        u32 share = static_cast<u8>(Bdat::getValCheck(bdat, name.format("DmgRt%d", i + 1).c_str(), id, 1));
+        share = share > 1 ? share : 1;
+        hit.unknown02 = share;
+        total += share;
+        bool isReaction = static_cast<u8>(Bdat::getValCheck(bdat, name.format("ReAct%d", i + 1).c_str(), id, 1));
+        hit.unknown03 = isReaction;
+        ++count;
+      }
+    }
+    combo.unknown72 = total < 1 ? 1 : total;
+    combo.unknown86 = count;
+    combo.unknown87 = 0;
+    combo.unknown24 = 1.0f;
+    if (burst != nullptr) {
+      combo.unknown24 += burst->SatisfyEnhanceCondition(38, 0, 0.0f, nullptr, true);
+    }
+    combo.unknown70 = Bdat::getValCheck(bdat, "Interval", id, 2);
+    combo.unknown28 = 0.0f;
+    combo.unknown76 = id;
+    combo.unknown77 = element.unknownbb;
+    combo.unknown78 = element.unknownb8;
+    combo.unknown79_0 = Bdat::getValCheck(bdat, "Reaction", id, 1);
+    combo.unknown79_4 = Bdat::getValCheck(bdat, "ReactionLv", id, 1);
+
+    if (character != nullptr) {
+      mm::Vec3 position = character->unknown10;
+      u32 range = static_cast<u8>(Bdat::getValCheck(bdat, "Range", id, 1));
+      combo.unknown013(unknown10);
+      if (range != 0) {
+        mm::mtl::FixedVector<u8, 90> characters;
+        Utility::GetCharacterList(
+            characters, unknown08, Utility::CHECK_CHR_NUM_MODE_FRIEND, Utility::CHARACTER_LIST_ALIVE | Utility::CHARACTER_LIST_EXCLUDE_BLADE | Utility::CHARACTER_LIST_EXCLUDE_SELF);
+        for (u8 targetId : characters) {
+          BattleCharacter *target = CharacterManager::get()->GetCharacterConst(targetId);
+          const CharacterParameter *parameter = target->GetCharacterParameter(true);
+          mm::Vec3 node;
+          if (!Misc::GetNodePosition(target->unknown118, target->unknownc30.c_str(), node)) {
+            node = target->unknown10;
+            if (parameter != nullptr) {
+              node.y += parameter->unknown38;
+            }
+          }
+          f32 radius = 3.0f;
+          if (parameter != nullptr) {
+            radius = parameter->unknown2c * 0.66f;
+          }
+          f32 limit = range + radius;
+          if (Misc::CalcLength(position, node) <= limit) {
+            combo.unknown013(targetId);
+          }
+        }
+      }
+    }
+
+    f32 restTime;
+    if (element.unknownba == ELEMENTAL_COMBO_COUNT) {
+      restTime = mm::max<f32>(frameMax + 10, 60.0f);
+    } else {
+      restTime = static_cast<u16>(Bdat::getValCheck(bdat, "BaseTime", id, 2));
+    }
+    combo.unknown0c = restTime;
+    combo.unknown10 = restTime;
+    if (burst != nullptr) {
+      burst->FluctuateKizuna(9, 1.0f);
+    }
+    if (character != nullptr) {
+      character->FluctuateKizuna(20, 1.0f);
+    }
+    if (burst != nullptr) {
+      burst->AchieveCondition(6, 0);
+      if (element.unknownba == ELEMENTAL_COMBO_COUNT) {
+        burst->AchieveCondition(7, 0);
+      }
+      if (element.unknownba == ELEMENTAL_COMBO_COUNT) {
+        burst->FluctuatePartyGauge(2);
+      }
+      burst->ResetRequestPermit();
+    }
+    CharacterParameter *parameter = character != nullptr ? character->GetCharacterParameter(true) : nullptr;
+    if (parameter != nullptr) {
+      if (!unknownaaf_0 && !ChainAttackManager::get()->IsProc(true)) {
+        if (element.unknownba == ELEMENTAL_COMBO_COUNT || (burst != nullptr && burst->CheckRandFriendEnhanceRate(370))) {
+          int attribute = element.unknownbb;
+          if (parameter->IsEnemyParameter()) {
+            parameter->unknown59e |= 1 << attribute;
+          }
+        }
+      }
+      parameter->SetElementalComboID(id, combo.unknown78);
+    }
+    TalkManager::get()->NotifyTrigger(unknown10, static_cast<TalkManager::TRIGGER>(7), unknownaa4_0, 0);
+    unknownaa6 = 0;
+    unknown18 = 0.2f;
+    // fallthrough
+  }
+  case 4: {
+    // As in ResetElement, but the game saves and restores the attribute before clearing the attacks (0x710006ffe8). A shared reset gives 732/730 instructions here or 44/43 in ResetElement.
+    u8 attribute = element.unknownbb;
+    element.unknownb4 = 0;
+    element.unknown00 = 0.0f;
+    element.unknown04 = 0.0f;
+    element.unknown08 = 0.0f;
+    element.unknown0c = 0;
+    element.unknownb8 = 0xff;
+    element.unknownb9 = 0;
+    element.unknownba = ELEMENTAL_STAGE_UNKNOWN_3;
+    element.unknownbb = attribute;
+    element.unknown014();
+    state = 0;
+    break;
+  }
+  }
+  element.unknown0c = state;
+}
+
 void ElementalComboManager::ElementalEffectProc() {
   int kind = unknownaa0.unknown00_28;
   if (kind == 0 || BattleGlobal::get()->IsPause(-1)) {
@@ -285,10 +547,7 @@ void ElementalComboManager::ElementalComboDamage(ELEMENTAL_COMBO_DATA &combo, f3
   u32 base;
   if (unknownaaf_0) {
     BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
-    if (character == nullptr) {
-      return;
-    }
-    const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+    const CharacterParameter *parameter = character != nullptr ? character->GetCharacterParameterConst(true) : nullptr;
     if (parameter == nullptr) {
       return;
     }
@@ -332,7 +591,7 @@ void ElementalComboManager::ElementalComboDamage(ELEMENTAL_COMBO_DATA &combo, f3
           data.unknown00 = source;
           target->NotifyDirectDamage(data);
           if (isReaction) {
-            target->SetReaction(combo.unknown79 & 0xf, combo.unknown79 >> 4, nullptr, true, nullptr, nullptr);
+            target->SetReaction(combo.unknown79_0, combo.unknown79_4, nullptr, true, nullptr, nullptr);
           }
         } else {
           bits &= ~(1 << j);
@@ -736,7 +995,7 @@ void ElementalComboManager::Burst(int character, int attribute, u32 attack, bool
   element.unknownb9 = combo;
   u8 stage = BattleGlobal::get()->GetElementalComboStage(combo);
   element.unknown0c = ELEMENTAL_STATE_BURST;
-  element.unknownb8 = character < 0 ? -1 : character;
+  element.unknownb8 = character < 0 ? 0xff : character;
   element.unknownba = stage;
   unknownaa6 = element.unknownb9;
 }
@@ -787,11 +1046,10 @@ void ElementalComboManager::ResetElement(int attribute) {
     element.unknown04 = 0.0f;
     element.unknown08 = 0.0f;
     element.unknown0c = 0;
-    element.unknownb8 = -1;
+    element.unknownb8 = 0xff;
     element.unknownb9 = 0;
     element.unknownba = ELEMENTAL_STAGE_UNKNOWN_3;
-    __builtin_memset(element.unknown14, 0, sizeof(element.unknown14));
-    __builtin_memset(element.unknown64, 0, sizeof(element.unknown64));
+    element.unknown014();
     element.unknownbb = i;
   }
   unknown18 = 0.0f;

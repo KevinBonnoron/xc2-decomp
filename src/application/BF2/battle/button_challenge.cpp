@@ -1,16 +1,22 @@
 #include "battle/button_challenge.h"
 
 #include "battle/battle_global.h"
+#include "battle/btl_system_balance_access.h"
 #include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
+#include "battle/character/character_parameter_battle.h"
 #include "battle/misc_battle.h"
 #include "battle/sp_attack_manager.h"
+#include "battle/talk_manager_battle.h"
 #include "battle/utility_battle.h"
+#include "fw/fw_pad.h"
 #include "fw/fw_update_info.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/object/gf_menu_obj_button_challenge2.h"
 #include "gf/object/gf_obj_handle.h"
+#include "ml/dev_pad.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/reference_object.h"
 
@@ -99,6 +105,180 @@ void ButtonChallenge::ProgressSeparately() {
   if (unknown08 != nullptr) {
     gf::GfMenuObjButtonChallenge2::resume(unknown08);
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+// existence only the match proves; rename if a sibling build gives a symbol.
+// ResultProc (0x7100017450): a direct result comparison and a local perfect flag fold the increment path to true.
+// Returning the flag or passing the result by value also changes the counter or recast branches.
+static inline void playResultVibration(const int &result, bool &resetStreak) {
+  if (result >= 1 && result <= 3) {
+    // Inferred role: vibration by challenge result; original name unknown.
+    static const u32 unknown001[] = {1, 1, 5};
+    fw::PadManager::playVibration(ml::PadVibrationInfo(unknown001[result - 1]));
+    resetStreak = result != 3;
+  } else {
+    resetStreak = true;
+  }
+}
+
+void ButtonChallenge::ResultProc(int result) {
+  if (unknown36) {
+    return;
+  }
+
+  bool resetStreak;
+  playResultVibration(result, resetStreak);
+  if (resetStreak) {
+    unknown34 = 0;
+  } else if (unknown34 != 0xff) {
+    ++unknown34;
+  }
+
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown18.unknown0c);
+  if (character->IsBlade()) {
+    character = CharacterManager::get()->GetCharacterConst(character->GetCharacterParameterConst(true)->unknown10);
+  }
+
+  u8 grade = 0;
+  switch (unknown18.unknown03_4) {
+  case TYPE_DRIVER: {
+    const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+    if (parameter != nullptr) {
+      BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown18.unknown08);
+      if (target != nullptr && !target->IsDead(0)) {
+        int attack = -1;
+        switch (unknown18.unknown06_0) {
+        case 1:
+          attack = parameter->GetSTR();
+          break;
+        case 2:
+          attack = parameter->GetEtherPower();
+          break;
+        }
+        if (attack >= 0) {
+          f32 weapon = character->GetWeaponAttack(unknown18.unknown04_0 != 0, false);
+          f32 rate = -1.0f;
+          switch (result) {
+          case 1:
+            rate = BtlSystemBalanceAccess::get()->unknown5c * 0.01f;
+            break;
+          case 2:
+            rate = BtlSystemBalanceAccess::get()->unknown5d * 0.01f;
+            break;
+          case 3:
+            rate = BtlSystemBalanceAccess::get()->unknown5e * 0.01f;
+            break;
+          }
+          if (rate >= 0.0f) {
+            u32 damage = (attack + weapon) * rate;
+            BattleCharacter::DIRECT_DAMAGE_DATA data;
+            data.unknown10 = 0;
+            const u32 amount = mm::max(1u, damage);
+            data.unknown11 = false;
+            data.unknown12 = false;
+            data.unknown00 = character;
+            data.unknown0c = amount;
+            switch (result) {
+            case 2:
+              data.unknown08 = 16;
+              break;
+            case 3:
+              data.unknown08 = 17;
+              break;
+            default:
+              data.unknown08 = 18;
+              break;
+            }
+            target->NotifyDirectDamage(data);
+          }
+        }
+      }
+    }
+
+    gf::GF_OBJ_HANDLE *bladeHandle = character->GetCharacterParameterConst(true)->unknown10;
+    BattleCharacter *blade = CharacterManager::get()->GetCharacterConst(bladeHandle);
+    if (blade != nullptr) {
+      if (result >= 1 && result <= 3) {
+        blade->AddBladeArtsRecast(result + 9, 0.0f);
+      }
+    }
+    if (result >= 1 && result <= 3) {
+      character->FluctuateKizuna(result + 10, 1.0f);
+    }
+
+    switch (result) {
+    case 1:
+      grade = 1;
+      break;
+    case 2:
+      grade = 2;
+      break;
+    case 3: {
+      f32 rate = character->GetFriendEnhanceRate(185, false);
+      if (rate > 0.0f) {
+        character->AddPartyGauge(rate);
+      }
+      grade = 3;
+      break;
+    }
+    }
+    break;
+  }
+  case TYPE_BLADE:
+    switch (result) {
+    case -1:
+      ChainAttackManager::get()->TurnButtonChllengeResultProc(ChainAttackManager::TURN_BTN_RESULT_TYPE_UNKNOWN_1);
+      break;
+    case 1:
+      grade = 1;
+      break;
+    case 2:
+      grade = 2;
+      break;
+    case 3:
+      ChainAttackManager::get()->TurnButtonChllengeResultProc(ChainAttackManager::TURN_BTN_RESULT_TYPE_UNKNOWN_0);
+      grade = 3;
+      break;
+    }
+    break;
+  case TYPE_ENEMY:
+    if (result >= 1 && result <= 3) {
+      unknown37 = true;
+    } else {
+      unknown37 = false;
+    }
+    // fallthrough
+  default:
+    if (result == 1) {
+      grade = 1;
+    } else if (result == 3) {
+      grade = 3;
+    } else if (result == 2) {
+      grade = 2;
+    }
+    break;
+  }
+
+  int voice = 0;
+  switch (grade) {
+  case 1:
+    voice = 1;
+    break;
+  case 2:
+    voice = 2;
+    break;
+  case 3:
+    voice = unknown34 < 3 ? 3 : unknown34 < 6 ? 4 : unknown34 < 10 ? 5 : 6;
+    break;
+  }
+  if (voice != 0) {
+    TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_2, voice, 0);
+  }
+  if (!resetStreak) {
+    character->AchieveCondition(9, 0);
+  }
+  unknown36 = true;
 }
 
 void ButtonChallenge::Update(const fw::UpdateInfo &updateInfo) {
