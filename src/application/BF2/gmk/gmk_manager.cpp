@@ -14,6 +14,7 @@
 #include "fw/fw_bdat_manager.h"
 #include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
+#include "gf/asset/gf_asset_multi_bind.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
@@ -27,6 +28,7 @@
 #include "gf/field/gf_field_weather.h"
 #include "gf/field/gf_mob_slot_manager.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/game/quest/gf_quest_id.h"
@@ -106,6 +108,7 @@
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/array.h"
+#include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_list.h"
@@ -792,6 +795,43 @@ static bool unknown005(gf::GF_OBJ_HANDLE *handle) {
   }
   return isValidView(handle);
 }
+
+// isValidView (0x71005e40f4): testing the flag after the manager block in the caller, with either a guarded return or ||, gives 120 instructions instead of 118.
+// A helper for just the list walk gives 117 (eor instead of mvn + and). Including the asset check keeps tbz w25 at 0x71005e4268.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+static bool isMultiBindReady(gf::GF_OBJ_HANDLE *handle) {
+  gf::GfObjAcc acc(handle);
+  u32 uniqId = acc.getMultiBindUniqId();
+  if (uniqId == 0) {
+    return true;
+  }
+  const gf::GfObjManager *manager = gf::GfObjManager::get();
+  bool isResident = false;
+  if (manager != nullptr) {
+    mm::mtl::FixedList<gf::GF_OBJ_HANDLE *, 768> list;
+    if (manager->getWaitingMultiBindObj(list, uniqId)) {
+      for (auto it = list.begin(); it != list.end(); ++it) {
+        if (*it == handle) {
+          continue;
+        }
+        bool empty = gf::GfObjUtil::isSearchEmptyResource(*it);
+        isResident = !empty;
+        if (empty) {
+          break;
+        }
+      }
+    }
+  }
+  if (isResident) {
+    const gf::GfAssetMultiBind *asset = manager->getAssetMultiBind(uniqId);
+    if (asset != nullptr && asset->unknown08.size() < asset->unknown48c) {
+      return false;
+    }
+  }
+  return isResident;
+}
+
+bool isValidView(gf::GF_OBJ_HANDLE *handle) { return !isMultiBindReady(handle) || gf::GfGameObj::isValidGameObj(handle, false, nullptr); }
 
 bool GmkSet::isGmkInstValidView(const AGmkBase &gmk) {
   switch (gmk.getGmkType()) {
