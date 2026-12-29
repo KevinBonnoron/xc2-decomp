@@ -1987,13 +1987,12 @@ static inline void unknown906(DrResMdoSeamWrkInst::unknown002 *info, int type, i
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// True when the point is near the position in the plane and within its height range; user DrResMdoSeamWrkInst::createRenderList (0x71008829b4). Forms tried without the helper: the
-// test written out in the loop, with range * range (2114 instructions) and with a squared range local (2114).
-static inline bool isPosInRange(const MdsPosKeepData *keep, const mm::Vec3 &point, f32 range) {
-  f32 dx = point.x - keep->unknown50[0];
-  f32 dz = point.z - keep->unknown50[2];
-  return dx * dx + dz * dz <= range * range && keep->unknown001(point);
+// Inferred role: writes the matrix of a position with its alpha; original name unknown.
+static inline void unknown913(DrResMdoSeamWrkInst::unknown002 *info, DrResMdoPos *pos, const mm::Mat44 &matrix, f32 *&back) {
+  back -= 13;
+  grlib::ShdInstancePosMatrix3x4Set(back, matrix, pos->unknown21 * (1.0f / 255.0f));
+  info->unknown04++;
+  pos->unknown1e |= DrResMdoPos::FLAG_UNKNOWN_11;
 }
 
 void DrResMdoSeamWrkInst::createRenderList(MdoArgSeamUpdate &arg) {
@@ -2035,10 +2034,7 @@ void DrResMdoSeamWrkInst::createRenderList(MdoArgSeamUpdate &arg) {
             front += 13;
             pos->unknown1e &= ~DrResMdoPos::FLAG_UNKNOWN_11;
           } else {
-            back -= 13;
-            grlib::ShdInstancePosMatrix3x4Set(back, matrix, pos->unknown21 * (1.0f / 255.0f));
-            info->unknown04++;
-            pos->unknown1e |= DrResMdoPos::FLAG_UNKNOWN_11;
+            unknown913(info, pos, matrix, back);
           }
           instanceCount++;
         }
@@ -2120,10 +2116,7 @@ void DrResMdoSeamWrkInst::createRenderList(MdoArgSeamUpdate &arg) {
                 info->unknown04++;
                 pos->unknown1e |= DrResMdoPos::FLAG_UNKNOWN_11;
               } else if (pos->unknown21 != 0xff) {
-                back -= 13;
-                grlib::ShdInstancePosMatrix3x4Set(back, matrix, pos->unknown21 * (1.0f / 255.0f));
-                info->unknown04++;
-                pos->unknown1e |= DrResMdoPos::FLAG_UNKNOWN_11;
+                unknown913(info, pos, matrix, back);
               } else {
                 grlib::ShdInstancePosMatrix3x4Set(front, matrix, 1.0f);
                 const u16 flags = pos->unknown1e & ~DrResMdoPos::FLAG_UNKNOWN_11;
@@ -2161,10 +2154,7 @@ void DrResMdoSeamWrkInst::createRenderList(MdoArgSeamUpdate &arg) {
               front += 13;
               pos->unknown1e &= ~DrResMdoPos::FLAG_UNKNOWN_11;
             } else {
-              back -= 13;
-              grlib::ShdInstancePosMatrix3x4Set(back, matrix, pos->unknown21 * (1.0f / 255.0f));
-              info->unknown04++;
-              pos->unknown1e |= DrResMdoPos::FLAG_UNKNOWN_11;
+              unknown913(info, pos, matrix, back);
             }
             if (pos->unknown1e & DrResMdoPos::FLAG_UNKNOWN_10) {
               isFlag = true;
@@ -2196,7 +2186,7 @@ void DrResMdoSeamWrkInst::createRenderList(MdoArgSeamUpdate &arg) {
           for (DrResMdoPos *pos = unknown160[type][i]; pos != nullptr;) {
             keep = pos->m_mdsPosKeepData;
             matrix.unknown009(keep->unknown00, unknown1c0->unknown40);
-            if (isPosInRange(keep, unknown1c0->unknown400, range)) {
+            if (keep->unknown002(unknown1c0->unknown400, range)) {
               oldBack -= 16;
               arg.m_drResMdoInstAnmObj->getUniformOldMat(oldBack, pos, unknown1c0->unknown280);
               pos = pos->m_drResMdoPos;

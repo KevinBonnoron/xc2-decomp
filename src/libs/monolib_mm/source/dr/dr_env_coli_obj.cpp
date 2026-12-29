@@ -740,6 +740,25 @@ void DrEnvColiObj::setDataAdd(const void *data) {
 
 DrEnvColiObj::~DrEnvColiObj() { MTL_SAFE_FREE(unknown28); }
 
+DrEnvColiMan::DrEnvColiMan(DrMan *drMan) {
+  unknown68 = 0.0f;
+  unknown6c = 1.0f;
+  unknown8c = -1;
+  for (s32 i = 0; i < 2; i++) {
+    unknown10[i] = {};
+  }
+  unknown78 = 1.0f;
+  unknown7c = 0.0f;
+  unknown70 = 0.0f;
+  unknown74 = 0;
+  unknown80 = 0;
+  unknown84 = 0.0f;
+  unknown88 = 1.0f;
+  unknown00 = {};
+  m_drMan = drMan;
+  unknown38 = nullptr;
+}
+
 DrEnvColiMan::~DrEnvColiMan() { clear(); }
 
 void DrEnvColiMan::clear() {

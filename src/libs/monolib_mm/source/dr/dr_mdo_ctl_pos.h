@@ -198,10 +198,11 @@ public:
   DrResMdoPos **unknown288[3];                // Inferred role: render list tails; original member name unknown.
   u16 *unknown2a0;                            // Inferred role: render list counts; original member name unknown.
   DrResMdoPntAlphaMan *m_drResMdoPntAlphaMan; // Inferred role: pnt alpha man; original member name unknown.
-  const unknown020 *unknown2b0;               // Inferred role: instance render list of the mdl entries; original member name unknown.
-  const unknown020 **unknown2b8;              // Inferred role: render list entries per mdl entry, carved by setupPos after the instance render list; original member name unknown.
+  unknown020 *unknown2b0;                     // Inferred role: instance render list of the mdl entries; original member name unknown.
+  unknown020 **unknown2b8;                    // Inferred role: render list entries per mdl entry, carved by setupPos after the instance render list; original member name unknown.
   unknown020 *unknown2c0;                     // Inferred role: first render list entry; original member name unknown.
-  u8 _2c8[0x2d8 - 0x2c8];
+  unknown020 *unknown2c8;                     // Inferred role: last render list entry; original member name unknown.
+  u8 _2d0[0x2d8 - 0x2d0];
   u32 unknown2d8; // Inferred role: render list size; original member name unknown.
   u8 _2dc[0x2e0 - 0x2dc];
   u64 unknown2e0[6]; // Inferred role: render list values cleared every frame; original member name unknown.

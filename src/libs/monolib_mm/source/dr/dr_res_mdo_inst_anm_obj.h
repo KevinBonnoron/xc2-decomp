@@ -27,6 +27,13 @@ struct MdsPosKeepData {
     f32 dy = point.y - unknown50[1];
     return unknown4c * 1.1f > fabsf(dy);
   }
+
+  // Inferred role: true when a point is within a horizontal range and the height range of the position; original name unknown.
+  bool unknown002(const mm::Vec3 &point, f32 range) const {
+    f32 dx = point.x - unknown50[0];
+    f32 dz = point.z - unknown50[2];
+    return dx * dx + dz * dz <= range * range && unknown001(point);
+  }
 };
 
 static_assert(offsetof(MdsPosKeepData, unknown4c) == 0x4c, "");
@@ -377,7 +384,7 @@ public:
   // Inferred role: the animation of a part, null without animation data; original name unknown.
   DrResMdoInstPartsAnm *unknown002(u32 index) const {
     if (unknown00 != nullptr) {
-      return &m_drResMdoInstPartsAnm[index];
+      return m_drResMdoInstPartsAnm + index;
     }
     return nullptr;
   }

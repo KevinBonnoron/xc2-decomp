@@ -69,10 +69,10 @@ public:
   s32 unknown74;                         // Inferred role: weather id; original member name unknown.
   f32 unknown78;                         // Inferred role: rain drop fade ratio; original member name unknown.
   f32 unknown7c;                         // Inferred role: rain drop fade frame; original member name unknown.
-  u8 _80[0x84 - 0x80];
-  f32 unknown84; // Inferred role: cloud fade frame; original member name unknown.
-  f32 unknown88; // Inferred role: cloud fade ratio; original member name unknown.
-  s32 unknown8c; // Inferred role: current post parameter index; original member name unknown.
+  s32 unknown80;                         // Inferred role: only cleared by the constructor; original member name unknown.
+  f32 unknown84;                         // Inferred role: cloud fade frame; original member name unknown.
+  f32 unknown88;                         // Inferred role: cloud fade ratio; original member name unknown.
+  s32 unknown8c;                         // Inferred role: current post parameter index; original member name unknown.
 };
 
 static_assert(offsetof(DrEnvColiMan, unknown10) == 0x10, "");
