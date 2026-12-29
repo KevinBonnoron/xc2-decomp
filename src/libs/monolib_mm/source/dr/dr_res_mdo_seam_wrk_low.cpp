@@ -3,6 +3,8 @@
 
 #include <string.h>
 
+#include "dr/dr_calc_clip_man.h"
+#include "dr/dr_calc_clip_work_view_plane.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_mdo_mat.h"
 #include "dr/dr_res_bit_tbl.h"
@@ -143,6 +145,94 @@ bool DrResMdoSeamWrkLow::update(DrCalcViewWork *view, const mm::Vec3 &position, 
     unknownb4 = 0;
   }
   return isRelease;
+}
+
+bool DrResMdoSeamWrkLow::updateRenderList(DrCalcViewWork *view, DrCalcClipMan *clip, const DrResBitTbl &bits, const u32 *baseBits, const DrResMdoAlpTbl *alpha) {
+  unknownac = 0;
+  unknown9c &= ~4;
+  if (unknownb4 >= 10) {
+    return false;
+  }
+  if (clip->unknown7c & 6) {
+    return false;
+  }
+  // Convert the unaligned center before reading the radius. Passing it directly to clipTest gives 263 instead of 264 instructions.
+  const mm::Vec3 &center = unknown20->unknown18;
+  if (!view->m_drCalcClipWorkViewPlane.clipTest(center, unknown20->unknown24)) {
+    return false;
+  }
+  unknowna4 = 0;
+  const u16 *index = reinterpret_cast<const u16 *>(reinterpret_cast<const u8 *>(m_mdsSeamLowMapHead) + m_mdsSeamLowMapHead->unknown24);
+  auto submit = [this](const MdsMdlInfoHeader *info, u32 offset, const u16 *index, bool isFade) {
+    ML_BIT_SET(unknown90, info->unknown0e);
+    callRenderListLowMap(info, offset, *index, isFade);
+    unknown9c |= 4;
+  };
+  // Sharing the entire inner loop also moves the model offset and count loads (262 instead of 264 instructions in updateRenderList).
+  u16 base = unknown20->unknown32;
+  if (!bits.unknown001(base)) {
+    memset(unknown90, 0, unknown98);
+    unknown9c &= ~8;
+    bool isFade;
+    f32 rate;
+    if (unknownb6 == 0xff) {
+      isFade = false;
+      rate = 1.0f;
+    } else {
+      isFade = true;
+      rate = unknownb6 / 255.0f;
+    }
+    const MdsMdlTopHeader *top = m_mdoWrkMatRes->m_mdsMdlTopHeader;
+    for (s32 i = 0; i < m_mdoWrkMatRes->unknown170; i++, top++, index++) {
+      m_drResMdoAlpTbl->unknown005(*index, rate);
+      u32 offset = top->unknown00;
+      s32 count = top->unknown04;
+      const MdsMdlInfoHeader *info = reinterpret_cast<const MdsMdlInfoHeader *>(m_mdoWrkMatRes->unknown18 + offset);
+      for (s32 j = 0; j < count; j++, info++, offset += sizeof(MdsMdlInfoHeader)) {
+        submit(info, offset, index, isFade);
+      }
+    }
+  } else if (baseBits != nullptr) {
+    const MdsMdlTopHeader *top = m_mdoWrkMatRes->m_mdsMdlTopHeader;
+    memset(unknown90, 0, unknown98);
+    for (s32 i = 0; i < m_mdoWrkMatRes->unknown170; i++, top++, index++) {
+      const size_t id = *index;
+      u32 baseMask = ML_BIT_TEST(baseBits, id);
+      // Both tests use the same fcmp (0x710088a428). Reusing isZero inside the partial test gives 262 instructions instead of 264;
+      // caching the alpha reverses the fmul at 0x710088a470.
+      bool isZero = alpha->unknown004(id) <= 0.0f;
+      bool isPartial = alpha->unknown004(id) < 1.0f && !(alpha->unknown004(id) <= 0.0f);
+      if (isZero || isPartial || baseMask == 0) {
+        bool isFade;
+        if (isPartial) {
+          m_drResMdoAlpTbl->unknown005(id, unknownb6 / 255.0f * alpha->unknown004(id));
+          unknown9c |= 8;
+          isFade = true;
+        } else {
+          unknown9c &= ~8;
+          if (unknownb6 != 0xff) {
+            f32 rate = unknownb6 / 255.0f;
+            m_drResMdoAlpTbl->unknown005(*index, rate);
+            isFade = true;
+          } else {
+            m_drResMdoAlpTbl->unknown005(*index, 1.0f);
+            isFade = false;
+          }
+        }
+        u32 offset = top->unknown00;
+        s32 count = top->unknown04;
+        const MdsMdlInfoHeader *info = reinterpret_cast<const MdsMdlInfoHeader *>(m_mdoWrkMatRes->unknown18 + offset);
+        for (s32 j = 0; j < count; j++, info++, offset += sizeof(MdsMdlInfoHeader)) {
+          submit(info, offset, index, isFade);
+        }
+      }
+    }
+  }
+  if (!(unknown9c & 4)) {
+    return false;
+  }
+  m_drResMdoAlpTbl->updateInstace();
+  return true;
 }
 
 void DrResMdoSeamWrkLow::callRenderListLowMap(const MdsMdlInfoHeader *info, u32 offset, int index, bool isFade) {

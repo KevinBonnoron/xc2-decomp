@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "dr/dr_res_mdo_seam_res.h"
+#include "mm_math/mm_vec3_na.h"
 #include "types.h"
 
 namespace grlib {
@@ -35,28 +36,33 @@ struct MdsSeamLowMapHead {
   u32 unknown18; // Inferred role: vertex data offset; original member name unknown.
   u32 unknown1c; // Inferred role: texture data offset; original member name unknown.
   u32 unknown20; // Inferred role: shader data offset; original member name unknown.
-  u8 _24[0x2c - 0x24];
+  u32 unknown24; // Inferred role: offset of the alpha table index of each model entry; original member name unknown.
+  u8 _28[0x2c - 0x28];
   u32 unknown2c; // Inferred role: alpha table entry count, 0 for the model count of the material work; original member name unknown.
 };
 
 static_assert(offsetof(MdsSeamLowMapHead, unknown08) == 0x08, "");
 static_assert(offsetof(MdsSeamLowMapHead, unknown10) == 0x10, "");
 static_assert(offsetof(MdsSeamLowMapHead, unknown20) == 0x20, "");
+static_assert(offsetof(MdsSeamLowMapHead, unknown24) == 0x24, "");
 
 // Inferred layout of the low map data (game symbol MdsSeamLowData, members unknown); also the entry of the low map table of the seam
 // resource (stride 0x48, read by DrMdoCtlSeamRead::callLowMdlStream at 0x71008261bc and DrMdoCtlSeamLowMap::readLowMapCheck).
 struct MdsSeamLowData {
-  f32 unknown00[3]; // Inferred role: maximum position of the area; original member name unknown.
-  f32 unknown0c[3]; // Inferred role: minimum position of the area; original member name unknown.
-  u8 _18[0x28 - 0x18];
-  u32 unknown28; // Inferred role: data offset in the seam file; original member name unknown.
-  u32 unknown2c; // Inferred role: memory size; original member name unknown.
-  u16 unknown30; // Inferred role: global index that hides the map, zero for none; original member name unknown.
-  u16 unknown32; // Inferred role: base map index of the base map that the low map is drawn with (updateLowMapRenderList 0x7100824fa8); original member name unknown.
+  f32 unknown00[3];     // Inferred role: maximum position of the area; original member name unknown.
+  f32 unknown0c[3];     // Inferred role: minimum position of the area; original member name unknown.
+  mm::Vec3NA unknown18; // Inferred role: center of the map sphere; original member name unknown.
+  f32 unknown24;        // Inferred role: radius of the map sphere; original member name unknown.
+  u32 unknown28;        // Inferred role: data offset in the seam file; original member name unknown.
+  u32 unknown2c;        // Inferred role: memory size; original member name unknown.
+  u16 unknown30;        // Inferred role: global index that hides the map, zero for none; original member name unknown.
+  u16 unknown32;        // Inferred role: base map index of the base map that the low map is drawn with (updateLowMapRenderList 0x7100824fa8); original member name unknown.
   u8 _34[0x48 - 0x34];
 };
 
 static_assert(offsetof(MdsSeamLowData, unknown0c) == 0x0c, "");
+static_assert(offsetof(MdsSeamLowData, unknown18) == 0x18, "");
+static_assert(offsetof(MdsSeamLowData, unknown24) == 0x24, "");
 static_assert(offsetof(MdsSeamLowData, unknown28) == 0x28, "");
 static_assert(offsetof(MdsSeamLowData, unknown2c) == 0x2c, "");
 static_assert(offsetof(MdsSeamLowData, unknown30) == 0x30, "");
