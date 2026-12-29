@@ -41,6 +41,19 @@ protected:
     return static_cast<int>(unknown10.size()) - 1;
   }
 
+  // Inferred role: Hermite interpolation with tangents from the neighboring keys; original name unknown.
+  template <typename T> static T unknown003(f32 rate, const T &p0, const T &p1, const T &p2, const T &p3) {
+    f32 t2 = rate * rate;
+    f32 t3 = rate * t2;
+    T d1 = p2 - p0;
+    T d2 = p3 - p1;
+    f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
+    f32 h01 = 3.0f * t2 - 2.0f * t3;
+    f32 h10 = (rate + (t3 - 2.0f * t2)) * 0.5f;
+    f32 h11 = (t3 - t2) * 0.5f;
+    return h00 * p1 + h01 * p2 + h10 * d1 + h11 * d2;
+  }
+
   u32 unknown08;                                       // Inferred role: state; original member name unknown.
   mm::mtl::FixedVector<f32, KEY_UNKNOWN_16> unknown10; // Inferred role: frames; original member name unknown.
   CV_TYPE m_cv;

@@ -75,15 +75,7 @@ f32 AnmF32::calcEvalute(size_t index, f32 alpha) const {
   if (cur == next) {
     return next;
   }
-  f32 t2 = rate * rate;
-  f32 t3 = rate * t2;
-  f32 d1 = next - prev;
-  f32 d2 = nextNext - cur;
-  f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
-  f32 h01 = 3.0f * t2 - 2.0f * t3;
-  f32 h10 = (rate + (t3 - 2.0f * t2)) * 0.5f;
-  f32 h11 = (t3 - t2) * 0.5f;
-  return cur * h00 + next * h01 + h10 * d1 + h11 * d2;
+  return unknown003(rate, prev, cur, next, nextNext);
 }
 
 } // namespace event

@@ -31,22 +31,6 @@ void AnmCol::append(f32 frame, const mm::Col4 &value, CV_TYPE cv) {
   unknown180.push_back(cv);
 }
 
-// Inferred role: one channel of the Hermite blend of AnmF32::calcEvalute; original name unknown. Users: the four channels of AnmCol::calcEvalute.
-static f32 unknown010(f32 rate, f32 p0, f32 p1, f32 p2, f32 p3) {
-  if (p1 == p2) {
-    return p2;
-  }
-  f32 t2 = rate * rate;
-  f32 t3 = rate * t2;
-  f32 d1 = p2 - p0;
-  f32 d2 = p3 - p1;
-  f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
-  f32 h01 = 3.0f * t2 - 2.0f * t3;
-  f32 h10 = (rate + (t3 - 2.0f * t2)) * 0.5f;
-  f32 h11 = (t3 - t2) * 0.5f;
-  return p1 * h00 + p2 * h01 + h10 * d1 + h11 * d2;
-}
-
 mm::Col4 AnmCol::calcEvalute(size_t index, f32 alpha) const {
   int key = index;
   int nextKey = key + 1;
