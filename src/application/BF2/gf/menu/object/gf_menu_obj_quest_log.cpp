@@ -717,11 +717,6 @@ void GfMenuObjQuestLog::OrderListener::reciveEvent(const ui::EventData &event, u
 // holding the two first tests, and with the whole arm in a helper.
 static bool isTaskItemGetParam(const ui::EventData &event) { return event.unknown0c == 1 && static_cast<int>(event.unknown14) > 0; }
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: whether the task of the index is the one shown. User: LogListener::reciveEvent (0x71004c2d74).
-// Written out: 447 instructions with 1 differing row as `event.unknown0c == member` (operands of the cmp swapped), 20 rows as `member == event.unknown0c`
-// (the event word is loaded after the member).
-static bool isShownTask(GfMenuObjQuestLog *owner, u32 index) { return owner->unknown40->unknown0c == index; }
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Role: whether the quest is the one shown. User: LogListener::reciveEvent (0x71004c2d74).
 // Written out in the case with its QuestID local: 447 instructions, 29 differing rows.
 static bool isShownQuest(GfMenuObjQuestLog *owner, QuestID target) {
@@ -819,7 +814,8 @@ void GfMenuObjQuestLog::LogListener::reciveEvent(const ui::EventData &event, u32
     if (!isShownQuest(m_menuObjQuestLog, toQuestID(event.unknown08))) {
       break;
     }
-    if (isShownTask(m_menuObjQuestLog, event.unknown0c)) {
+    u32 index = event.unknown0c;
+    if (m_menuObjQuestLog->unknown40->unknown0c == index) {
       m_menuObjQuestLog->unknown2f0.unknown002(&GfMenuObjQuestLog::seqLogTaskComplete);
     }
     m_menuObjQuestLog->setupLogItem();

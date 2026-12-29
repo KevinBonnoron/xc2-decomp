@@ -852,17 +852,6 @@ void GfMenuObjBlKizunaRing::SkillDetailListener::reciveEvent(const ui::EventData
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build
-// gives a symbol. Inferred role: true for the event 0x41 (`flag` = event.unknown10 cleared, `param` = event.unknown08) that carries the id `call` of the call context.
-// The caller passes the three values as ARGUMENTS (read before the test): SimplifyCFG then folds the two compares into one `and` branch (50% instead of the
-// 37.5% x 50% of two separate branches), which makes the 0x41 push path hot enough that MachineBlockPlacement puts the shared push tail after it and the 0x22
-// block before case 3, as the game does (GfMenuObjBlKizunaRing::MainListener::reciveEvent 0x7100416078: tail 0x33c after the 0x41 body, 0x208 before 0x228).
-// Measured (317 instructions each): written inline as `event.unknown10 == 0 && unknown48->unknown0c == event.unknown08` (also with a local, a context local, a bool
-// helper taking the context, either operand order, nested ifs) the layout differs (84 fingerprint entries off); `(event, call)` with the id read at the call gives
-// the layout but loads the id before event.unknown08 (3 differing lines at 0x7100416324); `(param, call, event)` has the game's load order but the first compare
-// then tests the id and a `ccmp` is formed. The event words first, in the order they are tested, give the game's two branches and loads.
-static bool isDecideEventOfCall(u32 flag, u32 param, u32 call) { return flag == 0 && call == param; }
-
 void GfMenuObjBlKizunaRing::MainListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {
@@ -918,7 +907,7 @@ void GfMenuObjBlKizunaRing::MainListener::reciveEvent(const ui::EventData &event
     GfMenuObject::hookCtrlEvent(handle, GfMenuObjUtil::setCommonFadeOut(handle, 2, 0));
     break;
   case 0x41:
-    if (isDecideEventOfCall(event.unknown10, event.unknown08, m_menuObjBlKizunaRing->unknown48->unknown0c)) {
+    if (unknown194(event.unknown10, event.unknown08, m_menuObjBlKizunaRing->unknown48->unknown0c)) {
       m_menuObjBlKizunaRing->unknown1a0.unknown005();
       m_menuObjBlKizunaRing->unknown1a0.unknown002(&GfMenuObjBlKizunaRing::seqWaitVoice);
     }

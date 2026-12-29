@@ -22,11 +22,9 @@ public:
 #line 57
   static GfMenuReferenceItem *unknown001() { return new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfMenuReferenceItem; }
 
-  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-  // Role: sets the item. User: GfMenuObjDrEquip::ItemListener::reciveEvent (0x7100453cd8), which copies the item under the cursor into it. Forms tried without it: written as
-  // `unknown2e8->m_menuItemInfo = ...` the field address `p + 12` is formed before the call of getContents (212 instructions against the game's 211: `add x21, x8, #12`, the
-  // game keeps the pointer and stores at [x21, #0xc] and [x21, #0x14]); inside a member function the address is formed at the stores.
-  void setMenuItemInfo(const MenuItemInfo &info) { m_menuItemInfo = info; }
+  // Inferred helper: sets the item; original name unknown. Written out as `->m_menuItemInfo = ...` the field address is formed before the call of getContents in both users
+  // (GfMenuObjDrEquip::ItemListener::reciveEvent 0x7100453cd8, 212 instructions against 211, and GfMenuObjDrEquip2's 0x71004559a4).
+  void unknown002(const MenuItemInfo &info) { m_menuItemInfo = info; }
 
   MenuItemInfo m_menuItemInfo; // Inferred role: item; original member name unknown.
 };

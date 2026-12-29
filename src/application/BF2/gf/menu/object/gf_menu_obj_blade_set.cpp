@@ -572,37 +572,6 @@ static void unknown004(ui::UIObjectAcc &owner, const char *slot) {
   unknown163(owner.searchChild(slot), GfMenuTypes::unknown003_258, 0);
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// The game loads the event word before the blade list (0x7100405388): written in the case, the list is loaded first (2 differing lines); a helper taking the menu object keeps the
-// object in a register (429 instructions against 435). User: GfMenuObjBladeSet::BladeSelectListener::reciveEvent 0x7100405254.
-static void changeBladeCursor(GfMenuObjBladeSet::BladeSelectListener &listener, ui::UIObjectAcc &owner, u32 index) {
-  listener.m_menuObjBladeSet->unknown50->setIndex(index);
-  u32 selected = listener.m_menuObjBladeSet->unknown50->getIndex(true);
-  if (listener.m_menuObjBladeSet->unknown58->inputChange(selected)) {
-    GfMenuBladeList *list = listener.m_menuObjBladeSet->unknown50;
-    u32 blade = list->getContents(list->getIndex(false)).unknown00;
-    GfMenuReference::setReferenceBladeID(0, blade);
-    u32 driver = GfMenuReference::getReferenceDriverID(0);
-    switch (listener.m_menuObjBladeSet->unknown24) {
-    case 0: {
-      ui::UIObjectAcc preview(owner.searchChild("LAY_bl_preview"));
-      preview.setMulColor(GfMenuObjBladeSet::checkBladeSet(driver, blade, listener.m_menuObjBladeSet->unknown60) ? "white" : "unuse");
-      break;
-    }
-    case 2: {
-      ui::UIObjectAcc preview(owner.searchChild("LAY_mer_prev_bl"));
-      preview.setMulColor(GfMenuObjBladeSet::checkMercenaries(blade, listener.m_menuObjBladeSet->unknown80) ? "white" : "unuse");
-      break;
-    }
-    case 1: {
-      ui::UIObjectAcc preview(owner.searchChild("LAY_bl_preview"));
-      preview.setMulColor(GfDataBlade::isActivateDriver(blade) ? "unuse" : GfDataBlade::isActivateMercenaryTeam(blade) ? "unuse" : "white");
-      break;
-    }
-    }
-  }
-}
-
 // Inferred helper: takes away the input of a handle and hides its object; original name unknown.
 static void unknown009(u32 handle, ui::UIObjectAcc &acc) {
   GfMenuObject::disableInput(handle);
@@ -622,9 +591,35 @@ void GfMenuObjBladeSet::BladeSelectListener::reciveEvent(const ui::EventData &ev
   case GfMenuTypes::unknown003_34:
     unknown009(handle, acc);
     break;
-  case 6:
-    changeBladeCursor(*this, owner, event.unknown08);
+  case 6: {
+    u32 index = event.unknown08;
+    m_menuObjBladeSet->unknown50->setIndex(index);
+    u32 selected = m_menuObjBladeSet->unknown50->getIndex(true);
+    if (m_menuObjBladeSet->unknown58->inputChange(selected)) {
+      GfMenuBladeList *list = m_menuObjBladeSet->unknown50;
+      u32 blade = list->getContents(list->getIndex(false)).unknown00;
+      GfMenuReference::setReferenceBladeID(0, blade);
+      u32 driver = GfMenuReference::getReferenceDriverID(0);
+      switch (m_menuObjBladeSet->unknown24) {
+      case 0: {
+        ui::UIObjectAcc preview(owner.searchChild("LAY_bl_preview"));
+        preview.setMulColor(GfMenuObjBladeSet::checkBladeSet(driver, blade, m_menuObjBladeSet->unknown60) ? "white" : "unuse");
+        break;
+      }
+      case 2: {
+        ui::UIObjectAcc preview(owner.searchChild("LAY_mer_prev_bl"));
+        preview.setMulColor(GfMenuObjBladeSet::checkMercenaries(blade, m_menuObjBladeSet->unknown80) ? "white" : "unuse");
+        break;
+      }
+      case 1: {
+        ui::UIObjectAcc preview(owner.searchChild("LAY_bl_preview"));
+        preview.setMulColor(GfDataBlade::isActivateDriver(blade) ? "unuse" : GfDataBlade::isActivateMercenaryTeam(blade) ? "unuse" : "white");
+        break;
+      }
+      }
+    }
     break;
+  }
   case 8:
     switch (event.unknown0c) {
     case 1: {
@@ -809,14 +804,13 @@ void GfMenuObjBladeSet::MercenariesListener::reciveEvent(const ui::EventData &ev
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: copy of a blade entry with its blade cleared. Its user is MercenariesSlotBlListener::reciveEvent event 0x41 (0x7100408a04: `and x9, x21, #0xffffffff00000000; str x9, [x8, x22, lsl #3]`
-// after the bounds asserts of the vector; FormSlotListener::reciveEvent has the same store at 0x7100406bf8 and is not written yet): the game loads the whole 8 byte entry and writes it back with
-// the blade masked. Forms tried without the helper, in the case (measured with check on the unit): `info.unknown00 = 0;` after the copy (before or after the second getIndex), a cleared copy
-// (`MenuBladeInfo cleared = info; cleared.unknown00 = 0;`) and `MenuBladeInfo{0, info.unknown04}` give 651 instructions like the game but 3 lines differ from +0x998 (0x7100408994: the entry is
-// loaded as `ldr w21, [x8, #4]` instead of `ldr x21, [x8]`); two member stores into the vector give 671; the helper applied to the loaded entry (`MenuBladeInfo info = clearBlade(...)`) gives 651
-// with 45 lines differing. The entry only stays one 8 byte value when the clear is a by-value function applied at the store.
-static MenuBladeInfo clearBlade(MenuBladeInfo info) {
+// Inferred role: copy of a blade entry with its blade cleared; original name unknown. Used by both slot listeners of the mercenaries for event 0x41 (0x7100406bf8, 0x7100408a04:
+// `and x9, x21, #0xffffffff00000000; str x9, [x8, x22, lsl #3]` after the bounds asserts of the vector): the game loads the whole 8 byte entry and writes it back with the blade
+// masked. Forms tried without the helper, in MercenariesSlotBlListener (measured with check on the unit): `info.unknown00 = 0;` after the copy (before or after the second getIndex), a
+// cleared copy (`MenuBladeInfo cleared = info; cleared.unknown00 = 0;`) and `MenuBladeInfo{0, info.unknown04}` give 651 instructions like the game but 3 lines differ from +0x998
+// (0x7100408994: the entry is loaded as `ldr w21, [x8, #4]` instead of `ldr x21, [x8]`); two member stores into the vector give 671. The entry only stays one 8 byte value when the
+// clear is a by-value function applied at the store.
+static MenuBladeInfo unknown010(MenuBladeInfo info) {
   info.unknown00 = 0;
   return info;
 }
@@ -979,7 +973,7 @@ void GfMenuObjBladeSet::MercenariesSlotBlListener::reciveEvent(const ui::EventDa
       blades = m_menuObjBladeSet->unknown80;
       u32 index = blades->getIndex(false);
       if (index < blades->contents.size()) {
-        blades->contents[index] = clearBlade(info);
+        blades->contents[index] = unknown010(info);
       }
       GfMenuReference::setReferenceBladeID(0, 0);
     }
@@ -1084,7 +1078,7 @@ void GfMenuObjBladeSet::FormSlotListener::reciveEvent(const ui::EventData &event
       blades = m_menuObjBladeSet->unknown60;
       u32 index = blades->getIndex(false);
       if (index < blades->contents.size()) {
-        blades->contents[index] = clearBlade(info);
+        blades->contents[index] = unknown010(info);
       }
     }
     GfMenuObject::enableInput(handle);

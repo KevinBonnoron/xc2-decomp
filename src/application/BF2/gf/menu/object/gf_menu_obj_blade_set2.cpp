@@ -185,16 +185,6 @@ void GfMenuObjBladeSet2::MainListener::reciveEvent(const ui::EventData &event, u
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: whether a driver other than Rex asks for a blade only Rex engages. User: GfMenuObjBladeSet2::BladeListListener::reciveEvent 0x710040ccc4. The game calls isEnableEngageRex before it tests
-// the driver; a local for the result in the case gives 1058 instructions against the game's 1057.
-static inline bool isOtherDriverForRexBlade(u32 driver, bool isRexBlade) { return driver != 1 && isRexBlade; }
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: whether Rex asks for a blade he cannot engage. User: GfMenuObjBladeSet2::BladeListListener::reciveEvent 0x710040ccc4. The game keeps the negated result of the second call across the
-// driver test (`eor w8, w0, #1; tbz w8`); written in the condition the test folds to one tbnz.
-static inline bool isRexBarredFromBlade(u32 driver, bool isDisabled) { return driver == 1 && isDisabled; }
-
 // Inferred helper: answers the message opened from the list; original name unknown. The reply is a parameter: the game loads it before it tests the message.
 static inline void unknown004(GfMenuObjBladeSet2::BladeListListener &listener, ui::UIObjectAcc &owner, u32 handle, u16 result) {
   switch (listener.m_menuObjBladeSet2->unknown68) {
@@ -332,10 +322,10 @@ void GfMenuObjBladeSet2::BladeListListener::reciveEvent(const ui::EventData &eve
           m_menuObjBladeSet2->unknown68 = 0xbd;
           GfMenuObjCommonText::openMissionStop(m_menuObjBladeSet2->unknown60, m_menuObjBladeSet2->unknown68, blade);
         } else {
-          if (isOtherDriverForRexBlade(driver, GfDataBlade::isEnableEngageRex(blade))) {
+          if (GfDataBlade::isEnableEngageRex(blade) && driver != 1) {
             m_menuObjBladeSet2->unknown60->reset();
             m_menuObjBladeSet2->unknown68 = 0xc6;
-          } else if (isRexBarredFromBlade(driver, !GfDataBlade::isEnableEngageRex(blade)) && GfDataBlade::getCreator(blade) != 1) {
+          } else if (!GfDataBlade::isEnableEngageRex(blade) && driver == 1 && GfDataBlade::getCreator(blade) != 1) {
             m_menuObjBladeSet2->unknown60->reset();
             m_menuObjBladeSet2->unknown68 = 0xc5;
           } else {
@@ -463,11 +453,6 @@ void GfMenuObjBladeSet2::BladeListListener::reciveEvent(const ui::EventData &eve
 
 // Inferred role: cursor target names of the team slots; original name unknown.
 static const char *const unknown005[] = {"IMG_tfacebase@01", "IMG_tfacebase@02", "IMG_tfacebase@03"};
-
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Role: whether the answer of the removal message is yes. User: GfMenuObjBladeSet2::BladeSlotListener::reciveEvent 0x710040a9b0. The two tests have to reach the branch as one value: written
-// in the condition the blocks after it are laid out in another order (1581 instructions against 1580).
-static inline bool isRemoveAccepted(u16 result, u32 call) { return result == 0 && call == 0x13; }
 
 void GfMenuObjBladeSet2::BladeSlotListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjBladeSet2->unknown18);
@@ -658,7 +643,7 @@ void GfMenuObjBladeSet2::BladeSlotListener::reciveEvent(const ui::EventData &eve
     if (m_menuObjBladeSet2->unknown60 == nullptr || m_menuObjBladeSet2->unknown60->unknown0c != event.unknown08) {
       break;
     }
-    if (isRemoveAccepted(event.unknown10_u16, m_menuObjBladeSet2->unknown68)) {
+    if (unknown194(event.unknown10_u16, 0x13, m_menuObjBladeSet2->unknown68)) {
       RQ_SETUP_BLADE info;
       u32 driver = GfMenuReference::getReferenceDriverID(0);
       u32 blade = m_menuObjBladeSet2->unknown28->getContents(m_menuObjBladeSet2->unknown28->getIndex(false)).unknown00;

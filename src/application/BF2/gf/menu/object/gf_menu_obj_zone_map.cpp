@@ -557,9 +557,10 @@ void GfMenuObjZoneMap::ZoneMapListener::reciveEvent(const ui::EventData &event, 
   ui::UIObjectAcc owner(m_menuObjZoneMap->unknown18);
   ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {
-  case 1:
+  case 1: {
     m_menuObjZoneMap->unknown33c0 = setupMapList(m_menuObjZoneMap->unknown28);
-    m_menuObjZoneMap->unknown28->setGroupMode(m_menuObjZoneMap->unknown33c0);
+    GfMenuZoneMapList *list = m_menuObjZoneMap->unknown28;
+    list->m_groupMode = m_menuObjZoneMap->unknown33c0;
     setupZoneMap(owner, m_menuObjZoneMap->unknown28, m_menuObjZoneMap->unknown30, false);
     GfMenuObject::setupInputSelection(handle, -1, m_menuObjZoneMap->unknown30->getSize());
     GfMenuObject::disableInput(handle);
@@ -568,6 +569,7 @@ void GfMenuObjZoneMap::ZoneMapListener::reciveEvent(const ui::EventData &event, 
     GfMenuObjUtil::setChildDisp(acc.unknown10, "IMG_cursorline_h", false);
     unknown0c = 0;
     return;
+  }
   case 6: {
     u32 index = event.unknown08;
     if (static_cast<int>(index) >= 0) {
@@ -726,10 +728,6 @@ void GfMenuObjZoneMap::MapSelectListener::reciveEvent(const ui::EventData &event
   ui::UIObjectListener::reciveEvent(event, handle);
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// User: GfMenuObjZoneMap::PointSelectListener::reciveEvent (0x71004f08d8). Same helper and argument order as in GfMenuObjBlKizunaRing, where the forms tried are listed.
-static bool isDecideEventOfCall(u32 flag, u32 param, u32 call) { return flag == 0 && call == param; }
-
 void GfMenuObjZoneMap::PointSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjZoneMap->unknown18);
   ui::UIObjectAcc acc(handle);
@@ -767,7 +765,7 @@ void GfMenuObjZoneMap::PointSelectListener::reciveEvent(const ui::EventData &eve
     }
     return;
   case 0x41:
-    if (isDecideEventOfCall(event.unknown10, event.unknown08, m_menuObjZoneMap->m_menuCallContext->unknown0c)) {
+    if (unknown194(event.unknown10, event.unknown08, m_menuObjZoneMap->m_menuCallContext->unknown0c)) {
       u32 point = m_menuObjZoneMap->unknown48->getContents(m_menuObjZoneMap->unknown48->getIndex(false)).unknown00;
       u32 jump = Bdat::getVal(m_menuObjZoneMap->unknown33c8, "MAPJUMPID", point).valueU16;
       GfPlayFactory::createSkipTravel(jump);

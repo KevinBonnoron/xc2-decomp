@@ -193,6 +193,11 @@ inline void unknown186(u32 previous, u32 index) {
   }
 }
 
+// Inferred helper: whether an event answers the call `call` with its first answer: `flag` is the event's answer word (0), `param` the id it carries; original name
+// unknown. The values are arguments, so all three are read before the test and the two compares become one branch (GfMenuObjBlKizunaRing::MainListener::reciveEvent
+// 0x7100416078, GfMenuObjWorldMap::PointSelectListener::reciveEvent 0x71004e9dd8).
+inline bool unknown194(u32 flag, u32 param, u32 call) { return flag == 0 && call == param; }
+
 // Inferred helper: requests an event with only its type on a UI object; original name unknown.
 inline void unknown189(u32 handle, u16 type) {
   ui::EventData event;

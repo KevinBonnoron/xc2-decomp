@@ -928,16 +928,6 @@ int GfMenuObjWorldMap::ctrlGroupReturn(ui::UISelectObjList *objects, u32 count) 
   return ctrl;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Used by event 0x41 of PointSelectListener::reciveEvent (0x71004e9dd8): the game tests event.unknown10 (cbnz), then loads the context, event.unknown08 and
-// context->unknown0c (cmp c0c, e08) in that order, with a tail laid out as for ONE 50% branch, i.e. an IR `and` of the two compares. SimplifyCFG only makes the `and` when
-// every operand is already loaded, and a helper whose three operands are plain arguments keeps the compare as `id == call` (an argument against a load would be swapped by
-// InstCombine's complexity order). Forms tried without it (measured with check on the unit, 632 instructions each like the game): the plain `event.unknown10 == 0 && context->unknown0c ==
-// event.unknown08` (91 lines differ from +0x60, 0x71004e9b08: the 0x41 tail is laid out after the case 8 tail instead of before the event 6 tail) and with the compare operands swapped (88
-// lines); locals holding both ids (87, InstCombine sinks them into the second test: two branches); a helper taking `const GfMenuCallContext &` (87, the loads stay in the second test); helpers
-// taking the event, by reference (3 lines differ from +0x33c) and by value (1 line from +0x348), and the id: the `and` is made but the compare is `event.unknown08 == id`, two swapped operands.
-static bool isCallDecided(u32 result, u32 call, u32 id) { return result == 0 && id == call; }
-
 // Ruling 8: the prologue (the owner and handle accessors, then the switch on the event) is written out in every listener of this class; a file-local struct that builds both accessors in its
 // constructor gives 632 instructions like the game with 313 lines differing from +0x24 (0x71004e9acc).
 void GfMenuObjWorldMap::PointSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
@@ -1002,7 +992,7 @@ void GfMenuObjWorldMap::PointSelectListener::reciveEvent(const ui::EventData &ev
     GfMenuObject::hookAnimationEvent(0, m_menuObjWorldMap->unknown318);
     return;
   case 0x41:
-    if (isCallDecided(event.unknown10, event.unknown08, m_menuObjWorldMap->m_menuCallContext->unknown0c)) {
+    if (unknown194(event.unknown10, event.unknown08, m_menuObjWorldMap->m_menuCallContext->unknown0c)) {
       u32 id = m_menuObjWorldMap->unknown2f0->getContents(m_menuObjWorldMap->unknown2f0->getIndex(false)).unknown00;
       if (m_menuObjWorldMap->unknown2f0->m_groupMode) {
         id = Bdat::getVal(m_menuObjWorldMap->unknown2f78, "MAPJUMPID", id).valueU16;

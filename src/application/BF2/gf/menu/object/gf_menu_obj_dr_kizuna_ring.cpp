@@ -734,10 +734,6 @@ void GfMenuObjDrKizunaRing::RingListener::reciveEvent(const ui::EventData &event
   }
 }
 
-// The test of the 0x41 event shared by the listeners (see gf_menu_obj_bl_kizuna_ring.cpp). Here the game compares the context id with event.unknown08 in that order, so the values are passed and
-// compared the other way round.
-static bool isDecideEventOfCall(u32 flag, u32 param, u32 call) { return flag == 0 && param == call; }
-
 void GfMenuObjDrKizunaRing::RingPadListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjDrKizunaRing->unknown18);
   ui::UIObjectAcc acc(handle);
@@ -867,8 +863,9 @@ void GfMenuObjDrKizunaRing::RingPadListener::reciveEvent(const ui::EventData &ev
     unknown140(handle, 0x107, 0, 0.0f);
     break;
   }
-  case 0x41:
-    if (isDecideEventOfCall(event.unknown10_u16, m_menuObjDrKizunaRing->unknown48->unknown0c, event.unknown08)) {
+  case 0x41: {
+    u32 call = m_menuObjDrKizunaRing->unknown48->unknown0c;
+    if (unknown194(event.unknown10_u16, event.unknown08, call)) {
       if (m_menuObjDrKizunaRing->unknown3c == 0) {
         m_menuObjDrKizunaRing->unknown2f8 = 0;
         m_menuObjDrKizunaRing->unknown68.unknown005();
@@ -884,6 +881,7 @@ void GfMenuObjDrKizunaRing::RingPadListener::reciveEvent(const ui::EventData &ev
       unknown140(owner.searchChild("LAY_skill_info"), GfMenuTypes::unknown003_34, 0, 0.0f);
     }
     break;
+  }
   case 0x107:
     m_menuObjDrKizunaRing->unknown68.unknown005();
     m_menuObjDrKizunaRing->unknown68.unknown004(1);

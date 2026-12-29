@@ -485,11 +485,6 @@ static void unknown009(GfMenuObjOption::ItemListListener &listener, ui::UIObject
   listener.m_menuObjOption->unknown4c = acc.searchSibiling(setting);
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// User: GfMenuObjOption::ItemListListener::reciveEvent (0x71004a4544). Same helper and argument order as in GfMenuObjBlKizunaRing, where the forms tried are listed. Here, written in the
-// listener, `event == id` swaps the compare and `id == event` reads the id before the event word (0x71004a48b4); so does a helper taking the context.
-static bool isDecideEventOfCall(u32 flag, u32 param, u32 call) { return flag == 0 && call == param; }
-
 void GfMenuObjOption::ItemListListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {
@@ -671,7 +666,7 @@ void GfMenuObjOption::ItemListListener::reciveEvent(const ui::EventData &event, 
     break;
   }
   case 0x41:
-    if (isDecideEventOfCall(event.unknown10 | event.unknown14, event.unknown08, m_menuObjOption->m_menuCallContext->unknown0c)) {
+    if (unknown194(event.unknown10 | event.unknown14, event.unknown08, m_menuObjOption->m_menuCallContext->unknown0c)) {
       getDefaultLevel(unknown0c, m_menuObjOption->unknown50);
       m_menuObjOption->refreshLevel(unknown0c);
     }

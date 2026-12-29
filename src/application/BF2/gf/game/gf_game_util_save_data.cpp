@@ -23,7 +23,6 @@
 #include "gf/game/gf_game_player_camera.h"
 #include "gf/game/gf_game_save.h"
 #include "gf/game/gf_game_scene.h"
-#include "gf/game/quest/gf_quest_data.h"
 #include "gf/game/quest/gf_quest_id.h"
 #include "gf/gf_manager.h"
 #include "gf/menu/gf_menu_manager.h"
@@ -70,17 +69,6 @@ static void unknown001(unknown118 &map) {
   map.m_skipTravelID = GfGameManager::getMapJumpID();
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Copies the order parent quests of a save game (the 256 quests and their count) in setupGameSaveData (0x7100355178). Forms tried without the helper, all 14 differing lines: the loop in the
-// function body (int, u32 or size_t counter, a pointer walk, a QuestID or two halfword assignments, a reference to the target game): the game computes the target address of the loop before the
-// source address, the body gives the reverse.
-static void copyOrderParentQuests(SDataGame &dst, const SDataGame &src) {
-  for (int i = 0; i < 256; i++) {
-    dst.unknown10a138.m_questData[i] = src.unknown10a138.m_questData[i];
-  }
-  dst.unknown10a138.unknown400 = src.unknown10a138.unknown400;
-}
-
 // The branch tests the negation: written as `if (isClear)` clang tests the flag with cbz, the game with tbz (0x71003551f0).
 void GfGameUtilSaveData::setupGameSaveData(SDataSave &saveData) {
   bool isClear = GfDataUtil::getScenarioFlag() > 10042 || GfDataManager::getDataGame()->unknown10ae81 != 0;
@@ -120,7 +108,7 @@ void GfGameUtilSaveData::setupGameSaveData(SDataSave &saveData) {
       saveData.m_game.unknown002(title->getSaveBuffer()->m_game, 8, 0x12, 0x5ee);
       saveData.m_game.m_scenario = title->getSaveBuffer()->m_game.m_scenario;
       saveData.m_game.m_select = title->getSaveBuffer()->m_game.m_select;
-      copyOrderParentQuests(saveData.m_game, title->getSaveBuffer()->m_game);
+      saveData.m_game.unknown10a138 = title->getSaveBuffer()->m_game.unknown10a138;
       saveData.m_game.unknown26 = title->getSaveBuffer()->m_game.unknown26;
       saveData.m_game.m_eventChapterSave = title->getSaveBuffer()->m_game.m_eventChapterSave;
     }

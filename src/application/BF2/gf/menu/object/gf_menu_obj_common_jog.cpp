@@ -107,11 +107,6 @@ void GfMenuObjCommonJog::pop(GfMenuCallContext *context) {
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Sets the object the ring control rotates, for GfMenuObjCommonJog::setup (0x710043a58c): the game loads unknown38 before the searchChild call. Without the helper the direct store
-// `unknown38->unknownd8 = main.searchChild("IMG_ring")` and a local for the object both give 377 of 377 instructions with 2 differing blocks.
-static void setRingRotateObject(ui::UICtrlRevolveSelect *ring, u32 object) { ring->unknownd8 = object; }
-
 bool GfMenuObjCommonJog::setup(u32 menu, int select) {
   ui::UIObjectAcc main(unknown18, "LAY_main");
   if (!main.isValid()) {
@@ -220,7 +215,8 @@ bool GfMenuObjCommonJog::setup(u32 menu, int select) {
     unknown38 = ui::UICtrlRevolveSelect::create(main.searchChild("LAY_ring"), setting, unknown28);
     if (unknown38 != nullptr) {
       unknown38->setupEventHanding(main.unknown10, 1);
-      setRingRotateObject(unknown38, main.searchChild("IMG_ring"));
+      ui::UICtrlRevolveSelect *ring = unknown38;
+      ring->unknownd8 = main.searchChild("IMG_ring");
       unknown38->moveCenterOffset(mm::Pnt<s16>(unknown58, 0), false);
     }
   }

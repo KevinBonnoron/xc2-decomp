@@ -258,7 +258,7 @@ void GfMenuObjDrEquip::ItemListener::reciveEvent(const ui::EventData &event, u32
     if (index != 0xffffffff) {
       m_menuObjDrEquip->m_menuItemList->setIndex(index);
       m_menuObjDrEquip->unknown30->setIndex(m_menuObjDrEquip->m_menuItemList->getIndex(true));
-      m_menuObjDrEquip->unknown2e8->setMenuItemInfo(m_menuObjDrEquip->m_menuItemList->getContents(m_menuObjDrEquip->m_menuItemList->getIndex(false)));
+      m_menuObjDrEquip->unknown2e8->unknown002(m_menuObjDrEquip->m_menuItemList->getContents(m_menuObjDrEquip->m_menuItemList->getIndex(false)));
     }
     acc.setDispChild(index != 0xffffffff, "IMG_item_cursor");
     break;

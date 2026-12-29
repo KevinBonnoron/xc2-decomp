@@ -1957,18 +1957,6 @@ void GfMenuObjCharSelect::setupCharSubMenu(ui::UIObjectAcc &acc, mm::mtl::FixedV
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Requests an event with its type and first parameter on a UI object. Its user refreshCharSelect (0x710042e5fc) gets the game's stack slot order only with the event local of a helper (the event
-// shares the slot of the first blade layer, ahead of the main layer); written inline the slots differ.
-static inline void requestTypedObjectEvent(u32 handle, u16 type, u32 param0) {
-  ui::EventData event;
-  event.unknown10_u64 = 0;
-  event.unknown0c = 0;
-  event.unknown00 = type;
-  event.unknown08 = param0;
-  ui::UIManager::get()->requestObjectEvent(handle, event, 0.0f);
-}
-
 void GfMenuObjCharSelect::refreshCharSelect(u32 character) {
   ui::UIObjectAcc acc(unknown18, "LAY_main");
   m_menuDriverList->getIndex(false);
@@ -1996,7 +1984,7 @@ void GfMenuObjCharSelect::refreshCharSelect(u32 character) {
       status.setDisp(false);
     }
   }
-  requestTypedObjectEvent(acc.searchChild("LAY_char"), 0x101, count);
+  unknown140(acc.searchChild("LAY_char"), 0x101, count, 0.0f);
   ui::UIObjectAcc icon(acc.searchChild("LAY_status_dr"), "IMG_status_dr_icon");
   if (GfDataParty::isPartyBattleMember(driver)) {
     icon.setImageIndex(GfDataParty::getDriverPartyID(driver));

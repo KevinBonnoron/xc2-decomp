@@ -1781,44 +1781,6 @@ void GfMenuObjShop::StoreActListener::reciveEvent(const ui::EventData &event, u3
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Without it the closing code is written in both arms and the cancel arm does not share it (393 instructions, also with a void helper for the closing code).
-// User: GfMenuObjShop::NumSelectListener::reciveEvent 0x71004d2138.
-static bool confirmNumSelect(GfMenuObjShop::NumSelectListener &listener, u32 result) {
-  switch (result) {
-  case 1:
-    if (listener.unknown0c > 0) {
-      if (listener.unknown14 != 0) {
-        GfShopUtil::execSell(listener.unknown18, listener.unknown0c, listener.m_menuObjShop->unknown24);
-        MenuItemInfo info;
-        info.unknown04 = listener.unknown18;
-        info.unknown00 = GfItemUtil::getType(listener.unknown18);
-        info.unknown08 = listener.unknown0c;
-        listener.m_menuObjShop->unknown48->decItem(info, false);
-        GfMenuObjUtil::playSE(0x18);
-      } else {
-        listener.m_menuObjShop->unknown4e0 = 1;
-        listener.m_menuObjShop->unknown4e4 = 0;
-        GfMenuObjUtil::playSE(0x18);
-        GfShopUtil::execBuy(listener.unknown18, listener.unknown0c, listener.m_menuObjShop->unknown24);
-        MenuItemInfo info;
-        info.unknown04 = listener.unknown18;
-        info.unknown00 = GfItemUtil::getType(listener.unknown18);
-        info.unknown08 = listener.unknown0c;
-        listener.m_menuObjShop->unknown48->addItem(info, false);
-      }
-      listener.m_menuObjShop->unknown59 = true;
-      return true;
-    }
-    break;
-  case 2:
-    listener.unknown0c = 0;
-    GfMenuObjUtil::playSECommonCancel();
-    return true;
-  }
-  return false;
-}
-
 void GfMenuObjShop::NumSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc acc(handle);
   switch (event.unknown00) {
@@ -1859,8 +1821,41 @@ void GfMenuObjShop::NumSelectListener::reciveEvent(const ui::EventData &event, u
     unknown0c = count;
     break;
   }
-  case 8:
-    if (confirmNumSelect(*this, event.unknown0c)) {
+  case 8: {
+    bool isClose = false;
+    switch (event.unknown0c) {
+    case 1:
+      if (unknown0c > 0) {
+        if (unknown14 != 0) {
+          GfShopUtil::execSell(unknown18, unknown0c, m_menuObjShop->unknown24);
+          MenuItemInfo info;
+          info.unknown04 = unknown18;
+          info.unknown00 = GfItemUtil::getType(unknown18);
+          info.unknown08 = unknown0c;
+          m_menuObjShop->unknown48->decItem(info, false);
+          GfMenuObjUtil::playSE(0x18);
+        } else {
+          m_menuObjShop->unknown4e0 = 1;
+          m_menuObjShop->unknown4e4 = 0;
+          GfMenuObjUtil::playSE(0x18);
+          GfShopUtil::execBuy(unknown18, unknown0c, m_menuObjShop->unknown24);
+          MenuItemInfo info;
+          info.unknown04 = unknown18;
+          info.unknown00 = GfItemUtil::getType(unknown18);
+          info.unknown08 = unknown0c;
+          m_menuObjShop->unknown48->addItem(info, false);
+        }
+        m_menuObjShop->unknown59 = true;
+        isClose = true;
+      }
+      break;
+    case 2:
+      unknown0c = 0;
+      GfMenuObjUtil::playSECommonCancel();
+      isClose = true;
+      break;
+    }
+    if (isClose) {
       GfMenuObjUtil::PresetCtrlParam param;
       param.unknown00 = 6;
       param.unknown04 = 1;
@@ -1872,6 +1867,7 @@ void GfMenuObjShop::NumSelectListener::reciveEvent(const ui::EventData &event, u
       acc.setDispChild(false, "IMG_num_select_cursor");
     }
     break;
+  }
   case GfMenuTypes::unknown003_33: {
     u32 item = event.unknown08;
     unknown18 = item;

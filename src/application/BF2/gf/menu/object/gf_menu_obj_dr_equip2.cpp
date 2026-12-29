@@ -395,10 +395,6 @@ void GfMenuObjDrEquip2::SlotListener::reciveEvent(const ui::EventData &event, u3
   }
 }
 
-// The test of the 0x41 event shared by the listeners (see gf_menu_obj_bl_kizuna_ring.cpp for the forms measured). User here: ItemListListener::reciveEvent (0x71004559a4, 857 instructions); written in
-// the condition, 2 blocks differ, and 4 with the operands the other way round.
-static bool isDecideEventOfCall(u32 flag, u32 param, u32 call) { return flag == 0 && param == call; }
-
 void GfMenuObjDrEquip2::ItemListListener::reciveEvent(const ui::EventData &event, u32 handle) {
   ui::UIObjectAcc owner(m_menuObjDrEquip2->unknown18);
   ui::UIObjectAcc acc(handle);
@@ -422,7 +418,7 @@ void GfMenuObjDrEquip2::ItemListListener::reciveEvent(const ui::EventData &event
     m_menuObjDrEquip2->unknown40->setIndex(index);
     u32 selected = m_menuObjDrEquip2->unknown40->getIndex(true);
     GfMenuReference::getReferenceDriverID(m_menuObjDrEquip2->unknown24);
-    m_menuObjDrEquip2->unknown58->setMenuItemInfo(m_menuObjDrEquip2->unknown40->getContents(m_menuObjDrEquip2->unknown40->getIndex(false)));
+    m_menuObjDrEquip2->unknown58->unknown002(m_menuObjDrEquip2->unknown40->getContents(m_menuObjDrEquip2->unknown40->getIndex(false)));
     mm::mtl::FixStr<32> name;
     if (previous != -1) {
       name.format("IMG_item_tag_select@%02d", old + 1);
@@ -516,7 +512,8 @@ void GfMenuObjDrEquip2::ItemListListener::reciveEvent(const ui::EventData &event
   case 0x21:
     break;
   case 0x41: {
-    if (isDecideEventOfCall(event.unknown10_u16, m_menuObjDrEquip2->unknown60->unknown0c, event.unknown08)) {
+    u32 call = m_menuObjDrEquip2->unknown60->unknown0c;
+    if (unknown194(event.unknown10_u16, event.unknown08, call)) {
       u32 driver = GfMenuReference::getReferenceDriverID(m_menuObjDrEquip2->unknown24);
       MenuItemInfo &info = m_menuObjDrEquip2->unknown40->getContents(m_menuObjDrEquip2->unknown40->getIndex(false));
       if (m_menuObjDrEquip2->unknown78 == 3) {
