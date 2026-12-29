@@ -298,16 +298,7 @@ void DrShdLgtGlobalIBL::updateUniformBlock(int viewNum) { updateUniformBlockImpl
 void DrShdLgtGlobalIBL::render(DrShdLgtMan *man) {
   if (m_drMan->unknown120[m_drMan->unknown1c98]->unknown269) {
     renderIndexTable();
-    renderLinkList(man);
-    const unknown001 &view = unknown10[m_drMan->unknown1c98];
-    for (int i = 0; i != 32; i++) {
-      const unknown002 &slot = view.unknown40[i];
-      if (slot.m_drLightObjGlobalIBL != nullptr && slot.unknown04[(slot.unknown08 + 2) % 3] != 3 && (slot.unknown04[0] == 2 || slot.unknown04[1] == 2 || slot.unknown04[2] == 2)) {
-        grlib::CGLibCtlShader::setMemoryBarrierBit(2);
-        renderByLinkList(man);
-        return;
-      }
-    }
+    renderGlobalIBL(man);
   }
 }
 

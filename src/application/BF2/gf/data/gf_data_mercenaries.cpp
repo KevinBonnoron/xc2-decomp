@@ -9,6 +9,7 @@
 #include "gf/data/gf_bdat_msg.h"
 #include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_data_blade.h"
+#include "gf/data/gf_data_field_skill.h"
 #include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_manager.h"
 #include "gf/data/gf_data_map.h"
@@ -800,35 +801,17 @@ u32 GfDataMercenaries::getMissionTime(u32 mission) { return QuestListAcc::get()-
 
 bool GfDataMercenaries::getFieldSkill1Info(u8 *&bdat, u32 &textId, u32 mission) {
   u32 fieldSkill = getFieldSkill1(mission);
-  if (fieldSkill == 0) {
-    return false;
-  }
-
-  textId = QuestListAcc::get()->getFLD_FieldSkillListName(fieldSkill);
-  bdat = GfBdatMsg::getFpFieldSkill();
-  return textId != 0;
+  return GfDataFieldSkill::getName(bdat, textId, fieldSkill);
 }
 
 bool GfDataMercenaries::getFieldSkill2Info(u8 *&bdat, u32 &textId, u32 mission) {
   u32 fieldSkill = getFieldSkill2(mission);
-  if (fieldSkill == 0) {
-    return false;
-  }
-
-  textId = QuestListAcc::get()->getFLD_FieldSkillListName(fieldSkill);
-  bdat = GfBdatMsg::getFpFieldSkill();
-  return textId != 0;
+  return GfDataFieldSkill::getName(bdat, textId, fieldSkill);
 }
 
 bool GfDataMercenaries::getFieldSkill3Info(u8 *&bdat, u32 &textId, u32 mission) {
   u32 fieldSkill = getFieldSkill3(mission);
-  if (fieldSkill == 0) {
-    return false;
-  }
-
-  textId = QuestListAcc::get()->getFLD_FieldSkillListName(fieldSkill);
-  bdat = GfBdatMsg::getFpFieldSkill();
-  return textId != 0;
+  return GfDataFieldSkill::getName(bdat, textId, fieldSkill);
 }
 
 bool GfDataMercenaries::getFieldSkillInfo(u8 *&bdat, u32 &textId, u32 mission, u32 index) {

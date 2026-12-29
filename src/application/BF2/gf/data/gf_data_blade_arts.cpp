@@ -2,6 +2,7 @@
 #include "bdat.h"
 #include "gf/data/gf_bdat_btl.h"
 #include "gf/data/gf_bdat_msg.h"
+#include "gf/data/gf_data_enhance.h"
 
 namespace gf {
 
@@ -43,13 +44,7 @@ u32 GfDataBladeArts::getEnhance(u32 arts, u32 level) { return GfBdatBtl::get()->
 
 bool GfDataBladeArts::getEnhanceCaption(u8 *&bdat, u32 &textId, u32 arts, u32 level) {
   u32 enhance = getEnhance(arts, level);
-  if (enhance == 0) {
-    return false;
-  }
-
-  textId = GfBdatBtl::get()->getBTL_EnhanceCaption(enhance);
-  bdat = GfBdatMsg::getFpBtlEnhanceCap();
-  return textId != 0;
+  return GfDataEnhance::getCaption(bdat, textId, enhance);
 }
 
 bool GfDataBladeArts::getExName(u8 *&bdat, u32 &textId, u32 arts) {

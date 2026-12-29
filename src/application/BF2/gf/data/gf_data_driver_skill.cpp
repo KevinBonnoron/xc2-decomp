@@ -4,6 +4,7 @@
 #include "gf/data/gf_bdat_btl.h"
 #include "gf/data/gf_bdat_msg.h"
 #include "gf/data/gf_data_driver.h"
+#include "gf/data/gf_data_enhance.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
 
@@ -65,13 +66,7 @@ const char *GfDataDriverSkill::getName(u32 skill) {
 
 bool GfDataDriverSkill::getEnhanceCaption(u8 *&bdat, u32 &textId, u32 skill) {
   u32 enhance = GfBdatBtl::get()->getBTL_Skill_DrEnhance(skill);
-  if (enhance == 0) {
-    return false;
-  }
-
-  textId = GfBdatBtl::get()->getBTL_EnhanceCaption(enhance);
-  bdat = GfBdatMsg::getFpBtlEnhanceCap();
-  return textId != 0;
+  return GfDataEnhance::getCaption(bdat, textId, enhance);
 }
 
 u32 GfDataDriverSkill::getSkillFromBdat(u32 driver, u32 row, u32 column, bool isHidden) {
