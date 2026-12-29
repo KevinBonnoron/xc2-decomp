@@ -1,5 +1,8 @@
 #include "gmk/gmk_squad.h"
+#include "framework/debug/debug_draw.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_col4.h"
 
 #include "fw/fw_transform.h"
 #include "gf/object/gf_obj_acc.h"
@@ -350,6 +353,64 @@ void GmkSquad::seqUpdate(f32 deltaTime) {
     updatePosRotY(false);
   } else {
     unknown78 = &GmkSquad::seqInit;
+  }
+}
+
+// The two arrows use component stores like GmkWarp::debugDraw. A shared arrow lambda with position, angle and colour gives 279 instructions instead of 281.
+void GmkSquad::debugDraw() const {
+  if (!isValid()) {
+    return;
+  }
+  mm::Vec3 offset(0.0f, 0.1f, 0.0f);
+  const mm::Vec3 &origin = unknowna0[0];
+  {
+    mm::Vec3 start;
+    mm::Vec3 end;
+    mm::Col4 color;
+    mm::Mat44 matrix;
+    matrix.setRotY(unknownc8[0]);
+    start = origin + offset;
+    end = origin + matrix.unknown023(mm::Vec3::unitZ) + offset;
+    color.r = mm::Col3::yellow.r;
+    color.g = mm::Col3::yellow.g;
+    color.b = mm::Col3::yellow.b;
+    color.a = 1.0f;
+    fw::debug::drawArrow(start, end, color);
+  }
+  const GmkSquadLeader::Data *data = unknown003()->getData();
+  if (data->unknown00 == 1) {
+    u32 count = unknown88.size();
+    if (unknown70 < count) {
+      count = unknown70;
+    }
+    for (u32 i = 1; i < count; i++) {
+      const mm::Vec3 &member = unknowna0[i];
+      {
+        mm::Vec3 start;
+        mm::Vec3 end;
+        mm::Col4 color;
+        mm::Mat44 matrix;
+        matrix.setRotY(unknownc8[i]);
+        start = member + offset;
+        end = member + matrix.unknown023(mm::Vec3::unitZ) + offset;
+        color.r = mm::Col3::cyan.r;
+        color.g = mm::Col3::cyan.g;
+        color.b = mm::Col3::cyan.b;
+        color.a = 1.0f;
+        fw::debug::drawArrow(start, end, color);
+      }
+      {
+        mm::Vec3 start = origin + offset;
+        mm::Vec3 end = member + offset;
+        mm::Col4 color(mm::Col3::white.r, mm::Col3::white.g, mm::Col3::white.b, 1.0f);
+        fw::debug::drawLine(start, end, color);
+      }
+    }
+  } else if (data->unknown00 == 2) {
+    mm::Vec3 position = origin;
+    mm::Mat44 matrix;
+    matrix.unknown007(position);
+    fw::debug::drawCircleLine(matrix, data->unknown04 * unknown2c, mm::Col4::cyan);
   }
 }
 
