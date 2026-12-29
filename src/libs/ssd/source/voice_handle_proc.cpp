@@ -4,6 +4,7 @@
 #include "nn/audio.h"
 #include "ssd/ssd_allocator.h"
 #include "ssd/ssd_behavior_impl.h" // IWYU pragma: keep
+#include "ssd/ssd_buffer.h"
 #include "ssd/ssd_debug.h"
 #include "ssd/ssd_sound.h"
 #include "ssd/ssd_sound_core.h"
@@ -524,5 +525,111 @@ void VoiceHandle::OneShotBufferProcess() {
 void VoiceHandle::LooppingBufferProcess() {}
 
 void VoiceHandle::AddLooppingBuffer() { unknown88++; }
+
+// The alignment test takes copySize first only with the divisor read before the source pointer (measured: without sourceCount, 12 orders of the three locals keep
+// the other operand order or move the division).
+u64 VoiceHandle::AddStreamingBuffer() {
+  if (m_streamController->unknownf4) {
+    return 0;
+  }
+  const WaveSource *source = unknown002();
+  u64 size;
+  if (source->unknown1a == WaveSource::unknown001_3) {
+    u64 outSize;
+    bool isMark;
+    u64 total = unknown670 * numSource_;
+    if (m_streamController->OutData(static_cast<u8 *>(adpcmSplitBuffer_), total, &outSize, &isMark) != 4) {
+      return 0;
+    }
+    if (outSize == 0) {
+      if (m_streamController->unknownf3) {
+        m_streamController->unknownf4 = true;
+        isAutoStop_ = true;
+      }
+      unknown3f = true;
+      return 0;
+    }
+    if (outSize > total) {
+      log_error(static_cast<Result>(-1), Debug::LogFlag::All, u"取得したデータサイズが異常 : retSize=%d", outSize);
+      m_streamController->unknownf4 = true;
+      isAutoStop_ = true;
+      return 0;
+    }
+    u64 channelSize = outSize / numSource_;
+    if (numSource_ > 0) {
+      s32 channelSamples = channelSize / 8 * 14;
+      s64 i = 0;
+      do {
+        u64 sourceCount = numSource_;
+        const u64 *sourceBuffer = static_cast<const u64 *>(adpcmSplitBuffer_) + i * 2;
+        u64 *destinationBuffer = static_cast<u64 *>(unknown90[i].unknown98[unknown660]);
+        u64 copySize = outSize / sourceCount;
+        if (((copySize | reinterpret_cast<u64>(sourceBuffer)) & 0xf) != 0 || (reinterpret_cast<u64>(destinationBuffer) & 0xf) != 0) {
+          log_error(static_cast<Result>(-1), Debug::LogFlag::All, u"取得したデータサイズが異常 : copySize=%d, srcBuffer=%d, dstBuffer=%d", copySize, sourceBuffer, destinationBuffer);
+          m_streamController->unknownf4 = true;
+          isAutoStop_ = true;
+          return 0;
+        }
+        for (u64 remain = copySize; remain != 0; remain -= 16) {
+          destinationBuffer[0] = sourceBuffer[0];
+          destinationBuffer[1] = sourceBuffer[1];
+          sourceBuffer += numSource_ * 2;
+          destinationBuffer += 2;
+        }
+        nn::audio::WaveBuffer *wave = &unknown90[i].unknown08[unknown660];
+        wave->buffer = unknown90[i].unknown98[unknown660];
+        wave->bufferSize = channelSize;
+        wave->startSampleOffset = 0;
+        wave->endSampleOffset = channelSamples;
+        wave->shouldLoop = false;
+        wave->isEndOfStream = true;
+        wave->context = nullptr;
+        wave->contextSize = 0;
+        nn::audio::AppendWaveBuffer(&unknown90[i].unknown00, wave);
+      } while (++i < numSource_);
+    }
+    unknown660 = unknown660 > 1 ? 0 : unknown660 + 1;
+    unknown688 += outSize;
+    size = outSize;
+  } else {
+    u64 outSize;
+    bool isMark;
+    u8 *buffer = static_cast<u8 *>(unknown90[0].unknown98[unknown660]);
+    if (m_streamController->OutData(buffer, unknown670, &outSize, &isMark) != 4) {
+      return 0;
+    }
+    if (outSize >= unknown670) {
+      size = unknown670;
+    } else {
+      if (outSize == 0) {
+        if (m_streamController->unknownf3) {
+          m_streamController->unknownf4 = true;
+          isAutoStop_ = true;
+        } else {
+          unknown3f = true;
+        }
+        return 0;
+      }
+      size = (outSize + 63) & ~static_cast<u64>(63);
+      ClearMemory16(buffer + outSize, size - outSize);
+    }
+    s32 sampleCount = size / source->unknown34.unknown0c;
+    nn::audio::WaveBuffer *wave = &unknown90[0].unknown08[unknown660];
+    wave->buffer = buffer;
+    wave->bufferSize = size;
+    wave->startSampleOffset = 0;
+    wave->endSampleOffset = sampleCount;
+    wave->shouldLoop = false;
+    wave->isEndOfStream = true;
+    wave->context = nullptr;
+    wave->contextSize = 0;
+    nn::audio::AppendWaveBuffer(&unknown90[0].unknown00, wave);
+    unknown660 = unknown660 > 1 ? 0 : unknown660 + 1;
+    unknown688 += outSize;
+  }
+  unknown88++;
+  unknown8c--;
+  return size;
+}
 
 } // namespace ssd
