@@ -21,6 +21,7 @@
 #include "gf/data/gf_game_flag.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/field/gf_field_gimmick.h"
+#include "gf/field/gf_field_lod.h"
 #include "gf/field/gf_field_sound.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/field/gf_field_weather.h"
@@ -84,6 +85,7 @@
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/rtti.h"
 
 namespace gf {
 
@@ -505,6 +507,44 @@ GF_OBJ_HANDLE *GfGameManager::getControlMover() {
   }
 
   return getPartyLeader();
+}
+
+// Inferred role: movement property of the controlled object; original name unknown.
+static const unknown070 *unknown001() {
+  GfObj *mover = GfObjUtil::getObj(GfGameManager::getControlMover());
+  if (mover == nullptr) {
+    return nullptr;
+  }
+  GfObjProperty *property = GfObjUtil::getProperty(mover->unknownf8);
+  return property != nullptr ? property->unknown18 : nullptr;
+}
+
+bool GfGameManager::isElevatorMoveOK(u16 elevator) {
+  const unknown070 *move = unknown001();
+  if (move == nullptr) {
+    return false;
+  }
+  GF_OBJ_HANDLE *ground = move->m_GF_OBJ_HANDLE;
+  if (ground == unknown020) {
+    return false;
+  }
+  const GfFieldLod::BdatInfo *lodInfo = GfFieldLod::get()->findBdatInfo(elevator);
+  if (lodInfo == nullptr) {
+    return false;
+  }
+  u16 lodId = lodInfo->unknown00;
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // isElevatorMoveOK (0x710031a230): comparing the handles directly folds the two branches into ccmp/csel. Testing the flag first moves its branch ahead of the RTTI cast.
+  auto isGround = [ground](GF_OBJ_HANDLE *handle) { return ground == handle; };
+  // A bool accumulator or a handle copied before the RTTI cast gives 96 instructions instead of 97.
+  u8 isOnElevator = 0;
+  for (GF_OBJ_HANDLE *const &handle : *GfGameObj::getList(OBJECT_TYPE_MAP_LOD)) {
+    GfObjSetupMapLodAnim *setup = mm::mtl::dynamicCast<GfObjSetupMapLodAnim>(GfObjManager::getObjInfo(handle)->unknown30);
+    if (setup->unknown6c == lodId && !isOnElevator) {
+      isOnElevator = isGround(handle);
+    }
+  }
+  return isOnElevator && GfGameScene::get() != nullptr && GfGameScene::get()->isControlFree();
 }
 
 GF_OBJ_HANDLE *GfGameManager::getControlRider() {
@@ -1122,37 +1162,23 @@ bool GfGameManager::isEnemyChangeBattleOK() {
     return false;
   }
 
-  GfObj *mover = GfObjUtil::getObj(getControlMover());
-  if (mover == nullptr) {
-    return false;
-  }
-
-  GfObjProperty *property = GfObjUtil::getProperty(mover->unknownf8);
-  if (property == nullptr || property->unknown18 == nullptr) {
-    return false;
-  }
-
-  return property->unknown18->unknown00 != PROPERTY_MOVE_UNKNOWN_3;
+  const unknown070 *move = unknown001();
+  return move != nullptr && move->unknown00 != PROPERTY_MOVE_UNKNOWN_3;
 }
 
 u8 GfGameManager::isPlayEventOK() {
-  GfObj *mover = GfObjUtil::getObj(getControlMover());
-  if (mover == nullptr) {
+  const unknown070 *move = unknown001();
+  if (move == nullptr) {
     return false;
   }
 
-  GfObjProperty *property = GfObjUtil::getProperty(mover->unknownf8);
-  if (property == nullptr || property->unknown18 == nullptr) {
-    return false;
-  }
-
-  switch (property->unknown18->unknown00) {
+  switch (move->unknown00) {
   case PROPERTY_MOVE_UNKNOWN_0:
   case PROPERTY_MOVE_UNKNOWN_2:
   case 5: // Inferred role: move type that allows an event; original name unknown.
     break;
   case PROPERTY_MOVE_UNKNOWN_1:
-    return property->unknown18->unknown7d;
+    return move->unknown7d;
   default:
     return false;
   }
