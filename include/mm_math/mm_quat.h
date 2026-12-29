@@ -39,6 +39,9 @@ struct alignas(16) Quat {
   // gf::GfGameSearchObj::getForwardAng (1.0.0: 0x710033ce08, assert line 86 as in the in-place inverse), where the result is built apart from the argument (190 instructions;
   // copying the argument and inverting it in place gives 179). The in-place inverse uses the same body.
   static Quat unknown002(const Quat &qa);
+  // Inferred role: writes the inverse directly to the destination, which can be the source; original name unknown.
+  // Evidence: TwoJointIkSolver::calcIK (0x7100189a00) stores y before multiplying z. Assigning the returned quaternion swaps s8 and s9.
+  static void unknown002(Quat &result, const Quat &qa);
   // Inferred role: sets the rotation about the y axis of half the angle; original name unknown. Evidence: the same four stores in the order y, w, x, z are in
   // gf::GfComBehaviorMob::moveToGoal (0x710052cc40), gf::AIAgentField::procMsgPcFieldHighJump, procMsgPcFieldNotifyWaterWarp and procMsgPcFieldNotifyWaterWarpBuddy,
   // gf_pc_state_field_big_jump.cpp (unknown50 and target) and gf_field_exec_cmd_turn.cpp (rotation and half).
