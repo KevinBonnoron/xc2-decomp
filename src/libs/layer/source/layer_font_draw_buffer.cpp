@@ -20,6 +20,37 @@
 namespace layer {
 class LayerSortObj;
 
+LayerFontDrawBuffer::LayerFontDrawBuffer(const LayerFontResObj *res, const LayerFontStyleObj *style, const LyrFontStyleData *styleData, const LayerFontIconObj *icon, LayerFontSetting setting,
+                                         LayerObjFont *font)
+    : LayerFontTag(res, style, styleData, icon, setting), m_layerObjFont(font), unknown4c0() {
+  // Set here and not in the initialiser list: the game stores it after unknown4c0 (0x71009122e4).
+  m_layerResFontInfo = nullptr;
+  reset();
+}
+
+// The constructor, getWorkSize and createWork of LayerFontTag stand between the functions of LayerFontDrawBuffer in the game (0x7100912330 to 0x7100912cb8), so they belong to this file:
+// the constructor of LayerFontDrawBuffer inlines this one.
+LayerFontTag::LayerFontTag(const LayerFontResObj *res, const LayerFontStyleObj *style, const LyrFontStyleData *styleData, const LayerFontIconObj *icon, LayerFontSetting setting)
+    : m_layerFontStyleObj(style), m_layerFontResObj(res), m_layerFontIconObj(icon), m_lyrFontStyleData(styleData), unknown28(false), unknown29(false) {
+  unknown68 = mm::Col4(1.0f, 1.0f, 1.0f, 0.0f);
+  unknown78 = mm::Col4(1.0f, 1.0f, 1.0f, 0.0f);
+  unknown494[0] = 0;
+  unknown494[1] = 0;
+  unknown49c = 0;
+  unknown48 = nullptr;
+  unknown50 = nullptr;
+  unknown58 = nullptr;
+  unknown60 = nullptr;
+  unknown38 = setting;
+  if (setting == 0) {
+    unknown3c = 0;
+    unknown40 = 1;
+  } else {
+    unknown3c = 1;
+    unknown40 = 0;
+  }
+}
+
 void LayerFontDrawBuffer::reset() {
   unknown68 = mm::Col4(1.0f, 1.0f, 1.0f, 0.0f);
   unknown78 = mm::Col4(1.0f, 1.0f, 1.0f, 0.0f);
@@ -39,6 +70,18 @@ LayerResFontInfo *LayerFontDrawBuffer::createChar(const u8 *text) {
   createWork(text);
   endWorkSetup();
   return m_layerResFontInfo;
+}
+
+void LayerFontTag::getWorkSize(LayerTagWork &work, const u8 *string) {
+  unknown28 = false;
+  m_layerTagWork = &work;
+  calcParseString(string);
+  u32 length = 0;
+  while (length < 10000 && string[length] != 0) {
+    length++;
+  }
+  work.unknown10 = length;
+  work.unknown14 = length;
 }
 
 void LayerFontDrawBuffer::createWorkBuffer(const LayerTagWork &work, const u8 *text) {
@@ -90,13 +133,9 @@ void LayerFontDrawBuffer::createWorkBuffer(const LayerTagWork &work, const u8 *t
   }
 }
 
-LayerResFontInfo *LayerFontDrawBuffer::createChar(const wchar_t *text) {
-  LayerTagWork work = {};
-  getWorkSize(work, text);
-  createWorkBuffer(work, reinterpret_cast<const u8 *>(text));
-  createWork(text);
-  endWorkSetup();
-  return m_layerResFontInfo;
+void LayerFontTag::createWork(const u8 *string) {
+  unknown28 = true;
+  calcParseString(string);
 }
 
 void LayerFontDrawBuffer::endWorkSetup() {
@@ -201,6 +240,32 @@ void LayerFontDrawBuffer::endWorkSetup() {
   font->m_fontPixelWidth = unknown4c0[0];
   font->m_fontPixelHeight = unknown4c0[1];
   m_layerObjFont->m_layerResRenderInfo.unknown002(width, height, pixelX, pixelY, static_cast<u32>(size[0]), static_cast<u32>(size[1]));
+}
+
+LayerResFontInfo *LayerFontDrawBuffer::createChar(const wchar_t *text) {
+  LayerTagWork work = {};
+  getWorkSize(work, text);
+  createWorkBuffer(work, reinterpret_cast<const u8 *>(text));
+  createWork(text);
+  endWorkSetup();
+  return m_layerResFontInfo;
+}
+
+void LayerFontTag::getWorkSize(LayerTagWork &work, const wchar_t *string) {
+  unknown28 = false;
+  m_layerTagWork = &work;
+  calcParseString(string);
+  u32 length = 0;
+  while (length < 10000 && string[length] != 0) {
+    length++;
+  }
+  work.unknown10 = length;
+  work.unknown14 = length << 2;
+}
+
+void LayerFontTag::createWork(const wchar_t *string) {
+  unknown28 = true;
+  calcParseString(string);
 }
 
 void LayerFontDrawBuffer::createFontCode(u16 code) {
