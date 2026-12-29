@@ -102,7 +102,7 @@ struct MsgFxForceCancel : fw::Message {
   MsgFxForceCancel() : fw::Message(MSG_FX_UNKNOWN_16777288, 0x80) {}
 };
 
-// Layout evidence: GfComEffectCaster::recieveMessage (0x7100503300) passes it on; procMsgFxHit (0x71005039bc, not defined yet) reads members up to 0x3e of it, which are not declared.
+// GfComEffectCaster::procMsgFxHit (0x71005039bc) uses the index at 0x3e and the BTL_HitEffect row at 0x40.
 struct MsgFxHit : fw::Message {
   MsgFxHit()
       : fw::Message(MSG_FX_UNKNOWN_16777290, 0x80), unknown10(mm::Vec3::zero), unknown20(mm::Vec3::zero), unknown30(0), unknown34(0), unknown38(0), unknown39(0), unknown3a(0), unknown3b(0),

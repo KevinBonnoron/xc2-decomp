@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "anm/anm_asm_listener.h"
+#include "bdat.h"
 #include "eflib/effect_send_param.h"
 #include "framework/effect/effect_caster.h"
 #include "framework/effect/effect_clip.h"
@@ -23,9 +24,13 @@
 #include "gf/asset/gf_asset_manager.h"
 #include "gf/asset/gf_asset_resource.h"
 #include "gf/asset/gf_extend_resource.h"
+#include "gf/data/gf_bdat_id.h"
+#include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_weapon.h"
+#include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_mount.h"
 #include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/object/component/animation/gf_com_asm.h"      // IWYU pragma: keep
@@ -38,10 +43,13 @@
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_util.h"
 #include "idcoli/idcoli_util_coli.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
 #include "mm_mtl/delegate.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
@@ -396,6 +404,122 @@ void GfComEffectCaster::procMsgFxFootPrintEv(fw::MessageObject *object, MsgFxFoo
 }
 
 void GfComEffectCaster::procMsgFxSplashdown(fw::MessageObject *object, MsgFxSplashdown &message) { GfEffectGround::emitSplashdownEffect(this, message.unknown08); }
+
+// Inferred tables of procMsgFxHit (0x71005039bc): the element of each hit index and the hit effect names of the three hit types by element; original names unknown.
+static const s64 unknown012[9] = {8, 0, 1, 2, 3, 4, 5, 6, 7};
+static const char *const unknown009[9] = {"cmn_001_000", "cmn_001_001", "cmn_001_002", "cmn_001_003", "cmn_001_004", "cmn_001_005", "cmn_001_006", "cmn_001_007", "cmn_001_008"};
+static const char *const unknown013[9] = {"cmn_002_000", "cmn_002_001", "cmn_002_002", "cmn_002_003", "cmn_002_004", "cmn_002_005", "cmn_002_006", "cmn_002_007", "cmn_002_008"};
+static const char *const unknown011[9] = {"cmn_003_000", "cmn_003_001", "cmn_003_002", "cmn_003_003", "cmn_003_004", "cmn_003_005", "cmn_003_006", "cmn_003_007", "cmn_003_008"};
+
+void GfComEffectCaster::procMsgFxHit(fw::MessageObject *object, MsgFxHit &message) {
+  GfObjAcc acc(static_cast<GfObj *>(unknown08));
+  s64 element = static_cast<u32>(message.unknown34) < 9 ? unknown012[message.unknown34] : 0;
+  mm::Vec3 rotation = mm::Vec3::zero;
+  const char *name = nullptr;
+  if (message.unknown40 != 0) {
+    u8 *bdat = GfDataBdat::getFP(BDAT_BTL_HIT_EFFECT);
+    u8 type = Bdat::getArrayValCheck(bdat, "type", message.unknown40, message.unknown3e, 1).valueU8;
+    const char *effect = Bdat::getArrayValCheck(bdat, "name", message.unknown40, message.unknown3e, 7).valueString;
+    mm::mtl::FixStr<16> columnX;
+    mm::mtl::FixStr<16> columnY;
+    mm::mtl::FixStr<16> columnZ;
+    columnX.format("x%d", message.unknown3e);
+    columnY.format("y%d", message.unknown3e);
+    columnZ.format("z%d", message.unknown3e);
+    f32 x = static_cast<s16>(Bdat::getValCheck(bdat, columnX.c_str(), message.unknown40, 5));
+    f32 y = static_cast<s16>(Bdat::getValCheck(bdat, columnY.c_str(), message.unknown40, 5));
+    f32 z = static_cast<s16>(Bdat::getValCheck(bdat, columnZ.c_str(), message.unknown40, 5));
+    if (type) {
+      message.unknown30 = type;
+    }
+    if (*effect != '\0') {
+      name = effect;
+    }
+    rotation.x = x * mm::DEG_TO_RAD;
+    rotation.y = y * mm::DEG_TO_RAD;
+    rotation.z = z * mm::DEG_TO_RAD;
+  }
+  if (message.unknown3c != 0) {
+    name = "cmn_001_030";
+  } else if (message.unknown3d != 0) {
+    name = "cmn_001_031";
+  } else if (acc.getType() == OBJECT_TYPE_ENEMY) {
+    if (name == nullptr) {
+      name = "cmn_001_022";
+    }
+  } else if (message.unknown30 == 1) {
+    if (name == nullptr) {
+      name = message.unknown38 ? unknown009[element] : "cmn_001_021";
+    }
+  } else if (message.unknown30 == 2) {
+    if (name == nullptr) {
+      name = message.unknown38 ? unknown013[element] : "cmn_001_020";
+    }
+  } else if (message.unknown30 == 3) {
+    if (name == nullptr) {
+      name = unknown011[element];
+    }
+  } else if (name == nullptr) {
+    return;
+  }
+  fw::EffectPack *pack = getWeaponEffectPack(name);
+  u32 effect = fw::EffectManager::get()->create(name, pack, true);
+  if (effect == 0) {
+    return;
+  }
+  effect::SendParam sendParam;
+  if (message.unknown3c != 0 || message.unknown3d != 0) {
+    sendParam.unknown00.unknown011(mm::Vec3(0.0f, 0.0f, 0.0f));
+  } else if (!rotation.unknown003()) {
+    sendParam.unknown00.unknown011(mm::Vec3(rotation.x, rotation.y, rotation.z));
+  } else {
+    sendParam.unknown00.unknown011(mm::Vec3(0.0f, 3.1415927f, 0.0f));
+    if (message.unknown30 == 1) {
+      GfObj *weaponObj = GfGameObj::getObj(GfMountManager::getOptionRight(static_cast<GfObj *>(unknown08)->unknownf8, GFATTACH_UNKNOWN_0));
+      GfComEffectCaster *weapon = weaponObj != nullptr ? weaponObj->getComponent<GfComEffectCaster>() : nullptr;
+      if (weapon != nullptr) {
+        f32 yaw = 0.0f;
+        f32 pitch = 0.0f;
+        const mm::Vec3 start = weapon->unknown113d0.unknown004();
+        const mm::Vec3 end = weapon->unknown11410.unknown004();
+        GfObjAcc owner(static_cast<GfObj *>(unknown08));
+        const mm::Vec3 position = owner.getWorldTransform().unknown00;
+        mm::Vec3 toWeapon = start - position;
+        toWeapon.y = 0.0f;
+        mm::Vec3 move = end - start;
+        mm::Vec3 moveXZ(move.x, 0.0f, move.z);
+        if (!toWeapon.unknown003() && !moveXZ.unknown003()) {
+          toWeapon.unknown001();
+          moveXZ.unknown001();
+          move.unknown001();
+          f32 yawCosine = moveXZ.unknown005(toWeapon);
+          mm::clampRef(yawCosine, -1.0f, 1.0f);
+          yaw = mm::acos(yawCosine);
+          if (toWeapon.x * moveXZ.z - toWeapon.z * moveXZ.x < 0.0f) {
+            yaw = -yaw;
+          }
+          f32 pitchCosine = moveXZ.unknown005(move);
+          mm::clampRef(pitchCosine, -1.0f, 1.0f);
+          pitch = mm::acos(pitchCosine);
+        }
+        mm::Quat first = mm::unknown025(mm::Vec3::unitZ, pitch);
+        mm::Quat second = mm::unknown025(mm::Vec3::unitY, -1.5707964f - yaw);
+        mm::unknown001(sendParam.unknown00, mm::Quat::mul(first, second));
+      }
+    }
+  }
+  mm::Mat44 worldMatrix;
+  acc.getWorldTransform().unknown001(worldMatrix);
+  sendParam.unknown00 = sendParam.unknown00 * worldMatrix;
+  sendParam.unknown00.setTrans(mm::Vec3(message.unknown10));
+  if (static_cast<GfObj *>(unknown08)->unknownf8 == GfGameManager::getPartyLeader()) {
+    sendParam.unknowna8 = 1;
+  }
+  if (unknown10 != 0) {
+    fw::EffectManager::get()->setViewnum(effect, unknown10);
+  }
+  fw::EffectManager::get()->setParam(effect, &sendParam);
+}
 
 // The game constructs a GfObjAcc here without reading it (0x7100504ad4); the constructor has side effects, so the statement stays (ruling 5).
 void GfComEffectCaster::procMsgFxBuff(fw::MessageObject *object, MsgFxBuff &message) {

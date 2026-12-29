@@ -8,12 +8,12 @@ namespace event {
 
 static constexpr f32 unknown026 = 99999.0f; // Inferred role: play frame max; original name unknown.
 
-Shaker::Shaker() : unknown08(0), unknown310(1), unknown318(nullptr) {}
+Shaker::Shaker() : unknown08(0), unknown310(1), m_shakerRes(nullptr) {}
 
 void Shaker::create() {
   m_shakerUpdater.clear();
   unknown08 = 0;
-  unknown318 = nullptr;
+  m_shakerRes = nullptr;
 }
 
 void Shaker::destroy() {
@@ -40,7 +40,7 @@ void Shaker::exec(f32 delta, f32 streamDelta) {
     return;
   }
   unknown320 += streamDelta;
-  RchaCam *rcha = unknown318->getRcha();
+  RchaCam *rcha = m_shakerRes->getRcha();
   if (rcha != nullptr) {
     while (rcha->getFrameCount() <= unknown320) {
       unknown320 -= rcha->getFrameCount();
@@ -98,7 +98,7 @@ bool Shaker::play(u32 index, f32 life, f32 fadeIn, f32 fadeOut) {
   } else {
     unknown08 = (unknown08 & ~(FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1)) | FLAG_UNKNOWN_0;
   }
-  unknown318 = &unknown10[index];
+  m_shakerRes = &unknown10[index];
   unknown320 = 0.0f;
   unknown324 = 0.0f;
   this->unknown328 = life;

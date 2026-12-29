@@ -1,3 +1,5 @@
+#include "event/shaker_res.h"   // IWYU pragma: keep
+#include "mm_mtl/fixed_array.h" // IWYU pragma: keep
 #include "plugin/plugin_regist.h"
 #include "vm/vm_plugin.h"
 
@@ -19,3 +21,6 @@ static unknown009 unknown006[] = {
 };
 
 void pluginEvtPostRegist() { vmPluginRegist("evt_post", unknown006); }
+
+// At 0x71006c20ac, after the evt_post handlers and immediately before pluginEvtRandRegist.
+template mm::mtl::FixedArray<event::ShakerRes, 8>::~FixedArray();

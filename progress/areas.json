@@ -2,8 +2,8 @@
   {
     "name": "gf",
     "code": {
-      "total": 4280516,
-      "matching": 4246768,
+      "total": 4280428,
+      "matching": 4251092,
       "non_matching": 0
     }
   },
@@ -162,8 +162,8 @@
   {
     "name": "plugin",
     "code": {
-      "total": 16012,
-      "matching": 16012,
+      "total": 16100,
+      "matching": 16100,
       "non_matching": 0
     }
   },
