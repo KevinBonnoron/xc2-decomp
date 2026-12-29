@@ -31,5 +31,38 @@ bool getSwtPos(const u32 *data, f32 frame, mm::Vec3 &position, bool &isFound) {
   return true;
 }
 
+// Inferred pack layout: unknown00 points to a word array whose first word is the entry count, followed by
+// count 0x80-byte name entries; the u32 offset table starts at word 1 + count * 32. Each offset points to a
+// group header: [0] subentry count, [1] group index, [2] group limit, then subentries at word 3. Each
+// subentry has its frame count at word 8 and its frames after word 9 (two words per frame).
+SwtData SwtPackData::getAddr(f32 &frame, u32 index, s16 type) {
+  if (index >= unknown08) {
+    return SwtData();
+  }
+  const u32 *offsetTable = unknown00 + 1 + unknown08 * 32;
+  const u32 *entry = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(unknown00) + offsetTable[index]);
+  u32 entry04 = entry[1];
+  u32 entry08 = entry[2];
+  f32 frameSize = static_cast<f32>(calcFrameSize(entry, type));
+  if (frameSize <= frame) {
+    if (entry04 + 1 >= entry08) {
+      return SwtData();
+    }
+    frame -= frameSize;
+    index += 1;
+  } else if (frame < 0.0f) {
+    if (entry04 == 0) {
+      return SwtData();
+    }
+    index -= 1;
+    const u32 *prev = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(unknown00) + offsetTable[index]);
+    f32 prevSize = static_cast<f32>(calcFrameSize(prev, type));
+    frame = prevSize + frame - 1.0f;
+  }
+  SwtData result;
+  result.unknown00 = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(unknown00) + offsetTable[index]);
+  return result;
+}
+
 } // namespace renderer
 } // namespace ptlib
