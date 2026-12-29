@@ -237,48 +237,28 @@ void GfInitParamWeapon::setupForEventBlade(u32 blade, GF_OBJ_HANDLE *owner) {
 }
 
 void GfInitParamWeapon::setupBladeForEventRight(u32 blade) {
-  u32 driver = GfDataBlade::getSetDriver(blade);
-  if (driver == 0) {
-    driver = GfDataBlade::getCreator(blade);
-  }
-  setupForEvent(driver, blade);
+  setupBladeForEvent(blade);
   unknown1e0 = true;
 }
 
 void GfInitParamWeapon::setupBladeForEventCS(u32 blade) {
-  u32 driver = GfDataBlade::getSetDriver(blade);
-  if (driver == 0) {
-    driver = GfDataBlade::getCreator(blade);
-  }
-  setupForEvent(driver, blade);
+  setupBladeForEvent(blade);
   unknown08 = unknown030_3;
 }
 
 void GfInitParamWeapon::setupBladeForEventRightCS(u32 blade) {
-  u32 driver = GfDataBlade::getSetDriver(blade);
-  if (driver == 0) {
-    driver = GfDataBlade::getCreator(blade);
-  }
-  setupForEvent(driver, blade);
+  setupBladeForEvent(blade);
   unknown08 = unknown030_3;
   unknown1e0 = true;
 }
 
 void GfInitParamWeapon::setupBladeForEventLeft(u32 blade) {
-  u32 driver = GfDataBlade::getSetDriver(blade);
-  if (driver == 0) {
-    driver = GfDataBlade::getCreator(blade);
-  }
-  setupForEvent(driver, blade);
+  setupBladeForEvent(blade);
   unknown1e1 = true;
 }
 
 void GfInitParamWeapon::setupBladeForEventLeftCS(u32 blade) {
-  u32 driver = GfDataBlade::getSetDriver(blade);
-  if (driver == 0) {
-    driver = GfDataBlade::getCreator(blade);
-  }
-  setupForEvent(driver, blade);
+  setupBladeForEvent(blade);
   unknown08 = unknown030_3;
   unknown1e1 = true;
 }

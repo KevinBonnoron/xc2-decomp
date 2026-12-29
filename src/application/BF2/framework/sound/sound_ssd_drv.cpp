@@ -1265,10 +1265,7 @@ void SoundSsdPlayer::setPan(f32 pan, f32 time) {
   }
 }
 
-void SoundSsdPlayer::setPos(const mm::Vec3 &position) {
-  ssd::Vec3 actorPosition(position.x, position.y, position.z);
-  m_soundActor3D.SetPosition(actorPosition);
-}
+void SoundSsdPlayer::setPos(const mm::Vec3 &position) { setPos(position.x, position.y, position.z); }
 
 void SoundSsdPlayer::setPos(f32 x, f32 y, f32 z) {
   ssd::Vec3 actorPosition(x, y, z);

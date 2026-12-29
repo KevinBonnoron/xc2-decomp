@@ -737,9 +737,7 @@ void GfAssetManager::updateCheckCacheReload() {
     } else if (get()->m_loadingAsset.size() >= 1) {
       ++it;
     } else if (pack->isExistReferenceMemory() || pack->unknown238 || pack->unknown239 || get()->unknowne04c1) {
-      for (IGfAssetEvent *event : get()->unknowne0280) {
-        event->unknown001(pack);
-      }
+      callEventAssetPack(pack);
       mm::mtl::safeRelease(pack);
       it = unknowndb920.erase(it);
     } else {

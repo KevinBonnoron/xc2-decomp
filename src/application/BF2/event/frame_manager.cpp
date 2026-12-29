@@ -144,10 +144,7 @@ void FrameManager::end() {
     }
     unknown20[i] = reinterpret_cast<gf::GF_PAUSE_HANDLE *>(-1);
   }
-  unknown18 &= PAUSE_PRESERVED_UNKNOWN_14;
-  unknown10 = 0;
-  unknown004();
-  unknown14 &= ~DISP_FLAG_UNKNOWN_2;
+  init();
 }
 
 void FrameManager::initPage() {

@@ -729,8 +729,7 @@ u32 GfDataBlade::getEnableCountForCreateBlade() {
 u32 GfDataBlade::addCommonBlade(const SDataBlade &dataBlade) {
   for (u32 blade = BLADE_UNKNOWN_1197; blade < BLADE_UNKNOWN_1397; blade++) {
     if (isActivateUnuse(blade)) {
-      getSDataBlade(blade) = dataBlade;
-      getSDataBlade(blade).unknown06 = blade;
+      setActCommonBlade(dataBlade, blade);
       setupSDataBladeAchievement(getSDataBlade(blade), false);
       setActivateReserver(blade);
       unknown005(getCreator(blade), blade);
@@ -1618,8 +1617,7 @@ u32 GfDataBlade::getEndRareBlade() { return GfBdatChrBl::get()->getChrBlEnd(); }
 
 u32 GfDataBlade::addCommonBladeWithPos(const SDataBlade &dataBlade, u32 pos) {
   u32 blade = BLADE_UNKNOWN_1197 + pos;
-  getSDataBlade(blade) = dataBlade;
-  getSDataBlade(blade).unknown06 = blade;
+  setActCommonBlade(dataBlade, blade);
   setActivateReserver(blade);
   return blade;
 }

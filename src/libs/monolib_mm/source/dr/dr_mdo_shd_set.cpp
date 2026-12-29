@@ -61,9 +61,7 @@ void DrMdoShdSet::setDitherTexShaderSet(u32 location, int index) {
 }
 
 void DrMdoShdSet::setDitherShaderSet(u32 location, u32 binding, int index) {
-  DrAPCache *cache = DrMan::get()->m_drAPCache;
-  cache->beginTexSampling(2, 0);
-  cache->setTexture(DrMan::get()->m_drIniSys->unknown98[index], location);
+  setDitherTexShaderSet(location, index);
   DrCalcViewWork *viewWork = DrMan::get()->m_drCalcMan->m_drCalcViewWork;
   grlib::CGLibDblUniformBlock *uniform = &viewWork->unknown938;
   if (index != 1) {

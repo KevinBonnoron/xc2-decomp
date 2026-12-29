@@ -149,12 +149,7 @@ void GfFobjDropitem::unbindToGfObj(GF_OBJ_HANDLE *handle) const {
 
 void GfFobjDropitem::destroy() {
   disposeEffect();
-  if (m_GF_OBJ_HANDLE != unknown020) {
-    GfObjAcc acc(m_GF_OBJ_HANDLE);
-    if (acc.isValid()) {
-      acc.setUserData(OBJ_USER_DATA_UNKNOWN_2, 0);
-    }
-  }
+  unbindToGfObj(m_GF_OBJ_HANDLE);
 }
 
 void GfFobjDropitem::createEffect() {

@@ -57,8 +57,7 @@ const mm::Vec3 &IDColiParmsBase::getMax() const { return m_object->m_max; }
 const mm::Vec3 &IDColiParmsBase::getMin() const { return m_object->m_min; }
 
 void IDColiParmsBase::setInstantlyMatrix(const mm::Mat44 &matrix) {
-  m_object->m_matrix = matrix;
-  m_object->unknown1c |= IDColiObj::UPDATE_UNKNOWN_3 << IDColiManager::s_nStkIdx;
+  setMatrix(matrix);
   m_object->sizeUpdate();
 }
 

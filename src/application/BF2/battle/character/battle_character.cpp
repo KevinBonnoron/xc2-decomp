@@ -500,18 +500,7 @@ void BattleCharacter::TurnObject(gf::GF_OBJ_HANDLE *handle, bool a, bool b) {
 
 void BattleCharacter::TurnTarget(bool isSecond, bool a, bool b) {
   gf::GF_OBJ_HANDLE *target = isSecond ? unknown128 : unknown120;
-  if (target == gf::unknown020) {
-    target = unknown120;
-  }
-
-  mm::Vec3 position;
-  if (Misc::GetObjectTransform(target, position, Misc::TRANS_TYPE_POSITION)) {
-    mm::Vec3 direction;
-    unknownf8c_5 = false;
-    if (Misc::CalcDirectionXZ(unknown10, position, direction)) {
-      TurnDirection(direction, a, b);
-    }
-  }
+  TurnObject(target, a, b);
 }
 
 void BattleCharacter::ModifyDirection() {
@@ -10314,9 +10303,7 @@ void BattleCharacter::UpdateTarget() {
             if (target->unknown118 != fieldTarget) {
               unknown120 = target->unknown118;
             }
-            if (IsControlCharacter()) {
-              BattleGlobal::get()->unknown65de_6 = true;
-            }
+            LockTarget();
             isKept = true;
           }
         }
@@ -15439,9 +15426,7 @@ void BattleCharacter::BeforeUpdate(const fw::UpdateInfo &updateInfo) {
   } else {
     unknowncc0 = 0.0f;
   }
-  unknownf4 = FLT_MAX;
-  Misc::GetObjectTransform(unknown118, unknown10, Misc::TRANS_TYPE_POSITION);
-  Misc::GetObjectDirection(unknown118, unknown50, true);
+  SetupPosDir();
   unknown80 = mm::Vec3::zero;
   unknownf8c_4 = false;
   if (unknownf91_1) {

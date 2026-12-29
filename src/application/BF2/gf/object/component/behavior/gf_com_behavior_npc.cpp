@@ -711,8 +711,7 @@ void GfComBehaviorNpc::execTurnCmd(f32 angle, f32 param2, f32 param3, f32 param4
 void GfComBehaviorNpc::execTurnCmdToPos(const mm::Vec3 &position) {
   const mm::Vec3 &current = getPos();
   f32 angle = atan2f(position.x - current.x, position.z - current.z);
-  angle += m_fieldLocalSteer.m_createInfo.m_GF_OBJ_HANDLE == unknown020 ? 0.0f : m_fieldLocalSteer.getCurAngle();
-  unknown2e0.create(TFieldExecCmdTurn<GfComAsm>::CreateInfo(static_cast<GfObj *>(unknown08)->unknownf8, angle));
+  execTurnCmd(angle);
 }
 
 // 0x71005358fc (307 instructions): the speed is multiplied inside the `if` and the angle is computed before the transform is fetched; `setup->unknown40` instead of getScaleX()

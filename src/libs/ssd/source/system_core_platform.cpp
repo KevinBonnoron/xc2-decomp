@@ -76,7 +76,7 @@ Result SystemCorePlatform::InitAudioDevice(const InitParam &param) {
   NN_ABORT_UNLESS(nn::audio::RequestAttachMemoryPool(&unknownd0));
   nn::audio::DeviceSinkType sink;
   NN_ABORT_UNLESS(nn::audio::AddDeviceSink(&unknown168, &sink, &unknown260, unknown1e8, 6, "MainAudioOut").IsSuccess());
-  NN_ABORT_UNLESS(nn::audio::RequestUpdateAudioRenderer(unknown1d8, &unknown168).IsSuccess());
+  UpdateDevice();
   NN_ABORT_UNLESS(nn::audio::StartAudioRenderer(unknown1d8).IsSuccess());
   nn::audio::AudioDeviceName deviceNames[3];
   nn::audio::ListAudioDeviceName(deviceNames, 3);

@@ -110,8 +110,7 @@ void ObjectManager::updateCurrent() {
 }
 
 void ObjectManager::startScene() {
-  unknowna0 = Manager::get()->getSceneName();
-  updateCurrent();
+  setupScene();
   if (m_objectList != nullptr) {
     m_objectList->startScene();
   }

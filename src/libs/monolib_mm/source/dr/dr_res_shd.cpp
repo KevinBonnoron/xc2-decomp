@@ -369,10 +369,7 @@ void DrResShdObjMot::motblur_motObj() {
 }
 
 void DrResShdObjMot::motblur_motObjTex() {
-  unknown08[0] = 0;
-  unknown08[1] = 1;
-  unknown08[2] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
-  unknown08[3] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
+  motblur_motObj();
   unknown08[4] = m_drShdDataObj->unknown001()->getTextureLocation("tex");
 }
 
@@ -384,10 +381,7 @@ void DrResShdObjMot::motblur_notObj() {
 }
 
 void DrResShdObjMot::motblur_notObjTex() {
-  unknown08[0] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_MDL1");
-  unknown08[1] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_MDL2");
-  unknown08[2] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
-  unknown08[3] = m_drShdDataObj->unknown001()->getUniformBlockOfs("U_VPam");
+  motblur_notObj();
   unknown08[4] = m_drShdDataObj->unknown001()->getTextureLocation("tex");
 }
 

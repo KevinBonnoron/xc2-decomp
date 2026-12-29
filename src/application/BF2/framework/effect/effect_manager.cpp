@@ -241,9 +241,7 @@ bool EffectManager::finalize() {
   u32 emitterNum = 0;
   u32 particleNum = 0;
   u32 drawNum = 0;
-  if (effect::SystemManager::isValid()) {
-    effect::SystemManager::getPtr()->getNum(emitterNum, particleNum, drawNum);
-  }
+  getNum(emitterNum, particleNum, drawNum);
   if (unknown2fd9 == 0) {
     for (u32 layer = 0; layer < LAYER_MAX; layer++) {
       mm::mtl::IntrusiveList<EffectCasterSend> &casters = unknown48[layer].unknown00;

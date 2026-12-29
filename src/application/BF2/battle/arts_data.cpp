@@ -93,7 +93,7 @@ void ARTS_SLOT_DATA::ResetRecast(bool isStart, bool) {
   unknown04 = 0.0f;
   if (!unknown03_7 && isStart) {
     ARTS_DATA data;
-    DataManager::get()->GetArtsData(static_cast<ARTS_DATA::DATA_TYPE>(unknown01_3), unknown00_0, data);
+    GetArtsData(data);
     if (data.unknown07_1 != 0) {
       unknown04 = static_cast<u32>(data.unknown07_1) * 0.01f;
     }

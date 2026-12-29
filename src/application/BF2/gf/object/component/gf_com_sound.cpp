@@ -67,9 +67,7 @@ void GfComSound::callbackAnim(GfComAsm *comAsm, const CallBackCache &cache) { ca
 void GfComSound::callbackAnimForEvent(GfComEvtAnim *evtAnim, const CallBackCache &cache) { callbackAnimImpl(cache); }
 
 void GfComSound::cleanup() {
-  while (unknown30.size() != 0) {
-    eraseCache(unknown30.begin());
-  }
+  clearCahches();
   fw::SoundLayerManager *manager = fw::SoundLayerManager::get();
   if (manager != nullptr && m_soundUpdater.unknown31) {
     manager->unknown08[getLayer()].erase(&m_soundUpdater);

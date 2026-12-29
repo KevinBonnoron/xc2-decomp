@@ -596,9 +596,7 @@ bool GfComEvtAnim::isEnd(AnimLayer layer) const { return m_asm.isEnd(layer); }
 void GfComEvtAnim::play(void *motion, u64 size, f32 time) {
   updateSetup();
   m_mot.init(getLayer(), &motion, &size, 1);
-  m_mot.play(0, time);
-  m_asm.setPause(getLayer(), true);
-  m_mot.setPause(getLayer(), false);
+  playMulti(0, time);
 }
 
 void GfComEvtAnim::stop() {

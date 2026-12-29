@@ -170,10 +170,7 @@ void DrCalcTexStreamMan::cntMemUpdate() {
       unknown2480 = 0;
       m_cacherClearMode &= ~1;
       for (int i = 0; i < unknown2484; i++) {
-        if (unknown2080[i] != nullptr) {
-          clearMemObj(unknown2080[i]);
-          unknown2080[i] = nullptr;
-        }
+        releaseFreeObj(unknown2080[i]);
       }
       unknown2484 = 0;
     } else {

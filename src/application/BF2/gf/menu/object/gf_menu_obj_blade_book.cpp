@@ -213,10 +213,7 @@ bool GfMenuObjBladeBook::seqExecRelease() {
 }
 
 void GfMenuObjBladeBook::finalize() {
-  if (m_GAME_VOICE_HANDLE != nullptr) {
-    GfGameVoice::playStop(m_GAME_VOICE_HANDLE);
-    m_GAME_VOICE_HANDLE = nullptr;
-  }
+  stopVoice();
   GfMenuObject::finalize();
 }
 
@@ -285,10 +282,7 @@ void GfMenuObjBladeBook::setPreviewScale(u32 step) {
 }
 
 void GfMenuObjBladeBook::playVoice(const char *name) {
-  if (m_GAME_VOICE_HANDLE != nullptr) {
-    GfGameVoice::playStop(m_GAME_VOICE_HANDLE);
-    m_GAME_VOICE_HANDLE = nullptr;
-  }
+  stopVoice();
   m_GAME_VOICE_HANDLE = GfGameVoice::playVoice(name);
 }
 

@@ -467,10 +467,7 @@ void GfMountManager::execMount(GF_OBJ_HANDLE *handle, GFATTACH attach, OPTMNT ty
 }
 
 void GfMountManager::resetMount(GF_OBJ_HANDLE *handle, GFATTACH attach, OPTMNT type) {
-  GfGameMount *mount = getMount(GfObjUtil::getMountHandle(handle, attach));
-  if (mount != nullptr) {
-    mount->execMount(type);
-  }
+  execMount(handle, attach, type);
   GfObjUtil::resetWeaponMotion(handle, OPTMNT_UNKNOWN_FFFFFFFF);
 }
 

@@ -296,9 +296,7 @@ void GfMenuObject::sendEventToParent(u32 handle, const ui::EventData &event, con
   ui::UIObjectAcc acc(handle);
   if (acc.isValid()) {
     u32 sibiling = acc.searchSibiling(name);
-    if (sibiling != 0) {
-      ui::UIManager::get()->requestObjectEvent(sibiling, event, delay);
-    }
+    sendEvent(sibiling, event, delay);
   }
 }
 
@@ -306,9 +304,7 @@ void GfMenuObject::sendEventToParent(u32 handle, const ui::EventData &event, f32
   ui::UIObjectAcc acc(handle);
   if (acc.isValid()) {
     u32 parent = acc.getParentHandle();
-    if (parent != 0) {
-      ui::UIManager::get()->requestObjectEvent(parent, event, delay);
-    }
+    sendEvent(parent, event, delay);
   }
 }
 

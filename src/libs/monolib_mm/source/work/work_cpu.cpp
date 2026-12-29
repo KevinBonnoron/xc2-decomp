@@ -1030,9 +1030,7 @@ bool WorkCpu::wkStandbyLogin() {
   }
   unknown1758 = createGroupHandle(1);
   entryJobThread(unknown1758, thRender, 0, this, nullptr, getRenderCPUID(), true, false);
-  if (get()->m_TJOB != nullptr) {
-    get()->m_TJOB->unknown28 = unknown001(mm::Col3::salmon);
-  }
+  attachJobCol(mm::Col3::salmon);
   unknown175c = createGroupHandle(m_cpuNum);
   if (m_cpuNum != 0) {
     entryJobThread(unknown175c, thSwap, 0, nullptr, nullptr, CPUID_UNKNOWN_0, false, false);

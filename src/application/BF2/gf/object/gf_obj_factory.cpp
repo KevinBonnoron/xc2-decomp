@@ -133,6 +133,8 @@ static void unknown008(GF_OBJ_HANDLE *handle, GfExtendPacking *packing);
 static anm::Skeleton *unknown009(GF_ASSET_HANDLE *asset, GfFileIdx index, const char *name);
 static bool unknown045(GF_ASSET_HANDLE *asset, GfFileIdx modelIndex, GfFileIdx motionIndex, GfFileIdx unknownIndex, GfFileIdx asmIndex, GfFileIdx skeletonIndex, GfFileIdx retargetIndex);
 static anm::Skeleton *unknown046(GF_ASSET_HANDLE *asset, GfFileIdx index);
+static void unknown014(GF_OBJ_HANDLE *owner, GF_OBJ_HANDLE *handle, GFATTACH attach, OPTMNT option);
+static void unknown057(GF_OBJ_HANDLE *handle, u16 aiId);
 
 // Inferred role: registers a created object with its asset pack and its owner; original name unknown.
 static void unknown001(GF_OBJ_HANDLE *handle, GF_ASSET_HANDLE *asset, const GfInitParam &param) {
@@ -2287,10 +2289,7 @@ static void unknown017(GF_OBJ_HANDLE *handle, u32 weapon) {
   if (blade != 0 && setup->unknown54) {
     setup->unknown58 = blade;
   }
-  if (GfObjUtil::getMountHandle(handle, GFATTACH_UNKNOWN_0) == unknown011) {
-    GF_MOUNT_HANDLE *mount = GfMountManager::createMount(handle, handle, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_2);
-    GfMountManager::addMountHandle(mount, handle);
-  }
+  unknown014(handle, handle, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_2);
   GfInitParamWeapon param;
   param.unknown08 = unknown030_10;
   param.m_bladeID = weapon;
@@ -2444,10 +2443,7 @@ static void createEventDriverWeapon(GfInitParamDriver &param, GF_OBJ_HANDLE *han
     blade = GfDataDriver::getBlade(param.m_bladeID, -1);
   }
   DataParamAcc bladeAcc(OBJECT_TYPE_BLADE, blade, GIMMICK_TYPE_UNKNOWN_0);
-  if (GfObjUtil::getMountHandle(handle, GFATTACH_UNKNOWN_0) == unknown011) {
-    GF_MOUNT_HANDLE *mount = GfMountManager::createMount(handle, handle, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_2);
-    GfMountManager::addMountHandle(mount, handle);
-  }
+  unknown014(handle, handle, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_2);
   if (bladeAcc.getEquipWeapon(-1, false) != 0) {
     GfInitParamWeapon weaponParam;
     weaponParam.unknown08 = unknown030_2;
@@ -2597,10 +2593,7 @@ GF_OBJ_HANDLE *GfObjFactory::createDriver(GfInitParamDriver &param) {
     u32 weapon = acc.getEquipWeapon(-1, false);
     if (acc.getBlade(-1, false) != 0) {
       GfObjSetup *setup = GfObjUtil::getObjSetup(handle);
-      if (GfObjUtil::getMountHandle(handle, GFATTACH_UNKNOWN_0) == unknown011) {
-        GF_MOUNT_HANDLE *mount = GfMountManager::createMount(handle, handle, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_1);
-        GfMountManager::addMountHandle(mount, handle);
-      }
+      unknown014(handle, handle, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_1);
       GfInitParamWeapon weaponParam;
       weaponParam.unknown006(unknown030_7, weapon, setup->unknown18, handle);
       createDriverWeapon(weaponParam);
@@ -2660,10 +2653,7 @@ GF_OBJ_HANDLE *GfObjFactory::createDriver(GfInitParamDriver &param) {
 static void setBladeWeapon(GF_OBJ_HANDLE *handle, u32 blade) {
   GfObjSetup *setup = GfObjUtil::getObjSetup(handle);
   setup->unknown58 = blade;
-  if (GfObjUtil::getMountHandle(handle, GFATTACH_UNKNOWN_0) == unknown011) {
-    GF_MOUNT_HANDLE *mount = GfMountManager::createMount(handle, handle, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_1);
-    GfMountManager::addMountHandle(mount, handle);
-  }
+  unknown014(handle, handle, GFATTACH_UNKNOWN_0, OPTMNT_UNKNOWN_1);
   DataParamAcc acc(handle);
   u32 weapon = acc.getEquipWeapon(-1, false);
   GfInitParamWeapon param;

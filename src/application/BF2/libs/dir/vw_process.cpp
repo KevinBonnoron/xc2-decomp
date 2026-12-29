@@ -171,12 +171,7 @@ void VwProcessMan::Init() {
 
 void VwProcessMan::Term() {
   if (unknown08) {
-    while (unknown30.m_doubleListNode != nullptr && unknown30.m_doubleListNode->unknown10 != nullptr) {
-      static_cast<VwProcess *>(unknown30.m_doubleListNode->unknown10)->Remove();
-    }
-    while (unknown10.m_doubleListNode != nullptr && unknown10.m_doubleListNode->unknown10 != nullptr) {
-      delete static_cast<VwProcess *>(unknown10.m_doubleListNode->unknown10);
-    }
+    Reset();
     unknown08 = 0;
   }
 }
