@@ -87,11 +87,7 @@ Result AudioFileWave::PreLoad() {
   dataInfo_.unknown08 = 0;
   unknown34.unknown00 = 1;
   dataInfo_.unknown14 = 0;
-  unknown44.unknown00 = 0;
-  unknown44.unknown04 = 0;
-  unknown44.unknown08 = 0;
-  unknown44.unknown0a = 0;
-  unknown44.unknown0c = false;
+  unknown44.unknown001();
   NewReadBuffer(0x400);
   m_ioStreamBase->GetPosition(&position);
   while (position < dataInfo_.fileSize_) {
@@ -137,19 +133,14 @@ Result AudioFileWave::PreLoad() {
 }
 
 // The game reads the chunk size as a 64 bit local (u64 size, like ReadWaveSound; 0x710099e53c ldr w1 zero extended): with a u32 local or none the vtable slot load (0x710099e544)
-// is scheduled right after the vtable load (1 differing row, 29 instructions both ways). The first three statements after the read use the old bits per sample member:
+// is scheduled right after the vtable load (1 differing row, 29 instructions both ways). Setting the channel count first uses the old bits per sample member:
 // 0x710099e554 loads unknown38 before the store of the new one and 0x710099e568 stores the derived pair at 0x3c, then 0x710099e578 stores the pair again from the new value.
 void AudioFileWave::ReadWaveInfo(AudioChunk *chunk) {
   u64 size = chunk->unknown04;
   unknown003 *buffer = static_cast<unknown003 *>(unknown10);
   m_ioStreamBase->Read(size, &buffer->unknown08, nullptr);
-  u16 channels = buffer->unknown0a;
-  unknown34.unknown01 = channels;
-  unknown34.unknown08 = unknown34.unknown04 >> 3;
-  unknown34.unknown0c = (channels & 0xff) * unknown34.unknown08;
-  unknown34.unknown04 = buffer->unknown16;
-  unknown34.unknown08 = unknown34.unknown04 >> 3;
-  unknown34.unknown0c = unknown34.unknown01 * unknown34.unknown08;
+  unknown34.unknown002(buffer->unknown0a);
+  unknown34.unknown001(buffer->unknown16);
   dataInfo_.unknown10 = buffer->unknown0c;
 }
 
@@ -168,13 +159,7 @@ void AudioFileWave::ReadWaveLoopPosition(AudioChunk *chunk) {
   if (buffer != nullptr) {
     m_ioStreamBase->Read(chunk->unknown04, &buffer->unknown08, nullptr);
     if (buffer->unknown24 != 0) {
-      u32 start = buffer->unknown34;
-      u32 end = buffer->unknown38;
-      unknown44.unknown00 = start;
-      unknown44.unknown04 = end;
-      unknown44.unknown08 = 1;
-      unknown44.unknown0a = 2;
-      unknown44.unknown0c = start != end;
+      unknown44.unknown002(buffer->unknown34, buffer->unknown38);
     }
   }
 }

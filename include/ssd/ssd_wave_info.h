@@ -26,11 +26,25 @@ static_assert(sizeof(unknown014) == 0x18, "");
 struct unknown015 {
   unknown015() : unknown00(0), unknown01(0), unknown04(0), unknown08(0), unknown0c(0) {}
 
+  // Inferred role: sets the bit depth and updates the sample size; original name unknown.
+  void unknown001(u32 bits) {
+    unknown04 = bits;
+    unknown08 = unknown04 >> 3;
+    unknown0c = unknown01 * unknown08;
+  }
+
+  // Inferred role: sets the channel count and updates the sample size; original name unknown.
+  void unknown002(u32 channels) {
+    unknown01 = channels;
+    unknown08 = unknown04 >> 3;
+    unknown0c = unknown01 * unknown08;
+  }
+
   u8 unknown00; // Inferred role: format; original member name unknown.
   u8 unknown01; // Inferred role: channel count; original member name unknown.
   u8 _02[0x04 - 0x02];
   u32 unknown04; // Inferred role: bits per sample; original member name unknown.
-  u32 unknown08; // Inferred role: cleared by the constructors; original member name unknown.
+  u32 unknown08; // Inferred role: bytes per channel sample; original member name unknown.
   u32 unknown0c; // Inferred role: sample size; original member name unknown.
 };
 
@@ -39,6 +53,24 @@ static_assert(sizeof(unknown015) == 0x10, "");
 // Inferred role: loop of the sound data; original type name unknown.
 struct unknown016 {
   unknown016() : unknown00(0), unknown04(0), unknown08(0), unknown0a(0), unknown0c(false) {}
+
+  // Inferred role: clears the loop; original name unknown.
+  void unknown001() {
+    unknown00 = 0;
+    unknown04 = 0;
+    unknown08 = 0;
+    unknown0a = 0;
+    unknown0c = false;
+  }
+
+  // Inferred role: sets the loop bounds; original name unknown.
+  void unknown002(u32 start, u32 end) {
+    unknown00 = start;
+    unknown04 = end;
+    unknown08 = 1;
+    unknown0a = 2;
+    unknown0c = start != end;
+  }
 
   u32 unknown00;  // Inferred role: loop start; original member name unknown.
   u32 unknown04;  // Inferred role: loop end; original member name unknown.

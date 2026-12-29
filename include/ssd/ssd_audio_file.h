@@ -31,10 +31,37 @@ public:
 
 static_assert(sizeof(AudioMarkerList) == 0x28, "");
 
+// AudioFileSadf::PreLoad (0x710099df24) reads a 0x80-byte header and splits the 64-bit load at 0x48 into two frame indices.
 class AudioContents {
 public:
   AudioContents();
+
+  u8 _00[0x08];
+  u32 unknown08; // Inferred role: codec tag; original member name unknown.
+  u8 _0c[0x18 - 0x0c];
+  u8 unknown18; // Inferred role: channel count; original member name unknown.
+  u8 unknown19; // Inferred role: flags, bit 1 enables the loop; original member name unknown.
+  u8 _1a[0x1c - 0x1a];
+  u32 unknown1c; // Inferred role: data offset; original member name unknown.
+  u32 unknown20; // Inferred role: data size; original member name unknown.
+  u32 unknown24; // Inferred role: sample rate; original member name unknown.
+  u32 unknown28; // Inferred role: sample count; original member name unknown.
+  u32 unknown2c; // Inferred role: loop start; original member name unknown.
+  u32 unknown30; // Inferred role: loop end; original member name unknown.
+  u8 _34[0x38 - 0x34];
+  u32 unknown38; // Inferred role: copied to the data info; original member name unknown.
+  u8 _3c[0x44 - 0x3c];
+  u32 unknown44; // Inferred role: frame duration in microseconds; original member name unknown.
+  u64 unknown48; // Inferred role: loop start and end frames; original member name unknown.
+  u32 unknown50; // Inferred role: frame count; original member name unknown.
+  u32 unknown54; // Inferred role: copied to the frame info; original member name unknown.
+  u32 unknown58; // Inferred role: frame position table size; original member name unknown.
+  u8 _5c[0x80 - 0x5c];
 };
+
+static_assert(offsetof(AudioContents, unknown18) == 0x18, "");
+static_assert(offsetof(AudioContents, unknown48) == 0x48, "");
+static_assert(sizeof(AudioContents) == 0x80, "");
 
 class AudioChunk {
 public:
