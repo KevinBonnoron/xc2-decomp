@@ -259,7 +259,8 @@ public:
   f32 unknown6b8;                                          // Inferred role: stop time; original member name unknown.
   u8 _6bc[0x6c0 - 0x6bc];
   mm::mtl::FixedVector<SLOW_PROC_DATA, 20> unknown6c0; // Inferred role: slow procs; original member name unknown.
-  u8 _858[0x864 - 0x858];
+  f32 unknown858;                                      // Inferred role: time rate of the special attack, sets the lip speed; original member name unknown. Evidence: 0x710053da38.
+  u8 _85c[0x864 - 0x85c];
   s32 unknown864; // Inferred role: battle count; original member name unknown.
   f32 unknown868; // Role and original member name unknown.
   f32 unknown86c; // Inferred role: battle time; original member name unknown.
