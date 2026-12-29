@@ -444,8 +444,8 @@ void GmkEnemyInsts::validateDisp(gf::GF_OBJ_HANDLE *handle) const {
   setEventDisp(handle, isDisp);
 }
 
-// The game never reads insts (x1) here.
-void GmkEnemyInsts::PopInfo::validatePopPos(f32 deltaTime, const GmkEnemyInsts &insts, const IPopXformFinder &finder) {
+// The game never reads insts (x1) here, but seqUpdatePopDepop still passes it: the function is inline (decision 60).
+inline void GmkEnemyInsts::PopInfo::validatePopPos(f32 deltaTime, const GmkEnemyInsts &insts, const IPopXformFinder &finder) {
   for (u32 i = 0; i < 4; i++) {
     const PopEnemyInfo &info = m_popEnemyInfo[i];
     if (info.unknown10 == nullptr || info.unknown18 == nullptr || info.unknown18->size() == 0) {
@@ -671,7 +671,7 @@ void GmkEnemyInsts::seqUpdateRepopCounter(const UpdateInfo &info) {
 void GmkEnemyInsts::createGobInsts() {
   disposeGobInsts(false, false);
   PopInfo::CreateInfo info;
-  info.unknown00 = m_createInfo.m_cBdatWrapper.unknown00;
+  info.unknown00 = m_createInfo.m_cBdatWrapper;
   info.unknown08 = m_createInfo.unknown10;
   info.unknown0c = m_forcePopEnemyInfo.unknown00;
   m_popInfo.create(info);
@@ -692,6 +692,28 @@ void GmkEnemyInsts::onEnemyDead(gf::GF_OBJ_HANDLE *handle) {
       unknown170 = m_createInfo.unknown24;
       unknown160 = &GmkEnemyInsts::seqUpdateRepopCounter;
     }
+  }
+}
+
+void GmkEnemyInsts::seqUpdatePopDepop(const UpdateInfo &info) {
+  if (!isInterestPosExist()) {
+    return;
+  }
+  if (unknown178 & unknown004_0) {
+    if (!m_popInfo.unknown02 || unknown141) {
+      createGobInsts();
+      u32 num = getGobInstCapa();
+      info.m_iPopXformFinder->onCreateGobInsts(num);
+    }
+    if (unknown178 & unknown004_1) {
+      m_popInfo.update(*this, *info.m_iPopXformFinder);
+    }
+  }
+  if (m_popInfo.unknown02) {
+    m_popInfo.validatePopPos(info.unknown00, *this, *info.m_iPopXformFinder);
+  }
+  if (canDepopGobInst()) {
+    disposeGobInsts(true, true);
   }
 }
 

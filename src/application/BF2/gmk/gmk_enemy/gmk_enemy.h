@@ -102,15 +102,55 @@ public:
   struct PopInfo {
     // Layout evidence: GmkEnemyInsts::createGobInsts (0x71005efc40) fills it on the stack and PopInfo::create reads it.
     struct CreateInfo {
-      u8 *unknown00; // Inferred role: bdat; original member name unknown.
-      int unknown08; // Inferred role: bdat id; original member name unknown.
-      u8 unknown0c;  // Inferred role: type genus filter; original member name unknown.
+      CBdatWrapper unknown00; // Inferred role: bdat; original member name unknown.
+      int unknown08;          // Inferred role: bdat id; original member name unknown.
+      u8 unknown0c;           // Inferred role: type genus filter; original member name unknown.
     };
 
-    struct PopEnemyInfo {
-      PopEnemyInfo()
-          : unknown00(0), unknown02(0), unknown03(0), unknown04(0), unknown05(0), unknown06(0), unknown07(0), unknown08(0.0f), unknown0c(0), unknown10(nullptr), unknown18(nullptr), unknown20(0),
-            unknown21(0), unknown24(0.0f) {}
+    // PopInfo::create (0x71005ed160) resets an entry by assigning a default unknown205, which has no destructor: it copies the first 16 bytes as one block, then each pointer, then the rest.
+    // Measured: a single class, or lists with the implicit copy, give one memcpy (352 to 359 instructions against 355), and an assignment of PopEnemyInfo itself 362; the two counters in a
+    // struct of their own change the loop base of PopInfo::update.
+    // Inferred role: the values read from the bdat tables; original name unknown.
+    struct unknown203 {
+      unknown203() : unknown00(0), unknown02(0), unknown03(0), unknown04(0), unknown05(0), unknown06(0), unknown07(0), unknown08(0.0f), unknown0c(0) {}
+
+      u16 unknown00; // Inferred role: enemy id; original member name unknown.
+      u8 unknown02;  // Inferred role: enemy level; original member name unknown.
+      u8 unknown03;  // Inferred role: enemy pop percent; original member name unknown.
+      u8 unknown04;  // Inferred role: enemy num; original member name unknown.
+      u8 unknown05;  // Inferred role: field move type; original member name unknown.
+      u8 unknown06;  // Inferred role: act type; original member name unknown.
+      u8 unknown07;  // Inferred role: type genus; original member name unknown.
+      f32 unknown08; // Inferred role: chest height; original member name unknown.
+      u8 unknown0c;  // Inferred role: whether the act type is not 3; original member name unknown.
+      u8 _0d[0x10 - 0x0d];
+    };
+
+    // Inferred role: the two lists of game objects of an entry; original name unknown.
+    struct unknown204 {
+      unknown204() : unknown10(nullptr), unknown18(nullptr) {}
+      unknown204 &operator=(const unknown204 &other) {
+        unknown10 = other.unknown10;
+        unknown18 = other.unknown18;
+        return *this;
+      }
+
+      mm::mtl::Vector<gf::GF_OBJ_HANDLE *> *unknown10; // Inferred role: game objects; original member name unknown.
+      mm::mtl::Vector<gf::GF_OBJ_HANDLE *> *unknown18; // Inferred role: game objects; original member name unknown.
+    };
+
+    // Inferred role: everything of an entry but its ownership of the lists; original name unknown.
+    struct unknown205 : unknown203, unknown204 {
+      unknown205() : unknown20(0), unknown21(0), unknown24(0.0f) {}
+
+      u8 unknown20; // Inferred role: number of enemies removed as dead; original member name unknown.
+      u8 unknown21; // Inferred role: number of defeated enemies; original member name unknown.
+      u8 _22[0x24 - 0x22];
+      f32 unknown24; // Inferred role: seconds since the pop attempts started, validatePopPos adds the frame time and compares it with 5.0; original member name unknown.
+    };
+
+    struct PopEnemyInfo : unknown205 {
+      PopEnemyInfo() {}
       ~PopEnemyInfo() { dispose(); }
       void dispose();
 
@@ -125,23 +165,6 @@ public:
       // Inferred helper: whether every enemy of this entry is there, removed or defeated; original name unknown. A member, not the comparison written in PopInfo::isPopFinished (0x71005ee5b4):
       // clang then widens the load of the two counters to the game's halfword (59 instructions; 60 with two byte loads).
       bool unknown002() const { return unknown04 == unknown001() + unknown20 + unknown21; }
-
-      u16 unknown00; // Inferred role: enemy id; original member name unknown.
-      u8 unknown02;  // Inferred role: enemy level; original member name unknown.
-      u8 unknown03;  // Inferred role: enemy pop percent; original member name unknown.
-      u8 unknown04;  // Inferred role: enemy num; original member name unknown.
-      u8 unknown05;  // Inferred role: field move type; original member name unknown.
-      u8 unknown06;  // Inferred role: act type; original member name unknown.
-      u8 unknown07;  // Inferred role: type genus; original member name unknown.
-      f32 unknown08; // Inferred role: chest height; original member name unknown.
-      u8 unknown0c;  // Inferred role: whether the act type is not 3; original member name unknown.
-      u8 _0d[0x10 - 0x0d];
-      mm::mtl::Vector<gf::GF_OBJ_HANDLE *> *unknown10; // Inferred role: game objects; original member name unknown.
-      mm::mtl::Vector<gf::GF_OBJ_HANDLE *> *unknown18; // Inferred role: game objects; original member name unknown.
-      u8 unknown20;                                    // Inferred role: number of enemies removed as dead; original member name unknown.
-      u8 unknown21;                                    // Inferred role: number of defeated enemies; original member name unknown.
-      u8 _22[0x24 - 0x22];
-      f32 unknown24; // Inferred role: seconds since the pop attempts started, validatePopPos adds the frame time and compares it with 5.0; original member name unknown.
     };
 
     PopInfo();
