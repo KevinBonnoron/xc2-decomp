@@ -910,6 +910,119 @@ bool NvmshAcObjBase::checkConectRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo
   return true;
 }
 
+// Inferred role: tells whether next is the mesh of that index in the cell of id; original name unknown. Shared by the two edge walks of calcConectOptimization, whose
+// compares read the index, then next, then join the coordinates; unknown084 reads next first.
+static inline bool unknown099(int mesh, _NaviStMeshId next, _NaviStMeshId id) {
+  id.unknown00 = mesh;
+  return next.unknown00_u32 == id.unknown00_u32;
+}
+
+bool NvmshAcObjBase::calcConectOptimization(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res) {
+  if (unknown56 != 0 && unknown50 - unknown52 < 20) {
+    if ((unknown28 & 0x10000) != 0 && unknown50 - unknown52 >= 4) {
+      const _NaviStMeshId *current = &m_naviStMeshId[unknown52];
+      const unknown003 *header = resTable->unknown1b8;
+      int y = current->unknown03 - header->unknown48_s16.unknown02;
+      int x = current->unknown02 - header->unknown48_s16.unknown00;
+      mm::Vec3 center;
+      NvmshUtil::getPoliCenter(center, resTable->unknown08[y * 5 + x], current->unknown00);
+      const f32 deltaX = center.x - res.unknown10.x;
+      const f32 deltaZ = center.z - res.unknown10.z;
+      const f32 distance = sqrtf(deltaX * deltaX + deltaZ * deltaZ);
+
+      y = current->unknown03 - header->unknown48_s16.unknown02;
+      x = current->unknown02 - header->unknown48_s16.unknown00;
+      const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+      const unknown030 *mesh = cell->unknown18 + current->unknown00;
+      const _NaviStMeshId &nextId = m_naviStMeshId[unknown52 + 1];
+      const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(cell->unknown08 + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
+      int link = -1;
+      for (int i = 0; i < mesh->unknown00; i++, edge++) {
+        if ((edge->unknown02 & 0x4000) == 0) {
+          continue;
+        }
+
+        u8 cellX = current->unknown02;
+        u8 cellY = current->unknown03;
+        if ((edge->unknown02 & 0x8000) != 0) {
+          int dx;
+          int dy;
+          NvmshUtil::getConectDirXY(dx, dy, edge);
+          const int movedX = cellX + dx;
+          const int movedY = cellY + dy;
+          if (movedY > 4) {
+            continue;
+          }
+          if (movedX > 4 || (movedY | movedX) < 0) {
+            continue;
+          }
+          cellX = movedX;
+          cellY = movedY;
+        }
+        _NaviStMeshId id;
+        id.unknown02 = cellX;
+        id.unknown03 = cellY;
+        if (unknown099(edge->unknown00, nextId, id)) {
+          link = edge->unknown02 & 7;
+          break;
+        }
+      }
+      int length = static_cast<int>(distance * 4.0f) + 1;
+      const int end = unknown50 - 1;
+      int index = unknown52 + 1;
+      // One test, then a do/while: as a while loop 246 instructions against 243.
+      if (link != -1 && index < end) {
+        do {
+          const _NaviStMeshId *list = m_naviStMeshId;
+          const _NaviStMeshId *target = &list[index];
+          const int next = index + 1;
+          y = target->unknown03 - header->unknown48_s16.unknown02;
+          x = target->unknown02 - header->unknown48_s16.unknown00;
+          const NvmshResObj *targetCell = resTable->unknown08[y * 5 + x];
+          const unknown030 *targetMesh = targetCell->unknown18 + target->unknown00;
+          const int count = targetMesh->unknown00;
+          const _NvMhMeshAdjacency *edges = reinterpret_cast<const _NvMhMeshAdjacency *>(targetCell->unknown08 + (targetMesh->unknown04 + count * 4 - 4));
+          const _NvMhMeshAdjacency *edge = edges;
+          bool isFound = false;
+          for (int i = 0; i < targetMesh->unknown00; i++, edge++) {
+            if ((edge->unknown02 & 0x4000) == 0) {
+              continue;
+            }
+
+            _NaviStMeshId id = *target;
+            if ((edge->unknown02 & 0x8000) != 0) {
+              int dx;
+              int dy;
+              NvmshUtil::getConectDirXY(dx, dy, edge);
+              id.unknown02 += dx;
+              id.unknown03 += dy;
+            }
+            if (unknown099(edge->unknown00, list[next], id)) {
+              const u8 *lengths = reinterpret_cast<const u8 *>(edges + count);
+              length += lengths[NvmshUtil::NAVI_UTIL_ADJTBL[targetMesh->unknown00 - 3][targetMesh->unknown00 * link + i]];
+              if (length > 200) {
+                return true;
+              }
+              link = edge->unknown02 & 7;
+              index = next;
+              isFound = true;
+              break;
+            }
+          }
+
+          if (!isFound) {
+            break;
+          }
+        } while (index < end);
+      }
+    }
+
+    return findConectPosRoot(resTable, info, res, false) == 1;
+  }
+
+  return true;
+}
+
 // Inferred helper; original name unknown. Normalizes like mm::Vec3::unknown001 but the game adds z * z in front of the sum of the other two squares (setMoveVec 0x71008ea608, calcTargetVecColi
 // 0x71008ea8d4 and calcTargetVecColiAddPos 0x71008eaaa8); the single-expression form computes z * z first.
 static inline void unknown028(mm::Vec3 &vector) {
