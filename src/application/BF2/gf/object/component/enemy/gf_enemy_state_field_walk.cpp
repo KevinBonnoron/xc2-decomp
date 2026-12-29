@@ -129,14 +129,17 @@ void StateFieldWalk::enter(GfComBehaviorEnemy *behavior, ai::State *previous) {
 
 void StateFieldWalk::seqIdleInfinit(GfComBehaviorEnemy &behavior, const fw::UpdateInfo &info) { unknown20.update(info.unknown04); }
 
+// Inferred role: test for either command of a route point motion pair (unique A/B or special A/B); original name unknown.
+static inline bool unknown004(u32 type, u32 first) { return type == first || type == first + 1; }
+
 void StateFieldWalk::seqWaitSpecialEndAtRoutePoint(GfComBehaviorEnemy &behavior, const fw::UpdateInfo &info) {
-  if ((unknown90 | 1) == 5) {
+  if (unknown004(unknown90, 4)) {
     behavior.extractLoco();
   }
 
   unknown20.update(info.unknown04);
   if (unknown20.unknown34) {
-    if ((unknown90 | 1) == 5) {
+    if (unknown004(unknown90, 4)) {
       unknown58 = &StateFieldWalk::seqWaitSyncLoco;
     } else {
       behavior.execTurnCmdToGoal();
@@ -271,6 +274,44 @@ void StateFieldWalk::seqWaitTurnEndAtRoutePoint(GfComBehaviorEnemy &behavior, co
     unknown68 = 0.0f;
     unknown58 = &StateFieldWalk::seqPlayMotAtRoutePoint;
   }
+}
+
+void StateFieldWalk::seqPlayMotAtRoutePoint(GfComBehaviorEnemy &behavior, const fw::UpdateInfo &info) {
+  unknown20.update(info.unknown04);
+  if (!unknown20.unknown34) {
+    return;
+  }
+
+  if (unknown004(unknown90, 2)) {
+    GfComAsm *comAsm = behavior.unknown08->getComponent<GfComAsm>();
+    if (comAsm != nullptr) {
+      const char *stateName = comAsm->getStateName(ANIM_LAYER_UNKNOWN_0);
+      if (stateName != nullptr && strcmp(stateName, "S_idle") != 0) {
+        return;
+      }
+    }
+  } else {
+    if (unknown004(unknown90, 4)) {
+      behavior.extractLoco();
+    }
+    if (unknown94 == 0.0f) {
+      return;
+    }
+    unknown68 += info.unknown04;
+    if (unknown68 < unknown94) {
+      return;
+    }
+  }
+
+  const char *name = unknown002.name[unknown90];
+  if (name != nullptr) {
+    unknown20.create(TFieldExecCmd<GfComAsm>::CreateInfo(static_cast<GfObj *>(behavior.unknown08)->unknownf8, name));
+    unknown58 = &StateFieldWalk::seqWaitSpecialEndAtRoutePoint;
+  } else {
+    behavior.execTurnCmdToGoal();
+    unknown58 = &StateFieldWalk::seqWaitTurnEnd;
+  }
+  updateRouteNavi(behavior, info);
 }
 
 void StateFieldWalk::seqLandingIdle(GfComBehaviorEnemy &behavior, const fw::UpdateInfo &info) {
