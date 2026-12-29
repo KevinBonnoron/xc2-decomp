@@ -1,5 +1,6 @@
 #include "event/bgm_manager.h"
 
+#include "bdat.h"
 #include "event/bgm_util.h"
 #include "event/debug_manager.h"
 #include "event/extend.h"
@@ -8,14 +9,83 @@
 #include "framework/debug/debug_draw.h"
 #include "gf/game/event/gf_event_bgm_setup.h"
 #include "gf/game/event/gf_game_event.h"
+#include "gf/game/gf_game_cond.h"
 #include "ml/rand.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_rect.h"
+#include "mm_mtl/singleton.h"
+
+#include <cstring>
 
 namespace event {
 
 const s32 BgmManager::unknown001[7] = {15, 20, 23, 25, 23, 20, 15};
+
+bool BgmUtil::checkFieldBgm(const char *name, mm::mtl::FixStr<64> &result) {
+  if (strstr(name, "bgm/") == nullptr) {
+    return false;
+  }
+  u8 *conditions = Bdat::getFP("RSC_BgmCondition");
+  u8 *list = Bdat::getFP("RSC_BgmList");
+  mm::mtl::FixStr<64> file = mm::mtl::Singleton<Extend>::getPtr()->filename(name);
+  file += ".wav";
+  auto isValidId = [list](const int &id) { return id >= Bdat::getIdTop(list) && Bdat::getIdTop(list) + Bdat::getIdCount(list) > id; };
+
+  bool found = false;
+  bool changed; // Only read for a matching row. Initializing it before the search adds an instruction (501 instead of 500).
+  for (int i = 0; i < Bdat::getIdCount(conditions); i++) {
+    int row = Bdat::getIdTop(conditions) + i;
+    u32 conditionIds[4];
+    int bgmIds[4] = {};
+    mm::mtl::FixStr<64> files[4];
+    auto readSlot = [&](int j, const char *conditionKey, const char *bgmKey) {
+      conditionIds[j] = Bdat::getVal(conditions, conditionKey, row).valueU16;
+      bgmIds[j] = Bdat::getVal(conditions, bgmKey, row).valueU16;
+      files[j] = bgmIds[j] ? Bdat::getVal(list, "filename", bgmIds[j]).valueString : "";
+    };
+    readSlot(0, "ConditionA", "BgmIDA");
+    readSlot(1, "ConditionB", "BgmIDB");
+    readSlot(2, "ConditionC", "BgmIDC");
+    readSlot(3, "ConditionD", "BgmIDD");
+
+    if (!conditionIds[0] || !bgmIds[0] || !isValidId(bgmIds[0])) {
+      continue;
+    }
+    for (int j = 0; j < 4; j++) {
+      if (strcmp(file.c_str(), files[j].c_str()) == 0) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      continue;
+    }
+
+    const int *selected = nullptr;
+    for (int j = 0; j < 4; j++) {
+      if (conditionIds[j] && bgmIds[j] && isValidId(bgmIds[j]) && gf::GfGameCond::isGameCond(conditionIds[j])) {
+        selected = &bgmIds[j];
+        break;
+      }
+    }
+    changed = selected != nullptr;
+    if (changed) {
+      result = "bgm/";
+      result += Bdat::getVal(list, "filename", *selected).valueString;
+      const char *extension = strstr(result.c_str(), ".wav");
+      if (extension != nullptr) {
+        result.erase(extension - result.c_str(), 4);
+      }
+    }
+    break;
+  }
+
+  if (found && changed) {
+    changed = strcmp(result.c_str(), name) != 0;
+  }
+  return found && changed;
+}
 
 BgmManager::BgmManager() : unknown10(0), unknown14(0), unknown7c(0.0f) {}
 
