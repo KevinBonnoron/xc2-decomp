@@ -510,7 +510,7 @@ public:
   void NotifyBuddyWarp();
   void SetWarpPostureByDir(const mm::Vec3 &direction);
   bool IsInputStick(mm::Vec3 *stick, bool isCamera) const;
-  inline bool IsBanOperate() const;
+  bool IsBanOperate() const;
   bool IsInputButton(gf::pc::InputID input) const;
   bool IsInputButtonDirect(gf::pc::InputID input) const;
   void RegisterBladeGuardCommand();

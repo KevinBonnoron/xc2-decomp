@@ -604,7 +604,7 @@ bool BattleCharacter::IsInputButtonDirect(gf::pc::InputID input) const {
   return gf::GfObjUtil::getObj(handle)->getComponent<gf::GfComPropertyPc>()->unknown60.unknown08.test(input);
 }
 
-inline bool BattleCharacter::IsBanOperate() const {
+bool BattleCharacter::IsBanOperate() const {
   if (unknownf8e_4) {
     return true;
   }
@@ -614,10 +614,10 @@ inline bool BattleCharacter::IsBanOperate() const {
   if (BattleGlobal::get()->unknown5b38.get() != nullptr || BattleGlobal::get()->unknown65df_0 || BattleGlobal::get()->unknown5af0.unknown5b00.get() != nullptr) {
     return true;
   }
-  if (SpAttackManager::get()->unknown08.get() != nullptr) {
+  if (SpAttackManager::get()->unknown08.get() != nullptr || UIManager::get()->unknown45_1) {
     return true;
   }
-  return UIManager::get()->unknown45_1;
+  return false;
 }
 
 bool BattleCharacter::IsInputButton(gf::pc::InputID input) const {
@@ -11620,17 +11620,7 @@ bool BattleCharacter::IsProcAI(bool isIgnoreBuff) const {
       return false;
     }
   }
-  if (unknownf8e_4) {
-    return false;
-  }
-  if (unknownf82 != 0 && !ChainAttackManager::get()->IsSelectAction()) {
-    return false;
-  }
-  const BattleGlobal *global = BattleGlobal::get();
-  if (global->unknown5b38.get() != nullptr || global->unknown65df_0 || global->unknown5af0.unknown5b00.get() != nullptr) {
-    return false;
-  }
-  if (SpAttackManager::get()->unknown08.get() != nullptr || UIManager::get()->unknown45_1) {
+  if (IsBanOperate()) {
     return false;
   }
   const CharacterParameter *parameter = GetCharacterParameterConst(true);
@@ -11921,40 +11911,36 @@ bool BattleCharacter::AI_ChainAttack(ACTION_ID) {
     int permitParty = DataManager::get()->unknown132a0;
     const CharacterParameter *parameter = GetCharacterParameterConst(true);
     int partyId = parameter != nullptr ? parameter->unknown1c : -1;
-    if (permitParty != partyId && !unknownf8e_4 && !(unknownf82 != 0 && !ChainAttackManager::get()->IsSelectAction())) {
-      const BattleGlobal *global = BattleGlobal::get();
-      if (global->unknown5b38.get() == nullptr && !global->unknown65df_0 && global->unknown5af0.unknown5b00.get() == nullptr && SpAttackManager::get()->unknown08.get() == nullptr &&
-          !UIManager::get()->unknown45_1) {
-        gf::GF_OBJ_HANDLE *targetHandle = unknown120;
-        const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(targetHandle);
-        if (target != nullptr && target->m_battle && !target->unknownf8e_4 && !unknownf8e_5 && !target->unknownf8f_1 && !target->IsDead(0) &&
-            !(gf::GfGameInsideBattleLock::get()->unknown20 && !gf::GfGameInsideBattleLock::isInside(targetHandle))) {
-          const CharacterParameter *ownParameter = GetCharacterParameterConst(true);
-          bool isBuddyReady = ownParameter->unknown5df_6;
-          if (!isBuddyReady) {
-            const BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(ownParameter->unknown10);
-            isBuddyReady = buddy != nullptr && buddy->m_battle;
-          }
-          if (isBuddyReady) {
-            FluctuatePartyGauge(10001);
-            TalkManager::get()->NotifyTrigger(unknownf7d, TalkManager::TRIGGER_UNKNOWN_36, 0, 0);
-            f32 healRate = 0.0f;
-            {
-              mm::mtl::FixedVector<u8, 90> list;
-              if (unknown076(this, list) > 0) {
-                CharacterManager *characterManager = CharacterManager::get();
-                for (u8 id : list) {
-                  healRate += characterManager->GetCharacterConst(id)->SatisfyEnhanceCondition(192, 0, 0.0f, nullptr, true);
-                }
+    if (permitParty != partyId && !IsBanOperate()) {
+      gf::GF_OBJ_HANDLE *targetHandle = unknown120;
+      const BattleCharacter *target = CharacterManager::get()->GetCharacterConst(targetHandle);
+      if (target != nullptr && target->m_battle && !target->unknownf8e_4 && !unknownf8e_5 && !target->unknownf8f_1 && !target->IsDead(0) &&
+          !(gf::GfGameInsideBattleLock::get()->unknown20 && !gf::GfGameInsideBattleLock::isInside(targetHandle))) {
+        const CharacterParameter *ownParameter = GetCharacterParameterConst(true);
+        bool isBuddyReady = ownParameter->unknown5df_6;
+        if (!isBuddyReady) {
+          const BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(ownParameter->unknown10);
+          isBuddyReady = buddy != nullptr && buddy->m_battle;
+        }
+        if (isBuddyReady) {
+          FluctuatePartyGauge(10001);
+          TalkManager::get()->NotifyTrigger(unknownf7d, TalkManager::TRIGGER_UNKNOWN_36, 0, 0);
+          f32 healRate = 0.0f;
+          {
+            mm::mtl::FixedVector<u8, 90> list;
+            if (unknown076(this, list) > 0) {
+              CharacterManager *characterManager = CharacterManager::get();
+              for (u8 id : list) {
+                healRate += characterManager->GetCharacterConst(id)->SatisfyEnhanceCondition(192, 0, 0.0f, nullptr, true);
               }
             }
-            if (healRate > 0.0f) {
-              HealFriendHpRate(NextFloat(static_cast<f32>(healRate)), 0xc, nullptr);
-            }
-            ChainAttackManager::get()->Start(targetHandle);
-            PlaySE(BTL_SE_HIT, 57, nullptr, true);
-            return true;
           }
+          if (healRate > 0.0f) {
+            HealFriendHpRate(NextFloat(static_cast<f32>(healRate)), 0xc, nullptr);
+          }
+          ChainAttackManager::get()->Start(targetHandle);
+          PlaySE(BTL_SE_HIT, 57, nullptr, true);
+          return true;
         }
       }
     }
