@@ -133,19 +133,12 @@ void ChainAttackManager::ModifyPositionDriver(gf::GF_OBJ_HANDLE *driver) {
   f32 attackDistance = 0.0f;
   const ARTS_PALETTE_DATA *palette = driverParameter->GetArtsPaletteDataConst(-1);
   const ARTS_SLOT_DATA *slot = nullptr;
-  const ARTS_SLOT_DATA *candidate = &palette->GetSlotDataConst(0, false);
-  if (candidate->unknown00_0 != 0) {
-    slot = candidate;
-  } else {
-    candidate = &palette->GetSlotDataConst(1, false);
-    if (candidate->unknown00_0 != 0) {
-      slot = candidate;
-    } else {
-      candidate = &palette->GetSlotDataConst(2, false);
-      if (candidate->unknown00_0 != 0) {
-        slot = candidate;
-      }
+  for (int i = 0; i < 3; i++) {
+    slot = &palette->GetSlotDataConst(i, false);
+    if (slot->unknown00_0 != 0) {
+      break;
     }
+    slot = nullptr;
   }
   if (slot != nullptr) {
     ARTS_DATA arts;
