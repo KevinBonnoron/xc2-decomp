@@ -1072,8 +1072,8 @@ bool NvmshUtilColi::testOldMeshPointRay(NvmshColiResult *result, const _NaviStMe
   const u16 start = static_cast<u8>(cellIndex);
   const u16 meshIndex = meshId->unknown00;
   int firstBit = resTable->unknownd0[start] + meshIndex;
-  current[0].unknown04 = meshIndex;
-  current[0].unknown06 = start;
+  current[0].unknown04.unknown00 = meshIndex;
+  current[0].unknown04.unknown02 = start;
   current[0].unknown08 = x;
   current[0].unknown09 = y;
   current[0].unknown0a = 0xff;
@@ -1083,8 +1083,8 @@ bool NvmshUtilColi::testOldMeshPointRay(NvmshColiResult *result, const _NaviStMe
     int nextCount = 0;
     for (int i = 0; i < count; i++) {
       const _NaviClcMeshId &entry = current[i];
-      const NvmshResObj *object = resTable->unknown08[entry.unknown06];
-      const unknown030 *mesh = object->unknown18 + entry.unknown04;
+      const NvmshResObj *object = resTable->unknown08[entry.unknown04.unknown02];
+      const unknown030 *mesh = object->unknown18 + entry.unknown04.unknown00;
       const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(object->unknown08 + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
       for (int e = 0; e < mesh->unknown00; e++, edge++) {
         if (e == entry.unknown0a) {
@@ -1098,7 +1098,7 @@ bool NvmshUtilColi::testOldMeshPointRay(NvmshColiResult *result, const _NaviStMe
         u8 nextX;
         u8 nextY;
         if ((flags & 0x8000) == 0) {
-          index = entry.unknown06;
+          index = entry.unknown04.unknown02;
           nextX = entry.unknown08;
           nextY = entry.unknown09;
         } else {
@@ -1134,8 +1134,8 @@ bool NvmshUtilColi::testOldMeshPointRay(NvmshColiResult *result, const _NaviStMe
         }
         const u16 from = edge->unknown02 & 7;
         _NaviClcMeshId &stored = next[nextCount++];
-        stored.unknown04 = target;
-        stored.unknown06 = index;
+        stored.unknown04.unknown00 = target;
+        stored.unknown04.unknown02 = index;
         stored.unknown08 = nextX;
         stored.unknown09 = nextY;
         stored.unknown0a = from;
@@ -1633,13 +1633,262 @@ int NvmshUtilColi::testMeshVectorRay(mm::Vec3 &result, NvmshColiResult *coliResu
   return 0;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: start values of the search. User: NvmshUtilSeach::calcAStar (0x71008f601c). The game loads 2 (count) before 15 (found.unknown0a) and tests depth before
+// count: clang does both only when found, count and depth leave the function by address before inlining. With the three values written in place the constants are exchanged
+// (2 of 947 instructions) for every order of the declarations; count alone by reference gives 946.
+static inline void initSeach(_NaviClcMeshId &found, int &count, int &depth) {
+  found.unknown0a = 15;
+  count = 0;
+  depth = 1;
+}
+
+bool NvmshUtilSeach::calcAStar() {
+  unknown10 = unknown00->unknown20;
+  unknown18 = unknown00->unknown28;
+  unknown20 = unknown10->unknown1b8;
+  unknown28 = unknown18->unknown18;
+  unknown30 = unknown18->unknown20;
+  memset(unknown28, 0, unknown10->unknown138);
+  _NaviClcMeshId *next = reinterpret_cast<_NaviClcMeshId *>(unknown18->unknown38);
+  _NaviClcMeshId *current = reinterpret_cast<_NaviClcMeshId *>(unknown18->unknown30);
+  _NaviClcMeshId found;
+  int count;
+  int depth;
+  initSeach(found, count, depth);
+  for (; count < 2; count++) {
+    const _NaviStMeshId id = (&unknown00->unknown4c)[count];
+    u8 x = id.unknown00_037.unknown02 - unknown20->unknown48;
+    u8 y = id.unknown00_037.unknown03 - (unknown20->unknown48 >> 16);
+    u16 cell = y * 5 + x;
+    u32 bit = unknown10->unknownd0[cell] + id.unknown00;
+    current[count].unknown08 = x;
+    current[count].unknown04.unknown00 = id.unknown00;
+    current[count].unknown04.unknown02 = cell;
+    current[count].unknown09 = y;
+    current[count].unknown0a = 14 + count;
+    current[count].unknown00 = bit;
+    unknown28[bit >> 5] |= 1 << (bit & 0x1f);
+    unknown30[bit] = count == 0 ? 1 : 0x8001;
+  }
+  unknown38 = 10000;
+  unknown12c = 0;
+  bool isAllowed = true;
+  if (unknown08 != 0) {
+    const NvmshResObj *object = unknown10->unknown08[current[0].unknown04.unknown02];
+    isAllowed = object->unknown18[current[0].unknown04.unknown00].unknown01 & 1;
+  }
+
+  for (; count != 0; depth++) {
+    if (depth > 120) {
+      break;
+    }
+    int nextCount = 0;
+    int sides = 0;
+    for (int i = 0; i < count; i++) {
+      _NaviClcMeshId &entry = current[i];
+      u16 state = entry.unknown0a;
+      int from = state & 0xf;
+      if ((state & 0xfff0) != 0 && from != 13) {
+        entry.unknown0a = state - 0x10;
+        next[nextCount++] = entry;
+        int bit = unknown10->unknownd0[entry.unknown04.unknown02] + entry.unknown04.unknown00;
+        sides |= static_cast<s16>(unknown30[bit]) >= 0 ? 2 : 1;
+        continue;
+      }
+
+      const NvmshResObj *object = unknown10->unknown08[entry.unknown04.unknown02];
+      const unknown030 *mesh = object->unknown18 + entry.unknown04.unknown00;
+      const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(object->unknown08 + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
+      const u8 *weights = reinterpret_cast<const u8 *>(edge + mesh->unknown00);
+      for (int e = 0; e < mesh->unknown00; e++, edge++) {
+        if (from == e) {
+          continue;
+        }
+        u16 flags = edge->unknown02;
+        if ((flags & 0x4000) == 0) {
+          continue;
+        }
+        if ((flags & 0x8000) != 0) {
+          int dx;
+          int dy;
+          NvmshUtil::getConectDirXY(dx, dy, edge);
+          int cellX = entry.unknown08 + dx;
+          int cellY = entry.unknown09 + dy;
+          // As one condition 924 instructions of 947 fall in place, here and in the walk of the way points below.
+          const bool isOut = cellX > 4 || (cellY | cellX) < 0;
+          if (cellY > 4 || isOut) {
+            continue;
+          }
+          found.unknown08 = cellX;
+          found.unknown09 = cellY;
+          if (unknown10->unknown08[found.unknown09 * 5 + found.unknown08] == nullptr) {
+            continue;
+          }
+          found.unknown04.unknown02 = found.unknown09 * 5 + found.unknown08;
+        } else {
+          found.unknown04.unknown02 = entry.unknown04.unknown02;
+          found.unknown08 = entry.unknown08;
+          found.unknown09 = entry.unknown09;
+        }
+
+        found.unknown04.unknown00 = edge->unknown00;
+        int bit = unknown10->unknownd0[found.unknown04.unknown02] + found.unknown04.unknown00;
+        if ((unknown28[bit >> 5] & (1 << (bit & 0x1f))) != 0) {
+          u16 other = unknown30[bit];
+          if (static_cast<s16>(other) >= 0 && static_cast<s16>(unknown30[entry.unknown00]) < 0) {
+            if (stockEndGoalResult(found, entry, bit)) {
+              unknown38 = 0;
+              i = count;
+              break;
+            }
+          } else if (static_cast<s16>(other) < 0 && static_cast<s16>(unknown30[entry.unknown00]) >= 0) {
+            if (stockFastGoalResult(found, entry, bit)) {
+              unknown38 = 0;
+              i = count;
+              break;
+            }
+          } else if ((other & 0x7fff) > (unknown30[entry.unknown00] & 0x7fff)) {
+            u16 own = unknown30[entry.unknown00];
+            int weight;
+            if (from >= 14) {
+              const mm::Vec3 &start = (&unknown00->unknown00)[from - 14];
+              const u16 *indices = reinterpret_cast<const u16 *>(object->unknown08 + mesh->unknown04);
+              int nextEdge = (e + 1) % mesh->unknown00;
+              mm::Vec3 first = unknown034(object->unknown10, object->unknown20[indices[e]]);
+              mm::Vec3 second = unknown034(object->unknown10, object->unknown20[indices[nextEdge]]);
+              mm::Vec3 offset = (first + second) * 0.5f - start;
+              weight = static_cast<int>(offset.unknown007() * 4.0f) + 1;
+            } else if (from == 13) {
+              weight = 2;
+            } else {
+              weight = weights[NvmshUtil::NAVI_UTIL_ADJTBL[mesh->unknown00 - 3][mesh->unknown00 * from + e]];
+            }
+            if ((other & 0x7fff) > weight + (own & 0x7fff)) {
+              unknown30[bit] = ((unknown30[entry.unknown00] & 0x8000) | (own & 0x7fff)) + weight;
+            }
+          }
+        } else {
+          found.unknown0a = flags & 7;
+          // Ruling 8, measured: the cost of the edge, as above. In a function it is not inlined (759 instructions against 947); with only the vertex part in one: 950.
+          int weight;
+          if (from >= 14) {
+            const mm::Vec3 &start = (&unknown00->unknown00)[from - 14];
+            const u16 *indices = reinterpret_cast<const u16 *>(object->unknown08 + mesh->unknown04);
+            int nextEdge = (e + 1) % mesh->unknown00;
+            mm::Vec3 first = unknown034(object->unknown10, object->unknown20[indices[e]]);
+            mm::Vec3 second = unknown034(object->unknown10, object->unknown20[indices[nextEdge]]);
+            mm::Vec3 offset = (first + second) * 0.5f - start;
+            weight = static_cast<int>(offset.unknown007() * 4.0f) + 1;
+          } else if (from == 13) {
+            weight = 2;
+          } else {
+            weight = weights[NvmshUtil::NAVI_UTIL_ADJTBL[mesh->unknown00 - 3][mesh->unknown00 * from + e]];
+          }
+          if (!isAllowed && (unknown10->unknown08[found.unknown04.unknown02]->unknown18[found.unknown04.unknown00].unknown01 & 1) != 0) {
+            weight += 200;
+            if ((mesh->unknown01 & 1) != 0) {
+              found.unknown0a |= 0x50;
+            } else {
+              found.unknown0a |= 0xf0;
+            }
+          }
+          unknown30[bit] = unknown30[entry.unknown00] + weight;
+          unknown28[bit >> 5] |= 1 << (bit & 0x1f);
+          found.unknown00 = bit;
+          next[nextCount++] = found;
+          sides |= static_cast<s16>(unknown30[bit]) >= 0 ? 2 : 1;
+        }
+      }
+
+      if (unknown09 != 0 && (mesh->unknown01 & 0x20) != 0) {
+        const struct unknown031 *list = object->unknown38 + mesh->unknown02;
+        int skip = from == 13 ? state >> 4 : -1;
+        const unknown032 *point = object->unknown40 + list->unknown02;
+        for (int k = 0; k < list->unknown00; k++, point++) {
+          if (skip == point->unknown02) {
+            continue;
+          }
+          const unknown007 *pair = unknown10->unknown190.unknown10 + point->unknown02;
+          const unknown029 *connect = (point->unknown00 & 1) == 0 ? &pair->unknown00[0] : &pair->unknown00[1];
+          int cellX = connect->unknown00 - static_cast<s16>(unknown20->unknown48);
+          int cellY = connect->unknown01 - (unknown20->unknown48 >> 16);
+          const bool isOut = cellX > 4 || (cellY | cellX) < 0;
+          if (cellY > 4 || isOut) {
+            continue;
+          }
+          found.unknown08 = cellX;
+          found.unknown09 = cellY;
+          found.unknown04.unknown02 = found.unknown08 + found.unknown09 * 5;
+          if (unknown10->unknown08[found.unknown04.unknown02] == nullptr) {
+            continue;
+          }
+          found.unknown04.unknown00 = connect->unknown02;
+          int bit = unknown10->unknownd0[found.unknown04.unknown02] + found.unknown04.unknown00;
+          if ((unknown28[bit >> 5] & (1 << (bit & 0x1f))) != 0) {
+            u16 other = unknown30[bit];
+            if (static_cast<s16>(other) >= 0 && static_cast<s16>(unknown30[entry.unknown00]) < 0) {
+              if (stockEndGoalResult(found, entry, bit)) {
+                unknown38 = 0;
+                i = count;
+                break;
+              }
+            } else if (static_cast<s16>(other) < 0 && static_cast<s16>(unknown30[entry.unknown00]) >= 0) {
+              if (stockFastGoalResult(found, entry, bit)) {
+                unknown38 = 0;
+                i = count;
+                break;
+              }
+            } else if ((other & 0x7fff) > (unknown30[entry.unknown00] & 0x7fff) && (other & 0x7fff) > (unknown30[entry.unknown00] & 0x7fff) + 2) {
+              unknown30[bit] = unknown30[entry.unknown00] + 2;
+            }
+          } else {
+            found.unknown0a = 13 | (point->unknown02 << 4);
+            unknown30[bit] = unknown30[entry.unknown00] + 2;
+            unknown28[bit >> 5] |= 1 << (bit & 0x1f);
+            found.unknown00 = bit;
+            next[nextCount++] = found;
+            sides |= static_cast<s16>(unknown30[bit]) >= 0 ? 2 : 1;
+          }
+        }
+      }
+    }
+
+    count = nextCount;
+    int goalCount = unknown12c;
+    if (--unknown38 <= 0) {
+      break;
+    }
+    if (sides != 3 && goalCount == 0) {
+      return false;
+    }
+    _NaviClcMeshId *swap = current;
+    current = next;
+    next = swap;
+  }
+
+  if (unknown12c == 0) {
+    return false;
+  }
+  int best = 0;
+  int bestCost = 1000000;
+  for (int k = 0; k < unknown12c; k++) {
+    int total = (unknown30[unknown3c[k].unknown00.unknown00] & 0x7fff) + (unknown30[unknown3c[k].unknown0c.unknown00] & 0x7fff);
+    if (total < bestCost) {
+      bestCost = total;
+      best = k;
+    }
+  }
+  return stockResult(&unknown3c[best].unknown00, &unknown3c[best].unknown0c);
+}
+
 // found is an int whose bit 0 is tested: the game keeps it in a w register and branches with tbz #0; with a bool, clang gives one instruction more (292 against 291 in stockFastResult) in every form
 // tried.
 int NvmshUtilSeach::stockFastResult(u32 *mask, const _NaviClcMeshId *start) {
   _NaviStMeshId *route = unknown00->unknown30;
   int capacity = unknown00->unknown3c;
   int slot = capacity - 2;
-  route[capacity - 1].unknown00 = start->unknown04;
+  route[capacity - 1].unknown00 = start->unknown04.unknown00;
   route[capacity - 1].unknown02 = start->unknown08 + unknown20->unknown48_s16.unknown00;
   route[capacity - 1].unknown03 = start->unknown09 + unknown20->unknown48_s16.unknown02;
   u32 startBit = start->unknown09 * 5 + start->unknown08;
@@ -1655,9 +1904,9 @@ int NvmshUtilSeach::stockFastResult(u32 *mask, const _NaviClcMeshId *start) {
     int found = 0;
     int chosen = previous;
     _NaviStMeshId *stored = &route[slot];
-    const NvmshResObj *object = unknown10->unknown08[current->unknown06];
-    const unknown030 *mesh = object->unknown18 + current->unknown04;
-    int bestCost = unknown30[static_cast<u32>(current->unknown00)];
+    const NvmshResObj *object = unknown10->unknown08[current->unknown04.unknown02];
+    const unknown030 *mesh = object->unknown18 + current->unknown04.unknown00;
+    int bestCost = unknown30[current->unknown00];
     if (mesh->unknown00 != 0) {
       const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(object->unknown08 + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
       for (i = 0; i < mesh->unknown00; i++, edge++) {
@@ -1685,7 +1934,7 @@ int NvmshUtilSeach::stockFastResult(u32 *mask, const _NaviClcMeshId *start) {
         } else {
           x = current->unknown08;
           y = current->unknown09;
-          cell = current->unknown06;
+          cell = current->unknown04.unknown02;
         }
         u16 target = edge->unknown00;
         int global = unknown10->unknownd0[cell] + target;
@@ -1697,8 +1946,8 @@ int NvmshUtilSeach::stockFastResult(u32 *mask, const _NaviClcMeshId *start) {
             stored->unknown03 = unknown20->unknown48_s16.unknown02 + y;
             chosen = edge->unknown02 & 7;
             next->unknown00 = global;
-            next->unknown04 = target;
-            next->unknown06 = cell;
+            next->unknown04.unknown00 = target;
+            next->unknown04.unknown02 = cell;
             next->unknown08 = x;
             next->unknown09 = y;
             found = 1;
@@ -1740,8 +1989,8 @@ int NvmshUtilSeach::stockFastResult(u32 *mask, const _NaviClcMeshId *start) {
               stored->unknown03 = half->unknown01;
               chosen = link->unknown02 << 4 | 0xd;
               next->unknown00 = global;
-              next->unknown04 = target;
-              next->unknown06 = cell;
+              next->unknown04.unknown00 = target;
+              next->unknown04.unknown02 = cell;
               next->unknown08 = x;
               next->unknown09 = y;
               found = 1;
@@ -1772,7 +2021,7 @@ int NvmshUtilSeach::stockFastResult(u32 *mask, const _NaviClcMeshId *start) {
 int NvmshUtilSeach::stockEndResult(u32 *mask, const _NaviClcMeshId *start, int index) {
   _NaviStMeshId *route = unknown00->unknown30;
   int slot = index + 1;
-  route[index].unknown00 = start->unknown04;
+  route[index].unknown00 = start->unknown04.unknown00;
   route[index].unknown02 = start->unknown08 + unknown20->unknown48_s16.unknown00;
   route[index].unknown03 = start->unknown09 + unknown20->unknown48_s16.unknown02;
   u32 startBit = start->unknown09 * 5 + start->unknown08;
@@ -1788,9 +2037,9 @@ int NvmshUtilSeach::stockEndResult(u32 *mask, const _NaviClcMeshId *start, int i
     int found = 0;
     int chosen = previous;
     _NaviStMeshId *stored = &route[slot];
-    const NvmshResObj *object = unknown10->unknown08[current->unknown06];
-    const unknown030 *mesh = object->unknown18 + current->unknown04;
-    int bestCost = unknown30[static_cast<u32>(current->unknown00)] & 0x7fff;
+    const NvmshResObj *object = unknown10->unknown08[current->unknown04.unknown02];
+    const unknown030 *mesh = object->unknown18 + current->unknown04.unknown00;
+    int bestCost = unknown30[current->unknown00] & 0x7fff;
     if (mesh->unknown00 != 0) {
       const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(object->unknown08 + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
       for (i = 0; i < mesh->unknown00; i++, edge++) {
@@ -1818,7 +2067,7 @@ int NvmshUtilSeach::stockEndResult(u32 *mask, const _NaviClcMeshId *start, int i
         } else {
           x = current->unknown08;
           y = current->unknown09;
-          cell = current->unknown06;
+          cell = current->unknown04.unknown02;
         }
         u16 target = edge->unknown00;
         int global = unknown10->unknownd0[cell] + target;
@@ -1830,8 +2079,8 @@ int NvmshUtilSeach::stockEndResult(u32 *mask, const _NaviClcMeshId *start, int i
             stored->unknown03 = unknown20->unknown48_s16.unknown02 + y;
             chosen = edge->unknown02 & 7;
             next->unknown00 = global;
-            next->unknown04 = target;
-            next->unknown06 = cell;
+            next->unknown04.unknown00 = target;
+            next->unknown04.unknown02 = cell;
             next->unknown08 = x;
             next->unknown09 = y;
             found = 1;
@@ -1873,8 +2122,8 @@ int NvmshUtilSeach::stockEndResult(u32 *mask, const _NaviClcMeshId *start, int i
               stored->unknown03 = half->unknown01;
               chosen = link->unknown02 << 4 | 0xd;
               next->unknown00 = global;
-              next->unknown04 = target;
-              next->unknown06 = cell;
+              next->unknown04.unknown00 = target;
+              next->unknown04.unknown02 = cell;
               next->unknown08 = x;
               next->unknown09 = y;
               found = 1;

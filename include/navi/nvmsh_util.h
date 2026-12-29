@@ -32,6 +32,7 @@ public:
 
   static const int NAVI_UTIL_OFFX[4];
   static const int NAVI_UTIL_OFFY[4];
+  static const u8 *NAVI_UTIL_ADJTBL[];
 };
 
 // Result of an A* search; the fields are only known through the code that reads them.
@@ -107,15 +108,23 @@ static_assert(offsetof(NvmshUtilConect, unknown08) == 0x08, "");
 static_assert(offsetof(NvmshUtilConect, unknown09) == 0x09, "");
 static_assert(sizeof(NvmshUtilConect) == 0x10, "");
 
+// Mesh of a _NaviClcMeshId; NvmshUtilSeach::calcAStar (0x71008f601c) reads its two halves with two loads, so it is a
+// sub-object of the id. The original type name is unknown.
+struct unknown039 {
+  u16 unknown00; // Inferred role: mesh index; original member name unknown.
+  u16 unknown02; // Inferred role: cache grid cell of the mesh; original member name unknown.
+};
+
+static_assert(sizeof(unknown039) == 0x04, "");
+
 // Mesh id of the A* search; only the first word is known from NvmshUtilSeach::stockFastGoalResult (0x71008f6ee8), which
 // copies the whole 12 bytes as a unit.
 struct _NaviClcMeshId {
-  s32 unknown00; // Inferred role: mesh id compared by the goal tables; original member name unknown.
-  u16 unknown04; // Inferred role: mesh index; original member name unknown.
-  u16 unknown06; // Inferred role: cache grid cell of the mesh; original member name unknown.
-  u8 unknown08;  // Inferred role: cache grid x; original member name unknown.
-  u8 unknown09;  // Inferred role: cache grid y; original member name unknown.
-  u16 unknown0a; // Inferred role: connection the mesh was entered by; original member name unknown.
+  u32 unknown00;        // Inferred role: mesh id compared by the goal tables; original member name unknown.
+  unknown039 unknown04; // Inferred role: mesh index and cache grid cell; original member name unknown.
+  u8 unknown08;         // Inferred role: cache grid x; original member name unknown.
+  u8 unknown09;         // Inferred role: cache grid y; original member name unknown.
+  u16 unknown0a;        // Inferred role: connection the mesh was entered by; original member name unknown.
 };
 
 static_assert(sizeof(_NaviClcMeshId) == 0x0c, "");
