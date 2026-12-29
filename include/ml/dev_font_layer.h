@@ -8,6 +8,7 @@
 namespace ml {
 
 class FontLayer;
+class RenderContext;
 enum FONT_STYLE : int;
 
 class DevFontLayer : public WorkObj {
@@ -49,6 +50,7 @@ public:
   void fontShadow(bool isShadow);
   void fontZ(u32 z);
   void flush(bool isEnd);
+  void renderQue(const RenderContext *context, const LAYER_QUE **que);
   void sync();
   void *allocLayer(u32 size);
   void *writeLayer(const void *data, u32 size);

@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "ml/cache_draw.h"
 #include "ml/dev_graph.h"
 #include "ml/reslist.h"
 
@@ -111,6 +112,61 @@ void DevFontLayer::writeString(const void *data, u32 size) {
 }
 
 u32 DevFontLayer::getMem1Size() { return 0x10000; }
+
+void DevFontLayer::flush(bool isEnd) {
+  if (unknown1a8 != nullptr) {
+    LAYER_QUE *layer = static_cast<LAYER_QUE *>(allocLayer(sizeof(LAYER_QUE)));
+    layer->unknown00 = 7;
+    unknown1a8[unknown1b0++] = layer;
+    // renderQue ignores the context; the game leaves x1 unset at 0x71007114dc, so the original argument cannot be checked (ruling 6).
+    renderQue(nullptr, unknown1a8);
+    unknown1b0 = 0;
+    if (!isEnd) {
+      fontColor(unknown1dc, false);
+      fontBack(unknown1cc);
+    }
+  }
+}
+
+void DevFontLayer::renderQue(const RenderContext *context, const LAYER_QUE **que) {
+  if (unknown1a8 != nullptr) {
+    DebDraw *debDraw = DebDraw::get(0xffffffff);
+    debDraw->setZComp(false);
+    debDraw->setZWrite(false);
+    int i = 0;
+    for (const LAYER_QUE *layer = que[i];; layer = que[++i]) {
+      switch (layer->unknown00) {
+      case 0:
+        flushFont(static_cast<const LAYER_FONT *>(layer));
+        break;
+      case 1:
+        flushColor(static_cast<const LAYER_COLOR *>(layer));
+        break;
+      case 2:
+        unknown1cc = static_cast<const LAYER_COLOR *>(layer)->unknown04;
+        break;
+      case 3: {
+        const unknown001 *scale = static_cast<const unknown001 *>(layer);
+        unknown1b4 = scale->unknown04;
+        unknown1b8 = scale->unknown08;
+        break;
+      }
+      case 4:
+        unknown1f4 = static_cast<const unknown002 *>(layer)->unknown04;
+        break;
+      case 5:
+        unknown1bc = static_cast<FONT_STYLE>(static_cast<const unknown002 *>(layer)->unknown04);
+        break;
+      case 6:
+        unknown1c8 = static_cast<const unknown002 *>(layer)->unknown04 != 0;
+        break;
+      }
+      if (layer->unknown00 == 7) {
+        break;
+      }
+    }
+  }
+}
 
 void DevFontLayer::clear() {
   unknown1cc = mm::Col4(0.0f, 0.0f, 0.0f, 0.0f);
