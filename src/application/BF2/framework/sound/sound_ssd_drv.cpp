@@ -1052,6 +1052,20 @@ int SoundSsdSource::getSourceRefCount() const {
   return 0;
 }
 
+const ssd::SoundParam &SoundSsdSource::getSoundParam() const {
+  if (unknown18 != nullptr) {
+    return unknown18->m_soundParam;
+  }
+
+  static ssd::SoundParam param;
+  static bool isInit = false;
+  if (!isInit) {
+    isInit = true;
+    param.Init();
+  }
+  return param;
+}
+
 // The game (0x71001a3e10) copies the state with a 44 byte memcpy after the reference count of the source and stores the handle, the -1.0f and the flags after it, so the state is assigned and
 // the three members are set in the body: initialisers in the list copy 0x30 bytes (see unknown127). The flag bit 0 of the source (0x240) is the stream flag of the player, bit 3 the listener.
 SoundSsdPlayer::SoundSsdPlayer(const SoundPlayerSetupParam &param) : unknown78(param.unknown00), unknown80(param.unknown08) {

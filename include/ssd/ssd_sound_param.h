@@ -7,7 +7,9 @@
 
 namespace ssd {
 
-class SoundParam {
+// SoundEntry and SoundSsdSource::SetupInfo both reserve 0x98 bytes. At 0x71001a3d84 the static SoundParam
+// (0x710125d3f0) is separate from its guard; alignment 4 merges them (29/35 instructions), 16 would require 0xa0 bytes.
+class alignas(8) SoundParam {
 public:
   struct Name {
     void Init();
@@ -85,6 +87,6 @@ static_assert(offsetof(SoundParam, m_base) == 0x4c, "");
 static_assert(offsetof(SoundParam, m_state) == 0x68, "");
 static_assert(offsetof(SoundParam, m_surround) == 0x70, "");
 static_assert(offsetof(SoundParam, m_effect) == 0x84, "");
-static_assert(sizeof(SoundParam) == 0x94, "");
+static_assert(sizeof(SoundParam) == 0x98, "");
 
 } // namespace ssd

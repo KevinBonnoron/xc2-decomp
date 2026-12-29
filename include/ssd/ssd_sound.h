@@ -141,8 +141,7 @@ public:
   ~SoundEntry() override;
   SoundGroup *GetSoundGroup() const;
 
-  SoundParam m_soundParam; // Inferred role: sound parameters; original member name unknown.
-  u8 _c4[0xc8 - 0xc4];
+  SoundParam m_soundParam;  // Inferred role: sound parameters; original member name unknown.
   WaveSource *m_waveSource; // Inferred role: wave source; original member name unknown.
   SoundBank *m_soundBank;   // Inferred role: sound bank; original member name unknown.
   bool unknownd8;           // Inferred role: allocated entry; original member name unknown.

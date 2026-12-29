@@ -376,10 +376,9 @@ public:
   // Layout from SoundSsdBank::addStream and the SoundSsdSource constructor (1.0.0: 0x71001a55fc, 0x71001a382c).
   struct SetupInfo {
     ssd::SoundParam m_soundParam; // Inferred role: sound parameters; original member name unknown.
-    u8 _94[0x98 - 0x94];
-    SoundCategory unknown98; // Inferred role: category; original member name unknown.
-    u32 unknown9c;           // Inferred role: bank id; original member name unknown.
-    const char *unknowna0;   // Inferred role: path; original member name unknown.
+    SoundCategory unknown98;      // Inferred role: category; original member name unknown.
+    u32 unknown9c;                // Inferred role: bank id; original member name unknown.
+    const char *unknowna0;        // Inferred role: path; original member name unknown.
   };
 
   // Layout from SoundSsdBank::addWave and the SoundSsdSource constructor (1.0.0: 0x71001a5408, 0x71001a39e8).
@@ -396,6 +395,7 @@ public:
   ~SoundSsdSource() override;
   bool isLoop() const;
   int getSourceRefCount() const;
+  const ssd::SoundParam &getSoundParam() const;
 
   ssd::WaveSource *unknown10;      // Inferred role: wave source; original member name unknown.
   ssd::SoundEntry *unknown18;      // Inferred role: entry; original member name unknown.
@@ -410,6 +410,7 @@ public:
   u32 unknown244;                  // Inferred role: set to 6 by the constructors; original member name unknown.
 };
 
+static_assert(offsetof(SoundSsdSource::SetupInfo, unknown98) == 0x98, "");
 static_assert(sizeof(SoundSsdSource::SetupInfo) == 0xa8, "");
 static_assert(offsetof(SoundSsdSource::SetupWaveInfo, unknownb8) == 0xb8, "");
 static_assert(offsetof(SoundSsdSource, unknown10) == 0x10, "");
