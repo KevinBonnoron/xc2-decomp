@@ -39,10 +39,7 @@ f32 GimmickCamera::getPitch(const mm::Vec3 &direction, const mm::Vec3 &reference
   mm::Vec3 from = direction;
   mm::Vec3 to = reference;
   mm::Quat rotation;
-  rotation.x = 0.0f;
-  rotation.y = sinf(yaw * -0.5f);
-  rotation.z = 0.0f;
-  rotation.w = cosf(yaw * -0.5f);
+  rotation.unknown001(yaw * -0.5f);
   from = rotation.rotate(from);
   from.unknown001();
   to.unknown001();

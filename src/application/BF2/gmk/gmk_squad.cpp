@@ -250,10 +250,7 @@ void GmkSquad::updateMemberPosRotY_MemberDef_Circle(u32 index) {
   f32 rotY = unknownc8[0];
   f32 halfAngle = ml::mtRandf1() * 6.2831855f * 0.5f;
   mm::Quat rotation;
-  rotation.x = 0.0f;
-  rotation.y = sinf(halfAngle);
-  rotation.z = 0.0f;
-  rotation.w = cosf(halfAngle);
+  rotation.unknown001(halfAngle);
   f32 distance = ml::mtRandf1(0.5f, 1.0f) * data->unknown04;
   mm::Vec3 offset = rotation.rotate(mm::Vec3::unitZ) * (distance * unknown2c);
   unknowna0[index] = offset + center;

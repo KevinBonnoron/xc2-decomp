@@ -16,7 +16,7 @@ public:
   // Evidence: Cube, Cylinder and Sphere (const Mat44 &) 0x710070b918, 0x710070bc28, 0x710070be8c are identical but for the type and the vtable and are
   // not inlined into DRPRIM::flush: type, position from row 3 (ldr x/ldr w, lsr, stp, str), the quaternion of unknown004, unit scale.
   Cube(const Mat44 &matrix) : PrimBase(PRIM_CUBE) {
-    pos = Vec3(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
+    pos = matrix.unknown004();
     unknown004(rot, matrix);
     scale = Vec3(1.0f, 1.0f, 1.0f);
   }

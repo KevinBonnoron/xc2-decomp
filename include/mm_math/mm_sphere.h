@@ -24,7 +24,7 @@ public:
     scale = Vec3(1.0f, 1.0f, 1.0f);
   }
   Sphere(const Mat44 &matrix) : PrimBase(PRIM_SPHERE) {
-    pos = Vec3(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
+    pos = matrix.unknown004();
     unknown004(rot, matrix);
     scale = Vec3(1.0f, 1.0f, 1.0f);
   }

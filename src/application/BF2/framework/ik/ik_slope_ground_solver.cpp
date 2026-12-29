@@ -20,26 +20,6 @@
 namespace fw {
 class IKFootGroundInterface;
 
-// Inferred helper: rotation of angle around axis, which is normalized through a temporary (zero when shorter than 1e-6); original name unknown. The normalization is written
-// out: with Vec3::unknown001, unknown002 or unknown006 on the axis the z product has its operands swapped.
-static inline void unknown209(mm::Quat &rotation, mm::Vec3 axis, f32 angle) {
-  f32 length = axis.unknown007();
-  mm::Vec3 result;
-  if (length <= 0.000001f) {
-    result = mm::Vec3(mm::Vec3::zero);
-  } else {
-    result.x = axis.x * (1.0f / length);
-    result.y = axis.y * (1.0f / length);
-    result.z = axis.z * (1.0f / length);
-  }
-  f32 half = angle * 0.5f;
-  f32 sine = sinf(half);
-  rotation.w = cosf(half);
-  rotation.x = result.x * sine;
-  rotation.y = result.y * sine;
-  rotation.z = result.z * sine;
-}
-
 // Inferred helper: Euler angles of a quaternion (x, then y, then z, column vectors); original name unknown.
 static inline void unknown210(const mm::Quat &quat, mm::Vec3 &euler) {
   f32 x2 = quat.x + quat.x;
@@ -107,7 +87,7 @@ void SlopeGroundSolver::slopeBody(const UpdateInfo &info) {
     }
     f32 angle = mm::acos(mm::clamp(normal.unknown005(mm::Vec3::unitY), -1.0f, 1.0f));
     mm::Quat rotation;
-    unknown209(rotation, axis, angle);
+    rotation.unknown014(axis, angle);
     mm::Vec3 current;
     unknown40.unknown006(mm::Vec3::unitY, current);
     mm::Vec3 target;

@@ -282,23 +282,7 @@ void FusionComboCamera::update(const fw::UpdateInfo &info) {
       calcSpeedTypeSlowInSlowOut(0.0f, unknown128, ratio, angle);
     }
     mm::Vec3 offset = position - center;
-    f32 length = unknown100.unknown007();
-    mm::Vec3 axis;
-    if (length <= 0.000001f) {
-      axis = mm::Vec3::zero;
-    } else {
-      axis.x = unknown100.x * (1.0f / length);
-      axis.y = unknown100.y * (1.0f / length);
-      axis.z = unknown100.z * (1.0f / length);
-    }
-    mm::Quat rotation;
-    f32 half = angle * 0.5f;
-    f32 s = sinf(half);
-    f32 c = cosf(half);
-    rotation.x = axis.x * s;
-    rotation.y = axis.y * s;
-    rotation.z = axis.z * s;
-    rotation.w = c;
+    mm::Quat rotation = mm::unknown025(unknown100, angle);
     unknownb0 = unknown110 + rotation.rotate(offset);
     delta = unknown110 - unknownb0;
   }
@@ -370,10 +354,7 @@ f32 FusionComboCamera::getPitch(const mm::Vec3 &direction, const mm::Vec3 &refer
   mm::Vec3 from = direction;
   mm::Vec3 to = reference;
   mm::Quat rotation;
-  rotation.x = 0.0f;
-  rotation.y = sinf(yaw * -0.5f);
-  rotation.z = 0.0f;
-  rotation.w = cosf(yaw * -0.5f);
+  rotation.unknown001(yaw * -0.5f);
   from = rotation.rotate(from);
   from.unknown001();
   to.unknown001();

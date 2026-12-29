@@ -149,7 +149,7 @@ void GfGameStuckMeter::create(const CreateInfo &info) {
     unknown20 = m_createInfo.unknown08->unknowne0;
   }
   const mm::Mat44 &matrix = m_createInfo.unknown08->getMatrix();
-  unknown30 = mm::Vec3(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
+  unknown30 = matrix.unknown004();
   unknown40 = unknown30;
   unknown50 = 0.0f;
   unknown54 = 0.0f;

@@ -1078,10 +1078,7 @@ f32 PlayerCamera::getPitch(const mm::Vec3 &position, const mm::Vec3 &target) {
     return m_savePitch;
   }
   mm::Quat rotation;
-  rotation.x = 0.0f;
-  rotation.y = sinf(yaw * -0.5f);
-  rotation.z = 0.0f;
-  rotation.w = cosf(yaw * -0.5f);
+  rotation.unknown001(yaw * -0.5f);
   from = rotation.rotate(from);
   from.unknown001();
   to.unknown001();

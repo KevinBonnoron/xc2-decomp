@@ -269,24 +269,6 @@ void CalcUtil::addForceSpring(const NodeArray &nodes, const anm::Array<ResSpring
   }
 }
 
-// Inferred role: rotation about an axis, normalised here, by an angle; original name unknown. Used by limitCone (0x710097f70c) and limitHinge (0x7100980478); the
-// normalisation is written out because Vec3::unknown001, unknown002 and unknown006 each swap the operands of one component product (measured).
-static mm::Quat unknown003(mm::Vec3 axis, f32 angle) {
-  f32 length = axis.unknown007();
-  mm::Vec3 unit;
-  if (length <= 0.000001f) {
-    unit = mm::Vec3::zero;
-  } else {
-    unit.x = axis.x * (1.0f / length);
-    unit.y = axis.y * (1.0f / length);
-    unit.z = axis.z * (1.0f / length);
-  }
-  f32 sine = sinf(angle * 0.5f);
-  f32 cosine = cosf(angle * 0.5f);
-  mm::Quat rotation = {unit.x * sine, unit.y * sine, unit.z * sine, cosine};
-  return rotation;
-}
-
 void limitCone(const ResConstraint &constraint, const ResConeLimit &limit, NodeArray *nodes) {
   if ((limit.unknown04 & 1) != 0) {
     MM_VERIFY((*nodes->unknown00)[constraint.unknown0c]);
@@ -310,7 +292,7 @@ void limitCone(const ResConstraint &constraint, const ResConeLimit &limit, NodeA
           }
         }
         axis.unknown001();
-        mm::Quat rotation = unknown003(axis, limit.unknown00);
+        mm::Quat rotation = mm::unknown025(axis, limit.unknown00);
         node1.unknown50 = node0.unknown50 + rotation.rotate(rest) * length;
       }
     }
@@ -390,7 +372,7 @@ void limitHinge(const ResHingeConstraint &constraint, NodeArray *nodes) {
       f32 limitCosine = cosf(constraint.unknown20.unknown00);
       mm::Vec3 rest = node1.unknown90;
       if (direction.unknown005(rest) < limitCosine) {
-        mm::Quat rotation = unknown003(axis, constraint.unknown20.unknown00);
+        mm::Quat rotation = mm::unknown025(axis, constraint.unknown20.unknown00);
         node1.unknown50 = node0.unknown50 + rotation.rotate(rest) * length;
       }
     }

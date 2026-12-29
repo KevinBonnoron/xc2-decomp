@@ -307,9 +307,7 @@ void GmkPrecious::validateXform() {
     effect::SendParam param;
     param.unknown00.unknown011(m_createBaseInfo.m_xform->unknown10);
     mm::Vec3 pos = position;
-    param.unknown00.rows[3][0] += pos.x;
-    param.unknown00.rows[3][1] += pos.y;
-    param.unknown00.rows[3][2] += pos.z;
+    param.unknown00.unknown025(pos);
     param.unknowna3 = unknown74 && debugIsDispGmkType(getGmkType());
     fw::EffectManager::get()->setParam(unknown60, &param);
   }

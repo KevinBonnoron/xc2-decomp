@@ -178,8 +178,8 @@ void GfMenuObjIdeaGram::MainListener::reciveEvent(const ui::EventData &event, u3
     for (s16 i = 0; i != SDataIdea::IDEA_UNKNOWN_4; i++) {
       ui::UIObjectAcc(unknown003(acc.unknown10, i, false)).setAddColor(unknown007[i].unknown00);
       ui::UIObjectAcc(unknown003(acc.unknown10, i, true)).setAddColor("cyan");
-      ui::UIObjectAcc(unknown003(acc.unknown10, i, false)).setRot(unknown007[i].unknown08 * 0.017453292f);
-      ui::UIObjectAcc(unknown003(acc.unknown10, i, true)).setRot(unknown007[i].unknown08 * 0.017453292f);
+      ui::UIObjectAcc(unknown003(acc.unknown10, i, false)).setRot(unknown007[i].unknown08 * mm::DEG_TO_RAD);
+      ui::UIObjectAcc(unknown003(acc.unknown10, i, true)).setRot(unknown007[i].unknown08 * mm::DEG_TO_RAD);
       unknown006(acc.unknown10, i, unknown28.unknown00[i].unknown04, false);
       unknown006(acc.unknown10, i, unknown28.unknown00[i].unknown04, true);
     }

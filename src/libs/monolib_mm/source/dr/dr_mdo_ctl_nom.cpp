@@ -368,7 +368,7 @@ void DrMdoCtlNom::setupWorkMdl() {
 }
 
 void DrMdoCtlNom::updateOffsetInfo() {
-  unknownc0 = mm::Vec3(m_matrix.rows[3][0], m_matrix.rows[3][1], m_matrix.rows[3][2]);
+  unknownc0 = m_matrix.unknown004();
   if (m_offsetPos.x != 0.0f || m_offsetPos.y != 0.0f || m_offsetPos.z != 0.0f) {
     mm::Vec3 pos = m_offsetPos + unknownc0;
     m_matrix.setTrans(pos);

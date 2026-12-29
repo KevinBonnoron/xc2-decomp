@@ -50,7 +50,6 @@
 
 namespace btl {
 
-constexpr f32 DEGREE_TO_RADIAN = 3.14159265f / 180.0f;
 constexpr int ENHANCE_LINK_DISTANCE_BONUS = 258;
 constexpr int unknown001 = 5; // Inferred role: damage armor buff id; original name unknown.
 
@@ -833,7 +832,7 @@ f32 CharacterParameter::GetBuffRestFrame(int buff) const {
   return 0.0f;
 }
 
-f32 CharacterParameter::GetBlowRotSpeed() const { return unknown5ad * DEGREE_TO_RADIAN; }
+f32 CharacterParameter::GetBlowRotSpeed() const { return unknown5ad * mm::DEG_TO_RAD; }
 
 bool CharacterParameter::IsBlowRot() const {
   if (unknown5ad == 0) {

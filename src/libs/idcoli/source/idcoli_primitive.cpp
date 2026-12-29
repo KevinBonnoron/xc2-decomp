@@ -731,7 +731,7 @@ void IDColiPrimitive::createBaseSphere(void *data, IDColiBaseType &type, const m
   f32 scale = unknown123(matrix);
   f32 radius = scale * IDColiObj::OBJ_CALC_RADIUS;
   sphere->unknown10 = size.x * radius;
-  sphere->unknown00 = mm::Vec3(matrix.rows[3][0], matrix.rows[3][1], matrix.rows[3][2]);
+  sphere->unknown00 = matrix.unknown004();
 }
 
 void IDColiPrimitive::createBaseBox(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size) {

@@ -194,7 +194,7 @@ void DrLightObjDir::update(DrLightMan *lightMan) {
 
 void DrLightObjPnt::setMat(const mm::Mat44 &matrix) {
   unknown30 = matrix;
-  m_pos = mm::Vec3(unknown30.rows[3][0], unknown30.rows[3][1], unknown30.rows[3][2]);
+  m_pos = unknown30.unknown004();
 }
 
 void DrLightObjPnt::setMat(const f32 *matrix) {
@@ -253,7 +253,7 @@ void DrLightObjPnt::releasePnt() {
 void DrLightObjSpt::setMat(const mm::Mat44 &matrix) {
   unknown30 = matrix;
   unknown032(unknown90, unknown30);
-  m_pos = mm::Vec3(unknown30.rows[3][0], unknown30.rows[3][1], unknown30.rows[3][2]);
+  m_pos = unknown30.unknown004();
 }
 
 inline void DrLightObjSpt::setMat(const f32 *matrix) {
