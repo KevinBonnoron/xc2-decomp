@@ -81,6 +81,14 @@ public:
   void addReflectionFileName(Reflection &reflection, const char *name);
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // gf::destroyGFReflections (0x71005b8cd0) keeps the slot offset on both loads. Direct indexing and an IntrusivePtr reference give a pre-indexed first load instead.
+  Reflection *getReflection(u32 index) const { return unknown08[index].get(); }
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // gf::destroyGFReflections (0x71005b8cd0): erasing the key directly, via a local pointer or in an index-based helper gives 62 instructions instead of 61.
+  void removeReflectionFileName(const Reflection *reflection) { unknown808.erase(reflection); }
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
   // ParamBuilder::destroy (0x7100196b24) computes the slot address twice. Direct indexing, a local array pointer and repeated get() calls reuse the address (33/34 instructions).
   ParamList *getParamList(u32 index) const { return unknown408[index].get(); }
 

@@ -89,6 +89,16 @@ void createGFReflections() {
   unknown003(24, createReflectionEffFootStep(), "T:/BF2/param/param/effect/eff_footstep.ref.xml");
 }
 
+void destroyGFReflections() {
+  fw::ParamManager *manager = fw::ParamManager::get();
+  if (manager != nullptr) {
+    for (u32 index = 0; index < 25; index++) {
+      manager->removeReflectionFileName(manager->getReflection(index));
+      manager->unknown08[index] = nullptr;
+    }
+  }
+}
+
 void bindPadResources() {
   fw::PadResEventManager *manager = fw::PadResEventManager::get();
   if (manager != nullptr) {
