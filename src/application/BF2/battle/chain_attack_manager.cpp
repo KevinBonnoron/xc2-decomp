@@ -11,12 +11,20 @@
 #include "battle/misc_battle.h"
 #include "battle/talk_manager_battle.h"
 #include "bdat.h"
+#include "framework/effect/effect_manager.h"
+#include "framework/memory/framework_memory.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/field/gf_fobj_dropitem.h"
+#include "gf/game/gf_game_chain_attack.h"
+#include "gf/game/gf_game_inside_battle_lock.h"
 #include "gf/game/gf_game_party.h"
+#include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/object/gf_menu_obj_chain_attack.h"
 #include "ml/rand.h"
 #include "mm_math/mm_math.h"
+#include "mm_mtl/reference_object.h"
+#include "mm_mtl/vector.h"
 
 namespace btl {
 
@@ -48,9 +56,9 @@ void ChainAttackManager::Start(gf::GF_OBJ_HANDLE *handle) {
   Reset(1);
   unknown08 = handle;
   BattleGlobal::get()->unknown65de_6 = true;
-  unknown19e3 = 0;
-  unknown19e1 = 0;
-  unknown19e2 = 0;
+  for (int i = 0; i < 3; i++) {
+    unknown19e1[i] = 0;
+  }
 }
 
 void ChainAttackManager::Destroy() {
@@ -61,9 +69,129 @@ void ChainAttackManager::Destroy() {
 
 void ChainAttackManager::Finalize() {}
 
+// Inferred role: ends the slow and the result camera; original name unknown. Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only
+// the match proves; rename if a sibling build gives a symbol. User: Reset (0x7100018314), which takes the address of unknown1958 before DeleteSlow (0x71000183c0). Written in Reset, the address is
+// taken after the call; a static helper taking the slow id by value or reference loads it before BattleGlobal.
+void ChainAttackManager::PopResultCamera(mm::mtl::IntrusivePtr<fw::Camera> &camera) {
+  BattleGlobal::get()->DeleteSlow(unknown1968);
+  if (camera.get() != nullptr) {
+    fw::CameraManager::get()->unknown20[0].pop(camera, 0.0f);
+  }
+}
+
+void ChainAttackManager::Reset(int state) {
+  if (m_chainAttack != nullptr) {
+    gf::GfChainAttack::destroy();
+    m_chainAttack = nullptr;
+  }
+  mm::mtl::safeRelease(unknown18);
+  if (unknown1970 != 0) {
+    if (fw::EffectManager::get() != nullptr) {
+      fw::EffectManager::get()->dead(unknown1970);
+    }
+    unknown1970 = 0;
+  }
+  PopResultCamera(unknown1958);
+  mm::mtl::safeRelease(unknown1960);
+  unknown1958 = nullptr;
+  unknown1960 = nullptr;
+  unknown1968 = 0;
+  for (int i = 0; i < 3; i++) {
+    unknown1974[i].unknown001();
+  }
+  unknown20.clear();
+  unknown1938 = nullptr;
+  unknown1950 = 0;
+  unknown1948 = 0;
+  unknown194c = 0.0f;
+  unknown1940 = nullptr;
+  for (int i = 0; i < 3; i++) {
+    unknown19d2[i] = 3;
+  }
+  for (int i = 0; i < 3; i++) {
+    unknown19e1[i] = 0;
+  }
+  unknown08 = gf::unknown020;
+  unknown19cc = DAMAGE_RATE_MIN;
+  unknown19c8 = 0;
+  unknown19ca = 0;
+  unknown1930 = 0;
+  unknown1934 = 0;
+  unknown1920 = 0.0f;
+  unknown1924 = 0.0f;
+  unknown1928 = 0.0f;
+  unknown192c = 0.0f;
+  unknown19ce = state;
+  unknown19cf = 0;
+  _19d0 = 0;
+  unknown19d1 = 0;
+  unknown19d5 = 0;
+  unknown19df = 0;
+  unknown19e0 = 0;
+  unknown19e4_0 = 0;
+  unknown19e4_1 = 0;
+  unknown19e4_2 = 0;
+  unknown19e4_3 = 0;
+  unknown19e4_4 = 0;
+  unknown19e4_5 = 0;
+  unknown19e4_6 = 0;
+  unknown19e4_7 = 0;
+  unknown19e4_8 = 0;
+  unknown19e4_9 = 0;
+}
+
 void ChainAttackManager::PreUpdate(const fw::UpdateInfo &updateInfo) { get()->PreUpdateProc(updateInfo); }
 
 void ChainAttackManager::PreUpdateProc(const fw::UpdateInfo &) { unknown19e4_4 = false; }
+
+bool ChainAttackManager::IsExitChainAttack(int group) const {
+  if (BattleGlobal::get()->IsGameOver()) {
+    return true;
+  }
+  if (!BattleGlobal::get()->IsEnableBattle()) {
+    return true;
+  }
+  if (group < 0) {
+    group = unknown19d1;
+  }
+  // The game loads CharacterManager after getHandleDriver (0x71000186d0); as one expression it is loaded before the call (106 instructions).
+  gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleDriver(unknown19d2[group]);
+  BattleCharacter *driver = CharacterManager::get()->GetCharacterConst(handle);
+  if (driver == nullptr || !driver->IsBattle() || driver->IsDead(0)) {
+    return true;
+  }
+  if (driver->unknownf93_3) {
+    return true;
+  }
+  const CharacterParameter *driverParameter = driver->GetCharacterParameterConst(true);
+  if (driverParameter == nullptr) {
+    return true;
+  }
+  if (!driverParameter->unknown5df_6) {
+    BattleCharacter *buddy = CharacterManager::get()->GetCharacterConst(driverParameter->unknown10);
+    if (buddy == nullptr || !buddy->IsBattle() || buddy->IsDead(0)) {
+      return true;
+    }
+  }
+  if (gf::GfGameInsideBattleLock::get()->unknown20 && !gf::GfGameInsideBattleLock::isInside(unknown08)) {
+    return true;
+  }
+  BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown08);
+  if (target == nullptr || target->IsDead(2)) {
+    return true;
+  }
+  const CharacterParameter *targetParameter = target->GetCharacterParameterConst(true);
+  if (targetParameter == nullptr) {
+    return true;
+  }
+  // One condition for both bounds gives the game's branches; two ifs give cset, and without driverY and targetY the loads change order.
+  f32 driverY = driver->unknown10.y;
+  f32 targetY = target->unknown10.y;
+  if (targetY + targetParameter->unknown30 < driverY - 10.0f || driverY < targetY - (target->unknownf8f_7 ? target->unknownec + 10.0f : 10.0f)) {
+    return true;
+  }
+  return false;
+}
 
 void ChainAttackManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
 
@@ -284,6 +412,64 @@ void ChainAttackManager::ModifyPosition() {
     ModifyPositionDriver(driver);
     ModifyPositionBlade(driver, gf::GfGameParty::getHandleBlade(group, -1));
   }
+}
+
+void ChainAttackManager::DropAllItem() {
+  for (DROP_ITEM_DATA &data : unknown20) {
+    int total = data.unknown20.size();
+    if (data.unknowna4 > 0) {
+      total++;
+    }
+    if (total > 0) {
+      gf::GfFobjDropitem::EmitInfo info;
+      info.unknown00 = data.unknown10;
+      info.unknown28.setAllocator(fw::FrameworkMemory::getAllocator(5));
+      info.unknown28.reserve(total);
+      info.unknown54 = data.unknowna0;
+      info.unknown10 = data.unknownac;
+      info.unknown14 = data.unknownb0;
+      if (data.unknowna4 > 0) {
+        gf::GfDropitemInfo item;
+        item.unknown04.unknown00 = mm::min(data.unknowna8, data.unknowna4);
+        item.unknown04.unknown01 = 100;
+        item.unknown08 = data.unknowna4;
+        info.unknown28.push_back(item);
+      }
+      for (u32 id : data.unknown20) {
+        gf::GfDropitemInfo item;
+        item.unknown00 = id;
+        item.unknown04.unknown00 = 1;
+        item.unknown04.unknown01 = 100;
+        info.unknown28.push_back(item);
+      }
+      gf::GfFobjDropitem::emitDropitems(info);
+    }
+    int num = data.unknown80.size();
+    if (num > 0) {
+      gf::GfFobjDropitem::EmitInfo info;
+      info.unknown00 = data.unknown10;
+      info.unknown28.setAllocator(fw::FrameworkMemory::getAllocator(5));
+      info.unknown28.reserve(num);
+      info.unknown54 = data.unknowna0;
+      info.unknown10 = data.unknownac;
+      info.unknown14 = data.unknownb0;
+      for (u8 lv : data.unknown80) {
+        gf::GfDropitemInfo item;
+        // Only the cast matches (0x710001ca3c adds the zero-extended byte). Without it, with a switch, or as `55000 + lv` (ternary or if/else): 437 instructions against 427; with `u8 index` and no
+        // cast, also as an if or a clamp: 428.
+        u32 index = lv - 1;
+        item.unknown00 = index < 3 ? 55001 + static_cast<u8>(index) : 55001;
+        item.unknown04.unknown00 = 1;
+        item.unknown04.unknown01 = 0;
+        item.unknown08 = 0;
+        item.unknown0c = BattleGlobal::get()->unknown5b60;
+        info.unknown28.push_back(item);
+      }
+      gf::GfFobjDropitem::emitDropitems(info);
+    }
+    data.Reset();
+  }
+  unknown20.clear();
 }
 
 void ChainAttackManager::AddDropData(gf::GF_OBJ_HANDLE *handle, int gold, int goldNum, u32 *items, int itemNum, int type, const mm::Vec3 &position, f32 angle, f32 spread) {
