@@ -69,14 +69,15 @@ public:
 
   virtual ~fixed_size_alloc_inside() {}
 
-  // Inferred role: takes the first free element and marks it used, storing its index when asked; original name unknown.
-  T *unknown003(u32 *index = nullptr) {
+  // Inferred role: takes the first free element from the word of index first on and marks it used, storing its index when asked; original name unknown.
+  // gf::GfObjManager::createGfObj (0x71005a675c) starts at 256: it still walks the bitmap from its beginning and tests the word number.
+  T *unknown003(u32 *index = nullptr, u32 first = 0) {
     if (unknown009 >= N) {
       return nullptr;
     }
     u32 *bits = unknown006;
     for (u32 word = 0; word < unknown008; word++, bits++) {
-      if (*bits != 0xffffffff) {
+      if (word >= first / 32 && *bits != 0xffffffff) {
         u32 bit = (*bits & 0xffff) == 0xffff ? 16 : 0;
         for (u32 mask = 1 << bit; bit < 32; bit++, mask <<= 1) {
           if ((*bits & mask) == 0) {

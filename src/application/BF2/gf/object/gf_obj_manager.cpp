@@ -1,9 +1,12 @@
 #include "gf/object/gf_obj_manager.h"
 
+#include <new>
 #include <string.h>
 
 #include "framework/framework.h"
 #include "framework/object/updatable_object.h"
+#include "framework/object/updatable_object_factory.h"
+#include "framework/object/updatable_object_impl.h"
 #include "fw/fw_update_info.h"
 #include "gf/asset/gf_asset_def.h"
 #include "gf/asset/gf_asset_manager.h"
@@ -13,6 +16,7 @@
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
 #include "gf/object/component/property/gf_com_property.h"
+#include "gf/object/gf_init_param.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_alpha.h"
@@ -322,6 +326,58 @@ u32 GfObjManager::createGfObjHandle(const GFOBJ_INFO *info, u32 index, int multi
     generation = 0xfffff000;
   }
   return generation | (index & 0xfff);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: tells whether the object is created whatever the capacity of its type. User: GfObjManager::createGfObj (0x71005a675c). Written in place: 268 instructions against 271.
+static bool isUncounted(const GfInitParam &param) {
+  return param.unknown08 == unknown030_1 || param.isEvent() || (param.unknown08 | 4) == unknown030_13 || param.unknown002() || param.unknown08 - unknown030_10 < 4;
+}
+
+GF_OBJ_HANDLE *GfObjManager::createGfObj(u32 objectType, const GfInitParam &param) {
+  if (!isUncounted(param)) {
+    int capacity = getGfObjCapacity(objectType);
+    if (capacity >= 0 && capacity <= getObjectNum(objectType)) {
+      return unknown020;
+    }
+  }
+  // Decision 62: a failed search leaves the index unwritten and createGfObjHandle reads it (w23 at 0x71005a6a84). The game keeps the block of a taken fixed index
+  // (0x71005a68a4) apart from the equal block of a failed search (0x71005a6958); with `u32 index = param.unknown28` the two are merged: 270 instructions.
+  u32 index;
+  GFOBJ_INFO *info;
+  if (param.unknown28 >= 0) {
+    index = param.unknown28;
+    info = nullptr;
+    if (!unknown18.unknown010(index)) {
+      unknown18.unknown006[index / 32] |= 1 << (index % 32);
+      unknown18.unknown009++;
+      info = unknown18.unknown007 + index;
+    }
+    new (info) GFOBJ_INFO();
+  } else {
+    info = new (unknown18.unknown003(&index, 256)) GFOBJ_INFO();
+  }
+  info->unknown50 = mm::Vec3::zero;
+  info->unknown60 = mm::Quat::identity;
+  GF_OBJ_HANDLE *handle = reinterpret_cast<GF_OBJ_HANDLE *>(static_cast<u64>(createGfObjHandle(info, index, param.unknown28)));
+  info->unknown08 = handle;
+  info->unknown38.set(OBJ_FLAG_UNKNOWN_1, true);
+  info->unknown38.set(OBJ_FLAG_UNKNOWN_2, true);
+  info->unknown38.set(OBJ_FLAG_UNKNOWN_3, true);
+  info->unknown38.set(OBJ_FLAG_UNKNOWN_10, true);
+  info->unknown38.set(OBJ_FLAG_UNKNOWN_22, param.unknown82);
+  info->unknown38.set(OBJ_FLAG_UNKNOWN_23, param.unknown84);
+  info->unknown38.set(OBJ_FLAG_UNKNOWN_18, param.unknown20 != 0xffffffff);
+  info->unknowna0 = mm::Vec3(param.unknown4c, param.unknown4c, param.unknown4c);
+  GfObj *obj = fw::UpdatableObjectFactory::unknown001<GfObj>(objectType, param.unknown40);
+  info->unknown18 = obj;
+  obj->unknown100 = info;
+  info->unknown20 = info->unknown18->unknown18;
+  info->unknown18->unknownf8 = handle;
+  info->unknown04 = param.unknown40;
+  GfObjUtil::applyExecUpdate(info->unknown18);
+  m_objectNum[objectType]++;
+  return handle;
 }
 
 void GfObjManager::enterStayObject(GF_OBJ_HANDLE *handle) {
