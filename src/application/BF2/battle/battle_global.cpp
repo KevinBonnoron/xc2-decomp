@@ -60,6 +60,20 @@ void BattleGlobal::Create() {
   global->Initialize();
 }
 
+void BattleGlobal::Initialize() {
+  unknown6b8 = 0.0f;
+  unknown6c0.clear();
+  unknown858 = 1.0f;
+  unknown85c = 1.0f;
+  // __LINE__ must be 297 as in the original file: it is an argument of operator new.
+#line 297
+  unknown5e0 = new (gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ShakeCameraManager();
+  InitializeDebuffFlag();
+  InitializeNormalAttackArtsID();
+  InitializeElementalComboFlowData();
+  InitializeConditionParameter();
+}
+
 void BattleGlobal::Destroy() {
   BattleGlobal *global = get();
   global->Finalize();
