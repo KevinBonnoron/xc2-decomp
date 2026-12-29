@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "framework/sound/sound_manager.h"
+#include "fw/fw_update_info.h"
 #include "gf/asset/gf_asset_manager.h"
 #include "gf/asset/gf_asset_pack.h"
 #include "gf/asset/gf_asset_util.h"
@@ -11,6 +12,7 @@
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
 #include "ml/ml_mem.h"
+#include "mm_mtl/reference_object.h"
 #include "mtl/mem_manager.h"
 
 namespace gf {
@@ -104,6 +106,43 @@ void GfSlotMapping::destroy() {
 }
 
 void GfSlotMapping::update(const fw::UpdateInfo &info) { updateSlotRequest(info); }
+
+void GfSlotMapping::updateSlotRequest(const fw::UpdateInfo &info) {
+  auto removeRequest = [this](REQ *request) {
+    request->m_assetPack->unknown23a = false;
+    mm::mtl::safeRelease(request->m_assetPack);
+    return unknown10.erase(request);
+  };
+  for (REQ *request = unknown10.begin(); request != unknown10.end();) {
+    if (!request->m_assetPack->isPreSizeSizeValid()) {
+      ++request;
+      continue;
+    }
+    if (request->unknown14 > 0.0f) {
+      request->unknown14 -= info.unknown04;
+      if (request->unknown14 <= 0.0f) {
+        if (request->m_assetPack->changeBackupAssetType()) {
+          request->unknown14 = unknown015;
+        } else {
+          request->unknown14 = 0.0f;
+          request->m_assetPack->setTimeout();
+        }
+      }
+    }
+    request->m_assetPack->getAssetType();
+    if (request->m_assetPack->m_GF_SLOT_HANDLE == unknown006) {
+      if (setupFreeSlot(request)) {
+        request = removeRequest(request);
+      } else {
+        request->m_assetPack->unknown23a = true;
+        ++request;
+      }
+    } else {
+      setupFreeSlot(request);
+      request = removeRequest(request);
+    }
+  }
+}
 
 bool GfSlotMapping::setupFreeSlot(REQ *request) {
   GfSlotBase *slot;
