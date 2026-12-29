@@ -25,6 +25,7 @@ namespace gf {
 struct GF_OBJ_HANDLE;
 struct GF_SE_CATEGORY_HANDLE;
 class GfAppendWire;
+class GfObj;
 struct GfSetupParam;
 struct QuestCompleteParam;
 struct MsgObjectNotifyDamage;
@@ -282,6 +283,7 @@ public:
   void updateBladeChangeInField(const fw::UpdateInfo &info);
   void updateColiPrio(const fw::UpdateInfo &info);
   void updateAutoHeal(const fw::UpdateInfo &info);
+  GfObj *getPartyDriverObj(u32 partyId) const;
   void updateMaxHp(const fw::UpdateInfo &info);
   void updateListeningPoint(const fw::UpdateInfo &info);
   void updateLog(const fw::UpdateInfo &info);

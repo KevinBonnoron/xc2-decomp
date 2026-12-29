@@ -52,6 +52,7 @@
 #include "gf/game/gf_game_util.h"
 #include "gf/game/gf_game_voice.h"
 #include "gf/game/gf_layer_pause.h"
+#include "gf/game/item/gf_pouch_util.h"
 #include "gf/game/quest/gf_quest_manager.h"
 #include "gf/game/quest/gf_quest_target.h"
 #include "gf/game/sequential_play/gf_play_command.h"
@@ -704,6 +705,34 @@ bool GfGameScene::requestFieldBladeChange() {
     }
   }
   return false;
+}
+
+bool GfGameScene::isNeedFieldBladeChange(u32 partyId) const {
+  if (GfGameInsideBattleLock::get() != nullptr && GfGameInsideBattleLock::get()->unknown20) {
+    return false;
+  }
+  if (GfManager::isDestroyNow()) {
+    return false;
+  }
+  bool needChange = false;
+  bool isNotEvent = !GfGameManager::isEvent(false);
+  if (GfPlayComWaitBattleEnd::s_activate > 0 || isNotEvent) {
+    GfObjAcc obj(GfGameParty::getHandleDriver(partyId));
+    if (obj.isBattle()) {
+      return false;
+    }
+    int bladeSet = GfSelectBlade::getStartBattleSetId(partyId);
+    if (bladeSet >= 0) {
+      DataParamAcc paramAcc(GfGameParty::getHandleDriver(partyId));
+      bool same = bladeSet == paramAcc.getBladeSet(false);
+      needChange = !same;
+      // Ruling 5: the game keeps both cset ne and b.ne past the shared false return (0x7100335fa0 to 0x7100335fa8).
+      if (same) {
+        return false;
+      }
+    }
+  }
+  return needChange;
 }
 
 void GfGameScene::checkFieldBladeChange() {
@@ -1589,7 +1618,7 @@ void GfGameScene::updatePlayerStopFlag(const fw::UpdateInfo &) {
   }
   u8 request = unknown1d8.pop_front();
   if (request != 0) {
-    unknown1b8.set(request & 0x7f, (request & 0x80) != 0);
+    unknown1b8.unknown010(request & 0x7f, (request & 0x80) != 0);
   }
 }
 
@@ -1835,9 +1864,13 @@ void GfGameScene::updateAutoHeal(const fw::UpdateInfo &info) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Direct lookup in updateMaxHp drops the scene argument in update (0x710033b0a8). A helper for the heal message instead changes all three stack slots in updateMaxHp.
+inline GfObj *GfGameScene::getPartyDriverObj(u32 partyId) const { return GfObjUtil::getObj(GfGameParty::getHandleDriver(partyId)); }
+
 void GfGameScene::updateMaxHp(const fw::UpdateInfo &) {
   for (u32 partyId = 0; partyId < 3; partyId++) {
-    GfObj *obj = GfObjUtil::getObj(GfGameParty::getHandleDriver(partyId));
+    GfObj *obj = getPartyDriverObj(partyId);
     if (obj == nullptr) {
       continue;
     }
@@ -2126,4 +2159,87 @@ void GfGameScene::updateSepia(const fw::UpdateInfo &) {
     destroySepiaFilter();
   }
 }
+
+void GfGameScene::update(const fw::UpdateInfo &info) {
+  updatePartyBattle(info);
+  updateMaskMainMenu(info);
+  updateStartGame(info);
+  unknown628.update(info);
+  unknown638.update(info);
+  updateAfterEventCount(info);
+  updateControlFreeEvent(info);
+  updatePartyInfo(info);
+  if (GfTrinityAttack::get() != nullptr) {
+    GfTrinityAttack::get()->update(info);
+  }
+  if (GfSlowAttack::get() != nullptr) {
+    GfSlowAttack::get()->update(info);
+  }
+  updateBladeChangeForBattle(info);
+  updateBladeChangeInField(info);
+  for (u32 partyId = 0; partyId < 3; partyId++) {
+    for (int i = 0; i < 3; i++) {
+      GfObjAcc blade(GfGameParty::getHandleBlade(partyId, i));
+      if (!blade.isValid()) {
+        continue;
+      }
+      GfObjSetupBlade *setup = GfObjUtil::getObjSetup<GfObjSetupBlade>(blade.getHandle());
+      if (setup == nullptr) {
+        continue;
+      }
+      bool useModel = GfGameUtil::isCondBladeModel(blade.getBladeId());
+      if (useModel == (setup->unknown71 != 0)) {
+        continue;
+      }
+      if (blade.getHandle() == GfGameParty::getHandleBlade(partyId, -1)) {
+        if (!GfGameManager::isEnableHoodHomuraScenes()) {
+          continue;
+        }
+        // The scene pointer is tested but not passed in x0 (0x710033b048 to 0x710033b050): isNeedFieldBladeChange does not read this.
+        if (GfGameScene::get() != nullptr && GfGameScene::get()->isNeedFieldBladeChange(partyId)) {
+          continue;
+        }
+      }
+      setup->unknown71 = useModel;
+      GfObjUtil::rebuild(blade.getHandle());
+      setup->unknown50 = 1.0f;
+      setup->unknown60 = true;
+      setup->unknown64 = VFACC_UNKNOWN_FFFFFFFF;
+    }
+  }
+  updateColiPrio(info);
+  updateAutoHeal(info);
+  updateMaxHp(info);
+  {
+    mm::mtl::FixedVector<u16, 16> drivers;
+    GfPartySelect::getDriverList(drivers, GfPartySelect::LIST_TYPE_UNKNOWN_2, 0);
+    for (u16 driver : drivers) {
+      if (!GfGameManager::isEvent(false) && !GfGameManager::isTalking() && !GfGameManager::isMapjump() && !GfGameManager::isStartGame()) {
+        for (u32 slot = 0; slot < 3; slot++) {
+          GfPouchUtil::updatePouch(driver, slot, GfPouchUtil::getPouch(driver, slot), info);
+        }
+      }
+    }
+  }
+  updateListeningPoint(info);
+  updateLog(info);
+  updateQuestTaskLog(info);
+  updateForceBattle(info);
+  updateMoveAchievement(info);
+  updateEventBgm(info);
+  updateAutoFlag(info);
+  updateHikariLv4Room(info);
+  updateBattleMomuri(info);
+  updatePartyObjFlag(info);
+  updateStopEnemyAttackForEvent(info);
+  updatePlayerStopFlag(info);
+  updateCrystalPopup(info);
+  updateEnableSavePos(info);
+  updateExtraControlForHanaJS(info);
+  updatePartyMover(info);
+  updateRideRequest(info);
+  updateSepia(info);
+  updateEnemySaveHp(info);
+}
+
 } // namespace gf

@@ -229,7 +229,7 @@ public:
 
   int unknown6c;  // Inferred role: slot; original member name unknown.
   bool unknown70; // Inferred role: leaving; original member name unknown.
-  bool unknown71; // Role and original member name unknown; cleared by the GfPlayComHoodHomuraBattou constructor before the rebuild.
+  u8 unknown71;   // Inferred role: conditional blade model; original member name unknown. GfGameScene::update (0x710033affc) tests the byte for nonzero before comparing it with isCondBladeModel.
   u8 _72[0x74 - 0x72];
   int unknown74; // Inferred role: formation player id; original member name unknown.
   u8 _78[0x80 - 0x78];
