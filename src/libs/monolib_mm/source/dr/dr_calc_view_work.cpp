@@ -513,6 +513,19 @@ int DrCalcViewWork::unitoon_rim_mat(f32 *work) {
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_66];
 }
 
+int DrCalcViewWork::unitoon_rim_lgt(f32 *work) {
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  const mm::Col3 rim = postParm->unknown4c0;
+  mm::Vec4 color(rim.r, rim.g, rim.b, 0.0f);
+  f32 scale = postParm->unknown4cc * (postParm->unknown2b4 ? 1.0f : 0.0f);
+  color.x *= scale;
+  color.y *= scale;
+  color.z *= scale;
+  color.w *= scale;
+  grlib::ShdF32SetVec4(work, &color.x);
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_65];
+}
+
 int DrCalcViewWork::unistatic_lightNotUse(f32 *work) {
   work[0] = 0.0f;
   work[1] = 0.0f;

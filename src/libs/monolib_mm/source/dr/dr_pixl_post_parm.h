@@ -412,12 +412,13 @@ public:
   bool unknown29c; // Inferred role: color filter flag set by DrEnvColiParameter::calcParams (0x71007d514c); original member name unknown.
   bool unknown29d; // Inferred role: color filter flag set by DrEnvColiParameter::calcParams (0x71007d5150); original member name unknown.
   u8 _029e[0x02a0 - 0x029e];
-  f32 unknown2a0; // Inferred role: toon dir light scale; original member name unknown.
-  f32 unknown2a4; // Inferred role: value of the system ini key toonIBLScaleVal; original member name unknown.
-  f32 unknown2a8; // Inferred role: value of the system ini key toonShadowAlpha; original member name unknown.
-  f32 unknown2ac; // Inferred role: value of the system ini key toonCharShadowAlpha; original member name unknown.
-  f32 unknown2b0; // Inferred role: value of the system ini key toonCharShadowMin; original member name unknown.
-  u8 _02b4[0x02b8 - 0x02b4];
+  f32 unknown2a0;  // Inferred role: toon dir light scale; original member name unknown.
+  f32 unknown2a4;  // Inferred role: value of the system ini key toonIBLScaleVal; original member name unknown.
+  f32 unknown2a8;  // Inferred role: value of the system ini key toonShadowAlpha; original member name unknown.
+  f32 unknown2ac;  // Inferred role: value of the system ini key toonCharShadowAlpha; original member name unknown.
+  f32 unknown2b0;  // Inferred role: value of the system ini key toonCharShadowMin; original member name unknown.
+  bool unknown2b4; // Inferred role: toon rim light flag tested by DrCalcViewWork::unitoon_rim_lgt (0x71008b0de8); original member name unknown.
+  u8 _02b5[0x02b8 - 0x02b5];
   f32 unknown2b8;  // Inferred role: toon rim light angle x in degrees; original member name unknown.
   f32 unknown2bc;  // Inferred role: toon rim light angle y in degrees; original member name unknown.
   bool unknown2c0; // Inferred role: outline flag tested by DrMdoCtlNom::zPrePassRender (0x710080e2fc) with the outline range start unknown2d0; original member name unknown.
