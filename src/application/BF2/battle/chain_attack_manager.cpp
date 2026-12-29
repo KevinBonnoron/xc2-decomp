@@ -15,6 +15,7 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/menu/object/gf_menu_obj_chain_attack.h"
+#include "ml/rand.h"
 #include "mm_math/mm_math.h"
 
 namespace btl {
@@ -296,6 +297,41 @@ void ChainAttackManager::AddDropData(gf::GF_OBJ_HANDLE *handle, int gold, int go
   }
   drop->unknowna4 += gold;
   drop->unknowna8 = drop->unknowna8 > goldNum ? drop->unknowna8 : goldNum;
+  if (drop == &data) {
+    unknown20.push_back(data);
+  }
+}
+
+void ChainAttackManager::AddDropHealpotData(gf::GF_OBJ_HANDLE *handle, int num, int lvMin, int lvMax, int type, const mm::Vec3 &position, f32 angle, f32 spread) {
+  DROP_ITEM_DATA *drop = nullptr;
+  for (DROP_ITEM_DATA &entry : unknown20) {
+    if (entry.unknown00 == handle) {
+      drop = &entry;
+      break;
+    }
+  }
+  DROP_ITEM_DATA data;
+  if (drop == nullptr) {
+    if (unknown20.size() == 32) {
+      return;
+    }
+    drop = &data;
+  }
+  drop->unknown00 = handle;
+  drop->unknown10 = position;
+  drop->unknowna0 = type;
+  drop->unknownac = angle;
+  drop->unknownb0 = spread;
+  for (int i = 0; i < num; i++) {
+    int level = lvMax;
+    if (lvMax > lvMin) {
+      level = (ml::mtRand() >> 2) % (lvMax - lvMin + 1) + lvMin;
+    }
+    if (drop->unknown80.full()) {
+      drop->unknown80.pop_front();
+    }
+    drop->unknown80.push(static_cast<u8>(level));
+  }
   if (drop == &data) {
     unknown20.push_back(data);
   }
