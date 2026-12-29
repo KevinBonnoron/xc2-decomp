@@ -105,6 +105,74 @@ void *GfSizeAlloc::alloc(size_t size, bool isTail) {
   return nullptr;
 }
 
+bool GfSizeAlloc::free(void *pointer) {
+  if (pointer == nullptr) {
+    return false;
+  }
+
+  const size_t address = reinterpret_cast<size_t>(pointer);
+  const size_t begin = reinterpret_cast<size_t>(m_buffer);
+  if (address < begin || begin + m_bufferSize <= address) {
+    return false;
+  }
+
+  u32 index = (address - begin) / m_blockSize;
+  u32 length = unknown18[index];
+  u32 end = index + length;
+
+  typedef mm::mtl::FixedList<u32, BLOCK_UNKNOWN_64>::iterator Iterator;
+  for (Iterator it = unknown30.begin(); it != unknown30.end(); ++it) {
+    u32 start = *it;
+    u32 startLength = unknown18[start];
+    if (start + startLength == index) {
+      unknown18[start] = startLength + length;
+      unknown18[index] = 0;
+      u32 nextStart = start + unknown18[start];
+      Iterator next = it;
+      ++next;
+      if (next != unknown30.end() && nextStart == *next) {
+        unknown18[start] += unknown18[nextStart];
+        unknown18[nextStart] = 0;
+        unknown30.erase(next);
+      }
+      m_allocs--;
+      return true;
+    }
+    if (index < start + startLength) {
+      break;
+    }
+  }
+
+  for (Iterator it = unknown30.begin(); it != unknown30.end(); ++it) {
+    u32 start = *it;
+    u32 startLength = unknown18[start];
+    if (start == end) {
+      unknown18[index] = startLength + length;
+      unknown18[start] = 0;
+      *it = index;
+      m_allocs--;
+      return true;
+    }
+    if (end < start) {
+      break;
+    }
+  }
+
+  Iterator it = unknown30.begin();
+  while (it != unknown30.end() && *it <= index) {
+    ++it;
+  }
+  if (it != unknown30.end()) {
+    unknown30.insert(it, index);
+  } else {
+    unknown30.push_back(index);
+  }
+  // The game writes the saved length back after inserting the free block (0x71001cda54).
+  unknown18[index] = length;
+  m_allocs--;
+  return true;
+}
+
 void GfSizeAlloc::logFreeBlock() {}
 
 } // namespace gf
