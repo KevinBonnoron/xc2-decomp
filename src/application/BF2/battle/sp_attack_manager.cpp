@@ -124,7 +124,7 @@ void SpAttackManager::PROC_DATA::Reset() {
   for (int i = 0; i < 3; i++) {
     unknown28[i] = nullptr;
   }
-  memset(&unknown54, 0, sizeof(unknown54));
+  unknown54 = {};
   unknown51 = -1;
   unknown52 = 0;
   unknown53 = 0;
@@ -144,6 +144,14 @@ bool SpAttackManager::PROC_DATA::IsRegister(gf::GF_OBJ_HANDLE *handle) const {
   }
 
   return false;
+}
+
+SpAttackManager::SpAttackManager() {
+  unknown208 = 0;
+  unknown20c = 0.0f;
+  unknown10 = gf::unknown020;
+  unknown18 = gf::unknown020;
+  unknown20 = gf::unknown020;
 }
 
 SpAttackManager::~SpAttackManager() {}

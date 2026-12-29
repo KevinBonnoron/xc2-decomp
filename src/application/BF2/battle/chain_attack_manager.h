@@ -15,8 +15,10 @@ struct UpdateInfo;
 }
 
 namespace gf {
+class GfChainAttack;
+class GfMenuCallContext;
 struct GF_OBJ_HANDLE;
-}
+} // namespace gf
 
 namespace btl {
 
@@ -58,8 +60,23 @@ public:
   struct SP_ATTACK_DATA {
     SP_ATTACK_BLADE_DATA unknown00[3]; // Inferred role: blades; original member name unknown.
     u8 unknown18;                      // Inferred role: level; original member name unknown.
+    u8 unknown19;                      // Role and original member name unknown; the constructor zeroes it.
+    u8 unknown1a;                      // Role and original member name unknown; the constructor zeroes it.
+
+    // Inferred role: initial state of one SP attack; original name unknown.
+    // Inlined into the constructor (0x7100017e54) and into Reset(int) (0x7100018314, the block at 0x710001849c).
+    void unknown001() {
+      for (int i = 0; i < 3; i++) {
+        unknown00[i].unknown00 = 0.0f;
+        unknown00[i].unknown04 = -1;
+      }
+      unknown18 = 1;
+      unknown19 = 0;
+      unknown1a = 0;
+    }
   };
 
+  ChainAttackManager();
   ~ChainAttackManager();
   void Initialize();
   static void Create();
@@ -98,17 +115,25 @@ public:
   bool IsTargetDead() const;
   f32 GetBonusRate() const;
 
-  gf::GF_OBJ_HANDLE *unknown08; // Inferred role: target handle; original member name unknown.
-  u8 _10[0x20 - 0x10];
+  gf::GF_OBJ_HANDLE *unknown08;                       // Inferred role: target handle; original member name unknown.
+  gf::GfChainAttack *m_chainAttack;                   // Destroyed with GfChainAttack::destroy by Reset (0x7100018334).
+  gf::GfMenuCallContext *unknown18;                   // Inferred role: status menu call; original member name unknown. Set from GfMenuCallContext::create (0x710001ab4c).
   mm::mtl::FixedVector<DROP_ITEM_DATA, 32> unknown20; // Inferred role: drop items; original member name unknown.
   u8 _1830[0x192c - 0x1830];
   f32 unknown192c;                               // Inferred role: bonus rate time; original member name unknown.
   u32 unknown1930;                               // Inferred role: total damage; original member name unknown.
   u32 unknown1934;                               // Inferred role: elemental burst slow id; original member name unknown.
   mm::mtl::IntrusivePtr<fw::Camera> unknown1938; // Inferred role: direction camera; original member name unknown.
-  u8 _1940[0x1958 - 0x1940];
+  gf::GfMenuCallContext *unknown1940;            // Inferred role: start menu call; original member name unknown. Set from GfMenuCallContext::create (0x710001bca0).
+  u32 unknown1948;                               // Inferred role: effect id; original member name unknown. Passed to fw::EffectManager::remove (0x710001b65c).
+  f32 unknown194c;                               // Role and original member name unknown; a float (0x710001b4fc).
+  u8 unknown1950;                                // Role and original member name unknown.
+  u8 _1951[0x1958 - 0x1951];
   mm::mtl::IntrusivePtr<fw::Camera> unknown1958; // Inferred role: result camera; original member name unknown.
-  u8 _1960[0x1974 - 0x1960];
+  gf::GfMenuCallContext *unknown1960;            // Inferred role: full burst menu call; original member name unknown. Set from GfMenuCallContext::create (0x710001959c).
+  u32 unknown1968;                               // Inferred role: slow id; original member name unknown.
+  u8 _196c[0x1970 - 0x196c];
+  u32 unknown1970;               // Inferred role: effect id; original member name unknown.
   SP_ATTACK_DATA unknown1974[3]; // Inferred role: SP attacks; original member name unknown.
   u16 unknown19c8;               // Inferred role: party gauge, accumulated by ElementalBurst and shown by the result; original member name unknown.
   u16 unknown19ca;               // Inferred role: elemental burst attribute flags; original member name unknown.
@@ -148,12 +173,21 @@ static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknownac) == 0xac, "
 static_assert(offsetof(ChainAttackManager::DROP_ITEM_DATA, unknownb0) == 0xb0, "");
 static_assert(sizeof(ChainAttackManager::SP_ATTACK_DATA) == 0x1c, "");
 static_assert(offsetof(ChainAttackManager, unknown08) == 0x8, "");
+static_assert(offsetof(ChainAttackManager, m_chainAttack) == 0x10, "");
+static_assert(offsetof(ChainAttackManager, unknown18) == 0x18, "");
 static_assert(offsetof(ChainAttackManager, unknown20) == 0x20, "");
 static_assert(offsetof(ChainAttackManager, unknown192c) == 0x192c, "");
 static_assert(offsetof(ChainAttackManager, unknown1930) == 0x1930, "");
 static_assert(offsetof(ChainAttackManager, unknown1934) == 0x1934, "");
 static_assert(offsetof(ChainAttackManager, unknown1938) == 0x1938, "");
+static_assert(offsetof(ChainAttackManager, unknown1940) == 0x1940, "");
+static_assert(offsetof(ChainAttackManager, unknown1948) == 0x1948, "");
+static_assert(offsetof(ChainAttackManager, unknown194c) == 0x194c, "");
+static_assert(offsetof(ChainAttackManager, unknown1950) == 0x1950, "");
 static_assert(offsetof(ChainAttackManager, unknown1958) == 0x1958, "");
+static_assert(offsetof(ChainAttackManager, unknown1960) == 0x1960, "");
+static_assert(offsetof(ChainAttackManager, unknown1968) == 0x1968, "");
+static_assert(offsetof(ChainAttackManager, unknown1970) == 0x1970, "");
 static_assert(offsetof(ChainAttackManager, unknown1974) == 0x1974, "");
 static_assert(offsetof(ChainAttackManager, unknown19ca) == 0x19ca, "");
 static_assert(offsetof(ChainAttackManager, unknown19cc) == 0x19cc, "");
