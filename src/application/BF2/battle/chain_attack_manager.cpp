@@ -138,19 +138,12 @@ void ChainAttackManager::ModifyPositionDriver(gf::GF_OBJ_HANDLE *driver) {
   f32 attackDistance = 0.0f;
   const ARTS_PALETTE_DATA *palette = driverParameter->GetArtsPaletteDataConst(-1);
   const ARTS_SLOT_DATA *slot = nullptr;
-  const ARTS_SLOT_DATA *candidate = &palette->GetSlotDataConst(0, false);
-  if (candidate->unknown00_0 != 0) {
-    slot = candidate;
-  } else {
-    candidate = &palette->GetSlotDataConst(1, false);
-    if (candidate->unknown00_0 != 0) {
-      slot = candidate;
-    } else {
-      candidate = &palette->GetSlotDataConst(2, false);
-      if (candidate->unknown00_0 != 0) {
-        slot = candidate;
-      }
+  for (int i = 0; i < 3; i++) {
+    slot = &palette->GetSlotDataConst(i, false);
+    if (slot->unknown00_0 != 0) {
+      break;
     }
+    slot = nullptr;
   }
   if (slot != nullptr) {
     ARTS_DATA arts;
@@ -219,10 +212,7 @@ void ChainAttackManager::ModifyPositionDriver(gf::GF_OBJ_HANDLE *driver) {
     Misc::CalcDirectionXZ(driverPos, targetPos, turnDirection);
     driverCharacter->TurnDirection(turnDirection, true, false);
   }
-  // Repeats BattleCharacter::unknown050 (private in battle_character.h); a scratch public call emits the same 255 instructions (ruling 8).
-  driverCharacter->unknownd0 = mm::Vec3::zero;
-  driverCharacter->unknowne0 = 1.0f;
-  driverCharacter->unknowne4 = 1.0f;
+  driverCharacter->unknown050();
 }
 
 void ChainAttackManager::ModifyPositionBlade(gf::GF_OBJ_HANDLE *driver, gf::GF_OBJ_HANDLE *blade) {
@@ -265,10 +255,7 @@ void ChainAttackManager::ModifyPositionBlade(gf::GF_OBJ_HANDLE *driver, gf::GF_O
     Misc::CalcDirectionXZ(bladeCharacter->unknown10, driverPos, turnDirection);
     bladeCharacter->TurnDirection(turnDirection, true, false);
   }
-  // Repeats BattleCharacter::unknown050 (private in battle_character.h); a scratch public call emits the same 106 instructions (ruling 8).
-  bladeCharacter->unknownd0 = mm::Vec3::zero;
-  bladeCharacter->unknowne0 = 1.0f;
-  bladeCharacter->unknowne4 = 1.0f;
+  bladeCharacter->unknown050();
 }
 
 void ChainAttackManager::ModifyPosition() {

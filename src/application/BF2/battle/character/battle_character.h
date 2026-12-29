@@ -1258,13 +1258,14 @@ public:
   u16 unknown11e3_7 : 1;   // Role and original member name unknown.
   u8 _11e4[0x11f0 - 0x11e4];
 
-private:
   // Inferred role: clears the fall velocity and resets its rates; original name unknown.
   void unknown050() {
     unknownd0 = mm::Vec3::zero;
     unknowne0 = 1.0f;
     unknowne4 = 1.0f;
   }
+
+private:
   // Inferred role: sets the direction which the turn goes to; original name unknown.
   void unknown019(const mm::Vec3 &direction, bool isImmediate) {
     unknownd84 = 3.0f * mm::DEG_TO_RAD;
