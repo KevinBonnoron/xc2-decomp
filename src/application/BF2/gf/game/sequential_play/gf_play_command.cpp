@@ -69,6 +69,7 @@
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_manager.h"
 #include "gmk/gmk_tbox.h"
+#include "mm/mm_std_base.h"
 #include "mm_math/mm_col4.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_queue.h"
@@ -1478,6 +1479,14 @@ GfPlayComFieldSeq *GfPlayComFieldSeq::create(IFieldSeq *sequence, GF_OBJ_HANDLE 
   return new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfPlayComFieldSeq(sequence, handle);
 }
 
+mm::mtl::FixedVector<u8, 3> GfPlayComResetBlade::s_execFlag;
+
+GfPlayComResetBlade::GfPlayComResetBlade(u32 partyId, int blade) : GfPlayCom(PCOMTYPE_UNKNOWN_42, true), unknown10(-1), unknown14(partyId), unknown18(blade), unknown1c(0), unknown20(0) {
+  // The size test of the search stays in the game in front of the assert of push_back (cbz at 0x7100384468).
+  MM_VERIFY(mm::mtl::find(s_execFlag.begin(), s_execFlag.end(), static_cast<u8>(partyId)) == s_execFlag.end());
+  s_execFlag.push_back(static_cast<u8>(partyId));
+}
+
 GfPlayComResetBlade::~GfPlayComResetBlade() {
   size_t index = 0;
   for (; index != s_execFlag.size(); index++) {
@@ -1517,6 +1526,12 @@ bool GfPlayComResetBlade::update(const fw::UpdateInfo &, bool) {
     break;
   }
   return isEnd;
+}
+
+GfPlayComResetBlade *GfPlayComResetBlade::create(u32 partyId, int blade) {
+  // __LINE__ must be 2906 as in the original file: it is the line argument of the allocation.
+#line 2906
+  return new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GfPlayComResetBlade(partyId, blade);
 }
 
 bool GfPlayComResetBlade::isPlaying(u32 partyId) { return mm::mtl::find(s_execFlag.begin(), s_execFlag.end(), static_cast<u8>(partyId)) != s_execFlag.end(); }

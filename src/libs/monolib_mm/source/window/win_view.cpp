@@ -23,6 +23,17 @@ WinView *unknown002;
 
 } // namespace
 
+WinView::WinView(const char *name, WorkObj *parent) : WorkObj(name, parent, 4), unknown3b8(0), unknown3bc(0), unknown524(1.0f), unknown528(11), unknown53c(true) {
+  createLists(16);
+  unknown514 = unknown004.m_initialBackCol;
+  unknown52c = mm::Rect<int>(0, 0, 0, 0);
+  unknown1b8.m_flags.set(threadval<RENDER_INFO>::FLAG_UNKNOWN_0);
+  unknown1b8.m_back->m_winViewFrame.setInfo(this);
+  unknown1b8.m_back->m_winViewFrame.unknown08 = unknown004.m_defaultFrameColor;
+  unknown1b8.m_back->m_winViewFrame.unknown28 = unknown004.m_defaultTitleBarColor;
+  memcpy(unknown1b8.m_front, unknown1b8.m_back, sizeof(RENDER_INFO));
+}
+
 WinView::~WinView() {}
 
 bool WinView::evtFocusOn() { return true; }
@@ -872,8 +883,6 @@ bool WinView::detachWorkEvent(const IWorkEvent *event) {
   }
   return true;
 }
-
-template class threadval<WinView::RENDER_INFO>;
 
 template MsgParam<10>::~MsgParam();
 

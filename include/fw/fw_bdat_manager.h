@@ -3,6 +3,7 @@
 
 #include "framework/lang_util.h"
 #include "framework/manager_object.h"
+#include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/map.h"
 #include "mm_mtl/singleton.h"
@@ -40,6 +41,21 @@ public:
     // user reloadBdat) copies the strings one by one, the 16 bytes 0x140-0x14f and the 9 bytes 0x158-0x160 as memory blocks, and
     // 0x150 apart (mtl::ALLOC_HANDLE has a user-provided copy constructor): no member covers 0x161-0x167, which is tail padding.
     struct BdatInfo {
+      BdatInfo() { unknown002(); }
+
+      // Inferred role: empties the entry; original name unknown.
+      void unknown002() {
+        unknown158 = nullptr;
+        unknown148 = nullptr;
+        unknown00 = STATE_UNKNOWN_0;
+        m_ALLOC_HANDLE = mtl::ALLOC_HANDLE();
+        unknown140 = 0;
+        unknown160 = false;
+        unknown04.clear();
+        unknown108.clear();
+        unknown12c.clear();
+      }
+
       State unknown00;                  // Inferred role: state; original member name unknown.
       mm::mtl::FixStr<256> unknown04;   // Inferred role: file path; original member name unknown.
       mm::mtl::FixStr<32> unknown108;   // Inferred role: name; original member name unknown.
@@ -93,11 +109,13 @@ public:
     bool isExistBdat(int id) const;
     bool isEnableBdat(int id) const;
 
+    explicit Impl(mm::mtl::IAllocator *allocator) : unknown00(allocator), unknown08("bdat/"), unknown110(allocator), m_bdatInfo() {}
+
     mm::mtl::IAllocator *unknown00; // Inferred role: allocator; original member name unknown.
     mm::mtl::FixStr<256> unknown08; // Inferred role: base path; original member name unknown.
     u8 _10c[0x110 - 0x10c];
-    mm::mtl::Map<u32, SheetFpInfo> unknown110; // Inferred role: sheets by name CRC; original member name unknown.
-    BdatInfo m_bdatInfo[BDAT_UNKNOWN_16];      // Inferred role: infos; original member name unknown.
+    mm::mtl::Map<u32, SheetFpInfo> unknown110;                 // Inferred role: sheets by name CRC; original member name unknown.
+    mm::mtl::FixedArray<BdatInfo, BDAT_UNKNOWN_16> m_bdatInfo; // Inferred role: infos; original member name unknown.
   };
 
   explicit BdatManager(mm::mtl::IAllocator *allocator);

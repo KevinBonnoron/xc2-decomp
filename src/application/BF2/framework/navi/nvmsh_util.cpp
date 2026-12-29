@@ -1024,6 +1024,135 @@ static inline void unknown057(NvmshUtilColi *coli, const NvmshColiResult *result
   }
 }
 
+bool NvmshUtilColi::testOldMeshPointRay(NvmshColiResult *result, const _NaviStMeshId *meshId, bool flag) {
+  m_nvmshColiResult = result;
+  const _NaviCalcResTbl *resTable = result->m_naviCalcResTbl;
+  const unknown003 *grid = resTable->unknown1b8;
+  int x = meshId->unknown02 - static_cast<s16>(grid->unknown48);
+  int y = meshId->unknown03 - (grid->unknown48 >> 16);
+  if (y > 4 || x > 4 || (y | x) < 0) {
+    return false;
+  }
+  int cellIndex = y * 5 + x;
+  const NvmshResObj *cell = resTable->unknown08[cellIndex];
+  if (cell == nullptr) {
+    return false;
+  }
+
+  _NaviCalcResInfo *info = result->m_naviCalcResInfo;
+  unknown10 = cell;
+  unknown78 = -1;
+  unknown057(this, result);
+  if (flag) {
+    if (unknown88 != 0) {
+      const unknown001 *header = cell->unknown10;
+      if (unknown38.unknown02 == header->unknown08.unknown00 && unknown38.unknown03 == header->unknown08.unknown02) {
+        unknown78 = unknown38.unknown00;
+      }
+    }
+    if (coliMeshRangeAddRay(meshId->unknown00)) {
+      if (unknown8b != 0) {
+        coliWayPoint(true);
+      }
+      return true;
+    }
+    unknown78 = -1;
+  } else if (coliMeshPointRay(meshId->unknown00)) {
+    if (unknown8b != 0) {
+      coliWayPoint(true);
+    }
+    return true;
+  }
+
+  result->unknown9c = 0;
+  u32 *visited = info->unknown18;
+  memset(visited, 0, resTable->unknown138);
+  _NaviClcMeshId *current = reinterpret_cast<_NaviClcMeshId *>(info->unknown30);
+  _NaviClcMeshId *next = reinterpret_cast<_NaviClcMeshId *>(info->unknown38);
+  const u16 start = static_cast<u8>(cellIndex);
+  const u16 meshIndex = meshId->unknown00;
+  int firstBit = resTable->unknownd0[start] + meshIndex;
+  current[0].unknown04 = meshIndex;
+  current[0].unknown06 = start;
+  current[0].unknown08 = x;
+  current[0].unknown09 = y;
+  current[0].unknown0a = 0xff;
+  visited[firstBit >> 5] |= 1 << (firstBit & 0x1f);
+  int count = 1;
+  for (int depth = 0; depth < 3; depth++) {
+    int nextCount = 0;
+    for (int i = 0; i < count; i++) {
+      const _NaviClcMeshId &entry = current[i];
+      const NvmshResObj *object = resTable->unknown08[entry.unknown06];
+      const unknown030 *mesh = object->unknown18 + entry.unknown04;
+      const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(object->unknown08 + (mesh->unknown04 + mesh->unknown00 * 4 - 4));
+      for (int e = 0; e < mesh->unknown00; e++, edge++) {
+        if (e == entry.unknown0a) {
+          continue;
+        }
+        u16 flags = edge->unknown02;
+        if ((flags & 0x4000) == 0) {
+          continue;
+        }
+        u16 index;
+        u8 nextX;
+        u8 nextY;
+        if ((flags & 0x8000) == 0) {
+          index = entry.unknown06;
+          nextX = entry.unknown08;
+          nextY = entry.unknown09;
+        } else {
+          int dx;
+          int dy;
+          NvmshUtil::getConectDirXY(dx, dy, edge);
+          int cellX = entry.unknown08 + dx;
+          int cellY = entry.unknown09 + dy;
+          const bool isInsideX = cellX <= 4 && (cellY | cellX) >= 0;
+          if (cellY > 4 || !isInsideX) {
+            continue;
+          }
+          index = static_cast<u8>(cellY) * 5 + static_cast<u8>(cellX);
+          if (resTable->unknown08[index] == nullptr) {
+            continue;
+          }
+          nextX = cellX;
+          nextY = cellY;
+        }
+
+        int target = edge->unknown00;
+        int bit = resTable->unknownd0[index] + target;
+        if ((visited[bit >> 5] & (1 << (bit & 0x1f))) != 0) {
+          continue;
+        }
+        unknown10 = resTable->unknown08[index];
+        unknown057(this, m_nvmshColiResult);
+        if (coliMeshPointRay(target)) {
+          if (unknown8b != 0) {
+            coliWayPoint(true);
+          }
+          return true;
+        }
+        const u16 from = edge->unknown02 & 7;
+        _NaviClcMeshId &stored = next[nextCount++];
+        stored.unknown04 = target;
+        stored.unknown06 = index;
+        stored.unknown08 = nextX;
+        stored.unknown09 = nextY;
+        stored.unknown0a = from;
+      }
+    }
+
+    if (nextCount == 0) {
+      return false;
+    }
+    _NaviClcMeshId *swap = current;
+    current = next;
+    next = swap;
+    count = nextCount;
+  }
+  return false;
+}
+
 bool NvmshUtilColi::testWideAreaOldMeshPointRay(NvmshColiResult *result, const _NaviStMeshId *meshId) {
   m_nvmshColiResult = result;
   unknown78 = -1;

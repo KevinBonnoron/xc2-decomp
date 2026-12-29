@@ -10,6 +10,7 @@ class WinView;
 
 class WinSplitFrame {
 public:
+  WinSplitFrame() : m_winView(nullptr), m_splitHolizon(false), unknown14(0xffffffff), unknown18(0xffffffff) {}
   ~WinSplitFrame();
   // Returns s16: WinView::getSplitLine sign-extends the low half of the split line (ldrsh).
   s16 getSplitLine() const;

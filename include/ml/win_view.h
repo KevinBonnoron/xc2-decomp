@@ -14,6 +14,7 @@
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/fixstr.h"
+#include "mtl/alloc_handle.h"
 #include "types.h"
 
 namespace ml {
@@ -39,6 +40,14 @@ public:
 
   WinView(const char *name, WorkObj *parent);
   ~WinView() override;
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Creates the two lists of the view. Single user: the constructor (0x7100763cbc). With the two calls written there, the temporaries of the handle passed to them
+  // take each other's stack slot (4 rows of 287); an accessor of unknown54 at one or both calls, a named handle, the other statements written through setters or
+  // directly (32 combinations) and in other orders (30) do not change that.
+  void createLists(int capacity) {
+    unknown338.create(capacity, unknown54);
+    unknown378.create(capacity, unknown54);
+  }
   static WinView *getView(bool isResetShadow);
   static void setDefaultFrameColor(const mm::Col4 &color);
   static void setInitialBackCol(const mm::Col4 &color);

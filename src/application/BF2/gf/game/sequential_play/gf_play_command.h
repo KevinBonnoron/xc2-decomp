@@ -927,6 +927,7 @@ class GfPlayComResetBlade : public GfPlayCom {
   GF_PLAY_COM("ResetBlade")
 
 public:
+  GfPlayComResetBlade(u32 partyId, int blade);
   ~GfPlayComResetBlade() override;
   void start() override;
   void end() override;

@@ -1,4 +1,6 @@
+#include <new>
 #include <string.h>
+// IWYU pragma: no_include <sched.h>
 
 #include "bdat.h"
 #include "dr/dr_man.h"
@@ -7,6 +9,8 @@
 #include "fw/fw_bdat_manager.h"
 #include "ml/dev_file_th.h"
 #include "ml/file_res_th.h"
+#include "mm_mtl/allocator.h"
+#include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/hash.h"
 #include "mm_mtl/map.h"
@@ -113,15 +117,7 @@ bool BdatManager::Impl::loadBdatFromMemory(int id, mtl::ALLOC_HANDLE handle, voi
   // as `buffer == nullptr` and `return buffer != nullptr` the function has 182 instructions against the game's 185.
   bool loaded = buffer != nullptr;
   if (!loaded) {
-    info.unknown158 = nullptr;
-    info.unknown148 = nullptr;
-    info.unknown00 = STATE_UNKNOWN_0;
-    info.m_ALLOC_HANDLE = mtl::ALLOC_HANDLE();
-    info.unknown140 = 0;
-    info.unknown160 = false;
-    info.unknown04.clear();
-    info.unknown108.clear();
-    info.unknown12c.clear();
+    info.unknown002();
   } else {
     memcpy(buffer, data, size);
     info.unknown00 = STATE_UNKNOWN_2;
@@ -190,6 +186,8 @@ void BdatManager::Impl::unregistBdat(int id) {
   m_bdatInfo[id].unknown108.clear();
   m_bdatInfo[id].unknown12c.clear();
 }
+
+BdatManager::BdatManager(mm::mtl::IAllocator *allocator) : m_impl(nullptr), unknown20(allocator) { m_impl = new (unknown20->allocate(sizeof(Impl), 8)) Impl(unknown20); }
 
 BdatManager::Impl::~Impl() {
   for (int i = 0; i < BDAT_UNKNOWN_16; i++) {
