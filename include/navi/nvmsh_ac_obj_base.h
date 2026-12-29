@@ -362,8 +362,14 @@ public:
 
 // Navigation mesh agent object implementation. The game's vtable is at 0x71011b74d0 and its constructor at 0x71008e906c
 // initialises the fields below; the destructor slot of the vtable points at NvmshAcObj's.
+struct NvmshAStarResult;
+
 class NvmshAcObjBase : public NvmshAcObj, public unknown038<NvmshAcObjBase> {
 public:
+  // Inferred role: gives a route search its tables and the lists it fills; original name unknown.
+  void unknown098(NvmshAStarResult &result, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info);
+  // Inferred role: takes over the route a search found; original name unknown.
+  void unknown092(const NvmshAStarResult &result);
   NvmshAcObjBase();
   const mm::Vec3 &getMoveVec() const override;
   void setBeginPos(const mm::Vec3 &position) override;
@@ -430,7 +436,7 @@ public:
   s16 unknown52;                 // Inferred role: current index in the root list, compared with unknown50 by calcNextVec; original member name unknown.
   u16 unknown54;                 // Inferred role: unknown; original member name unknown.
   s16 unknown56;                 // Inferred role: unknown; original member name unknown.
-  u16 unknown58;                 // Inferred role: unknown; original member name unknown.
+  s16 unknown58;                 // Inferred role: unknown; original member name unknown.
   s16 unknown5a;                 // Inferred role: index into the connect table; original member name unknown.
   u16 unknown5c;                 // Inferred role: unknown; original member name unknown.
   u8 unknown5e;                  // Inferred role: unknown; original member name unknown.

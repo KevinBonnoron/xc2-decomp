@@ -681,6 +681,21 @@ bool NvmshAcObjBase::seachNaviMesh(NvmshColiResult &result, const _NaviStMeshId 
   return coli.testPointRadius(&result);
 }
 
+inline void NvmshAcObjBase::unknown098(NvmshAStarResult &result, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info) {
+  result.unknown20 = resTable;
+  result.unknown28 = info;
+  result.unknown30 = m_naviStMeshId;
+  result.unknown3c = (unknown38 - unknown56 * sizeof(u16)) / sizeof(_NaviStMeshId);
+  result.unknown40 = unknown66;
+}
+
+inline void NvmshAcObjBase::unknown092(const NvmshAStarResult &result) {
+  unknown52 = 0;
+  unknown50 = result.unknown38;
+  unknown5e = result.unknown48;
+  unknown54 = 0;
+}
+
 int NvmshAcObjBase::findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res) {
   rootReset();
   if (res.unknown30.unknown00_u32 == res.unknown34.unknown00_u32) {
@@ -692,11 +707,7 @@ int NvmshAcObjBase::findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *inf
   result.unknown10 = res.unknown20;
   result.unknown4c = res.unknown30;
   result.unknown50 = res.unknown34;
-  result.unknown20 = resTable;
-  result.unknown28 = info;
-  result.unknown30 = m_naviStMeshId;
-  result.unknown3c = (unknown38 - unknown56 * sizeof(u16)) / sizeof(_NaviStMeshId);
-  result.unknown40 = unknown66;
+  unknown098(result, resTable, info);
   NvmshUtilSeach seach;
   if ((unknown28 & 0x20000) != 0) {
     seach.unknown08 = 1;
@@ -709,10 +720,7 @@ int NvmshAcObjBase::findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *inf
     return 4;
   }
 
-  unknown52 = 0;
-  unknown50 = result.unknown38;
-  unknown5e = result.unknown48;
-  unknown54 = 0;
+  unknown092(result);
   return 1;
 }
 
@@ -739,6 +747,129 @@ int NvmshAcObjBase::getGblConectId(const _NaviCalcResTbl *resTable, _NaviStMeshI
     return resTable->unknown188[entry];
   }
   return resTable->unknown180[entry];
+}
+
+int NvmshAcObjBase::findConectPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res, bool param4) {
+  if (res.unknown30.unknown00_u32 == res.unknown34.unknown00_u32) {
+    rootReset();
+    conectReset();
+    return 1;
+  }
+
+  NvmshAStarResult result;
+  result.unknown00 = res.unknown10;
+  result.unknown4c = res.unknown30;
+  unknown098(result, resTable, info);
+  const unknown003 *header = resTable->unknown1b8;
+  NvmshUtilSeach seach;
+  if ((unknown28 & 0x20000) != 0) {
+    seach.unknown08 = 1;
+  }
+  if ((unknown28 & 0x40000) != 0) {
+    seach.unknown09 = 1;
+  }
+
+  const bool isSkip = unknown56 < 3 && param4;
+  if (unknown56 - unknown58 >= 2 && !isSkip) {
+    bool isFound = false;
+    const int end = unknown56 - 1 > unknown58 + 2 ? unknown58 + 2 : unknown56 - 1;
+    int link = unknown62;
+    for (int i = unknown58; i < end; i++) {
+      const u16 *route = reinterpret_cast<const u16 *>(unknown48);
+      const unknown017 &mesh = resTable->unknown160[route[i]];
+      const u32 *connections = resTable->unknown168 + mesh.unknown04;
+      const u8 *edges = resTable->unknown178 + mesh.unknown08;
+      const unknown019 *elements = resTable->unknown170;
+      const u32 connection = connections[link];
+      const int entry = edges[link];
+      const unknown018 &half = static_cast<s32>(connection) < 0 ? elements[connection & 0xfffffff].unknown00[0] : elements[connection & 0xfffffff].unknown00[1];
+      if (unknown56 > i + 2) {
+        const unknown017 &next = resTable->unknown160[route[i + 1]];
+        const u16 target = route[i + 2];
+        const u8 *weights = resTable->unknown178 + (next.unknown02 + next.unknown08);
+        const int count = next.unknown02;
+        if (count != 0) {
+          const u32 *words = resTable->unknown168 + next.unknown04;
+          int best = 1000000;
+          for (int e = 0; e < count; e++) {
+            const u32 word = words[e];
+            const unknown019 &other = resTable->unknown170[word & 0xfffffff];
+            if (other.unknown00[word >> 31].unknown02 == target) {
+              const int priority = NvmshUtil::getConectPriIdx(e, entry, count, weights);
+              if (best > priority) {
+                best = priority;
+                link = e;
+              }
+            }
+          }
+        }
+      }
+
+      const unknown017 &other = resTable->unknown160[half.unknown02];
+      if (res.unknown30.unknown02 == other.unknown00 && res.unknown30.unknown03 == other.unknown01 && res.unknown30.unknown00 == half.unknown00) {
+        continue;
+      }
+      const int x = other.unknown00 - static_cast<s16>(header->unknown48);
+      const int y = other.unknown01 - (header->unknown48 >> 16);
+      if (y > 4 || x > 4 || (y | x) < 0) {
+        break;
+      }
+      const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+      if (cell == nullptr) {
+        continue;
+      }
+
+      mm::Vec3 center;
+      NvmshUtil::getPoliCenter(center, cell, half.unknown00);
+      result.unknown10 = center;
+      result.unknown50.unknown00 = half.unknown00;
+      result.unknown50.unknown02 = other.unknown00;
+      result.unknown50.unknown03 = other.unknown01;
+      if (!seach.seachAStar(&result)) {
+        return 4;
+      }
+
+      unknown092(result);
+      unknown58 = i + 1;
+      unknown62 = link;
+      isFound = true;
+      if (unknown50 < 21) {
+        continue;
+      }
+      return 1;
+    }
+
+    if (isFound || unknown50 != 0) {
+      return 1;
+    }
+  }
+
+  if ((unknown28 & 0x10000) != 0) {
+    const int x = res.unknown34.unknown02 - static_cast<s16>(header->unknown48);
+    const int y = res.unknown34.unknown03 - (header->unknown48 >> 16);
+    if (y > 4 || x > 4 || (y | x) < 0) {
+      return 1;
+    }
+    rootReset();
+    conectReset();
+  } else {
+    rootReset();
+    conectReset();
+    const int x = res.unknown34.unknown02 - static_cast<s16>(header->unknown48);
+    const int y = res.unknown34.unknown03 - (header->unknown48 >> 16);
+    if (y > 4 || x > 4 || (y | x) < 0) {
+      return 4;
+    }
+  }
+
+  result.unknown50 = res.unknown34;
+  result.unknown10 = res.unknown20;
+  if (!seach.seachAStar(&result)) {
+    return 4;
+  }
+
+  unknown092(result);
+  return 1;
 }
 
 bool NvmshAcObjBase::checkConectRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res, bool param4, bool param5) {
@@ -1622,11 +1753,7 @@ bool NvmshAcObjBaseGbl::coliTest(mm::Vec3 &position, NvmshResMan *resMan, const 
     }
 
     NvmshAStarResult route;
-    route.unknown20 = resTable;
-    route.unknown28 = info;
-    route.unknown30 = m_naviStMeshId;
-    route.unknown3c = (unknown38 - unknown56 * sizeof(u16)) / sizeof(_NaviStMeshId);
-    route.unknown40 = unknown66;
+    unknown098(route, resTable, info);
     route.unknown4c = unknowna0[0].unknown00;
     route.unknown50 = unknowna0[1].unknown00;
     route.unknown00 = unknowna0[0].m_pos;
