@@ -4,7 +4,7 @@
 
 #include "mm/mm_std_base.h"
 #include "types.h"
-#include <new>
+#include <new> // IWYU pragma: keep
 #include <stddef.h>
 
 namespace mm {
@@ -24,6 +24,8 @@ template <typename T, size_t N> class FixedList {
 
 public:
   struct ListNode {
+    ListNode(const T &value, Index index) : mValue(value), mIndex(index) {}
+
     bool in_list() const { return mIndex != mNext; }
 
     T mValue;
@@ -140,10 +142,7 @@ public:
   void push_front(const T &value) {
 #line 220
     MM_ASSERT(m_free_index_top > 0);
-    Index index = mFreeIndices[m_free_index_top--];
-    ListNode *added = node(index);
-    new (&added->mValue) T(value);
-    added->mIndex = index;
+    ListNode *added = unknown070(value);
     m_num_nodes++;
 #line 224
     MM_ASSERT(m_num_nodes <= N);
@@ -159,12 +158,7 @@ public:
   void push_back(const T &value) {
 #line 241
     MM_ASSERT(m_free_index_top > 0);
-    Index index = mFreeIndices[m_free_index_top--];
-    // Not node(index): with it EffectManager::RegisterCreateEffect (0x710007b728) gives 233 instructions against 232, the address of mIndex takes a register
-    // of its own. The same byte offset inside node() breaks the destructor of FixedList<REGISTER_PROC_DATA, 30> (0x710007c470).
-    ListNode *added = reinterpret_cast<ListNode *>(reinterpret_cast<u8 *>(head()) + index * sizeof(ListNode));
-    new (&added->mValue) T(value);
-    added->mIndex = index;
+    ListNode *added = unknown070(value);
     m_num_nodes++;
 #line 246
     MM_ASSERT(m_num_nodes <= N + 1);
@@ -179,10 +173,7 @@ public:
   void insert(iterator it, const T &value) {
 #line 263
     MM_ASSERT(m_free_index_top > 0);
-    Index index = mFreeIndices[m_free_index_top--];
-    ListNode *added = node(index);
-    new (&added->mValue) T(value);
-    added->mIndex = index;
+    ListNode *added = unknown070(value);
     Index prev = it.node()->mPrev;
     added->mPrev = prev;
     node(prev)->mNext = added->mIndex;
@@ -233,8 +224,15 @@ public:
   }
 
 private:
-  ListNode *node(int index) { return reinterpret_cast<ListNode *>(mBuffer) + index; }
-  const ListNode *node(int index) const { return reinterpret_cast<const ListNode *>(mBuffer) + index; }
+  // Inferred role: constructs a node in the next free slot; original name unknown.
+  // Calling node(index) here gives 233 instructions instead of 232 in EffectManager::RegisterCreateEffect (0x710007b728).
+  ListNode *unknown070(const T &value) {
+    Index index = mFreeIndices[m_free_index_top--];
+    return new (head() + index) ListNode(value, index);
+  }
+
+  ListNode *node(int index) { return head() + index; }
+  const ListNode *node(int index) const { return head() + index; }
   ListNode *head() { return reinterpret_cast<ListNode *>(mBuffer); }
   const ListNode *head() const { return reinterpret_cast<const ListNode *>(mBuffer); }
 
