@@ -151,10 +151,13 @@ void DrEnvironmentAnim::calcAnmMatrix(mm::Mat44 &matrix) {
   }
 }
 
+// Reading each component by reference keeps the position address across the callback loop in calcAnimTransPnt and calcAnimTransSpt
+// (ldr x8, [x8] at 0x71007dc0a0 in the former); direct assignments give 75 instructions instead of 77 in each.
 void DrEnvironmentAnim::setupAnmVal(const f32 *values) {
-  unknown60.z = values[0];
-  unknown60.y = values[1];
-  unknown60.x = values[2];
+  auto read = [&values](f32 &value) { value = *values++; };
+  read(unknown60.z);
+  read(unknown60.y);
+  read(unknown60.x);
 }
 
 // The frame table and the first command are read before the color stores (ldr x24, [x20, #48] at 0x71007dba80, ldrh at 0x71007dba8c);
@@ -209,6 +212,38 @@ void DrEnvironmentAnim::calcAnimSpt(DrLightObjSpt *light, const LgtObjData *data
     matrix.setTrans(mm::Vec3(light->m_pos));
     light->setMat(matrix);
   }
+}
+
+// Inferred role: initialize a light's translation and select its animation range and frame; original name unknown.
+static const DrEnvironmentAnim::unknown001 *unknown091(DrEnvironmentAnim *anim, const LgtObjData *data, const f32 *&animFrame) {
+  u16 index = data->unknown28;
+  const DrEnvironmentAnim::unknown001 *range = anim->unknown00 + index;
+  animFrame = &anim->unknown30[index];
+  anim->setupAnmVal(anim->unknown20 + data->unknown2a);
+  return range;
+}
+
+// Inferred role: run the translation commands and position a point or spot light; original name unknown.
+template <typename L> static void unknown092(DrEnvironmentAnim *anim, L *light, const DrEnvironmentAnim::unknown001 *range, const f32 *animFrame, const mm::Vec3 &offset) {
+  u32 num = range->unknown06;
+  const LgtAnimInf *inf = anim->m_lgtAnimInf + range->unknown04;
+  for (u32 i = 0; i < num; i++, inf++) {
+    (anim->*DrEnvironmentAnim::s_pTransAnim[inf->unknown0c])(inf, *animFrame);
+  }
+  anim->unknown60 += offset;
+  light->setPos(anim->unknown60);
+}
+
+void DrEnvironmentAnim::calcAnimTransPnt(DrLightObjPnt *light, const LgtObjData *data, const mm::Vec3 &offset) {
+  const f32 *animFrame;
+  const unknown001 *range = unknown091(this, data, animFrame);
+  unknown092(this, light, range, animFrame, offset);
+}
+
+void DrEnvironmentAnim::calcAnimTransSpt(DrLightObjSpt *light, const LgtObjData *data, const mm::Vec3 &offset) {
+  const f32 *animFrame;
+  const unknown001 *range = unknown091(this, data, animFrame);
+  unknown092(this, light, range, animFrame, offset);
 }
 
 void DrEnvironmentAnim::calcAnimFog(DrFogObjGbl *fog, const LgtGlbFogObj *obj) {

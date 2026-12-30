@@ -50,7 +50,7 @@ struct LgtObjData {
   u16 unknown22; // Inferred role: group; original member name unknown.
   f32 unknown24; // Inferred role: light intensity scale, 1.0 when zero; original member name unknown.
   u16 unknown28; // Inferred role: animation index; original member name unknown.
-  u16 unknown2a; // Inferred role: offset of the rotation values in floats; original member name unknown.
+  u16 unknown2a; // Inferred role: offset of the translation or rotation values in floats; original member name unknown.
   u16 unknown2c; // Inferred role: time index passed to DrEnvironmentTime::calcTimeInfo; original member name unknown.
   u16 unknown2e; // Inferred role: index of the weather variant list; original member name unknown.
 };
@@ -105,7 +105,8 @@ public:
   struct unknown001 {
     u16 unknown00; // Inferred role: first command; original member name unknown.
     u16 unknown02; // Inferred role: command num; original member name unknown.
-    u8 _04[0x08 - 0x04];
+    u16 unknown04; // Inferred role: first translation command; original member name unknown.
+    u16 unknown06; // Inferred role: translation command num; original member name unknown.
     f32 unknown08; // Inferred role: loop start frame; original member name unknown.
     f32 unknown0c; // Inferred role: end frame; original member name unknown.
   };
@@ -189,6 +190,7 @@ public:
   void envfog_parm_color_sunB(DrFogObjGbl *fog, const LgtAnimInf *inf, f32 frame);
   u16 getBitAttr(const LgtAnimInf *inf, f32 frame);
 
+  static void (DrEnvironmentAnim::*s_pTransAnim[])(const LgtAnimInf *inf, f32 frame);
   static void (DrEnvironmentAnim::*s_pCallAmb[])(const LgtAnimInf *inf, f32 frame);
   static void (DrEnvironmentAnim::*s_pFogAnim[])(DrFogObjGbl *fog, const LgtAnimInf *inf, f32 frame);
   static void (DrEnvironmentAnim::*s_pCallDir[])(DrLightObjDir *light, const LgtAnimInf *inf, f32 frame);
@@ -199,7 +201,7 @@ public:
   const LgtAnimInf *m_lgtAnimInf; // Inferred role: animation commands; original member name unknown.
   const unknown086 *unknown10;    // Inferred role: hermite keys; original member name unknown.
   const unknown087 *unknown18;    // Inferred role: bit keys; original member name unknown.
-  const f32 *unknown20;           // Inferred role: rotation values; original member name unknown.
+  const f32 *unknown20;           // Inferred role: translation and rotation values; original member name unknown.
   int unknown28;                  // Inferred role: anim num; original member name unknown.
   f32 *unknown30;                 // Inferred role: frames; original member name unknown.
   mm::Col3 unknown38;             // Inferred role: color; original member name unknown.
@@ -209,6 +211,8 @@ public:
   mm::Vec3 unknown60;             // Inferred role: anm val; original member name unknown.
 };
 
+static_assert(offsetof(DrEnvironmentAnim::unknown001, unknown04) == 0x04, "");
+static_assert(offsetof(DrEnvironmentAnim::unknown001, unknown06) == 0x06, "");
 static_assert(offsetof(DrEnvironmentAnim::unknown001, unknown0c) == 0x0c, "");
 static_assert(sizeof(DrEnvironmentAnim::unknown001) == 0x10, "");
 static_assert(offsetof(DrEnvironmentAnim, m_lgtAnimInf) == 0x08, "");
