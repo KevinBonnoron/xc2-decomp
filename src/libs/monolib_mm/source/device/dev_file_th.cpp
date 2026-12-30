@@ -24,6 +24,7 @@
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/construct.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/str_util.h"
 #include "mtl/mem_manager.h"
 #include "nn/fs.h"
 #include "nn/os.h"
@@ -144,6 +145,52 @@ bool unknown122;
 DevFileTh::SetupParam unknown126;
 
 } // namespace
+
+MEDIA DevFileTh::getMediaType(const char *path) {
+  mm::mtl::FixStr<256> name(path);
+  if (name.length() != 0) {
+    dvfl_detail::unknown108(name);
+    if (name[name.length() - 1] == '/') {
+      name.resize(name.length() - 1);
+    }
+  }
+  mm::mtl::unknown002(name);
+  auto comparePrefix = [&](const char *prefix) {
+    int length = strlen(prefix);
+    for (int i = 0; i < length; i++) {
+      if (name[i] < prefix[i]) {
+        return -1;
+      }
+      if (name[i] > prefix[i]) {
+        return 1;
+      }
+    }
+    return 0;
+  };
+
+  if (comparePrefix("usbkey_") == 0) {
+    return MEDIA_UNKNOWN_2;
+  }
+  if (comparePrefix("nand:") == 0 || comparePrefix("save:") == 0) {
+    return MEDIA_UNKNOWN_6;
+  }
+  if (comparePrefix("usb:") == 0) {
+    return MEDIA_UNKNOWN_5;
+  }
+  if (comparePrefix("sd:") == 0) {
+    return MEDIA_UNKNOWN_8;
+  }
+  if (comparePrefix("host:") == 0) {
+    return MEDIA_UNKNOWN_3;
+  }
+  if (comparePrefix("//") == 0) {
+    return MEDIA_UNKNOWN_2;
+  }
+  if (name.length() >= 2 && name[1] == ':') {
+    return MEDIA_UNKNOWN_1;
+  }
+  return MEDIA_UNKNOWN_0;
+}
 
 bool DevFileTh::normalizeDvdFileName(mm::mtl::FixStr<256> &fileName, const char *path) {
   MEDIA media = getMediaType(path);

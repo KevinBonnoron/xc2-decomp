@@ -63,6 +63,7 @@ enum MEDIA {
   MEDIA_UNKNOWN_1 = 1, // Inferred role: media prefix that changePcPath keeps as it is; original name unknown.
   MEDIA_UNKNOWN_2 = 2, // Inferred role: media prefix that changePcPath keeps as it is; original name unknown.
   MEDIA_UNKNOWN_3 = 3, // Inferred role: media assigned the error accessor, like 1 and 2; original name unknown.
+  MEDIA_UNKNOWN_5 = 5, // Inferred role: "usb:" media prefix in getMediaType; original name unknown.
   MEDIA_UNKNOWN_6 = 6, // Inferred role: media assigned the NX accessor, like 0; original name unknown.
   MEDIA_UNKNOWN_8 = 8, // Inferred role: media count, unset media of a DevFileArchiver list.
 };
