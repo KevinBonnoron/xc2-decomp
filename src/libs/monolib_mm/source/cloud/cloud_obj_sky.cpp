@@ -117,7 +117,7 @@ void CloudObjSky::alphaRender() {
 void CloudObjSky::renderDetailPoli() {
   if (unknown4b5) {
     unknown4b5 = false;
-    m_cGLibRenderTarget.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), static_cast<GrlClaerMask>(0xf));
+    m_cGLibRenderTarget.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), GRL_CLAER_MASK_UNKNOWN_15);
   }
   m_cGLibRenderTarget.setRenderTarget();
   grlib::CGLibPolygon::setCullingOff();
