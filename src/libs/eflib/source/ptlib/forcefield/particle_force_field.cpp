@@ -89,8 +89,8 @@ void FfManager::moveForce(emitter::ParticleObj *particle) {
   if (particle->getExtParam().getEmParent() == nullptr) {
     return;
   }
-  particle->unknown40 *= 0.95f;
-  particle->unknown50 *= 0.95f;
+  particle->m_particleParam.unknown30 *= 0.95f;
+  particle->m_particleParam.unknown40 *= 0.95f;
   if (particle->getExtParam().unknownb2 != 0) {
     particle->getExtParam().unknownb2--;
   }
@@ -105,19 +105,19 @@ void FfManager::moveForce(emitter::ParticleObj *particle) {
     }
     switch (force->unknown10.unknown00) {
     case 1:
-      particle->unknown40 += mm::Vec3(force->unknown30.x, force->unknown30.y, force->unknown30.z);
+      particle->m_particleParam.unknown30 += mm::Vec3(force->unknown30.x, force->unknown30.y, force->unknown30.z);
       break;
     case 2:
-      particle->unknown40 += mm::Vec3(force->unknown30.x, force->unknown30.y, force->unknown30.z);
+      particle->m_particleParam.unknown30 += mm::Vec3(force->unknown30.x, force->unknown30.y, force->unknown30.z);
       break;
     case 3: {
       mm::Vec3 center(force->unknown20.x, force->unknown20.y, force->unknown20.z);
-      mm::Vec3 direction = particle->unknown10 - center;
+      mm::Vec3 direction = particle->m_particleParam.unknown00 - center;
       if (direction.x * direction.x + direction.y * direction.y + direction.z * direction.z < force->unknown40 * force->unknown40) {
         unknown006(particle);
         unknown001(direction);
         mm::Vec3 power(force->unknown30.x, force->unknown30.y, force->unknown30.z);
-        particle->unknown40 += mm::Vec3(power.x * direction.x, power.y * direction.y, power.z * direction.z);
+        particle->m_particleParam.unknown30 += mm::Vec3(power.x * direction.x, power.y * direction.y, power.z * direction.z);
       }
       break;
     }
@@ -135,28 +135,28 @@ void FfManager::moveForce(emitter::ParticleObj *particle) {
     switch (force->unknown10.unknown00) {
     case 4: {
       mm::Vec3 center(force->unknown20.x, force->unknown20.y, force->unknown20.z);
-      mm::Vec3 direction = particle->unknown10 - center;
+      mm::Vec3 direction = particle->m_particleParam.unknown00 - center;
       if (direction.x * direction.x + direction.y * direction.y + direction.z * direction.z < force->unknown40 * force->unknown40) {
         if (!unknown004(direction)) {
           unknown001(direction);
           center += direction * force->unknown40;
         }
-        particle->unknown40 = (particle->unknown10 - center) * -1.0f;
-        particle->unknown50 = mm::Vec3::zero;
+        particle->m_particleParam.unknown30 = (particle->m_particleParam.unknown00 - center) * -1.0f;
+        particle->m_particleParam.unknown40 = mm::Vec3::zero;
       }
       break;
     }
     case 5: {
       mm::Vec3 center(force->unknown20.x, force->unknown20.y, force->unknown20.z);
-      mm::Vec3 direction(particle->unknown10.x - center.x, 0.0f, particle->unknown10.z - center.z);
+      mm::Vec3 direction(particle->m_particleParam.unknown00.x - center.x, 0.0f, particle->m_particleParam.unknown00.z - center.z);
       if (direction.x * direction.x + direction.z * direction.z < force->unknown40 * force->unknown40) {
         if (!unknown004(direction)) {
           unknown001(direction);
           center += direction * force->unknown40;
         }
-        mm::Vec3 velocity(particle->unknown10.x - center.x, 0.0f, particle->unknown10.z - center.z);
-        particle->unknown50 = mm::Vec3::zero;
-        particle->unknown40 = velocity * -0.5f;
+        mm::Vec3 velocity(particle->m_particleParam.unknown00.x - center.x, 0.0f, particle->m_particleParam.unknown00.z - center.z);
+        particle->m_particleParam.unknown40 = mm::Vec3::zero;
+        particle->m_particleParam.unknown30 = velocity * -0.5f;
         particle->getExtParam().unknownb2 = 120;
         particle->getExtParam().unknownb3 = 120;
       }
@@ -166,17 +166,17 @@ void FfManager::moveForce(emitter::ParticleObj *particle) {
       mm::Vec3 normal;
       mm::Vec3 pos;
       mm::Vec3 direction = mm::Vec3::zero;
-      if (!unknown005(particle->unknown20, particle->unknown10)) {
-        direction.x = particle->unknown10.x - particle->unknown20.x;
-        direction.y = particle->unknown10.y - particle->unknown20.y;
-        direction.z = particle->unknown10.z - particle->unknown20.z;
+      if (!unknown005(particle->m_particleParam.unknown10, particle->m_particleParam.unknown00)) {
+        direction.x = particle->m_particleParam.unknown00.x - particle->m_particleParam.unknown10.x;
+        direction.y = particle->m_particleParam.unknown00.y - particle->m_particleParam.unknown10.y;
+        direction.z = particle->m_particleParam.unknown00.z - particle->m_particleParam.unknown10.z;
         unknown001(direction);
       }
-      if (ParticleManager::getPtr()->testRayGround(normal, pos, particle->unknown10, direction, 0.2f, 0.0f)) {
+      if (ParticleManager::getPtr()->testRayGround(normal, pos, particle->m_particleParam.unknown00, direction, 0.2f, 0.0f)) {
         unknown006(particle);
-        particle->unknown10 = pos;
+        particle->m_particleParam.unknown00 = pos;
         mm::Vec3 power(force->unknown30.x, force->unknown30.y, force->unknown30.z);
-        particle->unknown40 += mm::Vec3(power.x * normal.x, power.y * normal.y, power.z * normal.z);
+        particle->m_particleParam.unknown30 += mm::Vec3(power.x * normal.x, power.y * normal.y, power.z * normal.z);
       }
       break;
     }
@@ -184,17 +184,17 @@ void FfManager::moveForce(emitter::ParticleObj *particle) {
       mm::Vec3 normal;
       mm::Vec3 pos;
       mm::Vec3 direction = mm::Vec3::zero;
-      if (!unknown005(particle->unknown20, particle->unknown10)) {
-        direction.x = particle->unknown10.x - particle->unknown20.x;
-        direction.y = particle->unknown10.y - particle->unknown20.y;
-        direction.z = particle->unknown10.z - particle->unknown20.z;
+      if (!unknown005(particle->m_particleParam.unknown10, particle->m_particleParam.unknown00)) {
+        direction.x = particle->m_particleParam.unknown00.x - particle->m_particleParam.unknown10.x;
+        direction.y = particle->m_particleParam.unknown00.y - particle->m_particleParam.unknown10.y;
+        direction.z = particle->m_particleParam.unknown00.z - particle->m_particleParam.unknown10.z;
         unknown001(direction);
       }
-      if (ParticleManager::getPtr()->testRayChara(normal, pos, particle->unknown10, direction, 0.2f, 0.0f)) {
+      if (ParticleManager::getPtr()->testRayChara(normal, pos, particle->m_particleParam.unknown00, direction, 0.2f, 0.0f)) {
         unknown006(particle);
-        particle->unknown10 = pos;
+        particle->m_particleParam.unknown00 = pos;
         mm::Vec3 power(force->unknown30.x, force->unknown30.y, force->unknown30.z);
-        particle->unknown40 += mm::Vec3(power.x * normal.x, power.y * normal.y, power.z * normal.z);
+        particle->m_particleParam.unknown30 += mm::Vec3(power.x * normal.x, power.y * normal.y, power.z * normal.z);
       }
       break;
     }
@@ -202,7 +202,7 @@ void FfManager::moveForce(emitter::ParticleObj *particle) {
   }
   if (particle->getExtParam().getEmParent() != nullptr) {
     f32 scale = particle->getExtParam().getEmParent()->getEmitterScale();
-    particle->unknown10 += particle->unknown40 * scale;
+    particle->m_particleParam.unknown00 += particle->m_particleParam.unknown30 * scale;
   }
 }
 

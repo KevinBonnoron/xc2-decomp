@@ -27,9 +27,11 @@ public:
   mm::Vec3 unknown50; // Inferred role: cleared when a force field hits the particle; original member name unknown.
   u8 _60[0x70 - 0x60];
   mm::Vec3 unknown70; // Inferred role: cleared when a force field hits the particle; original member name unknown.
-  u8 _80[0x90 - 0x80];
+  mm::Vec3 unknown80; // Inferred role: cleared by the emitter creation (EmitterManager::create_local01); original member name unknown.
   mm::Vec3 unknown90; // Inferred role: accumulated newton force; original member name unknown.
-  u8 _a0[0xb2 - 0xa0];
+  u8 _a0[0xb0 - 0xa0];
+  u8 unknownb0; // Inferred role: cleared by the emitter creation (EmitterManager::create_local01); original member name unknown.
+  u8 unknownb1; // Inferred role: cleared by the emitter creation (EmitterManager::create_local01); original member name unknown.
   u8 unknownb2; // Inferred role: force field timer, counted down by FfManager::moveForce; original member name unknown.
   u8 unknownb3; // Inferred role: force field timer, set with unknownb2; original member name unknown.
   u8 _b4[0xc0 - 0xb4];
@@ -94,6 +96,9 @@ static_assert(offsetof(ExtObj, unknown30) == 0x30, "");
 static_assert(offsetof(ExtObj, unknown40) == 0x40, "");
 static_assert(offsetof(ExtObj, unknown50) == 0x50, "");
 static_assert(offsetof(ExtObj, unknown70) == 0x70, "");
+static_assert(offsetof(ExtObj, unknown80) == 0x80, "");
+static_assert(offsetof(ExtObj, unknownb0) == 0xb0, "");
+static_assert(offsetof(ExtObj, unknownb1) == 0xb1, "");
 static_assert(offsetof(ExtObj, unknownb2) == 0xb2, "");
 static_assert(offsetof(ExtObj, unknownb3) == 0xb3, "");
 static_assert(offsetof(ExtObj, unknown90) == 0x90, "");

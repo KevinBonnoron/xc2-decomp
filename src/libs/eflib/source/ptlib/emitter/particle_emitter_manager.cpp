@@ -48,7 +48,7 @@ namespace emitter {
 namespace {
 EmitterManager *s_instance;
 
-// Inferred role: value of ParticleObj::unknownc8 for each EmitterArg::unknownc4; original name unknown.
+// Inferred role: value of ParticleParam::unknownb8 for each EmitterArg::unknownc4; original name unknown.
 // The size is inferred: the last value that is not zero has index 13 (table at 0x7100f84c18), four zero words follow it, and unrelated integers start at 0x7100f84c60.
 const f32 unknown018[16] = {0.0f, -1.0f, -2.0f, 0.0f, 3.0f, 2.0f, 1.0f, 4.0f, 2.0f, -3.0f, 0.0f, 0.0f, -3.0f, 2.0f, 0.0f, 0.0f};
 
@@ -98,8 +98,8 @@ int EmitterObj::getParentParticleState() const {
 void EmitterObj::emitter_dead(u8 value) {
   unknown188 = value;
   for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end(); ++it) {
-    if (it->unknownc0 == 0x7fff) {
-      it->unknownc0 = 0;
+    if (it->m_particleParam.unknownb0 == 0x7fff) {
+      it->m_particleParam.unknownb0 = 0;
     }
   }
 }
@@ -321,7 +321,7 @@ ParticleObj *EmitterManager::particleAlloc(EmitterObj *emitter, bool isFront) {
     }
     et->unknown144 = isLight;
     et->initUtilObj();
-    et->unknown20 = et->unknown10;
+    et->m_particleParam.unknown10 = et->m_particleParam.unknown00;
     et->getExtParam().m_emParent = emitter;
 #line 893
     MM_ASSERT(et->getExtParam().getEmParent());
@@ -339,7 +339,7 @@ ParticleObj *EmitterManager::getFreeParticle() {
   }
   ParticleObj *particle = it.get();
   unknown17d8.erase(it);
-  particle->unknown001();
+  particle->m_particleParam.unknown001();
   return particle;
 }
 
@@ -448,220 +448,6 @@ void EmitterManager::emitter_set_link(FxHeader *header) {
   unknown17f0.push_back(&node);
 }
 
-ParticleObj *EmitterManager::createCommon(EmitterObj *emitter) {
-  ParticleObj *particle;
-  if (emitter->unknown261_0 == 1) {
-    particle = particleAlloc(emitter, false);
-  } else {
-    particle = particleAlloc(emitter, true);
-  }
-  if (particle != nullptr) {
-    mm::Vec3 goal;
-    EmitterObj::calc_start2goal01(emitter, &particle->unknown10, &goal);
-    particle->unknown30 = goal;
-    particle->unknownc2 = 0;
-    particle->unknown20 = particle->unknown10;
-    particle->unknown40 = mm::Vec3::zero;
-    particle->unknown50 = mm::Vec3::zero;
-    particle->getExtParam().unknown108 = nullptr;
-    particle->getExtParam().unknown110 = nullptr;
-    particle->getExtParam().unknown118 = nullptr;
-    particle->getExtParam().unknown120 = nullptr;
-    particle->getExtParam().unknown110 = nullptr;
-  }
-  return particle;
-}
-
-void EmitterManager::createSpd(EmitterObj *emitter, EmitterArg *arg, math::KeyFrameIP &keyFrame, f32 frame, ParticleObj *particle, bool isKeyframe) {
-  unknown006 *speed = emitter->unknown1c0;
-  if (speed == nullptr) {
-    particle->unknownac.x = 0.0f;
-    particle->unknownac.y = 0.0f;
-    return;
-  }
-  f32 value = speed->unknown00 + speed->unknown04 * math::unknown001(emitter->unknown268);
-  if (isKeyframe && (speed->unknown08 != 0 || speed->unknown0a != 0)) {
-    u16 offset = speed->unknown08;
-    if (offset == 0) {
-      offset = speed->unknown0a;
-    }
-    arg->get_kf(&keyFrame, offset, 2, frame, emitter->unknown250[3], &emitter->unknown220[0], &particle->unknownd8[0], emitter->unknown2b8[0]);
-    f32 factor = keyFrame.keyrand_get_ip1(&emitter->unknown220[0], emitter->unknown268);
-    if (speed->unknown08 != 0) {
-      particle->unknownac.z = factor;
-    }
-    value = value * factor;
-  }
-  particle->unknownac.y = value;
-  particle->unknownac.x = value * emitter->getEmitterScale();
-}
-
-void EmitterManager::createScale01(EmitterArg *arg, EmitterObj *emitter, ParticleObj *particle, math::KeyFrameIP &keyFrame, f32 frame) {
-  f32 base = arg->unknown9c;
-  if (arg->unknowna0 != 0.0f) {
-    base += arg->unknowna0 * math::unknown001(emitter->unknown268);
-  }
-  particle->unknownc4 = base;
-
-  f32 scaleX = math::unknown008(emitter->unknown268) * (arg->unknownb8 - 1.0f) + 1.0f;
-  f32 scaleY = math::unknown008(emitter->unknown268) * (arg->unknownbc - 1.0f) + 1.0f;
-  f32 scaleZ = math::unknown008(emitter->unknown268) * (arg->unknownc0 - 1.0f) + 1.0f;
-  switch (arg->unknown98) {
-  case 1:
-    break;
-  case 2:
-    scaleY = scaleX;
-    break;
-  case 3:
-    scaleZ = scaleY;
-    break;
-  case 4:
-    scaleZ = scaleX;
-    break;
-  default:
-    scaleX = 1.0f;
-    scaleY = 1.0f;
-    scaleZ = 1.0f;
-    break;
-  }
-  particle->unknowncc.x = scaleX;
-  particle->unknowncc.y = scaleY;
-  particle->unknowncc.z = scaleZ;
-
-  mm::Vec3NA direction = arg->unknownac;
-  particle->unknown7c = direction;
-  u32 offset = arg->unknowna4;
-  if ((offset & 0xffff) != 0 || (offset >>= 16) != 0) {
-    arg->get_kf(&keyFrame, offset, 6, frame, emitter->unknown250[4], &emitter->unknown220[1], &particle->unknownd8[1], emitter->unknown2b8[1]);
-    mm::Vec3 random;
-    keyFrame.keyrand_get_ip3(&random, &emitter->unknown220[1], emitter->unknown268);
-    if ((arg->unknowna4 & 0xffff) != 0) {
-      particle->unknown88 = mm::Vec3NA(random);
-    }
-    direction.x = direction.x * random.x;
-    direction.y = direction.y * random.y;
-    direction.z = direction.z * random.z;
-  }
-
-  f32 scale = particle->unknownc4 * emitter->getEmitterScale();
-  particle->unknown70.x = direction.x * scale;
-  particle->unknown70.y = direction.y * scale;
-  particle->unknown70.z = direction.z * scale;
-  if (particle->isValidScale()) {
-    particle->unknown70.x = particle->unknown70.x * particle->unknowncc.x;
-    particle->unknown70.y = particle->unknown70.y * particle->unknowncc.y;
-    particle->unknown70.z = particle->unknown70.z * particle->unknowncc.z;
-  }
-}
-
-void EmitterManager::createRGB01(EmitterArg *arg, EmitterObj *emitter, ParticleObj *particle, math::KeyFrameIP &keyFrame, f32 frame) {
-  u8 hasColor2 = arg->unknown1fc;
-  mm::Vec3 color;
-  mm::Vec3 color2;
-  f32 scale;
-  emitter_create_local_common_rgba(emitter, particle, arg, color, color2, scale);
-
-  u32 offset = arg->unknown208;
-  if ((offset & 0xffff) != 0 || (offset >>= 16) != 0) {
-    arg->get_kf(&keyFrame, offset, hasColor2 == 0 ? 6 : 12, frame, emitter->unknown250[5], &emitter->unknown220[2], &particle->unknownd8[9], emitter->unknown2b8[9]);
-    keyFrame.setup_keyrand(&emitter->unknown220[2], hasColor2 == 0 ? 3 : 6, emitter->unknown268);
-    mm::Vec3 key;
-    keyFrame.get_ip3_col(&key, 0);
-    if ((arg->unknown208 & 0xffff) != 0) {
-      particle->getExtParam().unknown150 = key;
-    }
-    color.x = key.x * color.x;
-    color.y = key.y * color.y;
-    color.z = key.z * color.z;
-    if (hasColor2 != 0) {
-      keyFrame.get_ip3_col(&key, 6);
-      if ((arg->unknown208 & 0xffff) != 0) {
-        particle->getExtParam().unknown160 = key;
-      }
-      color2.x = key.x * color2.x;
-      color2.y = key.y * color2.y;
-      color2.z = key.z * color2.z;
-    }
-  }
-
-  u16 offset2 = arg->unknown20e;
-  if (offset2 == 0) {
-    offset2 = arg->unknown210;
-  }
-  if (offset2 != 0) {
-    arg->get_kf(&keyFrame, offset2, 2, frame, emitter->unknown250[6], &emitter->unknown220[3], &particle->unknownd8[10], emitter->unknown2b8[10]);
-    f32 factor = keyFrame.keyrand_get_ip1(&emitter->unknown220[3], emitter->unknown268);
-    if (arg->unknown20e != 0) {
-      particle->getExtParam().unknown178 = factor;
-    }
-    scale = scale * factor;
-  }
-
-  particle->getExtParam().unknown130 = color;
-  particle->getExtParam().unknown174 = scale;
-  if (arg->unknown109 != 0) {
-    color.x = emitter->m_param.unknown40.r * color.x;
-    color.y = emitter->m_param.unknown40.g * color.y;
-    color.z = emitter->m_param.unknown40.b * color.z;
-    scale = scale * emitter->m_param.unknown40.a;
-  }
-  particle->getExtParam().unknown17c_u32 = Utility::conv_rgba(&color, scale);
-  if (hasColor2 != 0) {
-    particle->getExtParam().unknown140 = color2;
-    particle->getExtParam().unknown180_u32 = Utility::conv_rgba(&color2, scale);
-  }
-}
-
-void EmitterManager::emitter_create_local_common_life(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg) {
-  u16 base = arg->unknown8e;
-  u32 life;
-  f32 rate;
-  if (base == 0) {
-    life = 0x7fff;
-    rate = 1.0f;
-  } else {
-    f32 range = arg->unknown90;
-    f32 random = math::unknown001(emitter->unknown268);
-    life = static_cast<u32>(range * random) + base;
-    f32 total = arg->unknown8c;
-    rate = total / static_cast<f32>(life);
-  }
-  particle->unknownc0 = life;
-  particle->unknownbc = rate;
-  particle->unknownb8 = 1.0f;
-  particle->unknownc3 = 0;
-}
-
-void EmitterManager::emitter_create_local_common_child(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param) {
-  EmitterArg *arg = emitter->unknown98;
-  if (arg == nullptr) {
-    return;
-  }
-  FxHeader *header = emitter->unknown58;
-  for (EmitterGroup *group = header->unknown50;; group++) {
-    EmitterArg *groupArg = ptlib::unknown002<EmitterArg>(group, group->unknown0c);
-    if (groupArg == nullptr) {
-      break;
-    }
-    const EmitterGroup *parent = unknown011(group);
-    if (parent == nullptr || ptlib::unknown002<EmitterArg>(parent, parent->unknown0c) != arg) {
-      continue;
-    }
-    bool option = emitter->unknown26c_2;
-    emitter_alloc01(header, group, emitter->unknown264, particle, 0, option, nullptr, frame, param);
-    if ((groupArg->unknown00 | 8) != 9) {
-      continue;
-    }
-    u32 count = groupArg->unknown106 & 0xf;
-    if (count < 2) {
-      continue;
-    }
-    for (u32 i = 1; i < count; i++) {
-      emitter_alloc01(header, group, emitter->unknown264, particle, i, option, nullptr, frame, param);
-    }
-  }
-}
-
 void EmitterManager::emitter_create_local_common_update_kfinit(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg) {
   if (arg->unknown00 == 4) {
     ParticleManager::get()->update_model(particle, emitter, arg);
@@ -693,14 +479,230 @@ void EmitterManager::emitter_create_local_common_rgba(EmitterObj *emitter, Parti
   }
 }
 
+void *EmitterManager::create_local01(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param) {
+  if (particle == nullptr) {
+    particle = createCommon(emitter);
+    if (particle == nullptr) {
+      return nullptr;
+    }
+  }
+  EmitterArg *arg = emitter->unknown98;
+  if (arg == nullptr) {
+    return nullptr;
+  }
+  particle->m_particleParam.setup_keyframe_position(emitter);
+  f32 emitterFrame = emitter->unknown18c;
+  emitter_create_local_common_life(emitter, particle, arg);
+  math::KeyFrameIP keyFrame;
+  createSpd(emitter, arg, keyFrame, emitterFrame, particle, true);
+  particle->emitter_create_local_common_grav_wind(emitter);
+  particle->getExtParam().unknownb0 = 0;
+  particle->getExtParam().unknownb2 = 0;
+  particle->getExtParam().unknown50 = mm::Vec3::zero;
+  particle->getExtParam().unknownb1 = 0;
+  particle->getExtParam().unknown70 = mm::Vec3::zero;
+  particle->getExtParam().unknown80 = mm::Vec3::zero;
+  createScale01(arg, emitter, particle, keyFrame, emitterFrame);
+  emitter_create_local_common_rot_pivot_tex_uv1_field(emitter, particle, arg);
+  createRGB01(arg, emitter, particle, keyFrame, emitterFrame);
+  emitter_create_local_common_child(emitter, particle, frame, param);
+  emitter_create_local_common_update_kfinit(emitter, particle, arg);
+  return particle;
+}
+
+void EmitterManager::createScale01(EmitterArg *arg, EmitterObj *emitter, ParticleObj *particle, math::KeyFrameIP &keyFrame, f32 frame) {
+  f32 base = arg->unknown9c;
+  if (arg->unknowna0 != 0.0f) {
+    base += arg->unknowna0 * math::unknown001(emitter->unknown268);
+  }
+  particle->m_particleParam.unknownb4 = base;
+
+  f32 scaleX = math::unknown008(emitter->unknown268) * (arg->unknownb8 - 1.0f) + 1.0f;
+  f32 scaleY = math::unknown008(emitter->unknown268) * (arg->unknownbc - 1.0f) + 1.0f;
+  f32 scaleZ = math::unknown008(emitter->unknown268) * (arg->unknownc0 - 1.0f) + 1.0f;
+  switch (arg->unknown98) {
+  case 1:
+    break;
+  case 2:
+    scaleY = scaleX;
+    break;
+  case 3:
+    scaleZ = scaleY;
+    break;
+  case 4:
+    scaleZ = scaleX;
+    break;
+  default:
+    scaleX = 1.0f;
+    scaleY = 1.0f;
+    scaleZ = 1.0f;
+    break;
+  }
+  particle->m_particleParam.unknownbc.x = scaleX;
+  particle->m_particleParam.unknownbc.y = scaleY;
+  particle->m_particleParam.unknownbc.z = scaleZ;
+
+  mm::Vec3NA direction = arg->unknownac;
+  particle->m_particleParam.unknown6c = direction;
+  u32 offset = arg->unknowna4;
+  if ((offset & 0xffff) != 0 || (offset >>= 16) != 0) {
+    arg->get_kf(&keyFrame, offset, 6, frame, emitter->unknown250[4], &emitter->unknown220[1], &particle->m_particleParam.unknownc8[1], emitter->unknown2b8[1]);
+    mm::Vec3 random;
+    keyFrame.keyrand_get_ip3(&random, &emitter->unknown220[1], emitter->unknown268);
+    if ((arg->unknowna4 & 0xffff) != 0) {
+      particle->m_particleParam.unknown78 = mm::Vec3NA(random);
+    }
+    direction.x = direction.x * random.x;
+    direction.y = direction.y * random.y;
+    direction.z = direction.z * random.z;
+  }
+
+  f32 scale = particle->m_particleParam.unknownb4 * emitter->getEmitterScale();
+  particle->m_particleParam.unknown60.x = direction.x * scale;
+  particle->m_particleParam.unknown60.y = direction.y * scale;
+  particle->m_particleParam.unknown60.z = direction.z * scale;
+  if (particle->m_particleParam.isValidScale()) {
+    particle->m_particleParam.unknown60.x = particle->m_particleParam.unknown60.x * particle->m_particleParam.unknownbc.x;
+    particle->m_particleParam.unknown60.y = particle->m_particleParam.unknown60.y * particle->m_particleParam.unknownbc.y;
+    particle->m_particleParam.unknown60.z = particle->m_particleParam.unknown60.z * particle->m_particleParam.unknownbc.z;
+  }
+}
+
+void EmitterManager::createRGB01(EmitterArg *arg, EmitterObj *emitter, ParticleObj *particle, math::KeyFrameIP &keyFrame, f32 frame) {
+  u8 hasColor2 = arg->unknown1fc;
+  mm::Vec3 color;
+  mm::Vec3 color2;
+  f32 scale;
+  emitter_create_local_common_rgba(emitter, particle, arg, color, color2, scale);
+
+  u32 offset = arg->unknown208;
+  if ((offset & 0xffff) != 0 || (offset >>= 16) != 0) {
+    arg->get_kf(&keyFrame, offset, hasColor2 == 0 ? 6 : 12, frame, emitter->unknown250[5], &emitter->unknown220[2], &particle->m_particleParam.unknownc8[9], emitter->unknown2b8[9]);
+    keyFrame.setup_keyrand(&emitter->unknown220[2], hasColor2 == 0 ? 3 : 6, emitter->unknown268);
+    mm::Vec3 key;
+    keyFrame.get_ip3_col(&key, 0);
+    if ((arg->unknown208 & 0xffff) != 0) {
+      particle->getExtParam().unknown150 = key;
+    }
+    color.x = key.x * color.x;
+    color.y = key.y * color.y;
+    color.z = key.z * color.z;
+    if (hasColor2 != 0) {
+      keyFrame.get_ip3_col(&key, 6);
+      if ((arg->unknown208 & 0xffff) != 0) {
+        particle->getExtParam().unknown160 = key;
+      }
+      color2.x = key.x * color2.x;
+      color2.y = key.y * color2.y;
+      color2.z = key.z * color2.z;
+    }
+  }
+
+  u16 offset2 = arg->unknown20e;
+  if (offset2 == 0) {
+    offset2 = arg->unknown210;
+  }
+  if (offset2 != 0) {
+    arg->get_kf(&keyFrame, offset2, 2, frame, emitter->unknown250[6], &emitter->unknown220[3], &particle->m_particleParam.unknownc8[10], emitter->unknown2b8[10]);
+    f32 factor = keyFrame.keyrand_get_ip1(&emitter->unknown220[3], emitter->unknown268);
+    if (arg->unknown20e != 0) {
+      particle->getExtParam().unknown178 = factor;
+    }
+    scale = scale * factor;
+  }
+
+  particle->getExtParam().unknown130 = color;
+  particle->getExtParam().unknown174 = scale;
+  if (arg->unknown109 != 0) {
+    color.x = emitter->m_param.unknown40.r * color.x;
+    color.y = emitter->m_param.unknown40.g * color.y;
+    color.z = emitter->m_param.unknown40.b * color.z;
+    scale = scale * emitter->m_param.unknown40.a;
+  }
+  particle->getExtParam().unknown17c_u32 = Utility::conv_rgba(&color, scale);
+  if (hasColor2 != 0) {
+    particle->getExtParam().unknown140 = color2;
+    particle->getExtParam().unknown180_u32 = Utility::conv_rgba(&color2, scale);
+  }
+}
+
+ParticleObj *EmitterManager::createCommon(EmitterObj *emitter) {
+  ParticleObj *particle;
+  if (emitter->unknown261_0 == 1) {
+    particle = particleAlloc(emitter, false);
+  } else {
+    particle = particleAlloc(emitter, true);
+  }
+  if (particle != nullptr) {
+    mm::Vec3 goal;
+    EmitterObj::calc_start2goal01(emitter, &particle->m_particleParam.unknown00, &goal);
+    particle->m_particleParam.unknown20 = goal;
+    particle->m_particleParam.unknownb2 = 0;
+    particle->m_particleParam.unknown10 = particle->m_particleParam.unknown00;
+    particle->m_particleParam.unknown30 = mm::Vec3::zero;
+    particle->m_particleParam.unknown40 = mm::Vec3::zero;
+    particle->getExtParam().unknown108 = nullptr;
+    particle->getExtParam().unknown110 = nullptr;
+    particle->getExtParam().unknown118 = nullptr;
+    particle->getExtParam().unknown120 = nullptr;
+    particle->getExtParam().unknown110 = nullptr;
+  }
+  return particle;
+}
+
+void EmitterManager::emitter_create_local_common_life(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg) {
+  u16 base = arg->unknown8e;
+  u32 life;
+  f32 rate;
+  if (base == 0) {
+    life = 0x7fff;
+    rate = 1.0f;
+  } else {
+    f32 range = arg->unknown90;
+    f32 random = math::unknown001(emitter->unknown268);
+    life = static_cast<u32>(range * random) + base;
+    f32 total = arg->unknown8c;
+    rate = total / static_cast<f32>(life);
+  }
+  particle->m_particleParam.unknownb0 = life;
+  particle->m_particleParam.unknownac = rate;
+  particle->m_particleParam.unknowna8 = 1.0f;
+  particle->m_particleParam.unknownb3 = 0;
+}
+
+void EmitterManager::createSpd(EmitterObj *emitter, EmitterArg *arg, math::KeyFrameIP &keyFrame, f32 frame, ParticleObj *particle, bool isKeyframe) {
+  unknown006 *speed = emitter->unknown1c0;
+  if (speed == nullptr) {
+    // y first: the game clears both with one 64-bit store (createSpd +0xec); x first gives two 32-bit stores.
+    particle->m_particleParam.unknown9c.y = 0.0f;
+    particle->m_particleParam.unknown9c.x = 0.0f;
+    return;
+  }
+  f32 value = speed->unknown00 + speed->unknown04 * math::unknown001(emitter->unknown268);
+  if (isKeyframe && (speed->unknown08 != 0 || speed->unknown0a != 0)) {
+    u16 offset = speed->unknown08;
+    if (offset == 0) {
+      offset = speed->unknown0a;
+    }
+    arg->get_kf(&keyFrame, offset, 2, frame, emitter->unknown250[3], &emitter->unknown220[0], &particle->m_particleParam.unknownc8[0], emitter->unknown2b8[0]);
+    f32 factor = keyFrame.keyrand_get_ip1(&emitter->unknown220[0], emitter->unknown268);
+    if (speed->unknown08 != 0) {
+      particle->m_particleParam.unknown9c.z = factor;
+    }
+    value = value * factor;
+  }
+  particle->m_particleParam.unknown9c.y = value;
+  particle->m_particleParam.unknown9c.x = value * emitter->getEmitterScale();
+}
+
 void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(EmitterObj *em, ParticleObj *particle, EmitterArg *arg) {
   if (arg->unknown09 != 0) {
-    particle->unknown60 = mm::Quat::identity;
+    particle->m_particleParam.unknown50 = mm::Quat::identity;
   } else {
-    particle->unknown60 = em->unknownc0->unknown50;
+    particle->m_particleParam.unknown50 = em->unknownc0->unknown50;
   }
-  particle->unknownc8 = unknown018[arg->unknownc4];
-  unknown019(particle->unknown94.x, particle->unknown94.y, particle->unknown94.z, arg->unknownc8, em->unknown268);
+  particle->m_particleParam.unknownb8 = unknown018[arg->unknownc4];
+  unknown019(particle->m_particleParam.unknown84.x, particle->m_particleParam.unknown84.y, particle->m_particleParam.unknown84.z, arg->unknownc8, em->unknown268);
   switch (arg->unknownc4) {
   case 8:
   case 9:
@@ -710,8 +712,8 @@ void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(Emitter
       case 1: {
         ParticleObj *top = EmitterObj::move_type1_sort(nullptr, em);
         if (top != nullptr) {
-          particle->unknown94.x = top->unknown94.x;
-          particle->unknown94.y = top->unknown94.y;
+          particle->m_particleParam.unknown84.x = top->m_particleParam.unknown84.x;
+          particle->m_particleParam.unknown84.y = top->m_particleParam.unknown84.y;
         }
         break;
       }
@@ -720,35 +722,35 @@ void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(Emitter
       default:
         if (em->getParentParticleState() == 1 && arg->unknown09 != 0) {
           ParticleObj *parent = em->unknown80;
-          particle->unknown94.x = parent->unknown94.x;
-          particle->unknown94.y = parent->unknown94.y;
-        } else if (particle->unknownac.x < 0.0f) {
+          particle->m_particleParam.unknown84.x = parent->m_particleParam.unknown84.x;
+          particle->m_particleParam.unknown84.y = parent->m_particleParam.unknown84.y;
+        } else if (particle->m_particleParam.unknown9c.x < 0.0f) {
           mm::Vec3 direction;
-          direction.x = particle->unknownac.x * particle->unknown30.x;
-          direction.y = particle->unknownac.x * particle->unknown30.y;
-          direction.z = particle->unknownac.x * particle->unknown30.z;
-          particle->calc_fit(particle->unknown94.x, particle->unknown94.y, &direction);
+          direction.x = particle->m_particleParam.unknown9c.x * particle->m_particleParam.unknown20.x;
+          direction.y = particle->m_particleParam.unknown9c.x * particle->m_particleParam.unknown20.y;
+          direction.z = particle->m_particleParam.unknown9c.x * particle->m_particleParam.unknown20.z;
+          particle->calc_fit(particle->m_particleParam.unknown84.x, particle->m_particleParam.unknown84.y, &direction);
         } else {
-          particle->calc_fit(particle->unknown94.x, particle->unknown94.y, &particle->unknown30);
+          particle->calc_fit(particle->m_particleParam.unknown84.x, particle->m_particleParam.unknown84.y, &particle->m_particleParam.unknown20);
         }
         break;
       }
-      particle->unknown60 = mm::Quat::identity;
+      particle->m_particleParam.unknown50 = mm::Quat::identity;
     }
     break;
   case 13:
     if (em->unknown98 == nullptr || (em->unknown98->unknown00 != 4 && em->unknown98->unknown00 != 5)) {
-      particle->unknown94.x = em->unknown1a8 + particle->unknown94.x;
-      particle->unknown94.y = em->unknown1ac + particle->unknown94.y;
-      particle->unknown60 = mm::Quat::identity;
+      particle->m_particleParam.unknown84.x = em->unknown1a8 + particle->m_particleParam.unknown84.x;
+      particle->m_particleParam.unknown84.y = em->unknown1ac + particle->m_particleParam.unknown84.y;
+      particle->m_particleParam.unknown50 = mm::Quat::identity;
     }
     break;
   }
-  particle->unknownc2 = math::unknown009(em->unknown268) & 7;
-  setFlipFlag(particle->unknownc2, arg->unknown95[0], 0x08, em->unknown268);
-  setFlipFlag(particle->unknownc2, arg->unknown95[1], 0x10, em->unknown268);
-  setFlipFlag(particle->unknownc2, arg->unknown95[2], 0x20, em->unknown268);
-  unknown019(particle->unknowna0.x, particle->unknowna0.y, particle->unknowna0.z, arg->unknowne4, em->unknown268);
+  particle->m_particleParam.unknownb2 = math::unknown009(em->unknown268) & 7;
+  setFlipFlag(particle->m_particleParam.unknownb2, arg->unknown95[0], 0x08, em->unknown268);
+  setFlipFlag(particle->m_particleParam.unknownb2, arg->unknown95[1], 0x10, em->unknown268);
+  setFlipFlag(particle->m_particleParam.unknownb2, arg->unknown95[2], 0x20, em->unknown268);
+  unknown019(particle->m_particleParam.unknown90.x, particle->m_particleParam.unknown90.y, particle->m_particleParam.unknown90.z, arg->unknowne4, em->unknown268);
   for (int i = 0; i < 4; i++) {
     particle->unknown140[i] = arg->unknown148[i];
   }
@@ -809,7 +811,7 @@ void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(Emitter
         em->m_param.unknown40.g = color.g;
         em->m_param.unknown40.b = color.b;
       } else {
-        mm::Vec3 start = particle->unknown10;
+        mm::Vec3 start = particle->m_particleParam.unknown00;
         start.y += 1.0f;
         EmitterObj::check_ground_col(em, start, 0);
       }
@@ -823,6 +825,36 @@ void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(Emitter
     end.y = start.y + em->unknown194;
     end.z = em->unknown198 * 0.5f;
     particle->move_field_clip(em, start, end);
+  }
+}
+
+void EmitterManager::emitter_create_local_common_child(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param) {
+  EmitterArg *arg = emitter->unknown98;
+  if (arg == nullptr) {
+    return;
+  }
+  FxHeader *header = emitter->unknown58;
+  for (EmitterGroup *group = header->unknown50;; group++) {
+    EmitterArg *groupArg = ptlib::unknown002<EmitterArg>(group, group->unknown0c);
+    if (groupArg == nullptr) {
+      break;
+    }
+    const EmitterGroup *parent = unknown011(group);
+    if (parent == nullptr || ptlib::unknown002<EmitterArg>(parent, parent->unknown0c) != arg) {
+      continue;
+    }
+    bool option = emitter->unknown26c_2;
+    emitter_alloc01(header, group, emitter->unknown264, particle, 0, option, nullptr, frame, param);
+    if ((groupArg->unknown00 | 8) != 9) {
+      continue;
+    }
+    u32 count = groupArg->unknown106 & 0xf;
+    if (count < 2) {
+      continue;
+    }
+    for (u32 i = 1; i < count; i++) {
+      emitter_alloc01(header, group, emitter->unknown264, particle, i, option, nullptr, frame, param);
+    }
   }
 }
 
@@ -936,7 +968,7 @@ void EmitterManager::emitter_update_sub(CamParam &camParam, mm::mtl::FixedVector
         emitter->emitter_dead(0);
         break;
       case 1:
-        if (static_cast<s16>(emitter->unknown80->unknownc0) < 2) {
+        if (static_cast<s16>(emitter->unknown80->m_particleParam.unknownb0) < 2) {
           emitter->emitter_dead(0);
         } else if (emitter->unknown261_4 != 0 && emitter->unknown80->unknown13f == 0) {
           // Game bug, reproduced: the wait moves to the next emitter without testing the end of the list nor its view, free, handle and no-wait filters.
