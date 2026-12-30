@@ -833,10 +833,10 @@ static_assert(sizeof(unknown021) == 0x14, "");
 struct IDCmfNormalData;
 struct IDCmfPoliData;
 
+// Inferred role: material table entry, the material data of a hit followed by data no function reads yet; original type name unknown.
 struct unknown097 {
-  u8 _00[0x04 - 0x00];
-  u32 unknown04; // Inferred role: material bits tested against IDColiResult::unknowne8; original member name unknown.
-  u8 _08[0x28 - 0x08];
+  unknown250 unknown00; // Inferred role: hit material at the start of the 0x28-byte table entry (meshSphere, 0x71008e1524); original member name unknown.
+  u8 _1c[0x28 - 0x1c];
 };
 
 static_assert(sizeof(unknown097) == 0x28, "");
@@ -987,7 +987,8 @@ struct IDCmfPoliData {
   u32 unknown00; // Inferred role: vertex index list offset; original member name unknown.
   u8 unknown04;  // Inferred role: vertex count; original member name unknown.
   u8 unknown05;  // Inferred role: vertex and vector table index; original member name unknown.
-  u8 _06[0x0a - 0x06];
+  u8 unknown06;  // Inferred role: normal table index (meshSphere, ldrb at 0x71008e15e4); original member name unknown.
+  u8 _07[0x0a - 0x07];
   u16 unknown0a; // Inferred role: material table index; original member name unknown.
 };
 

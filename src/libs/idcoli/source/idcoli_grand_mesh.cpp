@@ -14,11 +14,139 @@ void IDColiGrandMesh::calNomParm(mm::Vec3 &normal, const IDCmfNormalData *data) 
   normal.z = data->unknown04 * 6.1035156e-05f;
 }
 
+bool IDColiGrandMesh::meshSphere(u32 index) {
+  const IDCmfPoliData *poli = m_wrkIDCmfWork->m_iDCmfPoliData + index;
+  IDColiCallArg arg;
+  const unknown097 *materials = m_wrkIDCmfWork->unknown40;
+  arg.unknown30 = &materials[poli->unknown0a].unknown00;
+  if (arg.unknown30->m_materialBit & m_iDColiResult->unknowne8) {
+    return false;
+  }
+  const IDCmfNormalData *normals = m_wrkIDCmfWork->unknown20[poli->unknown06];
+  const mm::Vec3 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
+  int count = poli->unknown04;
+  const u16 *normalIndex = reinterpret_cast<const u16 *>(m_wrkIDCmfWork->unknown00 + poli->unknown00);
+  const u16 *vertexIndices = normalIndex + count;
+  const mm::Vec3 &center = vertices[vertexIndices[0]];
+  bool skipClosingEdge = false;
+  bool isHit = false;
+
+  auto inside = [](const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c) {
+    mm::Vec3 normal;
+    normal.unknown004(b, c);
+    mm::Vec3 normalA;
+    normalA.unknown004(c, a);
+    if (!(0.0f <= normal.unknown005(normalA))) {
+      return false;
+    }
+    mm::Vec3 normalB;
+    normalB.unknown004(a, b);
+    return 0.0f <= normal.unknown005(normalB);
+  };
+  auto markEdge = [&] {
+    IDColiResult *result = m_iDColiResult;
+    if (result->unknownd8 != nullptr) {
+      result->unknownd8[result->unknowne0 >> 5] |= 1u << (result->unknowne0 & 0x1f);
+    }
+  };
+  // Inlining this test by hand adds a register move before the first stock call at 0x71008e1910.
+  auto checkEdge = [&](bool &notify) {
+    mm::Vec3 delta = m_iDColiInput->unknown20 - arg.unknown00;
+    f32 lengthSq = delta.unknown005(delta);
+    if (!(lengthSq < m_iDColiInput->unknown94)) {
+      return false;
+    }
+    if (!unknown30) {
+      notify = true;
+      return true;
+    }
+    markEdge();
+    f32 length = 0.0f;
+    if (lengthSq >= 0.0001f) {
+      length = sqrtf(lengthSq);
+      f32 inverse = 1.0f / length;
+      arg.unknown10.x = delta.x * inverse;
+      arg.unknown10.y = delta.y * inverse;
+      arg.unknown10.z = delta.z * inverse;
+    }
+    (this->*unknown30)(arg, poli, length);
+    return true;
+  };
+
+  for (int i = 0; i < count; i++, normalIndex++) {
+    skipClosingEdge = true;
+    calNomParm(arg.unknown10, &normals[*normalIndex]);
+    const IDColiInput *input = m_iDColiInput;
+    f32 distance = (arg.unknown10.x * input->unknown20.x + arg.unknown10.y * input->unknown20.y + arg.unknown10.z * input->unknown20.z) -
+                   (arg.unknown10.x * center.x + arg.unknown10.y * center.y + arg.unknown10.z * center.z);
+    if (!(this->*unknown50)(distance)) {
+      continue;
+    }
+    mm::Vec3 offset = arg.unknown10 * distance;
+    input = m_iDColiInput;
+    arg.unknown00.x = input->unknown20.x - offset.x;
+    arg.unknown00.y = input->unknown20.y - offset.y;
+    arg.unknown00.z = input->unknown20.z - offset.z;
+    mm::Vec3 a = center - arg.unknown00;
+    const mm::Vec3 &second = vertices[vertexIndices[1 + i]];
+    mm::Vec3 b = second - arg.unknown00;
+    const mm::Vec3 &third = vertices[vertexIndices[2 + i]];
+    mm::Vec3 c = third - arg.unknown00;
+    if (inside(a, b, c)) {
+      if (!unknown30) {
+        return m_iDColiResult->unknown001();
+      }
+      (this->*unknown30)(arg, poli, fabsf(distance));
+      isHit = true;
+    } else {
+      bool notify = false;
+      IDColiUtilMath::getNearLineToPoint(arg.unknown00, second, third, m_iDColiInput->unknown20);
+      skipClosingEdge = checkEdge(notify);
+      if (notify) {
+        return m_iDColiResult->unknown001();
+      }
+      if (skipClosingEdge) {
+        IDColiUtilMath::getNearLineToPoint(arg.unknown00, vertices[vertexIndices[0]], vertices[vertexIndices[1 + i]], m_iDColiInput->unknown20);
+        checkEdge(notify);
+        if (notify) {
+          return m_iDColiResult->unknown001();
+        }
+        isHit = true;
+      }
+    }
+  }
+  if (!skipClosingEdge && vertexIndices[count + 1] != vertexIndices[1]) {
+    IDColiUtilMath::getNearLineToPoint(arg.unknown00, vertices[vertexIndices[0]], vertices[vertexIndices[count + 1]], m_iDColiInput->unknown20);
+    mm::Vec3 delta = m_iDColiInput->unknown20 - arg.unknown00;
+    f32 lengthSq = delta.unknown005(delta);
+    if (lengthSq < m_iDColiInput->unknown94) {
+      if (!unknown30) {
+        return m_iDColiResult->unknown001();
+      }
+      markEdge();
+      f32 length = sqrtf(lengthSq);
+      if (length >= 0.0001f) {
+        f32 inverse = 1.0f / length;
+        arg.unknown10.x = delta.x * inverse;
+        arg.unknown10.y = delta.y * inverse;
+        arg.unknown10.z = delta.z * inverse;
+      } else {
+        arg.unknown10.x = 0.0f;
+        arg.unknown10.y = 1.0f;
+        arg.unknown10.z = 0.0f;
+      }
+      (this->*unknown30)(arg, poli, length);
+      isHit = true;
+    }
+  }
+  return isHit;
+}
+
 bool IDColiGrandMesh::meshAaBb(u32 index) {
   const IDCmfPoliData *poli = &m_wrkIDCmfWork->m_iDCmfPoliData[index];
   // The table pointer is read before the material index (0x71008e2544 before 0x71008e2548); without the local the index comes first.
   const unknown097 *materials = m_wrkIDCmfWork->unknown40;
-  if (materials[poli->unknown0a].unknown04 & m_iDColiResult->unknowne8) {
+  if (materials[poli->unknown0a].unknown00.m_materialBit & m_iDColiResult->unknowne8) {
     return false;
   }
   const mm::Vec3 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
