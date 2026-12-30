@@ -2480,6 +2480,29 @@ bool GfGameUtil::execTurnCmd(const ExecTurnCmdInfo &info) {
   return true;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// GfGameUtil::disposeTurnEnd (0x710034cb8c): direct calls, command locals (pointer or reference) and accessors give 179 instructions instead of 178.
+// Without the enemy overload clang keeps the command address across calls; without either other overload it merges that command's last two CreateInfo stores.
+static inline void disposeTurnCmd(GfComBehaviorEvent *event) { event->unknowna0.dispose(); }
+static inline void disposeTurnCmd(GfComBehaviorEnemy *enemy) { enemy->unknown53f0.dispose(); }
+static inline void disposeTurnCmd(GfComBehaviorNpc *npc) { npc->unknown2e0.dispose(); }
+
+void GfGameUtil::disposeTurnEnd(GF_OBJ_HANDLE *handle) {
+  GfObjAcc objAcc(handle);
+  GfObj *obj = objAcc.getObj();
+  if (obj == nullptr) {
+    return;
+  }
+
+  if (GfComBehaviorEvent *event = obj->getComponent<GfComBehaviorEvent>()) {
+    disposeTurnCmd(event);
+  } else if (GfComBehaviorEnemy *enemy = obj->getComponent<GfComBehaviorEnemy>()) {
+    disposeTurnCmd(enemy);
+  } else if (GfComBehaviorNpc *npc = obj->getComponent<GfComBehaviorNpc>()) {
+    disposeTurnCmd(npc);
+  }
+}
+
 bool GfGameUtil::isTurnEnd(GF_OBJ_HANDLE *handle) {
   GfObjAcc objAcc(handle);
   GfObj *obj = objAcc.getObj();
