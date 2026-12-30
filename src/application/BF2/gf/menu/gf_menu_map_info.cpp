@@ -539,6 +539,50 @@ bool GfMenuMapInfo::getCurMapAreaInfo(MapAreaInfo &area) {
   return false;
 }
 
+bool GfMenuMapInfo::getMapSegImageName(u32 x, u32 y, mm::mtl::FixStr<64> &name) {
+  GfMenuMapInfo *info = get();
+  const u32 indices[] = {y, x};
+  for (u32 index : indices) {
+    if (index >= 3) {
+      return false;
+    }
+  }
+  if (!isValid()) {
+    return false;
+  }
+
+  int area = info->unknown64;
+  if (info->unknown38[area].unknown0a) {
+    area = info->unknown38[area].unknown10;
+  }
+  const auto *bytes = static_cast<const u8 *>(info->unknown38[area].unknown00->getAssetData());
+  const auto *data = reinterpret_cast<const unknown002 *>(bytes);
+  if (data == nullptr) {
+    return false;
+  }
+
+  const u8 *tiles = bytes + sizeof(*data);
+  const int row = info->unknown70 + static_cast<int>(y);
+  const int column = info->unknown6c + static_cast<int>(x);
+  const int width = data->unknown08;
+  if (column >= 0) {
+    const int height = data->unknown0c;
+    if (row >= 0 && column < width && row < height) {
+      const int tileColumn = width - column - 1;
+      const int tileRow = height - row - 1;
+      if (tiles[tileColumn + tileRow * static_cast<u32>(width)] != 0) {
+        MapAreaInfo mapArea;
+        getMapArea(info->unknown60, area, mapArea);
+        name.format("%s_map_%02d%02d", mapArea.unknown00, tileColumn, tileRow);
+        return true;
+      }
+    }
+  }
+
+  name = "mnu093_dummy";
+  return true;
+}
+
 } // namespace gf
 
 template mm::mtl::PtrSingleton<gf::GfMenuMapInfo>::~PtrSingleton();

@@ -85,6 +85,7 @@ public:
   };
 
   // Layout evidence: postUpdate (0x71003c73f0) reads the asset data of a segment resource (the _map.seg file of an area) at 0x00 to 0x12.
+  // getMapSegImageName (0x71003c89d8) indexes the tile flags after the 0x20-byte header.
   struct unknown002 {
     u32 unknown00; // Inferred role: tile width; original member name unknown.
     u32 unknown04; // Inferred role: tile height; original member name unknown.
@@ -92,6 +93,7 @@ public:
     u32 unknown0c; // Inferred role: tile rows; original member name unknown.
     u16 unknown10; // Inferred role: horizontal margin; original member name unknown.
     u16 unknown12; // Inferred role: vertical margin; original member name unknown.
+    u8 _14[0x20 - 0x14];
   };
 
   bool unknown08;                                  // Inferred role: initialized; original member name unknown.
@@ -121,6 +123,7 @@ static_assert(offsetof(GfMenuMapInfo::SegInfo, unknown10) == 0x10, "");
 static_assert(sizeof(GfMenuMapInfo::SegInfo) == 0x18, "");
 static_assert(offsetof(GfMenuMapInfo::MiniIcon, unknown10) == 0x10, "");
 static_assert(sizeof(GfMenuMapInfo::MiniIcon) == 0x20, "");
+static_assert(sizeof(GfMenuMapInfo::unknown002) == 0x20, "");
 static_assert(offsetof(GfMenuMapInfo, unknown10) == 0x10, "");
 static_assert(offsetof(GfMenuMapInfo, unknown38) == 0x38, "");
 static_assert(offsetof(GfMenuMapInfo, unknown60) == 0x60, "");
