@@ -20,6 +20,7 @@ struct Mat33;
 
 namespace ptlib {
 
+struct CamParam;
 struct DrDrawWorkInfoEF;
 struct FxHeader;
 
@@ -288,6 +289,8 @@ public:
   static void calc_scale(mm::Vec3 *result, math::Vec3r *range, f32 scale, u32 &seed);
   static void calc_scale_col(mm::Vec3 *result, math::Vec3r *range, f32 scale, u32 &seed);
   static void calc_start2goal01(EmitterObj *emitter, mm::Vec3 *start, mm::Vec3 *goal);
+  static void calc_par2(mm::Vec3 &result, const ParticleObj *particle, EmitterArg *arg, CamParam *camParam);
+  static void calc_follow_pos(mm::Vec3 &result, const EmitterObj *, const ParticleObj *particle, int type, CamParam *camParam);
   f32 getEmitterScale();
   EmitterObj *emitter_free();
   void emitter_dead(u8 value);

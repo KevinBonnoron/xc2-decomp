@@ -92,4 +92,26 @@ f32 TurbulenceN::getTotalTime() { return s_fTotalTime; }
 
 void TurbulenceN::updateTime(f32 deltaTime) { s_fTotalTime += deltaTime; }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: TurbulenceN::turb3d (0x7100937378), which does not match with the loop written in place.
+static inline mm::Vec3 sumOctaves(const mm::Vec3 &position, int octaves) {
+  mm::Vec3 sum = mm::Vec3::zero;
+  f32 weight = 0.5f;
+  f32 scale = 1.0f;
+  for (int i = 0; i < octaves; i++) {
+    f32 scaledX = position.x * scale;
+    f32 scaledY = position.y * scale;
+    f32 scaledZ = position.z * scale;
+    f32 noiseX = TurbulenceN::s_noise.noise(scaledX, scaledY, scaledZ);
+    f32 noiseY = TurbulenceN::s_noise.noise(scaledX + 32.0f, scaledY + 78.0f, scaledZ + 7.0f);
+    f32 noiseZ = TurbulenceN::s_noise.noise(scaledX + 123.0f, scaledY + 11.0f, scaledZ + 96.0f);
+    sum += mm::Vec3(noiseX, noiseY, noiseZ) * weight;
+    weight *= 0.5f;
+    scale *= 2.0f;
+  }
+  return sum;
+}
+
+void TurbulenceN::turb3d(mm::Vec3 &result, const mm::Vec3 &position, f32 frequency, f32 amplitude, int octaves) { result = sumOctaves(position * frequency, octaves) * amplitude; }
+
 } // namespace ptlib
