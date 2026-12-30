@@ -429,81 +429,42 @@ void DrEnvColiParameter::updateCloudParams(f32 ratio, bool, const EnvColiPostDat
     }
   }
   f32 fade = m_drEnvColiMan->unknown88;
+  auto blendFour = [fade](f32 *out, const f32 *values) {
+    for (int i = 0; i < 4; i++) {
+      out[i] += fade * (values[i] - out[i]);
+    }
+  };
+  auto blendPlaneColors = [fade](cloud::CloudCalcParams::unknown002 &plane, const f32 *values) {
+    for (int i = 0; i < 2; i++) {
+      plane.m_planeCol[i].r += fade * (values[3 * i] - plane.m_planeCol[i].r);
+      plane.m_planeCol[i].g += fade * (values[3 * i + 1] - plane.m_planeCol[i].g);
+      plane.m_planeCol[i].b += fade * (values[3 * i + 2] - plane.m_planeCol[i].b);
+    }
+    plane.unknown18 += fade * (values[7] - plane.unknown18);
+    plane.unknown1c += fade * (values[8] - plane.unknown1c);
+    plane.unknown24 += fade * (values[6] - plane.unknown24);
+  };
+  auto blendGroups = [blendFour](cloud::CloudCalcParams::unknown002 &plane, const f32 *values) {
+    for (int i = 0; i < 20; i += 4) {
+      blendFour(plane.unknown28 + i, values + 9 + i);
+    }
+  };
   if ((from->unknown08 & EnvColiPostData::FLAG_UNKNOWN_1) != 0) {
     cloud::CloudCalcParams *params = cloudMan->unknown50->unknown38;
-    params->unknown1b8[0].r += fade * (paramPlane->unknown00[0] - params->unknown1b8[0].r);
-    params->unknown1b8[0].g += fade * (paramPlane->unknown00[1] - params->unknown1b8[0].g);
-    params->unknown1b8[0].b += fade * (paramPlane->unknown00[2] - params->unknown1b8[0].b);
-    params->unknown1b8[1].r += fade * (paramPlane->unknown00[3] - params->unknown1b8[1].r);
-    params->unknown1b8[1].g += fade * (paramPlane->unknown00[4] - params->unknown1b8[1].g);
-    params->unknown1b8[1].b += fade * (paramPlane->unknown00[5] - params->unknown1b8[1].b);
-    params->unknown1d0 += fade * (paramPlane->unknown00[7] - params->unknown1d0);
-    params->unknown1d4 += fade * (paramPlane->unknown00[8] - params->unknown1d4);
-    params->unknown1dc += fade * (paramPlane->unknown00[6] - params->unknown1dc);
-    params->unknown1e0[0] += fade * (paramPlane->unknown00[9] - params->unknown1e0[0]);
-    params->unknown1e0[1] += fade * (paramPlane->unknown00[10] - params->unknown1e0[1]);
-    params->unknown1e0[2] += fade * (paramPlane->unknown00[11] - params->unknown1e0[2]);
-    params->unknown1e0[3] += fade * (paramPlane->unknown00[12] - params->unknown1e0[3]);
-    params->unknown1e0[4] += fade * (paramPlane->unknown00[13] - params->unknown1e0[4]);
-    params->unknown1e0[5] += fade * (paramPlane->unknown00[14] - params->unknown1e0[5]);
-    params->unknown1e0[6] += fade * (paramPlane->unknown00[15] - params->unknown1e0[6]);
-    params->unknown1e0[7] += fade * (paramPlane->unknown00[16] - params->unknown1e0[7]);
-    params->unknown1e0[8] += fade * (paramPlane->unknown00[17] - params->unknown1e0[8]);
-    params->unknown1e0[9] += fade * (paramPlane->unknown00[18] - params->unknown1e0[9]);
-    params->unknown1e0[10] += fade * (paramPlane->unknown00[19] - params->unknown1e0[10]);
-    params->unknown1e0[11] += fade * (paramPlane->unknown00[20] - params->unknown1e0[11]);
-    params->unknown1e0[12] += fade * (paramPlane->unknown00[21] - params->unknown1e0[12]);
-    params->unknown1e0[13] += fade * (paramPlane->unknown00[22] - params->unknown1e0[13]);
-    params->unknown1e0[14] += fade * (paramPlane->unknown00[23] - params->unknown1e0[14]);
-    params->unknown1e0[15] += fade * (paramPlane->unknown00[24] - params->unknown1e0[15]);
-    params->unknown1e0[16] += fade * (paramPlane->unknown00[25] - params->unknown1e0[16]);
-    params->unknown1e0[17] += fade * (paramPlane->unknown00[26] - params->unknown1e0[17]);
-    params->unknown1e0[18] += fade * (paramPlane->unknown00[27] - params->unknown1e0[18]);
-    params->unknown1e0[19] += fade * (paramPlane->unknown00[28] - params->unknown1e0[19]);
+    blendPlaneColors(params->unknown1b8, paramPlane->unknown00);
+    blendGroups(params->unknown1b8, paramPlane->unknown00);
     if (header->unknown38 == 0x1001) {
-      params->unknown1d8 = paramPlane->unknown00[0x1e];
-      params->unknown230[0] = paramPlane->unknown00[0x1f];
-      params->unknown230[1] = paramPlane->unknown00[0x20];
-      params->unknown230[2] = paramPlane->unknown00[0x21];
-      params->unknown230[3] = paramPlane->unknown00[0x22];
-      params->unknown230[4] = paramPlane->unknown00[0x23];
-      params->unknown230[5] = paramPlane->unknown00[0x24];
-      params->unknown230[6] = paramPlane->unknown00[0x25];
-      params->unknown230[7] = paramPlane->unknown00[0x26];
+      params->unknown1b8.unknown20 = paramPlane->unknown00[0x1e];
+      for (int i = 0; i < 8; i++) {
+        params->unknown1b8.unknown78[i] = paramPlane->unknown00[0x1f + i];
+      }
     }
   }
   if ((from->unknown08 & EnvColiPostData::FLAG_UNKNOWN_5) != 0) {
     cloud::CloudCalcParams *params = cloudMan->unknown50->unknown38;
-    params->unknown254[0] += fade * (paramLight->unknown00[0] - params->unknown254[0]);
-    params->unknown254[1] += fade * (paramLight->unknown00[1] - params->unknown254[1]);
-    params->unknown254[2] += fade * (paramLight->unknown00[2] - params->unknown254[2]);
-    params->unknown254[3] += fade * (paramLight->unknown00[3] - params->unknown254[3]);
-    params->unknown254[4] += fade * (paramLight->unknown00[4] - params->unknown254[4]);
-    params->unknown254[5] += fade * (paramLight->unknown00[5] - params->unknown254[5]);
-    params->unknown26c += fade * (paramLight->unknown00[7] - params->unknown26c);
-    params->unknown270 += fade * (paramLight->unknown00[8] - params->unknown270);
-    params->unknown278 += fade * (paramLight->unknown00[6] - params->unknown278);
-    params->unknown27c[0] += fade * (paramLight->unknown00[9] - params->unknown27c[0]);
-    params->unknown27c[1] += fade * (paramLight->unknown00[10] - params->unknown27c[1]);
-    params->unknown27c[2] += fade * (paramLight->unknown00[11] - params->unknown27c[2]);
-    params->unknown27c[3] += fade * (paramLight->unknown00[12] - params->unknown27c[3]);
-    params->unknown27c[4] += fade * (paramLight->unknown00[13] - params->unknown27c[4]);
-    params->unknown27c[5] += fade * (paramLight->unknown00[14] - params->unknown27c[5]);
-    params->unknown27c[6] += fade * (paramLight->unknown00[15] - params->unknown27c[6]);
-    params->unknown27c[7] += fade * (paramLight->unknown00[16] - params->unknown27c[7]);
-    params->unknown27c[8] += fade * (paramLight->unknown00[17] - params->unknown27c[8]);
-    params->unknown27c[9] += fade * (paramLight->unknown00[18] - params->unknown27c[9]);
-    params->unknown27c[10] += fade * (paramLight->unknown00[19] - params->unknown27c[10]);
-    params->unknown27c[11] += fade * (paramLight->unknown00[20] - params->unknown27c[11]);
-    params->unknown27c[12] += fade * (paramLight->unknown00[21] - params->unknown27c[12]);
-    params->unknown27c[13] += fade * (paramLight->unknown00[22] - params->unknown27c[13]);
-    params->unknown27c[14] += fade * (paramLight->unknown00[23] - params->unknown27c[14]);
-    params->unknown27c[15] += fade * (paramLight->unknown00[24] - params->unknown27c[15]);
-    params->unknown27c[16] += fade * (paramLight->unknown00[25] - params->unknown27c[16]);
-    params->unknown27c[17] += fade * (paramLight->unknown00[26] - params->unknown27c[17]);
-    params->unknown27c[18] += fade * (paramLight->unknown00[27] - params->unknown27c[18]);
-    params->unknown27c[19] += fade * (paramLight->unknown00[28] - params->unknown27c[19]);
-    params->unknown274 = paramLight->unknown00[0x1e];
+    blendPlaneColors(params->unknown254, paramLight->unknown00);
+    blendGroups(params->unknown254, paramLight->unknown00);
+    params->unknown254.unknown20 = paramLight->unknown00[0x1e];
     params->unknown2f0[0] += fade * (paramLight->unknown00[0x1f] - params->unknown2f0[0]);
     params->unknown2f0[1] += fade * (paramLight->unknown00[0x20] - params->unknown2f0[1]);
     params->unknown2f0[2] += fade * (paramLight->unknown00[0x21] - params->unknown2f0[2]);

@@ -3,6 +3,7 @@
 
 #include "grlib/cglib_dec_shader.h"
 #include "grlib/cglib_sampler.h"
+#include "grlib/cglib_shader.h"
 #include "grlib/cglib_shd_list.h"
 #include "grlib/cglib_vtx_fetch.h"
 #include "types.h"
@@ -14,18 +15,23 @@ class CGLibTextureBuffer;
 namespace cloud {
 
 enum CloudShaderType {
+  CLOUD_SHADER_TYPE_UNKNOWN_0 = 0,   // Inferred role: plane shader; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_6 = 6,   // Inferred role: sky shader; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_7 = 7,   // Inferred role: shader type 7; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_8 = 8,   // Inferred role: shader type 8; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_9 = 9,   // Inferred role: shader type 9; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_10 = 10, // Inferred role: shader type 10; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_11 = 11, // Inferred role: shader type 11; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_13 = 13, // Inferred role: shader type 13; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_14 = 14, // Inferred role: shader type 14; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_15 = 15, // Inferred role: shader type 15; original enumerator name unknown.
 };
 enum CloudSamplerType {
   CLOUD_SAMPLER_TYPE_UNKNOWN_0 = 0, // Inferred role: sampler type 0; original enumerator name unknown.
   CLOUD_SAMPLER_TYPE_UNKNOWN_1 = 1, // Inferred role: sampler type 1; original enumerator name unknown.
   CLOUD_SAMPLER_TYPE_UNKNOWN_2 = 2, // Inferred role: sampler type 2; original enumerator name unknown.
+  CLOUD_SAMPLER_TYPE_UNKNOWN_3 = 3, // Inferred role: sampler type 3; original enumerator name unknown.
+  CLOUD_SAMPLER_TYPE_UNKNOWN_5 = 5, // Inferred role: shadow texture sampler; original enumerator name unknown.
 };
 
 class CloudShaderMan {
@@ -40,6 +46,21 @@ public:
   void releaseShader();
   void setTexture(u32 index, const grlib::CGLibTextureBuffer &texture, CloudSamplerType sampler);
   grlib::CGLibDecShader *setShader(CloudShaderType type, u32 a, u32 b, u32 c);
+
+  // Inferred role: uniform offsets shared by the sky and plane shaders; original name unknown.
+  static void unknown002(grlib::CGLibDecShader *shader, u32 &col, u32 &mdl, u32 &fog, u32 &count) {
+    col = shader->unknown005()->getUniformBlockOfs("U_COL");
+    mdl = shader->unknown005()->getUniformBlockOfs("U_MDL");
+    fog = shader->unknown005()->getUniformBlockOfs("U_FOG");
+    count = shader->unknown005()->getUniformBlockOfs("U_COUNT");
+  }
+
+  // Inferred role: uniform offsets shared by the depth and model shaders; original name unknown.
+  static void unknown003(grlib::CGLibDecShader *shader, u32 &mdl, u32 &col, u32 &count) {
+    mdl = shader->unknown005()->getUniformBlockOfs("U_MDL");
+    col = shader->unknown005()->getUniformBlockOfs("U_COL");
+    count = shader->unknown005()->getUniformBlockOfs("U_COUNT");
+  }
 
   // The select functions bind one decoded shader to a vertex fetch or, for selectParticles, to the
   // compute shader, and set the shader declarations whose indices come from the caller.

@@ -79,8 +79,8 @@ public:
   CloudMdlDataObj **unknown10;      // Inferred role: owning list head slot; original member name unknown.
   grlib::CGLibVtlMemPool unknown18; // Inferred role: mem pool; original member name unknown.
   const char *unknown48;            // Inferred role: name buffer; original member name unknown.
-  unknown001 *unknown50;            // Inferred role: part table; original member name unknown.
-  unknown002 *unknown58;            // Inferred role: vertex index table; original member name unknown.
+  const unknown001 *unknown50;      // Inferred role: part table; original member name unknown.
+  const unknown002 *unknown58;      // Inferred role: vertex index table; original member name unknown.
   void *unknown60;                  // Inferred role: original member name unknown.
   unknown003 *unknown68;            // Inferred role: vertex lists; original member name unknown.
   CloudMdlParts **unknown70;        // Inferred role: parts; original member name unknown.

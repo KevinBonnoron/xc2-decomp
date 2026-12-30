@@ -142,6 +142,32 @@ void CloudObjReduction::update() {
   unknown38.updateData();
 }
 
+void CloudObjReduction::alphaFastRender() {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  bool plane = objMan->unknown59 && !(objMan->unknown68 && objMan->unknown69);
+  int draw = plane;
+  if (objMan->unknown5c) {
+    draw = draw || !objMan->unknown5e;
+  }
+  bool mdl = false;
+  if (objMan->unknown61) {
+    mdl = true;
+  } else if (!draw) {
+    return;
+  }
+  if (plane || mdl) {
+    unknown70.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), unknown001);
+  }
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  params->beginTile(CLD_TILE_TYPE_UNKNOWN_0);
+  counterRender(plane, mdl);
+  depthRender(false);
+  if (plane || mdl) {
+    stencilRender();
+  }
+  params->endTile(CLD_TILE_TYPE_UNKNOWN_0);
+}
+
 void CloudObjReduction::renderUpScale(grlib::CGLibRenderTarget &target) {
   f32 width = static_cast<f32>(target.unknownbc);
   f32 height = static_cast<f32>(target.unknownc0);

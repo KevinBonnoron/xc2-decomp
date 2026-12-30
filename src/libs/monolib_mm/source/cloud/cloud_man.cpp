@@ -160,10 +160,10 @@ u32 CloudMan::getPixelMem(u32 &size, u32 width, u32 height) { return CloudObjRed
 
 const mm::Col3 &CloudMan::getPlaneCol(u32 index) const {
   if (index == 0) {
-    return unknown50->unknown38->unknown1b8[0];
+    return unknown50->unknown38->unknown1b8.m_planeCol[0];
   }
 
-  return unknown50->unknown38->unknown1b8[1];
+  return unknown50->unknown38->unknown1b8.m_planeCol[1];
 }
 
 void CloudMan::openDebugWindow(ml::WinProc *window) {}
