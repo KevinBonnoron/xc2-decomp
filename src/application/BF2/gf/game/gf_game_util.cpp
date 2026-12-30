@@ -44,6 +44,7 @@
 #include "gf/event/gf_event.h"
 #include "gf/field/gf_field_exec_cmd_turn.h"
 #include "gf/field/gf_field_gimmick.h"
+#include "gf/field/gf_field_locator.h"
 #include "gf/field/gf_field_manager.h"
 #include "gf/field/gf_field_time.h"
 #include "gf/field/gf_field_weather.h"
@@ -60,6 +61,7 @@
 #include "gf/game/kizunaring/gf_kizunaring_manager.h"
 #include "gf/game/mercenaries/gf_game_mercenaries.h"
 #include "gf/game/quest/gf_quest_id.h"
+#include "gf/game/quest/gf_quest_info.h"
 #include "gf/game/quest/gf_quest_manager.h"
 #include "gf/game/quest/gf_quest_target.h"
 #include "gf/game/quest/gf_quest_util.h"
@@ -103,7 +105,9 @@
 #include "gmk/gmk_mob/gmk_mob.h"
 #include "gmk/gmk_mob/gmk_routed_mob.h"
 #include "gmk/gmk_npc/gmk_npc.h"
+#include "gmk/gmk_npc/gmk_npc_manager.h"
 #include "gmk/gmk_npc/gmk_routed_npc.h"
+#include "gmk/gmk_precious.h"
 #include "gmk/gmk_salvage.h"
 #include "gmk/gmk_set.h"
 #include "gmk/gmk_tbox.h"
@@ -793,6 +797,86 @@ void GfGameUtil::flushProperty(GF_OBJ_HANDLE *handle) {
     mm::mtl::FixedArray<unknown110, 3> &skills = property->getBlade()->unknown190;
     SDataBlade &sdata = GfDataBlade::getSDataBlade(paramAcc.isValid() ? paramAcc.getBdatId() : 0);
     skills = sdata.unknownae;
+  }
+}
+
+void GfGameUtil::collectOrderableLocators(mm::mtl::Vector<GfFieldLocator> &locators) {
+  const gmk::GmkManager *gmkManager = gmk::GmkManager::get();
+  if (gmkManager == nullptr) {
+    return;
+  }
+
+  auto count = [](const gmk::IGmkList *list) { return list ? list->getInstNum() : 0; };
+  auto getValid = [](gmk::IGmkList *list, u32 index) {
+    const gmk::AGmkBase *instance = list->getInst(index);
+    return instance && instance->isValid() ? instance : nullptr;
+  };
+
+  // At 0x71003494a4 sharing the four quest checks gives 401 instructions instead of 428. Only the event pass reloads the end of the set list.
+  for (gmk::GmkSet *set : gmkManager->unknownf358) {
+    gmk::IGmkList *list = set->getGmkList(gmk::GMK_TYPE_PRECIOUS);
+    u32 num = count(list);
+    for (u32 index = 0; index < num; index++) {
+      const gmk::AGmkBase *gmkInst = getValid(list, index);
+      if (gmkInst == nullptr) {
+        continue;
+      }
+      const gmk::GmkPrecious *precious = static_cast<const gmk::GmkPrecious *>(gmkInst);
+      u32 questId = precious->getBdatInfo()->unknown04;
+      if (questId == 0) {
+        continue;
+      }
+      QuestID quest = toQuestID(questId);
+      if (GfQuestInfo::isParent(quest) && !GfQuestInfo::isScenarioQuest(quest) && GfQuestInfo::canQuestOrder(quest) && !GfQuestInfo::isQuestFin(quest)) {
+        locators.push_back(GfFieldLocator(nullptr));
+        locators.back().createLocatorPreciousPreorder(*precious);
+      }
+    }
+  }
+
+  gmkManager = gmk::GmkManager::get();
+  for (const gmk::GmkSet *set : gmkManager->unknownf358) {
+    const mm::mtl::Vector<gmk::GmkNpcIdInfo> &npcs = set->m_gmkNpcManager.unknown08;
+    u32 num = npcs.size();
+    for (u32 index = 0; index < num; index++) {
+      const gmk::GmkNpcIdInfo &info = npcs[index];
+      const QuestID &quest = info.m_bdatInfo.m_questID;
+      if (quest.empty()) {
+        continue;
+      }
+      if (GfQuestInfo::isParent(quest) && !GfQuestInfo::isScenarioQuest(quest) && GfQuestInfo::canQuestOrder(quest) && !GfQuestInfo::isQuestFin(quest)) {
+        u16 npcId = info.m_createInfo.unknown00;
+        QuestID progress = GfQuestInfo::getProgressQuest(quest);
+        u32 mapId = GfGameManager::getMapID();
+        int iconType = GfQuestTarget::getIconTypeTalk(npcId, progress, mapId, true);
+        if (iconType == 0) {
+          locators.push_back(GfFieldLocator(nullptr));
+          locators.back().createLocatorTalkPreorder(info.m_createInfo.unknown00);
+        }
+      }
+    }
+  }
+
+  const mm::mtl::Vector<gmk::GmkSet *> &sets = gmk::GmkManager::get()->unknownf358;
+  for (gmk::GmkSet *const *it = sets.begin(); it != sets.end(); ++it) {
+    gmk::GmkSet *set = *it;
+    gmk::IGmkList *list = set->getGmkList(gmk::GMK_TYPE_EVENT);
+    u32 num = count(list);
+    for (u32 index = 0; index < num; index++) {
+      const gmk::AGmkBase *gmkInst = getValid(list, index);
+      if (gmkInst == nullptr) {
+        continue;
+      }
+      const gmk::GmkEvent *event = static_cast<const gmk::GmkEvent *>(gmkInst);
+      if (!event->unknown001()->isCondMatched()) {
+        continue;
+      }
+      u16 iconId = event->unknown001()->unknown04;
+      if (GfFieldLocator::isIconIdPreorder(iconId)) {
+        locators.push_back(GfFieldLocator(nullptr));
+        locators.back().createLocatorEventPreorder(*event);
+      }
+    }
   }
 }
 
