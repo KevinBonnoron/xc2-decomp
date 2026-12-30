@@ -83,28 +83,6 @@ void EmitterArg::get_kf(math::KeyFrameIP *ip, u16 offset, int num, f32 frame, s1
   ip->unknown10 = (t - *key) / (*next - *key);
 }
 
-// The row vector rotation Rz * Rx * Ry of the angles (radians). User: EmitterObj::calc_par2 (0x710091d438). Forms tried without the helper: written
-// in place in calc_par2 (151 instructions against 167), and Mat44::unknown015, which has the same elements (170).
-//
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-inline void setEulerRotation(mm::Mat33 &matrix, f32 x, f32 y, f32 z) {
-  f32 sinX = sinf(x);
-  f32 cosX = cosf(x);
-  f32 sinY = sinf(y);
-  f32 cosY = cosf(y);
-  f32 sinZ = sinf(z);
-  f32 cosZ = cosf(z);
-  matrix.rows[0][0] = sinX * sinY * sinZ + cosY * cosZ;
-  matrix.rows[1][0] = sinX * sinY * cosZ - cosY * sinZ;
-  matrix.rows[2][0] = cosX * sinY;
-  matrix.rows[0][1] = cosX * sinZ;
-  matrix.rows[1][1] = cosX * cosZ;
-  matrix.rows[2][1] = -sinX;
-  matrix.rows[0][2] = sinX * cosY * sinZ - sinY * cosZ;
-  matrix.rows[1][2] = sinY * sinZ + sinX * cosY * cosZ;
-  matrix.rows[2][2] = cosX * cosY;
-}
-
 void EmitterObj::calc_par2(mm::Vec3 &result, const ParticleObj *particle, EmitterArg *arg, CamParam *camParam) {
   mm::Vec3 point = particle->unknowna0;
   if (arg->unknowne0 != 0) {
@@ -134,7 +112,11 @@ void EmitterObj::calc_par2(mm::Vec3 &result, const ParticleObj *particle, Emitte
     mm::Mat34 view = camParam->unknownc0;
     matrix = mm::Mat33{{{view.rows[0][0], view.rows[1][0], view.rows[2][0]}, {view.rows[0][1], view.rows[1][1], view.rows[2][1]}, {view.rows[0][2], view.rows[1][2], view.rows[2][2]}}};
   } else {
-    setEulerRotation(matrix, particle->unknown94.x, particle->unknown94.y, particle->unknown94.z);
+    mm::Mat44 rotation;
+    rotation.unknown015(mm::Vec3(particle->unknown94.x, particle->unknown94.y, particle->unknown94.z));
+    matrix = mm::Mat33{{{rotation.rows[0][0], rotation.rows[0][1], rotation.rows[0][2]},
+                        {rotation.rows[1][0], rotation.rows[1][1], rotation.rows[1][2]},
+                        {rotation.rows[2][0], rotation.rows[2][1], rotation.rows[2][2]}}};
   }
   mm::Vec3 offset;
   matrix.unknown002(offset, point);
