@@ -428,6 +428,51 @@ void EffectManager::CreateBullet(int artsSlot, const ARTS_DATA &arts, int hit, u
   }
 }
 
+void EffectManager::RegisterCreateEffect(mm::mtl::FixedVector<fw::EffectPack *, 8> &packs, const char *name, const mm::Vec3 &position, const mm::Vec3 &scale, f32 interval, int count, int num,
+                                         gf::GF_OBJ_HANDLE *target, int artsSlot, int hit, bool isArts, u32 attackId) {
+  if (name == nullptr || name[0] == '\0') {
+    return;
+  }
+  if (unknown10f80.size() >= REGISTER_DATA_COUNT) {
+    return;
+  }
+
+  int index = -1;
+  for (int i = 0; i < REGISTER_DATA_COUNT; i++) {
+    bool isUsed = unknownf900[i].unknownb2;
+    if (!isUsed) {
+      index = i;
+      break;
+    }
+  }
+  if (index < 0) {
+    return;
+  }
+
+  REGISTER_DATA &data = unknownf900[index];
+  if (interval < 1.0f) {
+    interval = 1.0f;
+  }
+  data.unknown80 = position;
+  data.unknown90 = scale;
+  data.unknown00 = packs;
+  data.unknown50 = target;
+  data.unknown58 = name;
+  data.unknowna0 = interval;
+  data.unknowna4 = 0.0f;
+  data.unknowna8 = attackId;
+  data.unknownac = artsSlot;
+  data.unknownad = hit;
+  data.unknownae = count;
+  data.unknownaf = 0;
+  data.unknownb0 = num;
+  data.unknownb1 = isArts;
+  data.unknownb2 = true;
+
+  REGISTER_PROC_DATA procData = {static_cast<u8>(index)};
+  unknown10f80.push_back(procData);
+}
+
 // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
 // Inferred role: "Point" column of a circle; user EffectManager::CreateCircleEffect (0x710007bac8). Without it: a cast at the test and a u8 local before or inside the block (3 forms, 214 of 216
 // aligned).
