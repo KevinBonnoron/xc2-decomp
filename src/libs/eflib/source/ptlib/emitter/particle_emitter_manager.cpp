@@ -49,6 +49,7 @@ namespace {
 EmitterManager *s_instance;
 
 // Inferred role: value of ParticleObj::unknownc8 for each EmitterArg::unknownc4; original name unknown.
+// The size is inferred: the last value that is not zero has index 13 (table at 0x7100f84c18), four zero words follow it, and unrelated integers start at 0x7100f84c60.
 const f32 unknown018[16] = {0.0f, -1.0f, -2.0f, 0.0f, 3.0f, 2.0f, 1.0f, 4.0f, 2.0f, -3.0f, 0.0f, 0.0f, -3.0f, 2.0f, 0.0f, 0.0f};
 
 // Inferred role: draws three values, each between base - range and base + range; original name unknown.
@@ -797,7 +798,8 @@ void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(Emitter
   }
   }
   // The game reads the field state as one word here.
-  const u32 field = em->unknown270;
+  u32 field;
+  memcpy(&field, em->unknown270, sizeof(field));
   if ((field & 0xff) == 0) {
     if (((field >> 16) & 0xff) != 0) {
       if (em->m_param.unknown60 != nullptr) {
@@ -811,7 +813,7 @@ void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(Emitter
         start.y += 1.0f;
         EmitterObj::check_ground_col(em, start, 0);
       }
-      em->unknown272 = 0;
+      em->unknown270[2] = 0;
     }
   } else {
     mm::Vec3 start = em->unknownc0->unknown10.unknown004();

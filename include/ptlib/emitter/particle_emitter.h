@@ -441,18 +441,10 @@ public:
   u16 _26c_3 : 1;
   u16 unknown26c_4 : 1; // Inferred role: dead; original member name unknown.
   u16 _26c_5 : 11;
-  u8 unknown26e; // Inferred role: draw kind selected by RenderManager::setEmitterDraw; original member name unknown.
-  u8 unknown26f; // Inferred role: draw mode selected by RenderManager::setEmitterDraw; original member name unknown.
-  union {
-    u32 unknown270; // Inferred role: field state, read as one word by the particle creation; original member name unknown.
-    struct {
-      u8 unknown270_u8; // Inferred role: field mode; original member name unknown.
-      u8 _271;
-      u8 unknown272; // Inferred role: index from 1 of the particle color in EmitterParam::unknown60, 0 for the ground color; original member name unknown.
-      u8 _273;
-    };
-  };
-  u8 unknown274; // Inferred role: prio idx; original member name unknown.
+  u8 unknown26e;    // Inferred role: draw kind selected by RenderManager::setEmitterDraw; original member name unknown.
+  u8 unknown26f;    // Inferred role: draw mode selected by RenderManager::setEmitterDraw; original member name unknown.
+  u8 unknown270[4]; // Inferred role: field state, mode at byte 0 and one-based color index at byte 2; original member name unknown.
+  u8 unknown274;    // Inferred role: prio idx; original member name unknown.
   u8 _275[0x278 - 0x275];
   u16 unknown278; // Inferred role: set to 1 when the fadeout kills the emitter's particles; original member name unknown.
   u16 unknown27a; // Inferred role: compute particle offset; original member name unknown.
@@ -501,7 +493,7 @@ static_assert(offsetof(EmitterObj, unknown268) == 0x268, "");
 static_assert(offsetof(EmitterObj, unknown26e) == 0x26e, "");
 static_assert(offsetof(EmitterObj, unknown26f) == 0x26f, "");
 static_assert(offsetof(EmitterObj, unknown270) == 0x270, "");
-static_assert(offsetof(EmitterObj, unknown272) == 0x272, "");
+static_assert(offsetof(EmitterObj, unknown270[2]) == 0x272, "");
 static_assert(offsetof(EmitterObj, unknown274) == 0x274, "");
 static_assert(offsetof(EmitterObj, unknown278) == 0x278, "");
 static_assert(offsetof(EmitterObj, unknown27a) == 0x27a, "");
