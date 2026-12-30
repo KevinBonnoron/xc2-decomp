@@ -101,6 +101,59 @@ const u8 unknown014[5] = {0, 1, 2, 3, 0};
 
 } // namespace
 
+LayerShdManager::LayerShdManager(LayerManager *manager)
+    : unknown08(nullptr), unknown10(nullptr), unknown18(0), m_layerManager(manager), m_layerVertexMan(nullptr), m_layerTextureMan(nullptr), unknown48(nullptr), unknown68(false), unknown350(nullptr),
+      unknown358(nullptr), _4e0() {
+  // The byte store at 0x710090f818 separates the 16-byte clear from the shader index. Initializing the index in the list merges them into an 18-byte clear.
+  _4e0[8] = 0xff;
+  unknown4f0 = 0;
+  unknown500 = unknown502 = unknown504 = unknown506 = unknown508 = unknown50a = 0;
+  unknown4fe = 0xff;
+  unknown4f2 = 1;
+  unknown4f4 = 1;
+  unknown4f6 = 1;
+  unknown4f8 = 1;
+  unknown4fa = 1;
+  unknown4fc = 1;
+
+  m_layerViewPort.unknown00 = m_layerViewPort.unknown04 = 0.0f;
+  unknown528 = false;
+  unknown529 = false;
+  unknown52a = false;
+  m_layerViewPort.unknown08 = 1.0f;
+  m_layerViewPort.unknown0c = 1.0f;
+  unknown550 = 1280.0f;
+  unknown360 = nullptr;
+  m_layerObjTopMaskObj = nullptr;
+  unknown58 = nullptr;
+  unknown55c = 1.0f;
+  unknown560 = 1.0f;
+  unknown558 = 1.0f;
+  unknown564 = 1.0f;
+  unknown554 = 720.0f;
+  unknown568 = 1.0f;
+  m_screenWidth = 1.0f;
+  m_screenHeight = 1.0f;
+  m_screenDivWidth = 1.0f;
+  m_screenDivHeight = 1.0f;
+  unknown56c = 1.0f;
+  unknown570 = 1.0f;
+  m_screenRatioHeight = 1.0f;
+  m_screenCalcPosWidth = 1.0f;
+  m_screenCalcPosHeight = 1.0f;
+  m_screenCalcSclWidth = 1.0f;
+  m_screenCalcSclHeight = 1.0f;
+  m_gamma = 2.2f;
+  unknown3e0 = mm::Mat44::identity;
+  unknown420 = mm::Mat44::identity;
+  unknown460 = mm::Mat44::identity;
+  unknown4a0 = mm::Mat44::identity;
+  unknown28 = nullptr;
+  unknown30 = nullptr;
+  m_layerVertexMan = new (m_layerManager->unknown28) LayerVertexMan(m_layerManager);
+  m_layerTextureMan = new (m_layerManager->unknown28) LayerTextureMan(m_layerManager);
+}
+
 grlib::CGLibDecShader *LayerShdManager::setupShader() { return (this->*s_CallSelect[unknown4f0])(); }
 
 grlib::CGLibDecShader *LayerShdManager::selectGamma() {
