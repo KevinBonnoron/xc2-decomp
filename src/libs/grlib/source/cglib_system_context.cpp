@@ -194,6 +194,45 @@ bool CGLibSystemContext::cleanup() {
   return true;
 }
 
+void CGLibSystemContext::begin() {
+  bool present = unknown1110.unknownfcb;
+  int previous = !CGLibManager::s_nDblNowIdx;
+  CGLibCmdBuffer &cmd = unknown88[previous];
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // At 0x71007a85a8, nested tests and a direct && skip the second presentation test; a bitwise & materializes both predicates.
+  auto submit = [&](bool enabled, bool used) {
+    if (enabled && used) {
+      nvnQueueSubmitCommands(&CGLibManager::get()->unknown3000, 1, &cmd.unknownc0);
+    }
+  };
+  submit(present, (cmd.unknowne0 | cmd.unknowne4) != 0);
+  unknown1110.renderWindow(&CGLibManager::get()->unknown3000);
+  {
+    ml::CS lock(getCriticalSection());
+    unknowneb8.update();
+  }
+  beginRegisterRenderTarget();
+  unknown2568 = unknown2558[CGLibManager::s_nDblNowIdx];
+  unknown2574 = unknown2570;
+  unknown1070.begin();
+  unknown08 = &unknown88[CGLibManager::s_nDblNowIdx];
+  unknown1070.unknown00 = &unknown268[CGLibManager::s_nDblNowIdx].unknown00;
+  unknown08->begin();
+  unknown448.call();
+  unknown268[CGLibManager::s_nDblNowIdx].begin();
+  // 0x71007a87d8 passes this + 0x24d8 to both reset and begin.
+  unknown24d8.reset();
+  unknown24d8.begin();
+  unknown538.bind();
+  unknown5a0.bind();
+  CGLibSystemContext::get()->setMainFrameBuffer();
+  if (unknown2588[CGLibManager::s_nDblNowIdx] != nullptr) {
+    mtl::MemManager::deallocate(unknown2588[CGLibManager::s_nDblNowIdx], 0, false);
+    unknown2588[CGLibManager::s_nDblNowIdx] = nullptr;
+  }
+  unknown60.unknown20 = CGLibManager::s_nDblNowIdx * 0x2000;
+}
+
 void CGLibSystemContext::end() {
   unknown24d8.end();
   unknown268[CGLibManager::s_nDblNowIdx].end();
