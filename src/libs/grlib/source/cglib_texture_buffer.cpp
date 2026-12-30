@@ -195,6 +195,27 @@ void CGLibTexture::create1DColorTextureBuff(CGLibColorBuffer &colorBuffer, CGLib
 }
 
 // 0x71007a18d8: the first reduction is tested separately; the unrolled comparisons end at 0x20000 with a count of 16 or 17.
+u32 CGLibTexture::getMipMapCnt(u32 width, u32 height) {
+  if (!((width >> 1) | (height >> 1))) {
+    return 0;
+  }
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // At 0x7100792478 a direct loop tests the dimensions before the limit; an int counter folds the final increment into the loop.
+  auto countLevels = [](u32 h, u32 w) {
+    size_t count = 0;
+    for (int i = 0; i < 16; i++) {
+      if ((h | w) < 4) {
+        break;
+      }
+      count++;
+      h >>= 1;
+      w >>= 1;
+    }
+    return count;
+  };
+  return countLevels(height, width) + 1;
+}
+
 u32 CGLibTexture::getMipMapCnt(u32 width, u32 height, u32 depth) {
   if (!((width >> 1) | (height >> 1) | (depth >> 1))) {
     return 0;
