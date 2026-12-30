@@ -19,8 +19,10 @@
 #include "gmk/gmk_cond.h"
 #include "gmk/gmk_form_pc.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "ml/rand.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/rtti.h"
@@ -398,6 +400,168 @@ void GmkSalvage::disposeRaffle(bool isFadeOut) {
     }
   }
   disposeEnemies(isFadeOut);
+}
+
+// Inferred role: draws collection and treasure tables for successive locators; original name unknown.
+static inline void unknown002(size_t num, f32 bonus, f32 base, f32 decayRate, f32 percentSum, const u32 (&percents)[3], const u16 (&tables)[3], u64 &bits, s32 *ids) {
+  f32 rate = 1.0f;
+  for (size_t i = 0; i < num; i++) {
+    if (bonus + base * rate < ml::mtRandf1()) {
+      break;
+    }
+    u32 roll = static_cast<int>(percentSum * ml::mtRandf1());
+    int index = -1;
+    for (int j = 0; j < 3; j++) {
+      roll -= percents[j];
+      if (static_cast<int>(roll) < 0) {
+        index = j;
+        break;
+      }
+    }
+    s32 id;
+    if (index >= 0) {
+      bits |= 1ul << i;
+      id = tables[index];
+    } else {
+      bits &= ~(1ul << i);
+      id = -1;
+    }
+    ids[i] = id;
+    rate *= decayRate;
+  }
+}
+
+// Ruling 8: sharing the three weight sums gives 636 instructions at 0x71006099d8 instead of 638. Sharing the weighted draw with unknown002 gives 652.
+// The first sum is converted with scvtf, the other two with ucvtf. Taking both column names by pointer instead of array reference gives 438 instructions.
+void GmkSalvage::createRaffle(const RaffleInfo &info) {
+  disposeRaffle(false);
+  u8 *configBdat = gf::GfDataBdat::getFP(gf::BDAT_FLD_SALVAGE_CONFIG);
+  u8 *tableBdat = gf::GfDataBdat::getFP(gf::BDAT_FLD_SALVAGE_TABLE);
+  f32 buttonPoint = info.unknown04;
+  u32 skillPoint = info.unknown08;
+  f32 buttonRate;
+  f32 skill;
+  mm::mtl::FixStr<64> name;
+  u16 tables[3];
+  u32 percents[3];
+  auto readTables = [&](const auto &table, const auto &percent) {
+    for (int j = 0; j < 3; j++) {
+      name.format("%s%d", table, j + 1);
+      tables[j] = Bdat::getValCheck(tableBdat, name.c_str(), info.unknown00, BDAT_TYPE_UNKNOWN_2);
+      name.format("%s%d", percent, j + 1);
+      percents[j] = static_cast<u16>(Bdat::getValCheck(tableBdat, name.c_str(), info.unknown00, BDAT_TYPE_UNKNOWN_2));
+    }
+  };
+  {
+    readTables("ColleTable", "ColleTablePercent");
+    buttonRate = buttonPoint * 0.01f;
+    skill = skillPoint;
+    f32 decay = static_cast<u32>(Bdat::getValCheck(configBdat, "Value", 5, BDAT_TYPE_UNKNOWN_3));
+    u32 skillRate = Bdat::getValCheck(configBdat, "Value", 8, BDAT_TYPE_UNKNOWN_3);
+    u32 buttonBonus = Bdat::getValCheck(configBdat, "Value", 12, BDAT_TYPE_UNKNOWN_3);
+    size_t num = unknown68.size();
+    f32 decayRate = decay * 0.01f;
+    f32 base = buttonRate * buttonBonus + 1.0f;
+    if (num) {
+      int percentSum = 0;
+      for (int j = 0; j < 3; j++) {
+        percentSum += percents[j];
+      }
+      f32 skillRatio = skillRate * 0.01f;
+      f32 bonus = skill * skillRatio;
+      unknown002(num, bonus, base, decayRate, percentSum, percents, tables, m_raffleResult.unknown00, m_raffleResult.unknown08);
+    }
+  }
+  {
+    readTables("TresureTable", "TresureTablePercent");
+    f32 decay = static_cast<u32>(Bdat::getValCheck(configBdat, "Value", 4, BDAT_TYPE_UNKNOWN_3));
+    u32 skillRate = Bdat::getValCheck(configBdat, "Value", 7, BDAT_TYPE_UNKNOWN_3);
+    u32 buttonBonus = Bdat::getValCheck(configBdat, "Value", 13, BDAT_TYPE_UNKNOWN_3);
+    u32 hit = static_cast<u16>(Bdat::getValCheck(tableBdat, "TresureBoxHit", info.unknown00, BDAT_TYPE_UNKNOWN_2));
+    f32 hitRate = hit * 0.0001f;
+    size_t num = unknown88.size();
+    f32 decayRate = decay * 0.01f;
+    f32 base = buttonRate * buttonBonus + hitRate;
+    if (num) {
+      u32 percentSum = 0;
+      for (int j = 0; j < 3; j++) {
+        percentSum += percents[j];
+      }
+      f32 bonus = skill * (skillRate * 0.01f);
+      unknown002(num, bonus, base, decayRate, percentSum, percents, tables, m_raffleResult.unknown18, m_raffleResult.unknown20);
+    }
+  }
+  {
+    readTables("EnemyPopTable", "EnemyPopTablePercent");
+    u32 decay = Bdat::getValCheck(configBdat, "Value", 6, BDAT_TYPE_UNKNOWN_3);
+    f32 skillRate = static_cast<u32>(Bdat::getValCheck(configBdat, "Value", 9, BDAT_TYPE_UNKNOWN_3));
+    f32 buttonBonus = static_cast<u32>(Bdat::getValCheck(configBdat, "Value", 14, BDAT_TYPE_UNKNOWN_3));
+    u32 lotteries = static_cast<u8>(Bdat::getValCheck(tableBdat, "EnemyLotteries", info.unknown00, BDAT_TYPE_UNKNOWN_1));
+    size_t num = mm::min<size_t>(unknownb0.size(), lotteries);
+    u32 hit = static_cast<u16>(Bdat::getValCheck(tableBdat, "EnemyPopHit", info.unknown00, BDAT_TYPE_UNKNOWN_2));
+    if (num) {
+      u32 percentSum = 0;
+      for (int j = 0; j < 3; j++) {
+        percentSum += percents[j];
+      }
+      f32 base = hit * 0.0001f - buttonRate * buttonBonus;
+      f32 decayRate = decay * 0.01f;
+      f32 bonus = skill * (skillRate * 0.01f);
+      f32 rate = 1.0f;
+      for (size_t i = 0; i < num; i++) {
+        if (base * rate - bonus < ml::mtRandf1()) {
+          break;
+        }
+        u32 roll = static_cast<int>(percentSum * ml::mtRandf1());
+        int index = -1;
+        for (int j = 0; j < 3; j++) {
+          roll -= percents[j];
+          if (static_cast<int>(roll) < 0) {
+            index = j;
+            break;
+          }
+        }
+        s32 id;
+        if (index >= 0) {
+          m_raffleResult.unknown30 |= 1ul << i;
+          id = tables[index];
+        } else {
+          m_raffleResult.unknown30 &= ~(1ul << i);
+          id = -1;
+        }
+        m_raffleResult.unknown38[i] = id;
+        u8 *enemySetBdat = gf::GfDataBdat::getFP(gf::BDAT_FLD_SALVAGE_ENEMY_SET);
+        int enemySet = m_raffleResult.unknown38[i];
+        u32 total = 0;
+        u32 enemyPercents[4];
+        for (int j = 0; j < 4; j++) {
+          name.format("ene%dPer", j + 1);
+          enemyPercents[j] = static_cast<u8>(Bdat::getValCheck(enemySetBdat, name.c_str(), enemySet, BDAT_TYPE_UNKNOWN_1));
+          total += enemyPercents[j];
+        }
+        u32 enemyRoll = static_cast<int>(ml::mtRandf1() * total);
+        int enemy = -1;
+        for (int j = 0; j < 4; j++) {
+          enemyRoll -= enemyPercents[j];
+          if (static_cast<int>(enemyRoll) < 0) {
+            enemy = j;
+            break;
+          }
+        }
+        if (enemy >= 0) {
+          name.format("ene%dID", enemy + 1);
+          m_raffleResult.unknown44[i].unknown00 = Bdat::getValCheck(enemySetBdat, name.c_str(), enemySet, BDAT_TYPE_UNKNOWN_2);
+          name.format("ene%dLv", enemy + 1);
+          m_raffleResult.unknown44[i].unknown02 = Bdat::getValCheck(enemySetBdat, name.c_str(), enemySet, BDAT_TYPE_UNKNOWN_4);
+        } else {
+          m_raffleResult.unknown30 &= ~(1ul << i);
+        }
+        rate *= decayRate;
+      }
+    }
+  }
+  unknownd0 = true;
+  unknownd1 = false;
 }
 
 void GmkSalvage::create(const CreateInfo &info) {

@@ -215,16 +215,16 @@ void LayerObjTopDef::apply(LayerSortMan *sortMan, const LayerRenderView *view) {
   updateDefSpace(unknown238, static_cast<LAYER_SPACE_TYPE>(m_space), unknown20[unknownc2]);
   LayerResMatrix matrix;
   if (unknowna8 & 0x800) {
-    LayerObjUtil::calcLayer3DSpaceTransRotScaleMatrix(matrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayer3DSpaceTransRotScaleMatrix(matrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   } else if (unknown2ac == 5) {
-    LayerObjUtil::calcLayerTransRotScaleSWFMatrix(matrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayerTransRotScaleSWFMatrix(matrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   } else {
-    LayerObjUtil::calcLayerTransRotScaleMatrix(matrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayerTransRotScaleMatrix(matrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   }
   unknownc5 = m_blendType;
   LayerArgMdlRenInf info;
   info.m_layerResMatrix = &matrix;
-  info.m_layerResColor = &m_layerResParmInfo[2].m_layerResColor;
+  info.m_layerResColor = &unknown138.m_layerResColor;
   updateParams(info, view);
   m_layerObjTopMaskObj = static_cast<const LayerObjTopMaskObj *>(m_maskObj);
   setDrawList(sortMan, true);
@@ -278,23 +278,21 @@ void LayerObjTopDef::applyBegin(LayerResUpdateInfo &info, const LayerRenderView 
     unknownc5 = info.unknown58;
   }
   if (unknowna8 & 0x800) {
-    LayerObjUtil::calcLayer3DSpaceTransRotScaleMatrix(m_layerResMatrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayer3DSpaceTransRotScaleMatrix(m_layerResMatrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   } else if (unknown2ac == 5) {
-    LayerObjUtil::calcLayerTransRotScaleSWFMatrix(m_layerResMatrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayerTransRotScaleSWFMatrix(m_layerResMatrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   } else {
-    LayerObjUtil::calcLayerTransRotScaleMatrix(m_layerResMatrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayerTransRotScaleMatrix(m_layerResMatrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   }
   LayerObjUtil::calcDispInfo(info.m_layerResDispInfo, m_layerResMatrix, m_layerResRenderInfo);
 }
 
 void LayerObjTopDef::applyEnd(LayerResUpdateInfo &info, const LayerRenderView *view) {
-  if (unknowna8 & 0x10000) {
+  LayerResMatrix matrix;
+  LayerResColor color;
+  if (!unknown028(*this, info, matrix, color)) {
     return;
   }
-  LayerResMatrix matrix;
-  LayerObjUtil::calcLayerMatrix(matrix, m_layerResMatrix, *info.m_layerResMatrix);
-  LayerResColor color;
-  LayerObjUtil::calcLayerColor(color, m_layerResParmInfo[2].m_layerResColor, *info.m_layerResColor);
   LayerArgMdlRenInf arg;
   arg.m_layerResMatrix = &matrix;
   arg.m_layerResColor = &color;

@@ -2,6 +2,8 @@
 
 namespace cloud {
 
+CloudObj::CloudObj() {}
+
 void CloudObj::alphaRenderSec() {}
 
 } // namespace cloud

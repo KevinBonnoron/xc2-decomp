@@ -175,15 +175,18 @@ public:
   u32 unknowna0[2];       // Inferred role: state flags; original member name unknown.
   u32 unknowna8;          // Inferred role: flags; original member name unknown.
   u8 _ac[0xb0 - 0xac];
-  u64 unknownb0;                           // Inferred role: cleared by the constructor; original member name unknown.
-  const void *m_resData;                   // Inferred role: res data; named after the game accessor layer::LayerAccObjBase::getResData.
-  u16 m_priority;                          // Inferred role: priority; named after the game accessor layer::LayerAccObjBase::getPriority.
-  u8 unknownc2;                            // Inferred role: matrix idx; original member name unknown.
-  u8 m_space;                              // Inferred role: space; named after the game accessor layer::LayerAccObjBase::setSpace.
-  u8 m_blendType;                          // Inferred role: blend type; named after the game accessor layer::LayerAccObjBase::getBlendType.
-  u8 unknownc5;                            // Inferred role: render blend type, index of s_resDefBlend; original member name unknown.
-  u8 m_texFilterType;                      // Inferred role: tex filter type; named after the game accessor layer::LayerAccObjBase::getTexFilterType.
-  LayerResParmInfo m_layerResParmInfo[3];  // Inferred role: parms; original member name unknown.
+  u64 unknownb0;         // Inferred role: cleared by the constructor; original member name unknown.
+  const void *m_resData; // Inferred role: res data; named after the game accessor layer::LayerAccObjBase::getResData.
+  u16 m_priority;        // Inferred role: priority; named after the game accessor layer::LayerAccObjBase::getPriority.
+  u8 unknownc2;          // Inferred role: matrix idx; original member name unknown.
+  u8 m_space;            // Inferred role: space; named after the game accessor layer::LayerAccObjBase::setSpace.
+  u8 m_blendType;        // Inferred role: blend type; named after the game accessor layer::LayerAccObjBase::getBlendType.
+  u8 unknownc5;          // Inferred role: render blend type, index of s_resDefBlend; original member name unknown.
+  u8 m_texFilterType;    // Inferred role: tex filter type; named after the game accessor layer::LayerAccObjBase::getTexFilterType.
+  // LayerManager::tail alternates indices 0 and 1. updateDefPos copies from 0xc8 + index * 0x38 to 0x138;
+  // with a three-element array the color copies swap x14 and x15 and compute the address of m_addCol too early.
+  LayerResParmInfo unknownc8[2];           // Inferred role: buffered parameters; original member name unknown.
+  LayerResParmInfo unknown138;             // Inferred role: active parameters; original member name unknown.
   LayerResDispInfo m_layerResDispInfo;     // Inferred role: display bounds, the clip values; original member name unknown.
   LayerResRenderInfo m_layerResRenderInfo; // Inferred role: render info; original member name unknown.
   LayerResUvParam m_layerResUvParam;       // Inferred role: uv params; original member name unknown.
@@ -212,7 +215,8 @@ static_assert(offsetof(LayerObj, m_space) == 0xc3, "");
 static_assert(offsetof(LayerObj, m_blendType) == 0xc4, "");
 static_assert(offsetof(LayerObj, unknownc5) == 0xc5, "");
 static_assert(offsetof(LayerObj, m_texFilterType) == 0xc6, "");
-static_assert(offsetof(LayerObj, m_layerResParmInfo) == 0xc8, "");
+static_assert(offsetof(LayerObj, unknownc8) == 0xc8, "");
+static_assert(offsetof(LayerObj, unknown138) == 0x138, "");
 static_assert(offsetof(LayerObj, m_layerResDispInfo) == 0x170, "");
 static_assert(offsetof(LayerObj, m_layerResRenderInfo) == 0x180, "");
 static_assert(offsetof(LayerObj, m_layerResUvParam) == 0x19c, "");
@@ -227,5 +231,15 @@ static_assert(offsetof(LayerObj, unknown238) == 0x238, "");
 static_assert(offsetof(LayerObj, m_maskObj) == 0x240, "");
 static_assert(offsetof(LayerObj, m_layerObjTopMaskObj) == 0x248, "");
 static_assert(sizeof(LayerObj) == 0x250, "");
+
+// Inferred role: combine active parameters with the parent transform and color for visible layers; original name unknown.
+static inline bool unknown028(const LayerObj &obj, const LayerResUpdateInfo &info, LayerResMatrix &matrix, LayerResColor &color) {
+  if (obj.unknowna8 & 0x10000) {
+    return false;
+  }
+  LayerObjUtil::calcLayerMatrix(matrix, obj.m_layerResMatrix, *info.m_layerResMatrix);
+  LayerObjUtil::calcLayerColor(color, obj.unknown138.m_layerResColor, *info.m_layerResColor);
+  return true;
+}
 
 } // namespace layer

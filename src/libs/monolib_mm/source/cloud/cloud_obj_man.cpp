@@ -38,6 +38,23 @@ void unknown002(CloudObjMan *man, CloudObj *obj) {
 
 } // namespace
 
+CloudObjMan::CloudObjMan()
+    : m_cloudObjFlow(nullptr), m_cloudObjMdl(nullptr), m_cloudObjPlane(nullptr), unknown58(true), unknown59(false), unknown5a(false), unknown5b(false), unknown5c(false), unknown5d(false),
+      unknown5e(false), _5f{}, unknown61(false), unknown62(false), unknown63(false), _64{} {
+  unknown67 = false;
+  unknown68 = false;
+  unknown69 = true;
+  unknown66 = false;
+  unknown10 = 0;
+  unknown00 = nullptr;
+  unknown08 = nullptr;
+  unknown28 = 0;
+  unknown18 = nullptr;
+  unknown20 = nullptr;
+  unknown38 = new (CloudMan::get()->unknown10) CloudCalcParams();
+  unknown40 = new (CloudMan::get()->unknown10) CloudObjReduction();
+}
+
 void CloudObjMan::allRelease() {
   CloudMdlDataObj *data = unknown18;
   while (data != nullptr) {

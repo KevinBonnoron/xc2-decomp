@@ -4,6 +4,8 @@
 
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
+#include "cloud/cloud_mdl_data_obj.h"
+#include "cloud/cloud_mdl_parts.h"
 #include "cloud/cloud_obj_man.h"
 #include "cloud/cloud_obj_reduction.h"
 #include "dr/dr_draw_work_info.h"
@@ -13,6 +15,7 @@
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 
 namespace cloud {
 
@@ -126,18 +129,68 @@ void CloudUniform::createPartCalcUniform(u32 a, u32 b) {
   buff[0x37] = 1.0f;
 }
 
-// Sky sphere vertex uniform: two matrices (unknown90 and unknownd0, the latter twice), the sky
-// colour at 0x30 and unknown3d0 scaled by 0.9.
+// Sky sphere vertex uniform: two matrices (unknown90 and unknownd0, the latter twice), the position
+// at 0x30 and unknown3d0 scaled by 0.9.
 void CloudUniform::createSkyVertexUniform() {
   CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
   f32 *buff = static_cast<f32 *>(getBuff());
   grlib::ShdMat44TransposeMat44(buff, params->unknown90);
   grlib::ShdMat44TransposeMat44(buff + 0x10, params->unknownd0);
   grlib::ShdMat44TransposeMat44(buff + 0x20, params->unknownd0);
-  buff[0x30] = params->unknown150;
-  buff[0x31] = params->unknown154;
-  buff[0x32] = params->unknown158;
+  buff[0x30] = params->unknown150[0];
+  buff[0x31] = params->unknown150[1];
+  buff[0x32] = params->unknown150[2];
   buff[0x33] = params->unknown3d0 * 0.9f;
+}
+
+void CloudUniform::createSkyUniform(const mm::Vec3 &pos) {
+  f32 *buff = static_cast<f32 *>(getBuff());
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  buff[0] = params->unknown2fc;
+  buff[1] = params->unknown300;
+  buff[2] = params->unknown304;
+  buff[3] = 1.0f;
+  buff[4] = params->unknown308;
+  buff[5] = params->unknown30c;
+  buff[6] = params->unknown310;
+  buff[7] = 1.0f;
+  grlib::ShdF32SetF32Array(buff + 8, params->unknown150, 4);
+  f32 scaleY = params->unknown344 * 10.0f;
+  f32 scaleX = params->unknown340 * 10.0f;
+  buff[0xc] = scaleX;
+  buff[0xd] = scaleY;
+  buff[0xe] = params->unknown348;
+  buff[0xf] = params->unknown34c;
+  buff[0x10] = params->unknown180;
+  buff[0x11] = 0.0f;
+  buff[0x12] = params->unknown188;
+  buff[0x13] = 0.0f;
+  buff[0x14] = pos.x;
+  buff[0x15] = pos.y;
+  buff[0x16] = pos.z;
+  buff[0x17] = 0.0f;
+  buff[0x18] = 0.0f;
+  buff[0x19] = params->unknown318;
+  buff[0x1a] = 0.0f;
+  buff[0x1b] = 1.0f;
+  f32 heightSq = params->unknown318 * params->unknown318;
+  f32 radius = params->unknown318 + params->unknown31c;
+  f32 distance = sqrtf(radius * radius - heightSq);
+  mm::Vec3 dir(distance, params->unknown318, 0.0f);
+  dir.unknown001();
+  f32 horizontal = dir.x;
+  buff[0x1c] = params->unknown318 + params->unknown31c;
+  buff[0x1d] = params->unknown318 + 1.0f;
+  buff[0x1e] = 1.0f / horizontal;
+  buff[0x1f] = 1.0f / distance;
+  buff[0x20] = params->unknown3ec;
+  buff[0x21] = params->unknown3f0;
+  buff[0x22] = params->unknown3f4;
+  buff[0x23] = 1.0f;
+  buff[0x24] = params->unknown400;
+  buff[0x25] = params->unknown404;
+  buff[0x26] = params->unknown408;
+  buff[0x27] = 1.0f;
 }
 
 // Flow model vertex uniform: view projection, the three shadow matrices, the flow speed and the
@@ -238,7 +291,90 @@ void CloudUniform::createLightUniform() {
   buff[7] = 1.0f;
 }
 
-// Two model colours, the sky colour, then three model colours.
+// The two vectors are transformed by the three rows copied at 0x1c.
+void CloudUniform::createMdlPolyUniform(const CloudMdlParts *parts, const mm::Vec3 &a, const mm::Vec3 &b, const CMLObjData *data) {
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  f32 scale = parts->unknown80 * 0.05f;
+  f32 factor = parts->unknown7c * 20.0f;
+  f32 strength = parts->unknown94 * 6.0f;
+  f32 *buff = static_cast<f32 *>(getBuff());
+  buff[0] = parts->unknownb0;
+  buff[1] = 1.0f / parts->unknownb0;
+  buff[2] = 0.0f;
+  buff[3] = 0.0f;
+  f32 depthRange = params->unknown3d0 - params->unknown3cc;
+  buff[4] = depthRange;
+  f32 depthProduct = params->unknown3d0 * params->unknown3cc;
+  buff[5] = depthProduct;
+  buff[6] = params->unknown3d0;
+  buff[7] = 0.0f;
+  buff[8] = parts->unknown9c;
+  buff[9] = parts->unknowna0;
+  buff[0xa] = parts->unknowna4;
+  buff[0xb] = strength;
+  buff[0xc] = factor;
+  buff[0xd] = scale;
+  f32 range = parts->unknown8c * 8.0f;
+  buff[0xe] = range;
+  buff[0xf] = -parts->unknown90;
+  f32 invX = 1.0f / parts->unknown84;
+  f32 invY = 1.0f / parts->unknown88;
+  f32 scaleX = invX * 0.05f;
+  f32 scaleY = invY * 0.05f;
+  buff[0x10] = scaleX;
+  buff[0x11] = scaleY;
+  buff[0x12] = parts->unknown98;
+  buff[0x13] = 0.0f;
+  buff[0x14] = a.x;
+  buff[0x15] = a.y;
+  buff[0x16] = a.z;
+  buff[0x17] = params->unknown194;
+  buff[0x18] = b.x;
+  buff[0x19] = b.y;
+  buff[0x1a] = b.z;
+  buff[0x1b] = 0.0f;
+  for (int i = 0; i < 3; i++) {
+    for (int j = 0; j < 4; j++) {
+      buff[0x1c + i * 4 + j] = data->unknown00[i][j];
+    }
+  }
+  buff[0x28] = parts->unknown00.x;
+  buff[0x29] = parts->unknown00.y;
+  buff[0x2a] = parts->unknown00.z;
+  buff[0x2b] = parts->unknown78;
+  mm::Vec3 offset(params->unknown150[0] - data->unknown50.x, params->unknown150[1] - data->unknown50.y, params->unknown150[2] - data->unknown50.z);
+  mm::Vec3 offsetLocal;
+  offsetLocal.x = offset.x * data->unknown00[0][0] + offset.y * data->unknown00[0][1] + offset.z * data->unknown00[0][2];
+  offsetLocal.y = offset.x * data->unknown00[1][0] + offset.y * data->unknown00[1][1] + offset.z * data->unknown00[1][2];
+  offsetLocal.z = offset.x * data->unknown00[2][0] + offset.y * data->unknown00[2][1] + offset.z * data->unknown00[2][2];
+  buff[0x2c] = offsetLocal.x;
+  buff[0x2d] = offsetLocal.y;
+  buff[0x2e] = offsetLocal.z;
+  buff[0x2f] = 0.0f;
+  mm::Vec3 lightLocal;
+  lightLocal.x = data->unknown00[0][0] * params->unknown400 + data->unknown00[0][1] * params->unknown404 + data->unknown00[0][2] * params->unknown408;
+  lightLocal.y = params->unknown400 * data->unknown00[1][0] + params->unknown404 * data->unknown00[1][1] + params->unknown408 * data->unknown00[1][2];
+  lightLocal.z = params->unknown400 * data->unknown00[2][0] + params->unknown404 * data->unknown00[2][1] + params->unknown408 * data->unknown00[2][2];
+  buff[0x30] = lightLocal.x;
+  buff[0x31] = lightLocal.y;
+  buff[0x32] = lightLocal.z;
+  buff[0x33] = 0.0f;
+  // A loop changes the register of the third product at 0x71007c1350.
+  auto setScaled = [scale, buff, data](int i) {
+    f32 scaled = scale * data->unknown60[i];
+    buff[0x34 + i] = scaled;
+  };
+  setScaled(0);
+  setScaled(1);
+  setScaled(2);
+  setScaled(3);
+  buff[0x38] = data->unknown60[0];
+  buff[0x39] = data->unknown60[2];
+  buff[0x3a] = data->unknown60[1];
+  buff[0x3b] = data->unknown60[3];
+}
+
+// Two model colours, the position, then three model colours.
 void CloudUniform::createMdlColUniform() {
   CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
   f32 *buff = static_cast<f32 *>(getBuff());
@@ -250,9 +386,9 @@ void CloudUniform::createMdlColUniform() {
   buff[5] = params->unknown370;
   buff[6] = params->unknown374;
   buff[7] = 1.0f;
-  buff[8] = params->unknown150;
-  buff[9] = params->unknown154;
-  buff[0xa] = params->unknown158;
+  buff[8] = params->unknown150[0];
+  buff[9] = params->unknown150[1];
+  buff[0xa] = params->unknown150[2];
   buff[0xb] = 0.0f;
   buff[0xc] = params->unknown3e0;
   buff[0xd] = params->unknown3e4;
@@ -291,6 +427,47 @@ void CloudUniform::createMdlPosUniform() {
   buff[0x27] = 1.0f / height;
 }
 
+// Inferred Gaussian weight, original name unknown. Both kernels (0x71007c141c, 0x71007c1558) negate the numerator and double rho with fadd, unlike gaussianDistribution (0x71007c13a0).
+static f32 unknown004(f32 x, f32 y, f32 rho) {
+  f32 g = 1.0f / sqrtf(rho * 6.2831855f * rho);
+  g *= expf(-(x * x + y * y) / (2.0f * rho * rho));
+  return g;
+}
+
+// Inferred role: fill the offsets and unnormalized weights; original name unknown.
+template <bool Horizontal> static int unknown005(f32 texel, int count, f32 *offsets, f32 rho, f32 &sum) {
+  sum = 0.0f;
+  int taps = 0;
+  int index = 0;
+  for (int i = -count; i <= count; i++) {
+    offsets[index] = Horizontal ? texel * static_cast<f32>(i) : 0.0f;
+    offsets[index + 1] = Horizontal ? 0.0f : texel * static_cast<f32>(i);
+    f32 &weight = offsets[index + 2];
+    weight = unknown004(static_cast<f32>(i), 0.0f, rho);
+    sum += weight;
+    index += 4;
+    taps++;
+  }
+  return taps;
+}
+
+// The kernels take count in w1 and offsets in x2 (x0 is this), and form the weight address before sqrtf.
+void CloudUniform::getSampleOffsets_GaussBlur_Horizontally(f32 width, f32 height, int count, f32 *offsets, f32 multiplier, f32 rho) {
+  f32 sum;
+  int taps = unknown005<true>(1.0f / width, count, offsets, rho, sum);
+  for (int i = 0; i < taps; i++) {
+    offsets[i * 4 + 2] = offsets[i * 4 + 2] / sum * multiplier;
+  }
+}
+
+void CloudUniform::getSampleOffsets_GaussBlur_Verticaly(f32 width, f32 height, int count, f32 *offsets, f32 multiplier, f32 rho) {
+  f32 sum;
+  int taps = unknown005<false>(1.0f / height, count, offsets, rho, sum);
+  for (int i = 0; i < taps; i++) {
+    offsets[i * 4 + 2] = offsets[i * 4 + 2] / sum * multiplier;
+  }
+}
+
 // Five-tap Gaussian blur kernel: per-tap offsets scaled by the horizontal or vertical
 // CloudCalcParams scale, and unit-sigma weights normalized by their sum.
 void CloudUniform::createBlurUniform(bool horizontal) {
@@ -302,30 +479,10 @@ void CloudUniform::createBlurUniform(bool horizontal) {
   buff[1] = 1.0f / static_cast<f32>(reduction->unknown70.unknownc0);
   buff[2] = 0.0f;
   buff[3] = 0.0f;
-  f32 sum = 0.0f;
   if (horizontal) {
-    f32 step = 1.0f / (params->unknown1a4 * static_cast<f32>(reduction->unknown70.unknownbc));
-    for (int i = -2; i <= 2; i++) {
-      buff[4 + (i + 2) * 4] = step * static_cast<f32>(i);
-      buff[5 + (i + 2) * 4] = 0.0f;
-      f32 weight = gaussianDistribution(static_cast<f32>(i), 0.0f, 1.0f);
-      buff[6 + (i + 2) * 4] = weight;
-      sum += weight;
-    }
+    getSampleOffsets_GaussBlur_Horizontally(params->unknown1a4 * static_cast<f32>(reduction->unknown70.unknownbc), static_cast<f32>(reduction->unknown70.unknownc0), 2, buff + 4, 1.0f, 1.0f);
   } else {
-    f32 step = 1.0f / (static_cast<f32>(reduction->unknown70.unknownc0) * params->unknown1a8);
-    for (int i = -2; i <= 2; i++) {
-      buff[4 + (i + 2) * 4] = 0.0f;
-      buff[5 + (i + 2) * 4] = step * static_cast<f32>(i);
-      f32 weight = gaussianDistribution(0.0f, static_cast<f32>(i), 1.0f);
-      buff[6 + (i + 2) * 4] = weight;
-      sum += weight;
-    }
-  }
-  f32 *weight = buff + 6;
-  for (int i = 0; i < 5; i++) {
-    *weight /= sum;
-    weight += 4;
+    getSampleOffsets_GaussBlur_Verticaly(static_cast<f32>(reduction->unknown70.unknownbc), static_cast<f32>(reduction->unknown70.unknownc0) * params->unknown1a8, 2, buff + 4, 1.0f, 1.0f);
   }
 }
 
