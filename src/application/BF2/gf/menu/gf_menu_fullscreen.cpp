@@ -468,6 +468,119 @@ void GfMenuFullScreen::subLayerWaitOpen() {
   exitProcess(false);
 }
 
+void GfMenuFullScreen::reciveUIEvent(const ui::EventData &event, u32) {
+  GfMenuFullScreen *fullScreen = get();
+
+  auto switchLayer = [fullScreen](u32 layer) {
+    fullScreen->unknown130 = layer;
+    fullScreen->unknown10 = fullScreen->unknown0c;
+    fullScreen->unknown110.bind(fullScreen, &GfMenuFullScreen::switchLayerStart);
+    fullScreen->unknownf9 = true;
+  };
+
+  auto startSubLayer = [fullScreen](u32 layer, u16 index) {
+    fullScreen->unknown158.unknown00 = layer;
+    fullScreen->unknown158.unknown04 = index;
+    fullScreen->unknown138.bind(fullScreen, &GfMenuFullScreen::subLayerStart);
+    fullScreen->unknownf9 = true;
+  };
+
+  // At 0x71003bbb18 the history index uses the low half directly. Reusing the truncated layer in case 3 gives 224 instructions instead of 223.
+  auto layerHistory = [fullScreen, &event]() -> auto & {
+    u16 index = event.unknown08_u16;
+    return fullScreen->unknown18[index].unknown08;
+  };
+
+  switch (event.unknown00) {
+  case 1:
+    if (fullScreen->unknown108) {
+      u64 params = event.unknown08_u64;
+      u16 layer = params;
+      u16 subLayer = params >> 32;
+      if (subLayer == 0) {
+        if (fullScreen->unknown110.isValid()) {
+          return;
+        }
+        switchLayer(layer);
+      } else {
+        if (fullScreen->unknown138.isValid()) {
+          return;
+        }
+        fullScreen->unknownf8 = event.unknown10 != 0;
+        startSubLayer(layer, subLayer);
+      }
+    }
+    break;
+  case 2: {
+    u16 subLayer = event.unknown0c;
+    if (subLayer != 0) {
+      u16 layer = event.unknown08;
+      fullScreen->unknownf8 = true;
+      startSubLayer(layer, subLayer);
+    }
+    break;
+  }
+  case 3: {
+    u16 layer = event.unknown08;
+    if (fullScreen->unknown108) {
+      auto &history = layerHistory();
+      if (history.empty()) {
+        fullScreen->unknown10a = true;
+        auto hasNonShadowLayerBelow = [fullScreen](int index) {
+          for (int i = index - 1; i >= 0; i--) {
+            if (!fullScreen->unknown18[i].unknown34) {
+              return true;
+            }
+          }
+          return false;
+        };
+        if (layer != 0 && hasNonShadowLayerBelow(layer)) {
+          fullScreen->unknown158.unknown00 = 0;
+          fullScreen->unknown158.unknown04 = layer;
+          fullScreen->unknownf8 = true;
+          fullScreen->unknownf9 = true;
+          fullScreen->unknown138.bind(fullScreen, &GfMenuFullScreen::subLayerStart);
+        } else {
+          close(true, true);
+        }
+      } else {
+        u32 target = history.back();
+        fullScreen->unknownf8 = false;
+        if (layer == 0) {
+          if (fullScreen->unknown110.isValid()) {
+            return;
+          }
+          switchLayer(target);
+        } else {
+          if (fullScreen->unknown138.isValid()) {
+            return;
+          }
+          startSubLayer(target, layer);
+        }
+        history.pop_back();
+      }
+    }
+    break;
+  }
+  case 4:
+    for (u32 i = 0; i < LAYER_UNKNOWN_4; i++) {
+      if (fullScreen->unknown18[i].unknown00 == event.unknown08) {
+        fullScreen->unknown18[i].unknown00 = 0;
+        break;
+      }
+    }
+    break;
+  case 7:
+    if (fullScreen->unknown108) {
+      close(event.unknown0c != 0, event.unknown08 != 0);
+    }
+    break;
+  case 12:
+    layerHistory().clear();
+    break;
+  }
+}
+
 } // namespace gf
 
 template mm::mtl::PtrSingleton<gf::GfMenuFullScreen>::~PtrSingleton();

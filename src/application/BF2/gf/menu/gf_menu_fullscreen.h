@@ -79,7 +79,7 @@ public:
   static u32 getLayerGroup(u32 layer);
   static void destroy();
   static void postUpdate(const fw::UpdateInfo &info);
-  // Declaration only; static: GfMenuManager::reciveEvent calls it (1.0.0 0x71003c4cf8) with the event in x0 and the handle in w1, with no instance.
+  // Static: GfMenuManager::reciveEvent calls it (1.0.0 0x71003c4cf8) with the event in x0 and the handle in w1, with no instance.
   static void reciveUIEvent(const ui::EventData &event, u32 handle);
   void initialize(const GfSetupParam &param);
   void finalize();
