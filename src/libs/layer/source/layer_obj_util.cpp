@@ -32,6 +32,55 @@ void LayerObjUtil::releaseWorldMatrixUniform(grlib::CGLibDblUniformBlock *&unifo
   }
 }
 
+void LayerObjUtil::calcDispInfo(LayerResDispInfo &disp, const LayerResMatrix &matrix, const LayerResRenderInfo &info) {
+  f32 right = 0.0f;
+  f32 bottom = 0.0f;
+  f32 left = 0.0f;
+  f32 top = 0.0f;
+  if (info.m_pixelX + info.m_pixelWidth > 0) {
+    right = 1.0f;
+    left = info.m_pixelX;
+  }
+  if (info.m_pixelY + info.m_pixelHeight > 0) {
+    bottom = 1.0f;
+    top = info.m_pixelY;
+  }
+
+  f32 coords[2][4];
+  f32 scale[2];
+  auto project = [](f32(&values)[4], f32 right, f32 bottom, f32 left, f32 top) {
+    values[0] = right + bottom;
+    values[1] = left + top;
+    values[2] = left + bottom;
+    values[3] = right + top;
+  };
+  project(coords[0], right * matrix.unknown08, bottom * matrix.unknown14, left * matrix.unknown08, top * matrix.unknown14);
+  project(coords[1], right * matrix.unknown10, bottom * matrix.unknown0c, left * matrix.unknown10, top * matrix.unknown0c);
+
+  LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+  scale[0] = shader->unknown564 * 0.5f;
+  scale[1] = shader->unknown568 * -0.5f;
+
+  for (s32 axis = 0; axis < 2; axis++) {
+    f32 &max = axis == 0 ? disp.unknown00 : disp.unknown04;
+    f32 &min = axis == 0 ? disp.unknown08.x : disp.unknown08.y;
+    const f32 &offset = axis == 0 ? matrix.unknown00 : matrix.unknown04;
+    auto expand = [&](f32 value) {
+      f32 pos = (value + offset) * scale[axis];
+      if (max < pos) {
+        max = pos;
+      }
+      if (min > pos) {
+        min = pos;
+      }
+    };
+    expand(coords[axis][0]);
+    expand(coords[axis][1]);
+    expand(coords[axis][2]);
+    expand(coords[axis][3]);
+  }
+}
+
 void LayerObjUtil::calcLayoutDispInfo(LayerResDispInfo &disp, const LayerResMatrix &matrix, const LayerResRenderInfo &info) {
   f32 right = info.m_pixelX + info.m_pixelWidth;
   f32 bottom = info.m_pixelY + info.m_pixelHeight;
