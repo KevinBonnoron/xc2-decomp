@@ -20,6 +20,7 @@ public:
   void releaseWork();
   void release();
   void releaseTexture();
+  void setTextureInfo(f32 width, f32 height, GrlSurfaceFormat format, bool isResArea, u32 resArea);
   void clearTexture(u32 mipmap, const mm::Col4 &color, GrlClaerMask mask);
   void clearIntTexture(u32 mipmap, const int *color, GrlClaerMask mask);
   void setRenderTarget(u32 mipmap);
@@ -28,9 +29,10 @@ public:
   CGLibTextureBuffer *unknown70;  // Inferred role: texture; original member name unknown.
   CGLibColorBuffer unknown78[16]; // Inferred role: mipmap color buffers; original member name unknown.
   bool unknown478;                // Inferred role: res area; original member name unknown.
-  u32 unknown47c;                 // Inferred role: width; original member name unknown.
-  u32 unknown480;                 // Inferred role: height; original member name unknown.
-  u32 unknown484;                 // Inferred role: mipmap num; original member name unknown.
+  // setTextureInfo (0x710079722c) stores s9 and s8 at 0x47c and 0x480, then reloads and converts both for the color buffers.
+  f32 unknown47c; // Inferred role: width; original member name unknown.
+  f32 unknown480; // Inferred role: height; original member name unknown.
+  u32 unknown484; // Inferred role: mipmap num; original member name unknown.
 };
 
 static_assert(offsetof(CGLibRenderTargetMipMap, unknown70) == 0x70, "");

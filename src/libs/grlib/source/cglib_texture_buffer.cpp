@@ -194,7 +194,6 @@ void CGLibTexture::create1DColorTextureBuff(CGLibColorBuffer &colorBuffer, CGLib
   unknown020(colorBuffer, texture, width, 1, 0, 0, format, NVN_TEXTURE_TARGET_1D);
 }
 
-// 0x71007a18d8: the first reduction is tested separately; the unrolled comparisons end at 0x20000 with a count of 16 or 17.
 u32 CGLibTexture::getMipMapCnt(u32 width, u32 height) {
   if (!((width >> 1) | (height >> 1))) {
     return 0;
@@ -216,6 +215,7 @@ u32 CGLibTexture::getMipMapCnt(u32 width, u32 height) {
   return countLevels(height, width) + 1;
 }
 
+// 0x71007a18d8: the first reduction is tested separately; the unrolled comparisons end at 0x20000 with a count of 16 or 17.
 u32 CGLibTexture::getMipMapCnt(u32 width, u32 height, u32 depth) {
   if (!((width >> 1) | (height >> 1) | (depth >> 1))) {
     return 0;
@@ -592,6 +592,81 @@ void CGLibRenderTarget::releaseWork() {
   unknownb8 = false;
 }
 
+void CGLibRenderTarget::setTextureInfo(f32 width, f32 height, GrlSurfaceFormat format, bool isResArea, u32 resArea) {
+  releaseWork();
+  unknownb8 = isResArea;
+  unknownbc = width;
+  unknownc0 = height;
+  if (isResArea) {
+    unknown70 = nullptr;
+    int w = width;
+    int h = height;
+    auto refresh = [this](s64 selected) {
+      for (s64 i = 0; i < 6; i++) {
+        if (unknownc4 & (1 << i)) {
+          s16 &age = unknownc8[i].unknown04;
+          if (i != selected) {
+            if (++age > 10) {
+              age = 10;
+            }
+          } else {
+            age = 0;
+          }
+        }
+      }
+    };
+    s64 hit;
+    for (hit = 0; hit < 6; hit++) {
+      if (unknownc4 & (1 << hit)) {
+        if (unknownc8[hit].unknown00 == w && unknownc8[hit].unknown02 == h && unknownc8[hit].unknown08 == resArea && unknownc8[hit].unknown0c == format) {
+          unknown70 = &unknown128[hit];
+          break;
+        }
+      }
+    }
+    if (unknown70) {
+      refresh(hit);
+    } else {
+      int slot = 0;
+      for (; slot < 6; slot++) {
+        if (!(unknownc4 & (1 << slot))) {
+          break;
+        }
+      }
+      if (slot == 6) {
+        int oldest = -1;
+        slot = 0;
+        for (int i = 0; i < 6; i++) {
+          if (oldest < unknownc8[i].unknown04) {
+            oldest = unknownc8[i].unknown04;
+            slot = i;
+          }
+        }
+        unknown128[slot].delayRelease();
+      }
+      refresh(-1);
+      unknownc8[slot].unknown00 = w;
+      unknownc8[slot].unknown02 = h;
+      unknownc8[slot].unknown08 = resArea;
+      unknownc8[slot].unknown0c = format;
+      unknownc8[slot].unknown04 = 0;
+      unknown70 = &unknown128[slot];
+      unknownc4 |= 1 << slot;
+      CGLibTexture::createTextureBuff(*unknown70, unknownbc, unknownc0, format, resArea);
+    }
+  } else {
+    for (int i = 0; i < 6; i++) {
+      if (unknownc4 & (1 << i)) {
+        unknown128[i].delayRelease();
+      }
+    }
+    unknownc4 = 0;
+    unknown70 = this;
+    CGLibTexture::createTextureBuff(*unknown70, unknownbc, unknownc0, format);
+  }
+  CGLibTexture::createColorTextureBuff(unknown78, *unknown70, unknownbc, unknownc0, format);
+}
+
 void CGLibRenderTarget::setTextureInfo(CGLibTextureBuffer &texture) {
   releaseWork();
   unknownbc = texture.m_width;
@@ -651,6 +726,99 @@ void CGLibRenderVolume::releaseWork() {
   unknown84 = 0;
   unknown88 = 0;
   unknown8c = 0;
+}
+
+// Inferred role: mip count for render targets; original name unknown.
+// Ruling 8: calling CGLibTexture::getMipMapCnt gives 287/287 and 284/284 with one reversed OR, 288/288 and 278/278 with seven register differences.
+// Sharing this loop in the other direction reverses the OR at 0x71007924ac in getMipMapCnt (22/22).
+static u32 unknown023(u32 width, u32 height) {
+  if (!((width >> 1) | (height >> 1))) {
+    return 0;
+  }
+  u32 count = 1;
+  for (int i = 0; i < 16; i++) {
+    if ((width | height) < 4) {
+      break;
+    }
+    count++;
+    height >>= 1;
+    width >>= 1;
+  }
+  return count;
+}
+
+// Inferred role: initialize the dimensions and level count of an array target; original name unknown.
+template <class Target> static void unknown024(Target &target, f32 width, f32 height, u32 slice, bool isMipmap, bool isResArea) {
+  target.releaseWork();
+  target.unknown80 = isResArea;
+  target.unknown84 = width;
+  target.unknown88 = height;
+  target.unknown8c = slice;
+  if (isMipmap) {
+    target.unknown90 = unknown023(target.unknown84, target.unknown88);
+  } else {
+    target.unknown90 = 0;
+  }
+}
+
+// Inferred role: initialize the color buffers of a layered texture; original name unknown.
+static void unknown025(CGLibColorBuffer *&buffers, u32 count) {
+  for (u32 i = 0; i < count; i++) {
+    new (&buffers[i]) CGLibColorBuffer();
+  }
+}
+
+void CGLibRenderArray::setTextureInfo(f32 width, f32 height, u32 slice, bool isMipmap, GrlSurfaceFormat format, bool isResArea, u32 resArea) {
+  unknown024(*this, width, height, slice, isMipmap, isResArea);
+  unknown78 = static_cast<CGLibColorBuffer *>(mtl::MemManager::allocate(CGLibMemHandle::s_hMemHandle, (unknown8c + unknown90 * unknown8c) * sizeof(CGLibColorBuffer), 0x10, false, "no name", 0));
+  unknown025(unknown78, unknown8c + unknown90 * unknown8c);
+  if (!isResArea) {
+    CGLibTexture::createTextureArrayBuff(*this, unknown84, unknown88, slice, unknown90, format);
+  } else {
+    CGLibTexture::createTextureArrayBuff(*this, unknown84, unknown88, slice, unknown90, format, resArea);
+  }
+  CGLibTexture::createArrayColorTextureBuff(unknown78, *this, unknown84, unknown88, unknown8c, unknown90, format);
+}
+
+void CGLibRenderArrayCubeMap::setTextureInfo(f32 width, f32 height, u32 slice, bool isMipmap, GrlSurfaceFormat format, bool isResArea, u32 resArea) {
+  unknown024(*this, width, height, slice, isMipmap, isResArea);
+  unknown78 =
+      static_cast<CGLibColorBuffer *>(mtl::MemManager::allocate(CGLibMemHandle::s_hMemHandle, getFaceBufferNum() * sizeof(CGLibColorBuffer) * GRL_CUBE_MAP_FACE_NUM, 0x10, false, "no name", 0));
+  unknown025(unknown78, getFaceBufferNum() * GRL_CUBE_MAP_FACE_NUM);
+  if (!isResArea) {
+    CGLibTexture::createCubeMapTextureArrayBuff(*this, unknown84, unknown88, unknown8c, unknown90, format);
+  } else {
+    CGLibTexture::createCubeMapTextureArrayBuff(*this, unknown84, unknown88, unknown8c, unknown90, format, resArea);
+  }
+  CGLibTexture::createArrayCubemapColorTextureBuff(unknown78, *this, unknown84, unknown88, unknown8c, unknown90, format);
+}
+
+void CGLibRenderCubeMapMipMap::setTextureInfo(f32 width, f32 height, GrlSurfaceFormat format, bool isResArea, u32 resArea) {
+  releaseWork();
+  unknown1878 = isResArea;
+  unknown1880 = width;
+  unknown1884 = height;
+  unknown187c = unknown023(unknown1880, unknown1884);
+  if (!isResArea) {
+    CGLibTexture::createCubemapMipMapTextureBuff(*this, unknown1880, unknown1884, unknown187c, format);
+  } else {
+    CGLibTexture::createCubemapMipMapTextureBuff(*this, unknown1880, unknown1884, unknown187c, format, resArea);
+  }
+  CGLibTexture::createCubemapMipMapColorTextureBuff(unknown78, *this, unknown1880, unknown1884, unknown187c, format);
+}
+
+void CGLibRenderTargetMipMap::setTextureInfo(f32 width, f32 height, GrlSurfaceFormat format, bool isResArea, u32 resArea) {
+  releaseWork();
+  unknown478 = isResArea;
+  unknown47c = width;
+  unknown480 = height;
+  unknown484 = unknown023(unknown47c, unknown480);
+  if (!isResArea) {
+    CGLibTexture::createTextureMipMapBuff(*this, unknown47c, unknown480, unknown484, format);
+  } else {
+    CGLibTexture::createTextureMipMapBuff(*this, unknown47c, unknown480, unknown484, format, resArea);
+  }
+  CGLibTexture::createColorTextureMipMapBuff(unknown78, *this, unknown47c, unknown480, unknown484, format);
 }
 
 void CGLibRenderVolume::setTextureInfo(f32 width, f32 height, f32 depth, GrlSurfaceFormat format, bool isResArea, u32 resArea) {
