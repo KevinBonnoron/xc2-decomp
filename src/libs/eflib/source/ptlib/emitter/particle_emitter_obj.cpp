@@ -9,6 +9,7 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "ptlib/emitter/particle_emitter.h"
 #include "ptlib/emitter/particle_emitter_ext.h"
 #include "ptlib/emitter/particle_emitter_param.h"
@@ -80,6 +81,46 @@ void EmitterArg::get_kf(math::KeyFrameIP *ip, u16 offset, int num, f32 frame, s1
   }
   ip->unknown08 = next + 1;
   ip->unknown10 = (t - *key) / (*next - *key);
+}
+
+void EmitterObj::calc_par2(mm::Vec3 &result, const ParticleObj *particle, EmitterArg *arg, CamParam *camParam) {
+  mm::Vec3 point = particle->unknowna0;
+  if (arg->unknowne0 != 0) {
+    // A copy: reading the members of particle->unknown70 in the products gives another load order.
+    mm::Vec3NA scale = particle->unknown70;
+    point.x *= scale.x;
+    point.y *= scale.y;
+    point.z *= scale.z;
+  }
+  switch (arg->unknownc4) {
+  case 5:
+    point = mm::Vec3(point.x, point.z, point.y);
+    break;
+  case 6:
+    point = mm::Vec3(point.z, point.y, point.x);
+    break;
+  case 7:
+    point = mm::Vec3(point.y, point.x, point.z);
+    break;
+  }
+  mm::Mat33 matrix;
+  if (arg->unknownc4 == 0) {
+    mm::Mat44 rotation;
+    rotation.unknown017(particle->unknown94.z);
+    mm::unknown029(point, rotation, point);
+    // The transposed rotation of the view, which turns the point towards the camera.
+    mm::Mat34 view = camParam->unknownc0;
+    matrix = mm::Mat33{{{view.rows[0][0], view.rows[1][0], view.rows[2][0]}, {view.rows[0][1], view.rows[1][1], view.rows[2][1]}, {view.rows[0][2], view.rows[1][2], view.rows[2][2]}}};
+  } else {
+    mm::Mat44 rotation;
+    rotation.unknown015(mm::Vec3(particle->unknown94.x, particle->unknown94.y, particle->unknown94.z));
+    matrix = mm::Mat33{{{rotation.rows[0][0], rotation.rows[0][1], rotation.rows[0][2]},
+                        {rotation.rows[1][0], rotation.rows[1][1], rotation.rows[1][2]},
+                        {rotation.rows[2][0], rotation.rows[2][1], rotation.rows[2][2]}}};
+  }
+  mm::Vec3 offset;
+  matrix.unknown002(offset, point);
+  result += offset;
 }
 
 void EmitterObj::calc_follow_pos(mm::Vec3 &result, const EmitterObj *, const ParticleObj *particle, int type, CamParam *camParam) {
