@@ -3,6 +3,7 @@
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_obj_man.h"
 #include "cloud/cloud_obj_reduction.h"
+#include "cloud/cloud_uniform.h"
 #include "dr/dr_draw_work_info.h"
 #include "dr/dr_pixl_render_target.h"
 #include "grlib/cglib_color_ctl.h"
@@ -14,6 +15,127 @@
 #include "ml/dev_perf.h"
 
 namespace cloud {
+
+CloudCalcParams::CloudCalcParams() {
+  auto initPlane = [](unknown002 &plane) {
+    plane.unknown24 = 1.0f;
+    plane.m_planeCol[0].r = 0.72f;
+    plane.m_planeCol[0].g = 0.77f;
+    plane.m_planeCol[0].b = 0.86f;
+    plane.m_planeCol[1].r = 0.05f;
+    plane.m_planeCol[1].g = 0.09f;
+    plane.m_planeCol[1].b = 0.13f;
+    plane.unknown98 = 3;
+    plane.unknown18 = 1.5f;
+    plane.unknown1c = 3.0f;
+    plane.unknown20 = 45.0f;
+    plane.unknown28[1] = 0.128f;
+    plane.unknown28[0] = 6.25f;
+    plane.unknown28[2] = 4.2f;
+    plane.unknown28[3] = -0.2f;
+    plane.unknown28[4] = 0.2f;
+    plane.unknown28[5] = 2.5f;
+    plane.unknown28[6] = 0.6f;
+    plane.unknown28[7] = 0.7f;
+    plane.unknown28[8] = 1.0f;
+    plane.unknown28[9] = 0.8f;
+    plane.unknown28[10] = 2.0f;
+    plane.unknown28[11] = 8.0f;
+    plane.unknown28[12] = 0.3f;
+    plane.unknown28[13] = 4.0f;
+    plane.unknown28[14] = 130.0f;
+    plane.unknown28[16] = 0.7f;
+    plane.unknown28[15] = 0.13f;
+    plane.unknown28[17] = 1.6f;
+    plane.unknown28[18] = 0.6f;
+    plane.unknown28[19] = 0.6f;
+    plane.unknown78[0] = 0.0f;
+    plane.unknown78[1] = 0.0f;
+    plane.unknown78[2] = 0.0f;
+    plane.unknown78[3] = 0.1f;
+    plane.unknown78[4] = 0.1f;
+    plane.unknown78[5] = 0.1f;
+    plane.unknown78[6] = 100.0f;
+    plane.unknown78[7] = 100.0f;
+  };
+  initPlane(unknown1b8);
+  initPlane(unknown254);
+  unknown2f0[0] = 50.0f;
+  unknown2f0[1] = -50.0f;
+  unknown2f0[2] = 4000.0f;
+
+  unknown180.x = 0.0f;
+  unknown180.y = 0.0f;
+  unknown180.z = 0.0f;
+  unknown190 = 1.0f;
+  unknown194 = -10.3f;
+  unknown198 = 500.0f;
+  unknown35c = 2;
+  unknown358 = 128;
+  unknown19c = 0;
+  unknown1a0 = false;
+  unknown1a4 = 1.0f;
+  unknown1a8 = 1.0f;
+  unknown3ac = 0.0f;
+  unknown3b0 = 3.0f;
+  unknown3a0 = 1.0f;
+  unknown388[0] = 1.0f;
+  unknown388[1] = 1.0f;
+  unknown388[2] = 1.0f;
+  unknown394[0] = 0.0f;
+  unknown394[1] = 0.0f;
+  unknown394[2] = 0.0f;
+  unknown170 = 0.0f;
+
+  unknown320 = 0.01f;
+  unknown324 = 0.01f;
+  unknown328 = 0.01f;
+  unknown32c = 2.389f;
+  unknown330 = -0.343f;
+  unknown334 = 7.314f;
+  unknown318 = 143.0f;
+  unknown31c = 3.0f;
+  unknown2fc = 0.5916f;
+  unknown300 = 0.623746f;
+  unknown304 = 0.68f;
+  unknown308 = 0.121f;
+  unknown30c = 0.15466f;
+  unknown310 = 0.22f;
+  unknown338 = 0.75f;
+  unknown33c = 0.299f;
+  unknown314 = 45.0f;
+  unknown340 = 0.21f;
+  unknown344 = 0.135f;
+  unknown348 = 3.224f;
+  unknown34c = -0.03f;
+
+  unknown360 = 0.72f;
+  unknown364 = 0.77f;
+  unknown368 = 0.86f;
+  unknown36c = 0.05f;
+  unknown370 = 0.08f;
+  unknown374 = 0.13f;
+  unknown378 = 0.15f;
+  unknown37c = 0.1f;
+  unknown380 = 4000.0f;
+  unknown384 = 4.0f;
+  unknown418 = 1.0f;
+  unknown41c = 1.0f;
+  unknown410 = 0.25f;
+  unknown414 = 0.5f;
+
+  unknown460.release();
+  unknown460.setup(CloudUniform::s_nUniformBlockSize[CLOUD_UNIFORM_TYPE_UNKNOWN_2]);
+  unknown1b4 = 0;
+  unknown498 = 0;
+  for (auto &buffer : unknown49c) {
+    for (auto &tile : buffer) {
+      tile.unknown00 = 64;
+      tile.unknown04 = 64;
+      tile.unknown08 = false;
+    }
+  }
+}
 
 CloudCalcParams::~CloudCalcParams() { unknown460.release(); }
 
