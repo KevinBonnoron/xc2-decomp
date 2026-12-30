@@ -161,9 +161,9 @@ void CloudUniform::createSkyUniform(const mm::Vec3 &pos) {
   buff[0xd] = scaleY;
   buff[0xe] = params->unknown348;
   buff[0xf] = params->unknown34c;
-  buff[0x10] = params->unknown180;
+  buff[0x10] = params->unknown180.x;
   buff[0x11] = 0.0f;
-  buff[0x12] = params->unknown188;
+  buff[0x12] = params->unknown180.z;
   buff[0x13] = 0.0f;
   buff[0x14] = pos.x;
   buff[0x15] = pos.y;
@@ -210,9 +210,9 @@ void CloudUniform::createFlowMdlUniform(f32 speed) {
   buff[0x45] = 1.0f;
   buff[0x46] = params->unknown198;
   buff[0x47] = 0.0f;
-  buff[0x48] = params->unknown180;
+  buff[0x48] = params->unknown180.x;
   buff[0x49] = 0.0f;
-  buff[0x4a] = params->unknown188;
+  buff[0x4a] = params->unknown180.z;
   buff[0x4b] = 0.0f;
 }
 
