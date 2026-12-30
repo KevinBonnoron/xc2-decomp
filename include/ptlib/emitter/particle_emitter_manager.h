@@ -14,6 +14,11 @@ namespace material {
 class MaterialTexture;
 } // namespace material
 
+class StaticAllocObj;
+namespace renderer {
+class StreamObj;
+class StreamObjKizuna;
+} // namespace renderer
 struct CamParam;
 struct FxHeader;
 namespace math {
@@ -70,18 +75,23 @@ public:
     u8 _04[0x20 - 0x04];
   };
 
+  // Inferred role: entry of the particle table of unknown007; original type and member names unknown.
+  // The table fills 0x13a30 to its size at 0xea7b0, which is 0x58 bytes for each of the 10000 particles of the pool.
+  struct unknown022 {
+    u8 _00[0x58];
+  };
+
   // Inferred role: per-parity update work, allocated by init_sub; original type and member names unknown.
   struct unknown007 {
     // SystemManager::testRender (0x71009183d0) walks 8-byte entries up to the count at +0x4000 and passes the 2D textures to RenderScreenDebug.
     // getNum (draw count) and testRender both match with FixedVector's size at +0x4000.
     mm::mtl::FixedVector<material::MaterialTexture *, 2048> _0000;
-    mm::mtl::FixedVector<unknown009, 2001> unknown4008; // Inferred role: emitter table; original member name unknown.
-    u8 _13a30[0xea7b0 - 0x13a30];
-    u64 unknownea7b0; // Inferred role: particle count; original member name unknown.
-    u32 unknownea7b8; // Inferred role: emitter count; original member name unknown.
-    u32 unknownea7bc; // Inferred role: particle count; original member name unknown.
-    u32 unknownea7c0; // Inferred role: draw count; original member name unknown.
-    u32 unknownea7c4; // Inferred role: work count; original member name unknown.
+    mm::mtl::FixedVector<unknown009, 2001> unknown4008;   // Inferred role: emitter table; original member name unknown.
+    mm::mtl::FixedVector<unknown022, 10000> unknown13a30; // Inferred role: particle table; original member name unknown.
+    u32 unknownea7b8;                                     // Inferred role: emitter count; original member name unknown.
+    u32 unknownea7bc;                                     // Inferred role: particle count; original member name unknown.
+    u32 unknownea7c0;                                     // Inferred role: draw count; original member name unknown.
+    u32 unknownea7c4;                                     // Inferred role: work count; original member name unknown.
   };
 
   static EmitterManager *get();
@@ -140,15 +150,22 @@ public:
   FxHeader *emitter_set_search(int type, const char *name, void *owner, u32 category);
 
   mm::mtl::FixedArray<KizunaWork, 8> unknown00[2];  // Inferred role: kizuna works per update parity; original member name unknown.
-  f32 unknown1700[(0x1750 - 0x1700) / sizeof(f32)]; // Inferred role: category speed; original member name unknown.
-  EmitterObj *unknown1750;                          // Inferred role: p emitter top; original member name unknown.
-  EmitterObj *unknown1758;                          // Inferred role: p emitter top of the type 4 and 5 emitters; original member name unknown.
-  EmitterObj *unknown1760;                          // Inferred role: p emitter top of the type 2 emitters; original member name unknown.
-  EmitterObj *unknown1768;                          // Inferred role: cleared by move; original member name unknown.
+  f32 unknown1700[(0x1720 - 0x1700) / sizeof(f32)]; // Inferred role: category speed; original member name unknown.
+  u8 _1720[0x1728 - 0x1720];
+  ParticleObj *unknown1728; // Inferred role: particle pool of 10000 entries (stride 0x150); original member name unknown.
+  u8 _1730[0x1738 - 0x1730];
+  renderer::StreamObj *unknown1738;       // Inferred role: render stream pool of 2001 entries (stride 0x70); original member name unknown.
+  renderer::StreamObjKizuna *unknown1740; // Inferred role: kizuna render streams, 8 entries (stride 0x40); original member name unknown.
+  EmitterObj *unknown1748;                // Inferred role: emitter pool of 2001 entries (stride 0x320); original member name unknown.
+  EmitterObj *unknown1750;                // Inferred role: p emitter top; original member name unknown.
+  EmitterObj *unknown1758;                // Inferred role: p emitter top of the type 4 and 5 emitters; original member name unknown.
+  EmitterObj *unknown1760;                // Inferred role: p emitter top of the type 2 emitters; original member name unknown.
+  EmitterObj *unknown1768;                // Inferred role: cleared by move; original member name unknown.
   u8 _1770[0x1778 - 0x1770];
   mm::mtl::FixedVector<unknown007 *, 2> unknown1778; // Inferred role: update works; original member name unknown.
   u32 unknown1790;                                   // Inferred role: update parity; original member name unknown.
-  u8 _1794[0x17a8 - 0x1794];
+  u8 _1794[0x17a0 - 0x1794];
+  StaticAllocObj *unknown17a0;               // Inferred role: allocator of the manager's storage; original member name unknown.
   IntrusiveList<EmitterObj> unknown17a8;     // Inferred role: active emitters; original member name unknown.
   IntrusiveList<EmitterObj> unknown17c0;     // Inferred role: free emitters; original member name unknown.
   IntrusiveList<ParticleObj> unknown17d8;    // Inferred role: free particles; original member name unknown.
@@ -179,15 +196,21 @@ static_assert(sizeof(EmitterManager::KizunaWork) == 0x170, "");
 static_assert(sizeof(EmitterManager::unknown009) == 0x20, "");
 static_assert(offsetof(EmitterManager::unknown007, _0000) == 0, "");
 static_assert(offsetof(EmitterManager::unknown007, unknown4008) == 0x4008, "");
-static_assert(offsetof(EmitterManager::unknown007, unknownea7b0) == 0xea7b0, "");
+static_assert(offsetof(EmitterManager::unknown007, unknown13a30) == 0x13a30, "");
+static_assert(offsetof(EmitterManager::unknown007, unknownea7b8) == 0xea7b8, "");
 static_assert(sizeof(EmitterManager::unknown007) == 0xea7c8, "");
 static_assert(offsetof(EmitterManager, unknown1700) == 0x1700, "");
+static_assert(offsetof(EmitterManager, unknown1728) == 0x1728, "");
+static_assert(offsetof(EmitterManager, unknown1738) == 0x1738, "");
+static_assert(offsetof(EmitterManager, unknown1740) == 0x1740, "");
+static_assert(offsetof(EmitterManager, unknown1748) == 0x1748, "");
 static_assert(offsetof(EmitterManager, unknown1750) == 0x1750, "");
 static_assert(offsetof(EmitterManager, unknown1758) == 0x1758, "");
 static_assert(offsetof(EmitterManager, unknown1760) == 0x1760, "");
 static_assert(offsetof(EmitterManager, unknown1768) == 0x1768, "");
 static_assert(offsetof(EmitterManager, unknown1778) == 0x1778, "");
 static_assert(offsetof(EmitterManager, unknown1790) == 0x1790, "");
+static_assert(offsetof(EmitterManager, unknown17a0) == 0x17a0, "");
 static_assert(offsetof(EmitterManager, unknown17a8) == 0x17a8, "");
 static_assert(offsetof(EmitterManager, unknown17c0) == 0x17c0, "");
 static_assert(offsetof(EmitterManager, unknown17d8) == 0x17d8, "");

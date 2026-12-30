@@ -31,12 +31,14 @@
 #include "ptlib/math/particle_keyframe_ip.h"
 #include "ptlib/particle_math.h"
 #include "ptlib/particle_noise.h"
+#include "ptlib/particle_stack_allocater.h"
 #include "ptlib/particle_system.h"
 #include "ptlib/renderer/particle_renderer_eff_state.h"
 #include "ptlib/renderer/particle_renderer_manager.h"
 #include "ptlib/renderer/particle_renderer_obj.h"
 #include "ptlib/renderer/particle_renderer_shader.h"
 #include "ptlib/renderer/particle_renderer_stream.h"
+#include "ptlib/renderer/particle_renderer_stream_kizuna.h"
 
 namespace ptlib {
 
@@ -103,6 +105,52 @@ EmitterManager *EmitterManager::get() {
 EmitterManager *&EmitterManager::getPtr() { return s_instance; }
 
 void EmitterManager::moveAfter() {}
+
+void EmitterManager::term() {
+  // The assertion records its line number.
+#line 78
+  MM_ASSERT(getPtr());
+  ComputeManager::term();
+  forcefield::FfManager::term();
+  for (u32 i = 0; i < 2; i++) {
+    unknown007 *work = getPtr()->unknown1778[i];
+    work->unknown13a30.clear();
+    work->unknown4008.clear();
+    work->_0000.clear();
+  }
+  for (auto it = getPtr()->unknown17a8.begin(); it != getPtr()->unknown17a8.end(); ++it) {
+    EmitterObj &emitter = *it;
+    if (emitter.unknown60 != nullptr) {
+      emitter.unknown60->release();
+    }
+    emitter.releaseParticleAll();
+  }
+  for (u32 i = 0; i < 10000; i++) {
+    if (getPtr()->unknown1728[i].unknown13e != 0) {
+      ParticleManager::get()->deleteMdl(getPtr()->unknown1728[i].m_extParam->unknown110);
+      getPtr()->unknown1728[i].m_extParam->unknown110 = nullptr;
+    }
+    if (getPtr()->unknown1728[i].unknown144 != 0) {
+      ParticleManager::get()->deleteLgt(getPtr()->unknown1728[i].m_extParam->unknown110_u8, getPtr()->unknown1728[i].m_extParam->unknown108);
+    }
+  }
+  for (u32 i = 0; i < 8; i++) {
+    getPtr()->unknown1740[i].~StreamObjKizuna();
+  }
+  for (u32 i = 0; i < 2001; i++) {
+    getPtr()->unknown1738[i].~StreamObj();
+  }
+  for (u32 i = 0; i < 2001; i++) {
+    EmitterObj *emitter = &getPtr()->unknown1748[i];
+    if (emitter->unknown60 != nullptr) {
+      emitter->unknown60->release();
+    }
+    emitter->releaseParticleAll();
+  }
+  getPtr()->unknown1778.clear();
+  StaticAllocObj::destroy(getPtr()->unknown17a0);
+  getPtr() = nullptr;
+}
 
 void EmitterObj::remove_particle_free_tbl(ParticleObj *particle) {
   unknown40.erase(particle);
