@@ -281,6 +281,68 @@ u32 DrResMdoSeamWrkPosMpf::getDataSize() const {
   return 0;
 }
 
+bool DrResMdoSeamWrkMpf::seachMpfPoliPos(const MdsMpfAutoHead *head, const mm::Vec3 &position, DrResMdoSeamParmRead *parmRead) {
+  u8 flags = 0;
+  const u8 *base = reinterpret_cast<const u8 *>(head) + head->unknown5c;
+  const unknown003 *table = reinterpret_cast<const unknown003 *>(base);
+  const f32 posX = position.x;
+  const f32 margin = table->unknown24 + table->unknown24;
+  const f32 originX = table->unknown18;
+  const f32 originZ = table->unknown1c;
+  const f32 posZ = position.z;
+  auto cellIndex = [table](f32 distance) { return static_cast<s32>(distance * (1.0f / table->unknown20)); };
+  s32 endX = cellIndex(posX - (originX - margin));
+  s32 endZ = cellIndex(posZ - (originZ - margin));
+  s32 startX = cellIndex(posX - (margin + originX));
+  s32 startZ = cellIndex(posZ - (margin + originZ));
+  if (endX < 0 || startX >= table->unknown00 || endZ < 0 || startZ >= table->unknown04) {
+    return false;
+  }
+
+  if (startX < 0) {
+    startX = 0;
+  }
+  if (startZ < 0) {
+    startZ = 0;
+  }
+  if (endX >= table->unknown00) {
+    endX = table->unknown00 - 1;
+  }
+  if (endZ >= table->unknown04) {
+    endZ = table->unknown04 - 1;
+  }
+
+  const unknown006 *grid = reinterpret_cast<const unknown006 *>(base + table->unknown10);
+  const unknown004 *entries = reinterpret_cast<const unknown004 *>(base + table->unknown08);
+  const f32 maxX = posX + margin;
+  const f32 maxZ = margin + posZ;
+  const f32 minX = posX - margin;
+  const f32 minZ = posZ - margin;
+  for (s32 x = startX; x <= endX; x++) {
+    for (s32 z = startZ; z <= endZ; z++) {
+      const unknown006 &cell = grid[table->unknown04 * x + z];
+      const s32 count = cell.unknown04;
+      const u16 *ids = reinterpret_cast<const u16 *>(base + cell.unknown00);
+      for (s32 i = 0; i < count; i++, ids++) {
+        if (ML_BIT_TEST(unknown90, *ids)) {
+          continue;
+        }
+        const unknown004 &entry = entries[*ids];
+        if (minX > entry.unknown04 || minZ > entry.unknown08 || maxX < entry.unknown0c || maxZ < entry.unknown10) {
+          continue;
+        }
+        if (ML_BIT_TEST(unknown88, *ids) == 0 && unknown58 < 10) {
+          parmRead->setStockMpfPoli(entry.unknown00, this);
+          flags = 1;
+        }
+        ML_BIT_SET(unknown90, *ids);
+      }
+    }
+  }
+  // 0x710088c754 masks the loop result (and w8, w5, #1) before it joins the out-of-grid return. A bool local moves the mask past the join.
+  return (flags & 1) != 0;
+}
+
 void DrResMdoSeamWrkMpf::setEtcMpfCache(int id, DrResMdoSeamMemObj *memObj) {
   const unknown002 *entry = unknown40;
   for (int i = 0; i < unknown50; i++, entry++) {

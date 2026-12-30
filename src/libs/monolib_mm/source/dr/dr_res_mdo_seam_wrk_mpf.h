@@ -70,16 +70,33 @@ public:
   };
 
   // Inferred role: polygon table header of the auto mpf data; original type name unknown.
+  // seachMpfPoliPos (0x710088c480) reads the grid dimensions at 0x00/0x04 and four floats at 0x18..0x24, and indexes 0x14-byte entries and 8-byte cells.
   struct unknown003 {
-    u8 _00[0x08];
+    s32 unknown00; // Inferred role: cell count along x; original member name unknown.
+    s32 unknown04; // Inferred role: cell count along z; original member name unknown.
     u32 unknown08; // Inferred role: polygon entry offset; original member name unknown.
     s32 unknown0c; // Inferred role: polygon entry num; original member name unknown.
+    u32 unknown10; // Inferred role: grid cell offset; original member name unknown.
+    u8 _14[0x18 - 0x14];
+    f32 unknown18; // Inferred role: grid origin x; original member name unknown.
+    f32 unknown1c; // Inferred role: grid origin z; original member name unknown.
+    f32 unknown20; // Inferred role: cell size; original member name unknown.
+    f32 unknown24; // Inferred role: half the search margin; original member name unknown.
   };
 
   // Inferred role: polygon entry; original type name unknown.
   struct unknown004 {
     s32 unknown00; // Inferred role: polygon id; original member name unknown.
-    u8 _04[0x14 - 0x04];
+    f32 unknown04; // Inferred role: maximum x; original member name unknown.
+    f32 unknown08; // Inferred role: maximum z; original member name unknown.
+    f32 unknown0c; // Inferred role: minimum x; original member name unknown.
+    f32 unknown10; // Inferred role: minimum z; original member name unknown.
+  };
+
+  // Inferred role: polygon grid cell; original type name unknown.
+  struct unknown006 {
+    u32 unknown00; // Inferred role: offset of the polygon indices from the table; original member name unknown.
+    s32 unknown04; // Inferred role: number of indices; original member name unknown.
   };
 
   // Inferred role: header of the data of a cached polygon memory object (offsets relative to the header, bounds); original type name unknown.
@@ -163,6 +180,9 @@ public:
   u8 _ec[0xf0 - 0xec];
 };
 
+static_assert(offsetof(DrResMdoSeamWrkMpf::unknown003, unknown24) == 0x24, "");
+static_assert(sizeof(DrResMdoSeamWrkMpf::unknown004) == 0x14, "");
+static_assert(sizeof(DrResMdoSeamWrkMpf::unknown006) == 0x08, "");
 static_assert(offsetof(DrResMdoSeamWrkMpf, unknown08) == 0x08, "");
 static_assert(offsetof(DrResMdoSeamWrkMpf, unknown18) == 0x18, "");
 static_assert(offsetof(DrResMdoSeamWrkMpf, m_drMdoMpfMan) == 0x20, "");
