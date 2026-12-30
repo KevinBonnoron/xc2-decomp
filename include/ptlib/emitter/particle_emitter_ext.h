@@ -48,7 +48,10 @@ public:
   u8 _100[0x108 - 0x100];
   union {
     struct {
-      void *unknown108; // Inferred role: light; original member name unknown.
+      union {
+        void *unknown108; // Inferred role: light; original member name unknown.
+        u8 unknown108_u8; // Inferred role: excludes the particle from the links, tested by EmitterObj::move01_type9 (ldrb +0x108 at 0x7100923164); original member name unknown.
+      };
       union {
         void *unknown110; // Inferred role: model; original member name unknown.
         u8 unknown110_u8; // Inferred role: light type, shares its storage with the model; original member name unknown.
@@ -103,6 +106,7 @@ static_assert(offsetof(ExtObj, unknownf4) == 0xf4, "");
 static_assert(offsetof(ExtObj, unknownf8) == 0xf8, "");
 static_assert(offsetof(ExtObj, unknownfc) == 0xfc, "");
 static_assert(offsetof(ExtObj, unknown108) == 0x108, "");
+static_assert(offsetof(ExtObj, unknown108_u8) == 0x108, "");
 static_assert(offsetof(ExtObj, unknown110) == 0x110, "");
 static_assert(offsetof(ExtObj, unknown118) == 0x118, "");
 static_assert(offsetof(ExtObj, unknown120) == 0x120, "");

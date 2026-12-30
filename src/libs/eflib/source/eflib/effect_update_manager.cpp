@@ -563,6 +563,15 @@ void SystemManager::es_set_alpha(u32 handle, f32 alpha) {
   addCommand(command);
 }
 
+void SystemManager::es_set_speed(u32 handle, f32 speed) {
+  EsCommand command;
+  command.unknown00 = 17;
+  command.unknown08 = 0;
+  command.unknown10 = handle;
+  command.unknown20.unknown80 = speed;
+  addCommand(command);
+}
+
 void SystemManager::es_set_viewnum(u32 handle, int viewnum) {
   EsCommand command;
   command.unknown00 = 14;

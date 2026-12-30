@@ -64,7 +64,9 @@ struct EmitterArg {
   mm::Vec3NA unknown14; // Inferred role: bound start point; original member name unknown.
   u8 _020[0x044 - 0x020];
   mm::Vec3NA unknown44; // Inferred role: bound end point; original member name unknown.
-  u8 _050[0x08c - 0x050];
+  u8 _050[0x076 - 0x050];
+  u8 unknown76; // Inferred role: threshold of m_param.unknown94 below which EmitterObj::move01_type0 returns early (ldrb +0x76 at 0x7100922a1c); original member name unknown.
+  u8 _077[0x08c - 0x077];
   u16 unknown8c; // Inferred role: life base; original member name unknown.
   u16 unknown8e; // Inferred role: life; original member name unknown.
   u16 unknown90; // Inferred role: life random range; original member name unknown.
@@ -130,6 +132,7 @@ static_assert(offsetof(EmitterArg, unknown44) == 0x44, "");
 static_assert(offsetof(EmitterArg, unknown01) == 0x01, "");
 static_assert(offsetof(EmitterArg, unknown144) == 0x144, "");
 static_assert(offsetof(EmitterArg, unknown18c) == 0x18c, "");
+static_assert(offsetof(EmitterArg, unknown76) == 0x76, "");
 static_assert(offsetof(EmitterArg, unknown8c) == 0x8c, "");
 static_assert(offsetof(EmitterArg, unknown9c) == 0x9c, "");
 static_assert(offsetof(EmitterArg, unknowna0) == 0xa0, "");
@@ -297,10 +300,14 @@ public:
   bool localUpdateParticleObj(ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count);
   bool localUpdateParticleObjLgt(ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count);
   bool localUpdateParticleObjMdl(ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count);
+  void move_common_cas_update(EmitterArg *arg);
+  void move01_common_posVec_emitter();
+  void move_field_begin(EmitterArg *arg, mm::Vec3 &start, mm::Vec3 &end);
+  void update_col(f32 speed, int isMove);
   int move_func(f32 speed, int isMove);
   int move01_type0(f32 speed, int isMove);
   int move01_type1(f32 speed, int isMove);
-  void move01_type9(f32 speed, int isMove);
+  int move01_type9(f32 speed, int isMove);
   int move01_type_model(f32 speed, int isMove);
   int move01_type5(f32 speed, int isMove);
   int move01_type12(f32 speed, int isMove);
