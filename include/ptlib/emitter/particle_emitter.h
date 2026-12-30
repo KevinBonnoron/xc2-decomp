@@ -137,7 +137,8 @@ struct EmitterArg {
   // Inferred role: low byte enables the material keys, high half is their offset in the keyframe data; original member name unknown.
   u32 unknown144;
   u8 unknown148[4]; // Inferred role: bytes copied to each particle; original member name unknown.
-  u8 _14c[0x154 - 0x14c];
+  u8 _14c[0x152 - 0x14c];
+  u16 unknown152;           // Inferred role: key offset for channel 4 (setup_keyframe_position, ldrh at 0x7100927db0); original member name unknown.
   math::Vec3r unknown154;   // Inferred role: first draw parameters of the draw types 4 and 28 with their random range; original member name unknown.
   math::Vec3r unknown16c;   // Inferred role: the same for the second three; original member name unknown.
   f32 unknown184;           // Inferred role: the same for the last one; original member name unknown.
@@ -145,13 +146,13 @@ struct EmitterArg {
   unknown008 unknown18c[2]; // Inferred role: animation parameters of the second and third uv layers; original member name unknown.
   u8 unknown1fc;            // Inferred role: second color enabled; original member name unknown.
   u8 _1fd[0x200 - 0x1fd];
-  f32 unknown200; // Inferred role: color scale base; original member name unknown.
-  f32 unknown204; // Inferred role: color scale random range; original member name unknown.
-  u32 unknown208; // Inferred role: color key offsets, low half first and high half when it is zero; original member name unknown.
-  u8 _20c[0x20e - 0x20c];
-  u16 unknown20e; // Inferred role: scale key offset; original member name unknown.
-  u16 unknown210; // Inferred role: scale key offset, used when unknown20e is zero; original member name unknown.
-  u8 _212[0x214 - 0x212];
+  f32 unknown200;         // Inferred role: color scale base; original member name unknown.
+  f32 unknown204;         // Inferred role: color scale random range; original member name unknown.
+  u32 unknown208;         // Inferred role: color key offsets, low half first and high half when it is zero; original member name unknown.
+  u16 unknown20c;         // Inferred role: fallback color key offset when both halves of unknown208 are zero; original member name unknown.
+  u16 unknown20e;         // Inferred role: scale key offset; original member name unknown.
+  u16 unknown210;         // Inferred role: scale key offset, used when unknown20e is zero; original member name unknown.
+  u16 unknown212;         // Inferred role: fallback scale key offset when unknown20e and unknown210 are zero; original member name unknown.
   math::Vec3r unknown214; // Inferred role: first color in HSV with the random end; original member name unknown.
   math::Vec3r unknown22c; // Inferred role: second color in HSV with the random end; original member name unknown.
   f32 unknown244;         // Inferred role: second color scale base; original member name unknown.
@@ -209,11 +210,15 @@ static_assert(offsetof(EmitterArg, unknown108) == 0x108, "");
 static_assert(offsetof(EmitterArg, unknown124) == 0x124, "");
 static_assert(offsetof(EmitterArg, unknown12c) == 0x12c, "");
 static_assert(offsetof(EmitterArg, unknown138) == 0x138, "");
+static_assert(offsetof(EmitterArg, unknown152) == 0x152, "");
 static_assert(offsetof(EmitterArg, unknown24c) == 0x24c, "");
 static_assert(offsetof(EmitterArg, unknown1fc) == 0x1fc, "");
 static_assert(offsetof(EmitterArg, unknown200) == 0x200, "");
 static_assert(offsetof(EmitterArg, unknown208) == 0x208, "");
+static_assert(offsetof(EmitterArg, unknown20c) == 0x20c, "");
 static_assert(offsetof(EmitterArg, unknown20e) == 0x20e, "");
+static_assert(offsetof(EmitterArg, unknown210) == 0x210, "");
+static_assert(offsetof(EmitterArg, unknown212) == 0x212, "");
 static_assert(offsetof(EmitterArg, unknown214) == 0x214, "");
 static_assert(offsetof(EmitterArg, unknown22c) == 0x22c, "");
 static_assert(offsetof(EmitterArg, unknown244) == 0x244, "");

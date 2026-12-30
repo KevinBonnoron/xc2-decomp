@@ -1,4 +1,5 @@
 #include <math.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "dr/dr_gpu_check_base.h"
@@ -56,6 +57,64 @@ inline f32 unknown009(ParticleObj *self, EmitterObj *emitter, unknown006 *speed,
 }
 
 } // namespace
+
+// 0x7100927d20: channels 0, 1, 9 and 10 skip the store if no key is present. The seven single-offset channels store null instead.
+void ParticleParam::setup_keyframe_position(EmitterObj *emitter) {
+  if (emitter == nullptr) {
+    return;
+  }
+  EmitterArg *arg = emitter->unknown98;
+  auto keyBase = [arg]() { return reinterpret_cast<f32 *>(reinterpret_cast<u8 *>(arg) + offsetof(EmitterArg, unknown24c)); };
+  const unknown006 *speed = emitter->unknown1c0;
+  if (speed != nullptr) {
+    if (speed->unknown08 != 0) {
+      unknownc8[0] = keyBase() + speed->unknown08;
+    } else if (speed->unknown0a != 0) {
+      unknownc8[0] = keyBase() + speed->unknown0a;
+    } else if (speed->unknown0c != 0) {
+      unknownc8[0] = keyBase() + speed->unknown0c;
+    }
+  }
+
+  // The game forms the key base in both arms (0x7100927d7c, 0x7100927e3c). Computing it before the test gives 92 instead of 93 instructions.
+  f32 *keys;
+  u32 offset = arg->unknowna4 & 0xffff;
+  if (offset != 0 || (offset = arg->unknowna4 >> 16) != 0) {
+    keys = keyBase();
+    unknownc8[1] = keys + offset;
+  } else {
+    keys = keyBase();
+    if (arg->unknowna8 != 0) {
+      unknownc8[1] = keys + arg->unknowna8;
+    }
+  }
+
+  auto get = [keys](u16 index) { return index != 0 ? keys + index : nullptr; };
+  unknownc8[2] = get(arg->unknownc6);
+  unknownc8[3] = get(arg->unknowne2);
+  unknownc8[4] = get(arg->unknown152);
+  for (int i = 0; i < 2; i++) {
+    unknownc8[5 + i] = get(arg->unknown18c[i].unknown04);
+  }
+  for (int i = 0; i < 2; i++) {
+    unknownc8[7 + i] = get(arg->unknown18c[i].unknown06);
+  }
+
+  if (static_cast<u16>(arg->unknown208) != 0) {
+    unknownc8[9] = keys + static_cast<u16>(arg->unknown208);
+  } else if ((arg->unknown208 >> 16) != 0) {
+    unknownc8[9] = keys + (arg->unknown208 >> 16);
+  } else if (arg->unknown20c != 0) {
+    unknownc8[9] = keys + arg->unknown20c;
+  }
+  if (arg->unknown20e != 0) {
+    unknownc8[10] = keys + arg->unknown20e;
+  } else if (arg->unknown210 != 0) {
+    unknownc8[10] = keys + arg->unknown210;
+  } else if (arg->unknown212 != 0) {
+    unknownc8[10] = keys + arg->unknown212;
+  }
+}
 
 f32 EmitterObj::getEmitterScale() {
   f32 scale = 1.0f;
