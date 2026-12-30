@@ -1,3 +1,4 @@
+#include <initializer_list>
 #include <math.h>
 
 #include "idcoli/idcoli_util_coli.h"
@@ -200,6 +201,65 @@ bool IDColiUtilColiSimple::isCapsuleSphere(IDColiResult &result, const IDColiInp
   }
 
   return result.unknown001();
+}
+
+bool IDColiUtilColiSimple::isCapsuleBox(IDColiResult &result, const CLCapsuleWork *capsule, const CLBoxWork *box) {
+  if (capsule->unknown30.x < box->unknown90.x || capsule->unknown40.x > box->unknown80.x) {
+    return false;
+  }
+  if (capsule->unknown30.z < box->unknown90.z || capsule->unknown40.z > box->unknown80.z) {
+    return false;
+  }
+  if (capsule->unknown30.y < box->unknown90.y || capsule->unknown40.y > box->unknown80.y) {
+    return false;
+  }
+
+  mm::Vec3 a = capsule->unknown00 - box->unknown60;
+  mm::Vec3 b = capsule->unknown10 - box->unknown60;
+  auto project = [box](const mm::Vec3 &p) { return mm::Vec3(p.unknown005(box->unknown30), p.unknown005(box->unknown40), p.unknown005(box->unknown50)); };
+  mm::Vec3 local[2];
+  local[0] = project(a);
+  local[1] = project(b);
+  f32 radius = capsule->unknown50 * box->unknowna4;
+  const auto axes = {&mm::Vec3::x, &mm::Vec3::y, &mm::Vec3::z};
+  auto intersects = [&](const mm::Vec3 &point) {
+    mm::Vec3 near;
+    s32 count = 0;
+    for (auto axis : axes) {
+      f32 half = box->unknown70.*axis;
+      f32 value = point.*axis;
+      f32 &closest = near.*axis;
+      if (half < value) {
+        closest = half;
+      } else if (value < -half) {
+        closest = -half;
+      } else {
+        closest = value;
+        count++;
+      }
+    }
+    if (count == 3) {
+      return true;
+    }
+    mm::Vec3 normal = point - near;
+    return radius * radius >= normal.unknown005(normal);
+  };
+  for (const mm::Vec3 &point : local) {
+    if (intersects(point)) {
+      return result.unknown001();
+    }
+  }
+
+  mm::Vec3 direction = local[1] - local[0];
+  f32 length = direction.unknown007();
+  s32 step = static_cast<s32>(length / radius) - 1;
+  for (s32 j = 0; j < step; j++) {
+    local[0] += direction * (1.0f / step);
+    if (intersects(local[0])) {
+      return result.unknown001();
+    }
+  }
+  return false;
 }
 
 bool IDColiUtilColiSimple::isCapsuleBox(IDColiResult &result, const IDColiInput &input, const void *data) { return isCapsuleBox(result, &input.capsule, static_cast<const CLBoxWork *>(data)); }
