@@ -1,13 +1,18 @@
 #include "gmk/gmk_mob/gmk_routed_mob.h"
 
+#include <math.h>
+
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
+#include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_list_impl.h"        // IWYU pragma: keep
 #include "gmk/gmk_mob/gmk_mob_impl.h" // IWYU pragma: keep
 #include "gmk/gmk_route_navi.h"
 #include "gmk/gmk_set.h"
+#include "gmk/gmk_squad.h"
+#include "ml/rand.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_vec3.h"
 
@@ -46,6 +51,55 @@ void GmkRoutedMob::bindRouteNavi(gf::GF_OBJ_HANDLE *handle, GmkRouteNavi &navi) 
       return;
     }
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// GmkRoutedMob::PopXformFinder::findPosRot (0x71006043ec): a local copy with y increased or a three-argument Vec3 changes the return blocks or the stores before getYSnapPos.
+static inline mm::Vec3 getSnapStart(const mm::Vec3 &position) {
+  mm::Vec3 start = position;
+  start.y += 3.0f;
+  return start;
+}
+
+bool GmkRoutedMob::PopXformFinder::findPosRot(mm::Vec3 &position, mm::Vec3 &rotation) const {
+  m_gmkRouteNavi = m_gmkRoutedMob->findFreeRouteNavi();
+  if (m_gmkRouteNavi == nullptr) {
+    return false;
+  }
+  GmkSquad *squad = m_gmkRoutedMob->m_gmkMobInsts.m_gmkSquad;
+  bool isPlaced = false;
+  if (squad != nullptr) {
+    mm::mtl::Vector<gf::GF_OBJ_HANDLE *> *handles = m_gmkRoutedMob->m_gmkMobInsts.unknowna8;
+    u32 num = handles->size();
+    if (num != 0 && num < squad->unknown70) {
+      gf::GfObjAcc acc((*handles)[0]);
+      if (!acc.isValidTransform()) {
+        return false;
+      }
+      squad->getPosRotY(position, rotation.y, m_gmkRoutedMob->m_gmkMobInsts.unknowna8->size());
+      rotation.z = 0.0f;
+      rotation.x = 0.0f;
+      isPlaced = true;
+    }
+  }
+  if (!isPlaced) {
+    GmkRouteNavi::CreateInfo createInfo(m_gmkRoutedMob);
+    createInfo.unknown0c = ml::mtRandf1(-1.0f, 1.0f);
+    m_gmkRouteNavi->create(createInfo);
+    GmkRouteNavi::InitResult result;
+    if (!m_gmkRouteNavi->initAtRandom(result)) {
+      return false;
+    }
+    position = result.position;
+    rotation.y = atan2f(result.direction.x, result.direction.z);
+    rotation.z = 0.0f;
+    rotation.x = 0.0f;
+  }
+  // The condition variable keeps the separate failure return at 0x71006046c8 (P2); a direct return gives 193 instructions instead of 192.
+  if (bool isHit = getYSnapPos(position, getSnapStart(position), 6.0f)) {
+    return true;
+  }
+  return false;
 }
 
 void GmkRoutedMob::PopXformFinder::onPopGob(gf::GF_OBJ_HANDLE *handle) const {
