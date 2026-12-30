@@ -11,16 +11,6 @@ namespace math {
 
 namespace {
 
-// Inferred role: value of a key with the random range applied; original name unknown.
-inline f32 unknown002(const f32 *key, u32 &seed) { return key[0] + key[1] * unknown001(seed); }
-
-// Inferred role: value of a three component key with the random ranges applied; original name unknown.
-inline void unknown003(mm::Vec3 &result, const Vec3r *key, u32 &seed) {
-  result.x = key->unknown00 + key->unknown0c * unknown001(seed);
-  result.y = key->unknown04 + key->unknown10 * unknown001(seed);
-  result.z = key->unknown08 + key->unknown14 * unknown001(seed);
-}
-
 // Inferred role: three component value interpolated between the start and end keys, shared by both get_ip3 overloads; original name unknown.
 template <typename T> inline void unknown004(KeyFrameIP &keyFrame, T &result, int index) {
   mm::Vec3 start;

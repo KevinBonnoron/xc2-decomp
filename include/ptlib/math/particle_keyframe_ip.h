@@ -1,16 +1,15 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_math/mm_vec3.h"
+#include "ptlib/particle_math.h"
 #include "types.h"
 
 namespace mm {
-struct Vec3;
 struct Vec3NA;
 } // namespace mm
 
 namespace ptlib {
-
-struct vec2f;
 
 namespace math {
 
@@ -51,6 +50,18 @@ public:
 static_assert(offsetof(KeyFrameIP, unknown08) == 0x08, "");
 static_assert(offsetof(KeyFrameIP, unknown10) == 0x10, "");
 static_assert(offsetof(KeyFrameIP, unknown18) == 0x18, "");
+
+// The two key helpers below are shared by particle_keyframe_ip.cpp and particle_emitter_particle.cpp. They are static: with external linkage
+// move_common_keyframe_uv1_full (0x710092a990) does not match.
+// Inferred role: value of a key with the random range applied; original name unknown.
+static inline f32 unknown002(const f32 *key, u32 &seed) { return key[0] + key[1] * unknown001(seed); }
+
+// Inferred role: value of a three component key with the random ranges applied; original name unknown.
+static inline void unknown003(mm::Vec3 &result, const Vec3r *key, u32 &seed) {
+  result.x = key->unknown00 + key->unknown0c * unknown001(seed);
+  result.y = key->unknown04 + key->unknown10 * unknown001(seed);
+  result.z = key->unknown08 + key->unknown14 * unknown001(seed);
+}
 
 } // namespace math
 } // namespace ptlib

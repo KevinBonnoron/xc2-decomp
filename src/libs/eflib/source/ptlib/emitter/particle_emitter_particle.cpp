@@ -36,11 +36,11 @@ inline f32 unknown007(f32 angle) {
   return angle;
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Adds step to a uv coordinate and wraps it: below -200 it adds 100, above 200 it adds -100.
-// User: ParticleObj::move_common_keyframe_uv1_3dstep (0x710092ae60). Without the reference parameter the operands of the first three additions load into swapped
-// registers: the sum written in place, and a helper returning the wrapped value of the sum or of (value, step).
-inline void addWrappedStep(f32 &result, f32 step) {
+// Inferred role: adds step to a uv coordinate and wraps it (below -200 it adds 100, above 200 it adds -100); original name unknown.
+// Users: ParticleObj::move_common_keyframe_uv1_3dstep (0x710092ae60) and move_common_keyframe_uv1_full (0x710092a990). In 3dstep, without the reference
+// parameter the operands of the first three additions load into swapped registers: the sum written in place, and a helper returning the wrapped value of the
+// sum or of (value, step).
+inline void unknown016(f32 &result, f32 step) {
   f32 value = result + step;
   if (value < -200.0f) {
     value += 100.0f;
@@ -48,6 +48,16 @@ inline void addWrappedStep(f32 &result, f32 step) {
     value += -100.0f;
   }
   result = value;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Blends the three components of a start and an end key value by the keyframe rate.
+// User: ParticleObj::move_common_keyframe_uv1_full (0x710092a990). With the six blends written in place in the branch that stores the values it does not match
+// (306 instructions against 308); with a scalar blend helper called in both branches clang loads the rate and hoists the blends above the branch.
+inline void blendKeys(f32 &x, f32 &y, f32 &z, const mm::Vec3 &start, const mm::Vec3 &end, const f32 &rate) {
+  x = start.x * (1.0f - rate) + end.x * rate;
+  y = start.y * (1.0f - rate) + end.y * rate;
+  z = start.z * (1.0f - rate) + end.z * rate;
 }
 
 // Inferred role: evaluates one speed keyframe step and returns the speed value; original name unknown.
@@ -203,6 +213,55 @@ void ParticleObj::move01_common_keyframe(EmitterObj *emitter, f32 speed, int isM
   calcMatColor(frame, keyFrame, emitter, emitterFrame, true);
 }
 
+// 0x710092a990: the first key group gives three uv coordinates and the second group a rotation. With a non-zero
+// unknown150 they are added to the uv values scaled by the speed (the same body as move_common_keyframe_uv1_3dstep);
+// otherwise the key values are stored as they are.
+void ParticleObj::move_common_keyframe_uv1_full(EmitterObj *emitter, f32 frame, f32 speed) {
+  EmitterArg *arg = emitter->unknown98;
+  if (arg->unknown100 == 0x1c || arg->unknown100 == 4) {
+    if (arg->unknown152 != 0) {
+      math::KeyFrameIP keyFrame;
+      arg->get_kf(&keyFrame, arg->unknown152, 14, frame, m_extParam->unknown214[4], &m_extParam->unknown190[4], &m_particleParam.unknownc8[4], emitter->unknown2b8[4]);
+      keyFrame.setup_keyrand(&m_extParam->unknown190[4], 7, emitter->unknown268);
+      const f32 *startKey = keyFrame.unknown00;
+      const f32 *endKey = keyFrame.unknown08;
+      // Both keys are two groups of three values with their random ranges, then one value and its range.
+      const math::Vec3r startUv = *reinterpret_cast<const math::Vec3r *>(startKey);
+      const math::Vec3r endUv = *reinterpret_cast<const math::Vec3r *>(endKey);
+      const math::Vec3r startUv2 = *reinterpret_cast<const math::Vec3r *>(startKey + 6);
+      const math::Vec3r endUv2 = *reinterpret_cast<const math::Vec3r *>(endKey + 6);
+      mm::Vec3 firstStart;
+      mm::Vec3 secondStart;
+      mm::Vec3 firstEnd;
+      mm::Vec3 secondEnd;
+      math::unknown003(firstStart, &startUv, keyFrame.unknown14);
+      math::unknown003(secondStart, &startUv2, keyFrame.unknown14);
+      const f32 rotStart = math::unknown002(startKey + 12, keyFrame.unknown14);
+      math::unknown003(firstEnd, &endUv, keyFrame.unknown18);
+      math::unknown003(secondEnd, &endUv2, keyFrame.unknown18);
+      const f32 rotEnd = math::unknown002(endKey + 12, keyFrame.unknown18);
+      if (arg->unknown150 != 0) {
+        mm::Vec3 first;
+        mm::Vec3 second;
+        blendKeys(first.x, first.y, first.z, firstStart, firstEnd, keyFrame.unknown10);
+        blendKeys(second.x, second.y, second.z, secondStart, secondEnd, keyFrame.unknown10);
+        const f32 rotation = keyFrame.unknown10 * rotEnd + (1.0f - keyFrame.unknown10) * rotStart;
+        unknown016(m_extParam->unknown108_f32[0], first.x * speed);
+        unknown016(m_extParam->unknown108_f32[1], first.y * speed);
+        unknown016(m_extParam->unknown108_f32[2], first.z * speed);
+        m_extParam->unknown108_f32[3] = second.x * speed + m_extParam->unknown108_f32[3];
+        m_extParam->unknown108_f32[4] = second.y * speed + m_extParam->unknown108_f32[4];
+        m_extParam->unknown108_f32[5] = second.z * speed + m_extParam->unknown108_f32[5];
+        m_extParam->unknown108_f32[6] = unknown007(rotation * speed + m_extParam->unknown108_f32[6]);
+      } else {
+        blendKeys(m_extParam->unknown108_f32[0], m_extParam->unknown108_f32[1], m_extParam->unknown108_f32[2], firstStart, firstEnd, keyFrame.unknown10);
+        blendKeys(m_extParam->unknown108_f32[3], m_extParam->unknown108_f32[4], m_extParam->unknown108_f32[5], secondStart, secondEnd, keyFrame.unknown10);
+        m_extParam->unknown108_f32[6] = keyFrame.unknown10 * rotEnd + (1.0f - keyFrame.unknown10) * rotStart;
+      }
+    }
+  }
+}
+
 // 0x710092ae60: the 3D step moves three uv coordinates of the first key group and a rotation of the second group.
 void ParticleObj::move_common_keyframe_uv1_3dstep(EmitterObj *emitter, f32 frame, f32 speed) {
   EmitterArg *arg = emitter->unknown98;
@@ -216,9 +275,9 @@ void ParticleObj::move_common_keyframe_uv1_3dstep(EmitterObj *emitter, f32 frame
       keyFrame.get_ip3(&first, 0);
       keyFrame.get_ip3(&second, 6);
       const f32 rotation = keyFrame.get_ip1(12);
-      addWrappedStep(m_extParam->unknown108_f32[0], first.x * speed);
-      addWrappedStep(m_extParam->unknown108_f32[1], first.y * speed);
-      addWrappedStep(m_extParam->unknown108_f32[2], first.z * speed);
+      unknown016(m_extParam->unknown108_f32[0], first.x * speed);
+      unknown016(m_extParam->unknown108_f32[1], first.y * speed);
+      unknown016(m_extParam->unknown108_f32[2], first.z * speed);
       m_extParam->unknown108_f32[3] = second.x * speed + m_extParam->unknown108_f32[3];
       m_extParam->unknown108_f32[4] = second.y * speed + m_extParam->unknown108_f32[4];
       m_extParam->unknown108_f32[5] = second.z * speed + m_extParam->unknown108_f32[5];
