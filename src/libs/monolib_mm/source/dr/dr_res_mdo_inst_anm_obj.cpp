@@ -1,5 +1,6 @@
 #include "dr/dr_res_mdo_inst_anm_obj.h"
 
+#include <new>
 #include <string.h>
 
 #include "dr/dr_anm_hermite.h"
@@ -393,6 +394,7 @@ int DrResMdoInstAnmObj::getWorkSize(const u8 *data) {
   u32 align = (0x10 - (size & 0xf)) & 0xf;
   return size + header->unknown18 * 0x160 + align;
 }
+
 int DrResMdoInstAnmObj::getObjIdx(const char *name) {
   if (unknown00 != nullptr) {
     int count = static_cast<int>(unknown00->unknown04);
@@ -405,11 +407,126 @@ int DrResMdoInstAnmObj::getObjIdx(const char *name) {
   }
   return -1;
 }
+
+int DrResMdoInstAnmObj::setup(u8 *work, const u8 *data) {
+  const unknown045 *header = reinterpret_cast<const unknown045 *>(data);
+  unknown00 = header;
+  const u8 *top = data + header->unknown00;
+  const u32 flags = header->unknown3c;
+  unknown08 = reinterpret_cast<DrResMdoInstPartsObj **>(work);
+  u32 size = header->unknown04 * sizeof(DrResMdoInstPartsObj *);
+  int index = 0;
+  // At 0x7100874494 the 0x14 and 0x18 record loops keep a +0x18 base in each GlbID pass.
+  // Templating the animated loops gives 619/625 instructions, templating the GlbID loops 617/625.
+  if (header->unknown08 != 0) {
+    m_drResMdoInstPartsAnm = reinterpret_cast<DrResMdoInstPartsAnm *>(work + size);
+    if (flags & 1) {
+      const unknown726 *info = reinterpret_cast<const unknown726 *>(top);
+      for (int i = 0; i < header->unknown08; i++, index++, info++) {
+        new (&m_drResMdoInstPartsAnm[i]) DrResMdoInstPartsAnm(data, info);
+        unknown08[index] = &m_drResMdoInstPartsAnm[i];
+      }
+    } else {
+      const MdsInstObjPosData *info = reinterpret_cast<const MdsInstObjPosData *>(top);
+      for (int i = 0; i < header->unknown08; i++, index++, info++) {
+        new (&m_drResMdoInstPartsAnm[i]) DrResMdoInstPartsAnm(data, info);
+        unknown08[index] = &m_drResMdoInstPartsAnm[i];
+      }
+    }
+    size += header->unknown08 * sizeof(DrResMdoInstPartsAnm);
+  }
+
+  if (header->unknown28 != 0 || header->unknown34 != 0) {
+    m_drResMdoInstPartsGlbID = reinterpret_cast<DrResMdoInstPartsGlbID *>(work + size);
+    const int anmMax = header->unknown08;
+    if (flags & 1) {
+      const unknown726 *info = reinterpret_cast<const unknown726 *>(top + anmMax * sizeof(unknown726));
+      for (int i = 0; i < header->unknown28; i++, index++, info++) {
+        new (&m_drResMdoInstPartsGlbID[i]) DrResMdoInstPartsGlbID(data, info);
+        unknown08[index] = &m_drResMdoInstPartsGlbID[i];
+      }
+      for (int i = 0, n = header->unknown28; i < header->unknown34; i++, n++, index++, info++) {
+        new (&m_drResMdoInstPartsGlbID[n]) DrResMdoInstPartsGlbID(data, info);
+        unknown08[index] = &m_drResMdoInstPartsGlbID[n];
+      }
+    } else {
+      const MdsInstObjPosData *info = reinterpret_cast<const MdsInstObjPosData *>(top + anmMax * sizeof(MdsInstObjPosData));
+      for (int i = 0; i < header->unknown28; i++, index++, info++) {
+        new (&m_drResMdoInstPartsGlbID[i]) DrResMdoInstPartsGlbID(data, info);
+        unknown08[index] = &m_drResMdoInstPartsGlbID[i];
+      }
+      for (int i = 0, n = header->unknown28; i < header->unknown34; i++, n++, index++, info++) {
+        new (&m_drResMdoInstPartsGlbID[n]) DrResMdoInstPartsGlbID(data, info);
+        unknown08[index] = &m_drResMdoInstPartsGlbID[n];
+      }
+    }
+    size += (header->unknown28 + header->unknown34) * sizeof(DrResMdoInstPartsGlbID);
+  }
+
+  if (header->unknown18 != 0) {
+    const MdsPosKeepData *keep = reinterpret_cast<const MdsPosKeepData *>(data + header->unknown0c);
+    const MdsInstAnmObj *anm = reinterpret_cast<const MdsInstAnmObj *>(data + header->unknown10);
+    m_drResMdoPos = reinterpret_cast<DrResMdoPos *>(work + size);
+    size += header->unknown18 * sizeof(DrResMdoPos);
+    size += -size & 0xf;
+    m_drResMdoPosInstAnm = reinterpret_cast<DrResMdoPosInstAnm *>(work + size);
+    size += header->unknown18 * sizeof(DrResMdoPosInstAnm);
+    for (int i = 0; i < header->unknown18; i++) {
+      new (&m_drResMdoPosInstAnm[i]) DrResMdoPosInstAnm(&anm[i], data, &keep[i]);
+    }
+    for (int i = 0; i < header->unknown18; i++) {
+      new (&m_drResMdoPos[i]) DrResMdoPos(&m_drResMdoPosInstAnm[i].unknown20);
+      m_drResMdoPos[i].unknown18 = i;
+      m_drResMdoPos[i].unknown1e |= DrResMdoPos::FLAG_UNKNOWN_12;
+    }
+  }
+
+  const mm::Mat44 *matrices = reinterpret_cast<const mm::Mat44 *>(data + header->unknown2c);
+  const MdsInstAnmNodeData *nodeData = reinterpret_cast<const MdsInstAnmNodeData *>(data + header->unknown20);
+  const unknown727 *ranges = nullptr;
+  const unknown044 *switches = nullptr;
+  if (header->unknown38 != 0) {
+    const unknown728 *table = reinterpret_cast<const unknown728 *>(data + header->unknown38);
+    ranges = reinterpret_cast<const unknown727 *>(data + table->unknown00);
+    switches = reinterpret_cast<const unknown044 *>(data + table->unknown08);
+  }
+  for (int i = 0; i < header->unknown08; i++) {
+    const MdsInstObjPosData *posData = m_drResMdoInstPartsAnm[i].m_mdsInstObjPosData;
+    if (posData->flags & MdsInstObjPosData::FLAG_UNKNOWN_3) {
+      m_drResMdoInstPartsAnm[i].setNodeAnmData(&nodeData[posData->unknown10]);
+    }
+    if (m_drResMdoInstPartsAnm[i].m_mdsInstObjPosData->flags & MdsInstObjPosData::FLAG_UNKNOWN_4) {
+      u16 posIndex = posData->unknown12;
+      m_drResMdoInstPartsAnm[i].setPosAnmData(&m_drResMdoPosInstAnm[posIndex], &m_drResMdoPos[posIndex]);
+    }
+    if (m_drResMdoInstPartsAnm[i].m_mdsInstObjPosData->flags & MdsInstObjPosData::FLAG_UNKNOWN_5) {
+      m_drResMdoInstPartsAnm[i].unknown20 = &matrices[posData->unknown0e];
+    }
+    if (m_drResMdoInstPartsAnm[i].m_mdsInstObjPosData->flags & MdsInstObjPosData::FLAG_UNKNOWN_7) {
+      DrResMdoInstPartsAnm &obj = m_drResMdoInstPartsAnm[i];
+      const unknown727 &range = ranges[static_cast<const unknown726 *>(posData)->unknown14];
+      const unknown044 *first = &switches[range.unknown00];
+      const u8 count = range.unknown02;
+      obj.unknown68 = first;
+      obj.m_switchMax = count;
+      obj.m_switchID = obj.unknown68->unknown02;
+      obj.updateSwitch();
+    }
+  }
+  for (int i = 0; i < header->unknown28; i++) {
+    m_drResMdoInstPartsGlbID[i].unknown20 = &matrices[m_drResMdoInstPartsGlbID[i].m_mdsInstObjPosData->unknown0e];
+  }
+  for (int i = 0, n = header->unknown28; i < header->unknown34; i++, n++) {
+    m_drResMdoInstPartsGlbID[n].unknown20 = &matrices[m_drResMdoInstPartsGlbID[n].m_mdsInstObjPosData->unknown0e];
+  }
+  return size;
+}
+
 void DrResMdoInstAnmObj::release() {
-  unknown20 = nullptr;
+  m_drResMdoPos = nullptr;
   m_drResMdoPosInstAnm = nullptr;
   m_drResMdoInstPartsAnm = nullptr;
-  unknown18 = nullptr;
+  m_drResMdoInstPartsGlbID = nullptr;
   unknown00 = nullptr;
   unknown08 = nullptr;
 }

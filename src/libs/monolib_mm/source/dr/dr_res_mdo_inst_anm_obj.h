@@ -70,14 +70,47 @@ struct MdsInstObjPosData {
       u8 isSwitch : 1;
     };
   };
-  u8 unknown0c; // Inferred role: start rate; original member name unknown.
-  u8 unknown0d; // Inferred role: frame scale; original member name unknown.
+  u8 unknown0c;  // Inferred role: start rate; original member name unknown.
+  u8 unknown0d;  // Inferred role: frame scale; original member name unknown.
+  u16 unknown0e; // Inferred role: matrix index; original member name unknown.
+  u16 unknown10; // Inferred role: node anm index; original member name unknown.
+  u16 unknown12; // Inferred role: pos anm index; original member name unknown.
 };
 
 static_assert(offsetof(MdsInstObjPosData, unknown04) == 0x04, "");
 static_assert(offsetof(MdsInstObjPosData, m_iD) == 0x08, "");
 static_assert(offsetof(MdsInstObjPosData, unknown0c) == 0x0c, "");
 static_assert(offsetof(MdsInstObjPosData, unknown0d) == 0x0d, "");
+static_assert(offsetof(MdsInstObjPosData, unknown0e) == 0x0e, "");
+static_assert(offsetof(MdsInstObjPosData, unknown10) == 0x10, "");
+static_assert(offsetof(MdsInstObjPosData, unknown12) == 0x12, "");
+static_assert(sizeof(MdsInstObjPosData) == 0x14, "");
+
+// Inferred role: instance object info of a header with bit 0 of unknown3c; original type name unknown.
+struct unknown726 : MdsInstObjPosData {
+  u16 unknown14; // Inferred role: switch index; original member name unknown.
+};
+
+static_assert(offsetof(unknown726, unknown14) == 0x14, "");
+static_assert(sizeof(unknown726) == 0x18, "");
+
+// Inferred role: switch range of one instance object; original type name unknown.
+struct unknown727 {
+  u16 unknown00; // Inferred role: first switch; original member name unknown.
+  u8 unknown02;  // Inferred role: switch count; original member name unknown.
+};
+
+static_assert(offsetof(unknown727, unknown02) == 0x02, "");
+static_assert(sizeof(unknown727) == 0x4, "");
+
+// Inferred role: switch tables of the instance animation resource; original type name unknown.
+struct unknown728 {
+  u32 unknown00; // Inferred role: range table offset; original member name unknown.
+  u8 _04[0x08 - 0x04];
+  u32 unknown08; // Inferred role: switch offset; original member name unknown.
+};
+
+static_assert(offsetof(unknown728, unknown08) == 0x08, "");
 
 struct MdsInstAnmParamInfo {
   u32 unknown00; // Inferred role: key offset; original member name unknown.
@@ -121,8 +154,10 @@ struct MdsInstAnmNodeData {
   u8 _00[0x02 - 0x00];
   u16 unknown02; // Inferred role: frame max; original member name unknown.
   u32 unknown04; // Inferred role: coli param offset; original member name unknown.
+  u8 _08[0x0c - 0x08];
 };
 
+static_assert(sizeof(MdsInstAnmNodeData) == 0x0c, "");
 static_assert(offsetof(MdsInstAnmNodeData, unknown02) == 0x02, "");
 static_assert(offsetof(MdsInstAnmNodeData, unknown04) == 0x04, "");
 
@@ -334,24 +369,36 @@ public:
 
 // Inferred role: resource mdo inst anm header; original type name unknown.
 struct unknown045 {
-  u8 _00[0x04 - 0x00];
+  u32 unknown00; // Inferred role: object info offset; original member name unknown.
   u32 unknown04; // Inferred role: object max; original member name unknown.
   s32 unknown08; // Inferred role: anm max; original member name unknown.
-  u8 _0c[0x18 - 0x0c];
+  u32 unknown0c; // Inferred role: keep data offset; original member name unknown.
+  u32 unknown10; // Inferred role: pos anm offset; original member name unknown.
+  u8 _14[0x18 - 0x14];
   s32 unknown18; // Inferred role: pos anm max; original member name unknown.
   s32 unknown1c; // Inferred role: pos anm object count; original member name unknown.
-  u8 _20[0x28 - 0x20];
+  u32 unknown20; // Inferred role: node anm offset; original member name unknown.
+  u8 _24[0x28 - 0x24];
   s32 unknown28; // Inferred role: switch max; original member name unknown.
-  u8 _2c[0x34 - 0x2c];
+  u32 unknown2c; // Inferred role: matrix offset; original member name unknown.
+  u8 _30[0x34 - 0x30];
   s32 unknown34; // Inferred role: node anm max; original member name unknown.
+  u32 unknown38; // Inferred role: switch table offset; original member name unknown.
+  u32 unknown3c; // Inferred role: flags, bit 0 is the longer object info; original member name unknown.
 };
 
 static_assert(offsetof(unknown045, unknown04) == 0x04, "");
 static_assert(offsetof(unknown045, unknown08) == 0x08, "");
+static_assert(offsetof(unknown045, unknown0c) == 0x0c, "");
+static_assert(offsetof(unknown045, unknown10) == 0x10, "");
 static_assert(offsetof(unknown045, unknown18) == 0x18, "");
 static_assert(offsetof(unknown045, unknown1c) == 0x1c, "");
+static_assert(offsetof(unknown045, unknown20) == 0x20, "");
 static_assert(offsetof(unknown045, unknown28) == 0x28, "");
+static_assert(offsetof(unknown045, unknown2c) == 0x2c, "");
 static_assert(offsetof(unknown045, unknown34) == 0x34, "");
+static_assert(offsetof(unknown045, unknown38) == 0x38, "");
+static_assert(offsetof(unknown045, unknown3c) == 0x3c, "");
 
 class DrResMdoInstAnmObj {
 public:
@@ -389,16 +436,18 @@ public:
     return nullptr;
   }
 
-  const unknown045 *unknown00;                  // Inferred role: header; original member name unknown.
-  DrResMdoInstPartsObj **unknown08;             // Inferred role: objs; original member name unknown.
-  DrResMdoInstPartsAnm *m_drResMdoInstPartsAnm; // Inferred role: anm objs; original member name unknown.
-  void *unknown18;                              // Inferred role: data; original member name unknown.
-  void *unknown20;                              // Inferred role: data; original member name unknown.
-  DrResMdoPosInstAnm *m_drResMdoPosInstAnm;     // Inferred role: pos anm objs; original member name unknown.
+  const unknown045 *unknown00;                      // Inferred role: header; original member name unknown.
+  DrResMdoInstPartsObj **unknown08;                 // Inferred role: objs; original member name unknown.
+  DrResMdoInstPartsAnm *m_drResMdoInstPartsAnm;     // Inferred role: anm objs; original member name unknown.
+  DrResMdoInstPartsGlbID *m_drResMdoInstPartsGlbID; // Inferred role: objs without anm; original member name unknown.
+  DrResMdoPos *m_drResMdoPos;                       // Inferred role: positions of the pos anm objs; original member name unknown.
+  DrResMdoPosInstAnm *m_drResMdoPosInstAnm;         // Inferred role: pos anm objs; original member name unknown.
 };
 
 static_assert(offsetof(DrResMdoInstAnmObj, unknown08) == 0x08, "");
 static_assert(offsetof(DrResMdoInstAnmObj, m_drResMdoInstPartsAnm) == 0x10, "");
+static_assert(offsetof(DrResMdoInstAnmObj, m_drResMdoInstPartsGlbID) == 0x18, "");
+static_assert(offsetof(DrResMdoInstAnmObj, m_drResMdoPos) == 0x20, "");
 static_assert(offsetof(DrResMdoInstAnmObj, m_drResMdoPosInstAnm) == 0x28, "");
 static_assert(sizeof(DrResMdoInstAnmObj) == 0x30, "");
 
