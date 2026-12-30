@@ -137,9 +137,9 @@ void CloudUniform::createSkyVertexUniform() {
   grlib::ShdMat44TransposeMat44(buff, params->unknown90);
   grlib::ShdMat44TransposeMat44(buff + 0x10, params->unknownd0);
   grlib::ShdMat44TransposeMat44(buff + 0x20, params->unknownd0);
-  buff[0x30] = params->unknown150.x;
-  buff[0x31] = params->unknown150.y;
-  buff[0x32] = params->unknown150.z;
+  buff[0x30] = params->unknown150[0];
+  buff[0x31] = params->unknown150[1];
+  buff[0x32] = params->unknown150[2];
   buff[0x33] = params->unknown3d0 * 0.9f;
 }
 
@@ -154,7 +154,7 @@ void CloudUniform::createSkyUniform(const mm::Vec3 &pos) {
   buff[5] = params->unknown30c;
   buff[6] = params->unknown310;
   buff[7] = 1.0f;
-  grlib::ShdF32SetF32Array(buff + 8, &params->unknown150.x, 4);
+  grlib::ShdF32SetF32Array(buff + 8, params->unknown150, 4);
   f32 scaleY = params->unknown344 * 10.0f;
   f32 scaleX = params->unknown340 * 10.0f;
   buff[0xc] = scaleX;
@@ -341,7 +341,7 @@ void CloudUniform::createMdlPolyUniform(const CloudMdlParts *parts, const mm::Ve
   buff[0x29] = parts->unknown00.y;
   buff[0x2a] = parts->unknown00.z;
   buff[0x2b] = parts->unknown78;
-  mm::Vec3 offset(params->unknown150.x - data->unknown50.x, params->unknown150.y - data->unknown50.y, params->unknown150.z - data->unknown50.z);
+  mm::Vec3 offset(params->unknown150[0] - data->unknown50.x, params->unknown150[1] - data->unknown50.y, params->unknown150[2] - data->unknown50.z);
   mm::Vec3 offsetLocal;
   offsetLocal.x = offset.x * data->unknown00[0][0] + offset.y * data->unknown00[0][1] + offset.z * data->unknown00[0][2];
   offsetLocal.y = offset.x * data->unknown00[1][0] + offset.y * data->unknown00[1][1] + offset.z * data->unknown00[1][2];
@@ -385,9 +385,9 @@ void CloudUniform::createMdlColUniform() {
   buff[5] = params->unknown370;
   buff[6] = params->unknown374;
   buff[7] = 1.0f;
-  buff[8] = params->unknown150.x;
-  buff[9] = params->unknown150.y;
-  buff[0xa] = params->unknown150.z;
+  buff[8] = params->unknown150[0];
+  buff[9] = params->unknown150[1];
+  buff[0xa] = params->unknown150[2];
   buff[0xb] = 0.0f;
   buff[0xc] = params->unknown3e0.r;
   buff[0xd] = params->unknown3e0.g;
