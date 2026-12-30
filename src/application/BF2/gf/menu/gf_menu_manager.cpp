@@ -19,6 +19,7 @@
 #include "gf/event/gf_event.h"
 #include "gf/game/gf_game_load.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_pad.h"
 #include "gf/game/gf_game_scene.h"
 #include "gf/game/quest/gf_quest_id.h"
 #include "gf/game/quest/gf_quest_manager.h"
@@ -575,7 +576,7 @@ bool GfMenuManager::selectLanguage() {
     }
     return false;
   case LANGUAGE_STEP_UNKNOWN_2: {
-    const fw::PadData *pad = fw::PadManager::getControlPadData(0);
+    const fw::PadData *pad = &fw::PadManager::getControlPadData(0);
     layer::LayerAccDefObj layout(unknown4118);
     layout.setDisp(true);
     if (unknown4128 != nullptr) {
@@ -617,7 +618,7 @@ bool GfMenuManager::selectLanguage() {
     return false;
   }
   case LANGUAGE_STEP_UNKNOWN_4: {
-    const fw::PadData *pad = fw::PadManager::getControlPadData(0);
+    const fw::PadData *pad = &fw::PadManager::getControlPadData(0);
     if ((pad->unknown04 & PAD_BUTTON_UNKNOWN_2) == 0) {
       if ((pad->unknown04 & PAD_BUTTON_UNKNOWN_1) == 0) {
         return false;
@@ -1779,6 +1780,8 @@ void GfMenuManager::openSave() {
   GfMenuObjMainRoot::registOpenParam(mainRootParam);
   GfMenuFullScreen::open(FULL_SCREEN_UNKNOWN_2, true, true);
 }
+
+const fw::PadData &GfMenuMnagerPadRead::uiGetControlPad() const { return GfGamePad::getPadPlayer(); }
 
 } // namespace gf
 

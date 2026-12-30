@@ -118,12 +118,14 @@ void ResManager::render() {
   fw::debug::drawFontColor(mm::Col4(1.0f, 1.0f, 1.0f, 1.0f));
   fw::debug::drawFont(535, 155, "RES");
   fw::debug::drawFont(800, 155, "FILE %d / %d", unknown20.size() - unknown10b8, unknown20.size());
-  fw::debug::drawFont(550, 180, "file");
-  fw::debug::drawFont(750, 180, "adr");
-  fw::debug::drawFont(820, 180, "size");
-  fw::debug::drawFont(890, 180, "ref");
-  fw::debug::drawFont(930, 180, "packonly");
-  const fw::PadData *pad = fw::PadManager::getControlPadData(0);
+  const struct {
+    int unknown00;         // Inferred role: column position; original name unknown.
+    const char *unknown08; // Inferred role: column heading; original name unknown.
+  } columns[] = {{550, "file"}, {750, "adr"}, {820, "size"}, {890, "ref"}, {930, "packonly"}};
+  for (const auto &column : columns) {
+    fw::debug::drawFont(column.unknown00, 180, column.unknown08);
+  }
+  const fw::PadData *pad = &fw::PadManager::getControlPadData(0);
   u32 buttons = pad->unknown0c;
   if (buttons & SCROLL_UNKNOWN_12) {
     unknown10bc--;
@@ -148,22 +150,16 @@ void ResManager::render() {
       }
       fw::debug::drawFont(550, y, name);
       fw::debug::drawFont(750, y, "%08x", item->unknown420);
-      if (item->unknown428 < 10) {
-        fw::debug::drawFont(876, y, "%d", item->unknown428);
-      } else if (item->unknown428 < 100) {
-        fw::debug::drawFont(868, y, "%d", item->unknown428);
-      } else if (item->unknown428 < 1000) {
-        fw::debug::drawFont(860, y, "%d", item->unknown428);
-      } else if (item->unknown428 < 10000) {
-        fw::debug::drawFont(852, y, "%d", item->unknown428);
-      } else if (item->unknown428 < 100000) {
-        fw::debug::drawFont(844, y, "%d", item->unknown428);
-      } else if (item->unknown428 < 1000000) {
-        fw::debug::drawFont(836, y, "%d", item->unknown428);
-      } else if (item->unknown428 < 10000000) {
-        fw::debug::drawFont(828, y, "%d", item->unknown428);
-      } else {
-        fw::debug::drawFont(820, y, "%d", item->unknown428);
+      auto drawSize = [y, item](int x) { fw::debug::drawFont(x, y, "%d", item->unknown428); };
+      auto drawIfFits = [&](u32 limit, int x) {
+        if (item->unknown428 >= limit) {
+          return false;
+        }
+        drawSize(x);
+        return true;
+      };
+      if (!drawIfFits(10, 876) && !drawIfFits(100, 868) && !drawIfFits(1000, 860) && !drawIfFits(10000, 852) && !drawIfFits(100000, 844) && !drawIfFits(1000000, 836) && !drawIfFits(10000000, 828)) {
+        drawSize(820);
       }
     } else if (static_cast<s32>(item->unknown430) >= RES_RESULT_TYPE_UNKNOWN_1) {
       fw::debug::drawFontColor(mm::Col4(1.0f, 0.7f, 0.7f, 1.0f));
