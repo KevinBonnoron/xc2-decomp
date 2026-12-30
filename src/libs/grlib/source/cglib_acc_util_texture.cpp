@@ -1,5 +1,6 @@
 #include "grlib/cglib_acc_util_texture.h"
 
+#include "grlib/cglib_texture.h"
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/cglib_util_pixel.h"
 #include "nn/os.h"
@@ -964,5 +965,12 @@ void CGLibAccUtilTexture::texaccwrite_int_32_int(const int *values, u32 index) {
 void CGLibAccUtilTexture::texaccwrite_int_32_uint(const int *values, u32 index) { *reinterpret_cast<u32 *>(unknown80 + index * 4) = values[index]; }
 
 void CGLibAccUtilTexture::texaccwrite_int_err(const int *values, u32 index) {}
+
+void CGLibTexture::get1PixelTextureInfo(f32 *info, CGLibTextureBuffer &texture) {
+  CGLibAcc2DTexture access;
+  access.lock(texture);
+  access.getFloat(*info, 0, 0);
+  access.unlock();
+}
 
 } // namespace grlib
