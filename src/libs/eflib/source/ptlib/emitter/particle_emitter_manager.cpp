@@ -126,19 +126,19 @@ void EmitterManager::term() {
     emitter.releaseParticleAll();
   }
   for (u32 i = 0; i < 10000; i++) {
-    if (getPtr()->unknown1728[i].unknown13e != 0) {
-      ParticleManager::get()->deleteMdl(getPtr()->unknown1728[i].m_extParam->unknown110);
-      getPtr()->unknown1728[i].m_extParam->unknown110 = nullptr;
+    if (getPtr()->m_particleObj[i].unknown13e != 0) {
+      ParticleManager::get()->deleteMdl(getPtr()->m_particleObj[i].m_extParam->unknown110);
+      getPtr()->m_particleObj[i].m_extParam->unknown110 = nullptr;
     }
-    if (getPtr()->unknown1728[i].unknown144 != 0) {
-      ParticleManager::get()->deleteLgt(getPtr()->unknown1728[i].m_extParam->unknown110_u8, getPtr()->unknown1728[i].m_extParam->unknown108);
+    if (getPtr()->m_particleObj[i].unknown144 != 0) {
+      ParticleManager::get()->deleteLgt(getPtr()->m_particleObj[i].m_extParam->unknown110_u8, getPtr()->m_particleObj[i].m_extParam->unknown108);
     }
   }
   for (u32 i = 0; i < 8; i++) {
-    getPtr()->unknown1740[i].~StreamObjKizuna();
+    getPtr()->m_streamObjKizuna[i].~StreamObjKizuna();
   }
   for (u32 i = 0; i < 2001; i++) {
-    getPtr()->unknown1738[i].~StreamObj();
+    getPtr()->m_streamObj[i].~StreamObj();
   }
   for (u32 i = 0; i < 2001; i++) {
     EmitterObj *emitter = &getPtr()->unknown1748[i];
@@ -148,7 +148,7 @@ void EmitterManager::term() {
     emitter->releaseParticleAll();
   }
   getPtr()->unknown1778.clear();
-  StaticAllocObj::destroy(getPtr()->unknown17a0);
+  StaticAllocObj::destroy(getPtr()->m_staticAllocObj);
   getPtr() = nullptr;
 }
 
@@ -460,6 +460,64 @@ void EmitterManager::createSpd(EmitterObj *emitter, EmitterArg *arg, math::KeyFr
   }
   particle->unknownac.y = value;
   particle->unknownac.x = value * emitter->getEmitterScale();
+}
+
+void EmitterManager::createScale01(EmitterArg *arg, EmitterObj *emitter, ParticleObj *particle, math::KeyFrameIP &keyFrame, f32 frame) {
+  f32 base = arg->unknown9c;
+  if (arg->unknowna0 != 0.0f) {
+    base += arg->unknowna0 * math::unknown001(emitter->unknown268);
+  }
+  particle->unknownc4 = base;
+
+  f32 scaleX = math::unknown008(emitter->unknown268) * (arg->unknownb8 - 1.0f) + 1.0f;
+  f32 scaleY = math::unknown008(emitter->unknown268) * (arg->unknownbc - 1.0f) + 1.0f;
+  f32 scaleZ = math::unknown008(emitter->unknown268) * (arg->unknownc0 - 1.0f) + 1.0f;
+  switch (arg->unknown98) {
+  case 1:
+    break;
+  case 2:
+    scaleY = scaleX;
+    break;
+  case 3:
+    scaleZ = scaleY;
+    break;
+  case 4:
+    scaleZ = scaleX;
+    break;
+  default:
+    scaleX = 1.0f;
+    scaleY = 1.0f;
+    scaleZ = 1.0f;
+    break;
+  }
+  particle->unknowncc.x = scaleX;
+  particle->unknowncc.y = scaleY;
+  particle->unknowncc.z = scaleZ;
+
+  mm::Vec3NA direction = arg->unknownac;
+  particle->unknown7c = direction;
+  u32 offset = arg->unknowna4;
+  if ((offset & 0xffff) != 0 || (offset >>= 16) != 0) {
+    arg->get_kf(&keyFrame, offset, 6, frame, emitter->unknown250[4], &emitter->unknown220[1], &particle->unknownd8[1], emitter->unknown2b8[1]);
+    mm::Vec3 random;
+    keyFrame.keyrand_get_ip3(&random, &emitter->unknown220[1], emitter->unknown268);
+    if ((arg->unknowna4 & 0xffff) != 0) {
+      particle->unknown88 = mm::Vec3NA(random);
+    }
+    direction.x = direction.x * random.x;
+    direction.y = direction.y * random.y;
+    direction.z = direction.z * random.z;
+  }
+
+  f32 scale = particle->unknownc4 * emitter->getEmitterScale();
+  particle->unknown70.x = direction.x * scale;
+  particle->unknown70.y = direction.y * scale;
+  particle->unknown70.z = direction.z * scale;
+  if (particle->isValidScale()) {
+    particle->unknown70.x = particle->unknown70.x * particle->unknowncc.x;
+    particle->unknown70.y = particle->unknown70.y * particle->unknowncc.y;
+    particle->unknown70.z = particle->unknown70.z * particle->unknowncc.z;
+  }
 }
 
 void EmitterManager::emitter_create_local_common_life(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg) {
