@@ -11,6 +11,38 @@ namespace wnd {
 
 WindBlender::WindBlender() : unknownd0(nullptr), unknownd8(nullptr), unknowne0(1.0f), unknowne4(0.0f) {}
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// WindBlender::update (0x7100989300): the loop body written directly reloads the current node in both branches.
+// Local node pointers and a ratio reference instead leave a separate destination address live across iterations.
+static inline void blendProbe(WindNode &dest, const WindNode *previous, const WindNode *current, u32 index, const f32 &ratio) {
+  const mm::Vec3 zero = mm::Vec3::zero;
+  if (previous != nullptr) {
+    mm::Vec3 from = previous->unknown10[index] * (1.0f - ratio);
+    if (current != nullptr) {
+      dest.unknown10[index] = from + current->unknown10[index] * ratio;
+    } else {
+      dest.unknown10[index] = from + zero * ratio;
+    }
+  } else if (current != nullptr) {
+    dest.unknown10[index] = current->unknown10[index];
+  } else {
+    dest.unknown10[index] = zero;
+  }
+}
+
+void WindBlender::update(const UpdateInfo &info) {
+  if (unknownd8 != nullptr) {
+    unknowne0 += info.unknown04 / unknowne4;
+    if (unknowne0 >= 1.0f) {
+      unknownd8 = nullptr;
+      unknowne0 = 1.0f;
+    }
+  }
+  for (u32 i = 0; i < 12; i++) {
+    blendProbe(*this, unknownd8, unknownd0, i, unknowne0);
+  }
+}
+
 void WindBlender::setNode(const WindNode *node) {
   unknownd0 = node;
   unknownd8 = nullptr;
