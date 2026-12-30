@@ -3,6 +3,7 @@
 
 #include "dr/dr_gpu_check_base.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat34.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
@@ -818,6 +819,76 @@ ParticleObj *EmitterObj::move_type1_sort(ParticleObj **table, EmitterObj *emitte
     }
   }
   return top;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: ParticleObj::move_field_clip (0x7100929e0c). Forms tried without it, both without a match: two locals for the edge values, and the whole interpolation as one expression.
+static inline f32 lerpValue(f32 a, f32 b, f32 t) {
+  const f32 end = t * b;
+  return (1.0f - t) * a + end;
+}
+
+void ParticleObj::move_field_clip(EmitterObj *emitter, mm::Vec3 &start, mm::Vec3 &end) {
+  if (emitter->unknown270[0] == 0) {
+    return;
+  }
+  CamParam &camParam = ParticleManager::get()->getCamParam();
+  f32 oldX = m_particleParam.unknown00.x;
+  f32 oldZ = m_particleParam.unknown00.z;
+  mm::Mat34 &rotation = camParam.unknownc0;
+  rotation.unknown004(0.0f);
+  f32 offsetX = m_particleParam.unknown00.x - start.x;
+  f32 offsetZ = m_particleParam.unknown00.z - start.z;
+  f32 localX = offsetX * rotation.rows[0][0] - offsetZ * rotation.rows[1][0];
+  f32 localZ = offsetX * rotation.rows[1][0] + offsetZ * rotation.rows[1][1];
+  if (emitter->unknown190 > 0.0f) {
+    while (localX < -end.x) {
+      localX += emitter->unknown190;
+    }
+    while (localX > end.x) {
+      localX -= emitter->unknown190;
+    }
+  }
+  if (emitter->unknown198 > 0.0f) {
+    while (localZ < -end.z) {
+      localZ += emitter->unknown198;
+    }
+    while (localZ > end.z) {
+      localZ -= emitter->unknown198;
+    }
+  }
+  f32 rotatedX = localX * rotation.rows[0][0] - localZ * rotation.rows[0][1];
+  f32 rotatedZ = localX * rotation.rows[0][1] + localZ * rotation.rows[1][1];
+  // The two locals keep the game's operand order: the previous x is loaded after start.x and before the difference is formed.
+  const f32 startX = start.x;
+  const f32 previousX = m_particleParam.unknown10.x;
+  m_particleParam.unknown00.x = startX + rotatedX;
+  m_particleParam.unknown00.z = rotatedZ + start.z;
+  const f32 deltaX = oldX - m_particleParam.unknown00.x;
+  const f32 deltaZ = oldZ - m_particleParam.unknown00.z;
+  m_particleParam.unknown10.x = previousX + deltaX;
+  m_particleParam.unknown10.z = deltaZ + m_particleParam.unknown10.z;
+  if (emitter->unknown270[0] >= 2) {
+    f32 bottom = start.y;
+    f32 top = end.y;
+    if (emitter->unknown270[0] == 3) {
+      f32 u = (m_particleParam.unknown00.x - start.x) * emitter->unknown1a0;
+      f32 v = (m_particleParam.unknown00.z - start.z) * emitter->unknown1a4;
+      f32 height = lerpValue(lerpValue(emitter->unknown1a8, emitter->unknown1ac, u), lerpValue(emitter->unknown1b0, emitter->unknown1b4, u), v);
+      bottom += height;
+      top += height;
+    }
+    if (emitter->unknown194 > 0.0f) {
+      while (m_particleParam.unknown00.y < bottom) {
+        m_particleParam.unknown00.y += emitter->unknown194;
+        m_particleParam.unknown10.y += emitter->unknown194;
+      }
+      while (m_particleParam.unknown00.y > top) {
+        m_particleParam.unknown00.y -= emitter->unknown194;
+        m_particleParam.unknown10.y -= emitter->unknown194;
+      }
+    }
+  }
 }
 
 void EmitterObj::move_common_cas_update(EmitterArg *arg) {

@@ -270,6 +270,53 @@ const u8 *ParticleManager::parse_efb_model(int key, u8 *data) {
   return nullptr;
 }
 
+int ParticleManager::parse_efb_type0001(u8 *data) {
+  FxHeader *header = reinterpret_cast<FxHeader *>(data);
+  int count = 0;
+  emitter::EmitterGroup *group = header->unknown50;
+  emitter::EmitterArg *arg;
+  for (; (arg = unknown002<emitter::EmitterArg>(group, group->unknown0c)) != nullptr; group++, count++) {
+    if (arg->unknown01 != 2) {
+      if (arg->unknown01 != 0) {
+        continue;
+      }
+      arg->unknown01 = 1;
+    }
+    if (arg->unknown00 != 5 && (arg->unknown108 & 3) == 0) {
+      arg->unknown128 = 0.0f;
+    }
+    if (arg->unknown144 == 0) {
+      continue;
+    }
+    s64 *keys = reinterpret_cast<s64 *>(arg->unknown003(arg->unknown146));
+    for (int i = 0; i < 4; i++) {
+      switch (arg->unknown00) {
+      default:
+        if (header->unknown04 >= 0x10000 && keys[i] != -1) {
+          parse_efb_tex(keys[i], data, reinterpret_cast<void *>(header->unknown48), false);
+        }
+        break;
+      case 4:
+        if (arg->unknown01 == 2) {
+          break;
+        }
+        if (keys[i] != -1) {
+          keys[0] = reinterpret_cast<s64>(parse_efb_model(keys[i], data));
+          if (i > 0) {
+            keys[i] = 0;
+          }
+        } else {
+          keys[i] = 0;
+        }
+        break;
+      case 5:
+        break;
+      }
+    }
+  }
+  return count;
+}
+
 void ParticleManager::parse_efb_type0051(u8 *data) { unknown160 = unknown002<u8>(data, reinterpret_cast<const unknown001 *>(data)->unknown10); }
 
 void ParticleManager::parse_efb_type0050(u8 *data) {

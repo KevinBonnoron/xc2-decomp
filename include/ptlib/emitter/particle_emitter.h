@@ -139,8 +139,9 @@ struct EmitterArg {
   f32 unknown134; // Inferred role: draw parameter of the shader modes 4 and 5; original member name unknown.
   f32 unknown138; // Inferred role: draw parameter; original member name unknown.
   u8 _13c[0x144 - 0x13c];
-  // Inferred role: low byte enables the material keys, high half is their offset in the keyframe data; original member name unknown.
-  u32 unknown144;
+  u8 unknown144; // Inferred role: non-zero when the emitter has texture keys (ldr +0x144 and `and #0xff` in ParticleManager::parse_efb_type0001, 0x71009354b8); original member name unknown.
+  u8 _145;
+  u16 unknown146;   // Inferred role: offset of the four texture keys (`lsr #16` of the same load); original member name unknown.
   u8 unknown148[4]; // Inferred role: bytes copied to each particle; original member name unknown.
   u8 _14c[0x152 - 0x14c];
   u16 unknown152;           // Inferred role: key offset for channel 4 (setup_keyframe_position, ldrh at 0x7100927db0); original member name unknown.
@@ -179,6 +180,7 @@ static_assert(offsetof(EmitterArg, unknownac) == 0xac, "");
 static_assert(offsetof(EmitterArg, unknownb8) == 0xb8, "");
 static_assert(offsetof(EmitterArg, unknownc4) == 0xc4, "");
 static_assert(offsetof(EmitterArg, unknown144) == 0x144, "");
+static_assert(offsetof(EmitterArg, unknown146) == 0x146, "");
 static_assert(offsetof(EmitterArg, unknown18c) == 0x18c, "");
 static_assert(offsetof(EmitterArg, unknown76) == 0x76, "");
 static_assert(offsetof(EmitterArg, unknown8c) == 0x8c, "");
@@ -423,10 +425,16 @@ public:
   f32 unknown190; // Inferred role: size x of the field box; original member name unknown.
   f32 unknown194; // Inferred role: size y of the field box; original member name unknown.
   f32 unknown198; // Inferred role: size z of the field box; original member name unknown.
-  u8 _19c[0x1a8 - 0x19c];
-  f32 unknown1a8; // Inferred role: ground rotation x of a corner of the field box; original member name unknown.
-  f32 unknown1ac; // Inferred role: ground rotation z of the next corner; original member name unknown.
-  u8 _1b0[0x1c0 - 0x1b0];
+  f32 unknown19c; // Inferred role: height offset added to the camera height for the ground samples; original member name unknown.
+  // Inferred role: scale of the camera row for the start height in mode 2, inverse field size along x in mode 3 (ldr +0x1a0 at 0x7100929f88); original member name unknown.
+  f32 unknown1a0;
+  f32 unknown1a4; // Inferred role: inverse field size along z in mode 3 (ldr +0x1a4 at 0x7100929f98); original member name unknown.
+  f32 unknown1a8; // Inferred role: ground value of the first corner of the field box, interpolated by move_field_clip in mode 3; the particle creation adds it to the first rotation; original member
+                  // name unknown.
+  f32 unknown1ac; // Inferred role: ground value of the second corner of the field box; the particle creation adds it to the second rotation; original member name unknown.
+  f32 unknown1b0; // Inferred role: ground value of the third corner of the field box; original member name unknown.
+  f32 unknown1b4; // Inferred role: ground value of the fourth corner of the field box; original member name unknown.
+  u8 _1b8[0x1c0 - 0x1b8];
   unknown006 *unknown1c0; // Inferred role: speed; original member name unknown.
   unknown004 *unknown1c8; // Inferred role: gravity; original member name unknown.
   unknown005 *unknown1d0; // Inferred role: newton; original member name unknown.
@@ -484,6 +492,9 @@ static_assert(offsetof(EmitterObj, m_param) == 0xe0, "");
 static_assert(offsetof(EmitterObj, unknowna0) == 0xa0, "");
 static_assert(offsetof(EmitterObj, unknown190) == 0x190, "");
 static_assert(offsetof(EmitterObj, unknown1a8) == 0x1a8, "");
+static_assert(offsetof(EmitterObj, unknown19c) == 0x19c, "");
+static_assert(offsetof(EmitterObj, unknown1a4) == 0x1a4, "");
+static_assert(offsetof(EmitterObj, unknown1b4) == 0x1b4, "");
 static_assert(offsetof(EmitterObj, unknown1c0) == 0x1c0, "");
 static_assert(offsetof(EmitterObj, unknown2b8) == 0x2b8, "");
 static_assert(offsetof(EmitterObj, unknown180) == 0x180, "");
