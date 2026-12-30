@@ -1308,4 +1308,100 @@ void DrCalcStmListObj::apiUpdate() {
   unknown80 |= 0x40;
 }
 
+void DrCalcStmListObj::memChkUpdate(DrStmListAfterArg &arg) {
+  if (unknown80 & 2) {
+    return;
+  }
+
+  // In memChkUpdate (0x71008b67c4), direct increments change one branch target and passing the size by value gives 217 instructions instead of 215.
+  auto advance = [](s16 &frames) { frames++; };
+  auto expire = [](s16 &frames, s32 limit) {
+    if (frames < limit) {
+      frames = limit - 1;
+    }
+  };
+  auto charge = [&](s16 &frames, s32 threshold, s32 limit, const auto &size) {
+    if (frames >= threshold) {
+      expire(frames, limit);
+      arg.unknown036(size);
+    }
+  };
+
+  if (unknowna6 != 0) {
+    if (unknownc8 != 0) {
+      unknown8c = 0;
+      unknown80 &= ~0x20u;
+    } else {
+      advance(unknown8c);
+    }
+    unknown8e = 0;
+  } else {
+    advance(unknown8c);
+    advance(unknown8e);
+    DrCalcTexStreamMan *man = DrCalcTexStreamMan::get();
+    if (man->m_cacherClearMode & DrCalcTexStreamMan::FLAG_UNKNOWN_4) {
+      expire(unknown8c, 1800);
+      expire(unknown8e, 3600);
+    } else {
+      if (!(unknown80 & 0x10)) {
+        expire(unknown8c, 1800);
+      }
+      if (!(unknown80 & 8)) {
+        expire(unknown8e, 3600);
+      }
+    }
+    if (man->m_cacherClearMode & 8) {
+      charge(unknown8c, 360, 1800, unknown98);
+      charge(unknown8e, 1440, 3600, unknown94);
+    } else if (arg.unknown01) {
+      charge(unknown8c, 1080, 1800, unknown98);
+    }
+  }
+
+  s16 &unusedFrames = unknown8e;
+  if (!(DrCalcTexStreamMan::get()->m_cacherClearMode & 0x1e) && !(unknown80 & 0x10000002)) {
+    if ((unknown80 & 0x10) && unknown8c >= 1800) {
+      unknown8c = 1799;
+    }
+    if ((unknown80 & 8) && unusedFrames >= 3600) {
+      unusedFrames = 3599;
+    }
+  }
+
+  bool mark = false;
+  if (unknown8c >= 1800) {
+    if (unknowna6 != 0) {
+      if (unknown8c >= 1802) {
+        unknown8c = 1802;
+        chacheTexClear();
+        unknown8c = 1799;
+      } else {
+        unknown80 |= 0x20;
+      }
+    } else {
+      mark = true;
+    }
+  }
+  if (unusedFrames >= 3600) {
+    mark = true;
+  }
+  if (mark) {
+    if (unknown8c >= 1802 && unusedFrames >= 3602) {
+      if (unknown80 & 0x10000000) {
+        unknown80 |= 2;
+      } else {
+        unknown8c = 1799;
+        unusedFrames = 3599;
+      }
+    }
+    unknown80 |= 0x10000000u << DrMan::s_nDblIdx;
+    if (unknown8c >= 1802) {
+      unknown8c = 1803;
+    }
+  }
+  if (unusedFrames >= 3602) {
+    unusedFrames = 3603;
+  }
+}
+
 } // namespace ml
