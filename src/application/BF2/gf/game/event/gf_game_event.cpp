@@ -378,6 +378,27 @@ void GfGameEvent::applySetDispObject(GF_OBJ_HANDLE *handle) {
   }
 }
 
+void GfGameEvent::setDisp(u32 type, const mm::mtl::FixedVector<u32, 1024> &ids, bool isDisp) {
+  GfGameEvent *gameEvent = get();
+  if (gameEvent == nullptr) {
+    return;
+  }
+  auto &hiddenIds = gameEvent->unknown48;
+  for (const u32 *it = ids.begin(); it != ids.end(); ++it) {
+    u32 id = type << 16 | *it;
+    u32 *found = mm::mtl::find(hiddenIds.begin(), hiddenIds.end(), id);
+    if (!isDisp && found == hiddenIds.end()) {
+      hiddenIds.push_back(id);
+    }
+    if (isDisp && found != hiddenIds.end()) {
+      hiddenIds.erase(found);
+    }
+  }
+  for (GF_OBJ_HANDLE *const &handle : *GfGameObj::getList(type)) {
+    applySetDispObject(handle);
+  }
+}
+
 void GfGameEvent::setDisp(EVTDISP type, bool isDisp) {
   if (get() != nullptr) {
     get()->unknown28[type] = isDisp;
