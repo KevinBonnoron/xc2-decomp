@@ -10,7 +10,7 @@
   {
     "name": "monolib_mm",
     "code": {
-      "total": 1738724,
+      "total": 1738248,
       "matching": 1641288,
       "non_matching": 0
     }
@@ -226,7 +226,7 @@
   {
     "name": "nn_gfx",
     "code": {
-      "total": 2228,
+      "total": 2052,
       "matching": 2052,
       "non_matching": 0
     }
@@ -240,18 +240,18 @@
     }
   },
   {
-    "name": "nw",
+    "name": "nn_runtime",
     "code": {
-      "total": 40,
-      "matching": 40,
+      "total": 664,
+      "matching": 664,
       "non_matching": 0
     }
   },
   {
-    "name": "nn_runtime",
+    "name": "nw",
     "code": {
-      "total": 12,
-      "matching": 12,
+      "total": 40,
+      "matching": 40,
       "non_matching": 0
     }
   },
