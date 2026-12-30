@@ -34,6 +34,18 @@ static ui::UIShapeRing *unknown003(ui::UIShape *shape) { return shape != nullptr
 // Inferred role: animation index of a button type; original name unknown.
 static const int unknown004[6] = {0, 0, 1, 2, 3, 0};
 
+GfMenuObjButtonChallenge2::GfMenuObjButtonChallenge2(u32 handle)
+    : GfMenuObject(handle), m_openParam(), unknown84(0), unknown88(0), unknown8c(0), unknown90(0), unknown94(0), unknown98(0), unknown9c(1.0f), unknown0a0(this), unknown358(false), unknown359(false),
+      unknown35a(0) {
+  unknown4a0 = false;
+  unknown49c = 0;
+  unknown490 = unknown013();
+  // The game clears all three ctrl pointers after the timing reset, not alongside each updater's vtable.
+  for (unknown005 &ring : unknown3b8) {
+    ring.unknown28.ctrl = nullptr;
+  }
+}
+
 GfMenuObjButtonChallenge2::~GfMenuObjButtonChallenge2() {
   for (u32 i = 0; i < 3; i++) {
     if (unknown3b8[i].unknown28.ctrl != nullptr) {
@@ -294,10 +306,8 @@ void GfMenuObjButtonChallenge2::setupV2(const OpenParam &param) {
     }
     unknown80 = 0;
     unknown84 = 0;
-    unknown498 = 0;
     unknown49c = 0;
-    unknown490 = 0;
-    unknown494 = 0;
+    unknown490 = unknown013();
   }
 }
 
@@ -312,11 +322,11 @@ void GfMenuObjButtonChallenge2::pushChallengeButtonV2(u8 button) {
   if (unknown80 >= m_openParam.unknown08.size()) {
     return;
   }
-  if (unknown490 < 3) {
+  if (unknown490.unknown00 < 3) {
     return;
   }
   const unknown002 &challenge = m_openParam.unknown08[unknown80];
-  int frame = unknown490 - 1;
+  int frame = unknown490.unknown00 - 1;
   if (frame < challenge.unknown0c) {
     return;
   }
@@ -538,7 +548,7 @@ bool GfMenuObjButtonChallenge2::seqWaitRestartV2() {
 
 bool GfMenuObjButtonChallenge2::seqWaitMashingV2() {
   if (unknown80 < m_openParam.unknown08.size()) {
-    if (++unknown490 < unknown498) {
+    if (++unknown490.unknown00 < unknown490.unknown08) {
       return false;
     }
     unknown80++;
@@ -690,9 +700,9 @@ bool GfMenuObjButtonChallenge2::seqRunningV2() {
   mm::mtl::FixStr<32> name;
   ui::EventData event;
   event.unknown00 = 0x103;
-  unknown494 += GfMenuManager::getUpdateDT() * unknown9c;
-  f32 frame = unknown494 / 0.033333335f;
-  unknown490 = static_cast<int>(frame + (frame > 0.0f ? 0.5f : -0.5f));
+  unknown490.unknown04 += GfMenuManager::getUpdateDT() * unknown9c;
+  f32 frame = unknown490.unknown04 / 0.033333335f;
+  unknown490.unknown00 = static_cast<int>(frame + (frame > 0.0f ? 0.5f : -0.5f));
   u32 finished = 0;
   for (u32 i = 0; i < m_openParam.unknown08.size(); i++) {
     if (!unknown3b8[i].unknown00.isBusy()) {
@@ -713,7 +723,7 @@ bool GfMenuObjButtonChallenge2::seqRunningV2() {
   if (finished < m_openParam.unknown08.size()) {
     return false;
   }
-  if (unknown498 > unknown490) {
+  if (unknown490.unknown08 > unknown490.unknown00) {
     unknown0a0.unknown002(&GfMenuObjButtonChallenge2::seqWaitMashingV2);
   } else {
     event.unknown00 = 0x104;
@@ -1066,7 +1076,7 @@ void GfMenuObjButtonChallenge2::RingListener::reciveEvent(const ui::EventData &e
           rangeRing->setWeightScale(weight);
         }
       } else {
-        m_menuObjButtonChallenge2->unknown498 = challenge->unknown10;
+        m_menuObjButtonChallenge2->unknown490.unknown08 = challenge->unknown10;
       }
       hit.setDisp(inputType == 1);
     }

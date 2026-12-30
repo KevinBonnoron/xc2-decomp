@@ -51,6 +51,15 @@ public:
     ui::UICtrlSimpleUpdater<ui::UICtrlSimple<1>> unknown28; // Role and original member name unknown.
   };
 
+  // Inferred role: timing of a V2 challenge; original type name unknown. seqRunningV2 converts the elapsed time at 0x494
+  // to the frame at 0x490, which seqWaitMashingV2 increments up to the limit at 0x498. Resetting the three as direct
+  // members moves the updater vtable load before the first ring's list node address in the constructor (0x710041ffd4).
+  struct unknown013 {
+    u32 unknown00; // Inferred role: current frame; original member name unknown.
+    f32 unknown04; // Inferred role: elapsed time; original member name unknown.
+    u32 unknown08; // Inferred role: frame limit; original member name unknown.
+  };
+
   struct OpenParam {
     OpenParam() : unknown00(0), unknown02(0), unknown04(0), m_optionParam{false, true, false, 0.25f} {}
 
@@ -161,11 +170,9 @@ public:
   s16 unknown3b2;                                          // Inferred role: maximum ring size; original member name unknown.
   u8 _3b4[0x3b8 - 0x3b4];
   unknown005 unknown3b8[3]; // Inferred role: ring interpolation of each challenge; original member name unknown.
-  u32 unknown490;           // Role and original member name unknown, cleared by the constructor.
-  f32 unknown494;           // Role and original member name unknown, cleared by the constructor.
-  u32 unknown498;           // Role and original member name unknown, cleared by the constructor.
-  u32 unknown49c;           // Role and original member name unknown, cleared by the constructor.
-  bool unknown4a0;          // Role and original member name unknown, cleared by the constructor.
+  unknown013 unknown490;    // Inferred role: timing of the V2 challenge; original member name unknown.
+  u32 unknown49c;           // Inferred role: mask of completed challenges; original member name unknown.
+  bool unknown4a0;          // Inferred role: ready to restart a V2 challenge; original member name unknown.
   u8 _4a1[0x4a8 - 0x4a1];
 };
 
@@ -195,6 +202,7 @@ static_assert(offsetof(GfMenuObjButtonChallenge2, unknown390) == 0x390, "");
 static_assert(offsetof(GfMenuObjButtonChallenge2, unknown3b0) == 0x3b0, "");
 static_assert(offsetof(GfMenuObjButtonChallenge2, unknown3b8) == 0x3b8, "");
 static_assert(sizeof(GfMenuObjButtonChallenge2::unknown005) == 0x48, "");
+static_assert(sizeof(GfMenuObjButtonChallenge2::unknown013) == 0xc, "");
 static_assert(offsetof(GfMenuObjButtonChallenge2, unknown490) == 0x490, "");
 static_assert(offsetof(GfMenuObjButtonChallenge2, unknown4a0) == 0x4a0, "");
 static_assert(sizeof(GfMenuObjButtonChallenge2) == 0x4a8, "");
