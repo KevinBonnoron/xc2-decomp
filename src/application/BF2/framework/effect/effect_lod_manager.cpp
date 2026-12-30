@@ -2,10 +2,12 @@
 
 #include "eflib/effect_send_param.h"
 #include "framework/effect/effect_manager.h"
+#include "framework/memory/framework_memory.h"
 #include "fw/fw_model_object.h"
 #include "fw/fw_update_info.h"
 #include "ml/attr_transform.h"
 #include "ml/scn.h"
+#include "ml/scn_obj_model.h"
 #include "ml/threadval.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_vec3.h"
@@ -33,6 +35,58 @@ EffectLodManager::EffectLodManager() {
 
 EffectLodManager::~EffectLodManager() { term(); }
 
+void EffectLodManager::init(ModelObject *modelObject, EffectPack *pack) {
+  term();
+  unknown30 = 1.0f;
+  unknown08 = pack;
+  unknown10 = modelObject;
+  if (modelObject == nullptr || modelObject->getInterface() == nullptr || (unknown10->getInterface()->unknown34c & ml::ScnObjModel::FLAG_UNKNOWN_5) == 0) {
+    return;
+  }
+
+  ml::ScnObjAccSeamEtcPos seam(unknown10->getInterface());
+  for (int i = 0; i < static_cast<int>(seam.getObjMax()); i++) {
+    ml::ScnObjAccPartsEtcPos parts = seam.getObj(i);
+    for (int j = 0; j < static_cast<int>(parts.getMatrixMax()); j++) {
+      // __LINE__ must be 58 as in the original file: it is the line argument of operator new.
+#line 58
+      unknown001 *node = new (FrameworkMemory::getAllocator(5), 16, __FILE__, __LINE__) unknown001;
+      if (node != nullptr) {
+        node->unknown14 = parts.getObjName();
+        node->unknown38 = parts.getEffName();
+        node->unknown10 = 0;
+        node->unknown60 = *parts.getMatrix(j);
+        f32 scale = mm::Vec3(node->unknown60.rows[0][0], node->unknown60.rows[0][1], node->unknown60.rows[0][2]).unknown007();
+        node->unknownbc = scale;
+        if (scale > 0.0f) {
+          f32 inverse = 1.0f / scale;
+          for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 3; col++) {
+              node->unknown60.rows[row][col] = inverse * node->unknown60.rows[row][col];
+            }
+          }
+        }
+        node->unknowna8 = parts.getRange();
+        node->unknownac[0] = parts.getNearClip(0);
+        node->unknownac[1] = parts.getNearClip(1);
+        f32 nearClip = node->unknownac[0];
+        if (node->unknownac[1] > 0.0001f || nearClip > 0.0001f) {
+          node->unknownc0 = true;
+        }
+        node->unknownb4[0] = parts.getFarClip(0);
+        node->unknownb4[1] = parts.getFarClip(1);
+        f32 farClip = node->unknownb4[0];
+        if (node->unknownb4[1] > 0.0001f || farClip > 0.0001f) {
+          node->unknownc1 = true;
+        }
+        node->unknowna0[0] = i;
+        node->unknowna0[1] = j;
+        unknown18.push_back(node);
+      }
+    }
+  }
+}
+
 void EffectLodManager::term() {
   for (mm::mtl::IntrusiveList<unknown001>::iterator it = unknown18.begin(); it != unknown18.end();) {
     unknown001 *node = &*it;
@@ -54,7 +108,7 @@ void EffectLodManager::update(const UpdateInfo &info) {
   for (mm::mtl::IntrusiveList<unknown001>::iterator it = unknown18.begin(); it != unknown18.end(); ++it) {
     unknown001 *node = it.get();
     mm::Vec3 position = node->unknown60.unknown004();
-    ml::ScnObjAccPartsEtcPos parts = seam.getObj(node->unknowna0);
+    ml::ScnObjAccPartsEtcPos parts = seam.getObj(node->unknowna0[0]);
     bool isVisible = calcDistance(cameraPosition, position) < node->unknowna8;
     f32 alpha = 1.0f;
     if (node->unknownc0) {
@@ -73,14 +127,14 @@ void EffectLodManager::update(const UpdateInfo &info) {
         alpha = 1.0f - (length - node->unknownb4[0]) / (node->unknownb4[1] - node->unknownb4[0]);
       }
     }
-    isVisible &= parts.isDisp(node->unknowna4);
+    isVisible &= parts.isDisp(node->unknowna0[1]);
     bool isChanged = false;
     if (fabsf(node->unknownc4 - alpha) > 0.000001f || info.unknown08 != unknown30) {
       isChanged = true;
     }
     if (isVisible) {
       if (!node->unknownc2) {
-        node->unknown10 = EffectManager::get()->create(node->unknown38, unknown08, true);
+        node->unknown10 = EffectManager::get()->create(node->unknown38.c_str(), unknown08, true);
         node->unknownc2 = true;
         isChanged = true;
       }

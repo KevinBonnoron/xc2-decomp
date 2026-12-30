@@ -7,6 +7,7 @@
 #include "anm/anm_res_clip_data.h"
 #include "anm/anm_res_state_data.h"
 #include "framework/memory/framework_memory.h"
+#include "mm_math/mm_math.h"
 
 namespace fw {
 
@@ -23,6 +24,74 @@ EffectResData *EffectResData::createEffectResData(const SetupInfo &info) {
   }
 
   return data;
+}
+
+void EffectResData::initSub(u32 count, EffectAnnotationTbl *tbl) {
+  auto findLastSubstring = [](const char *string, const char *word) {
+    const char *result = nullptr;
+    const char *found = strstr(string, word);
+    while (found != nullptr) {
+      result = found;
+      if (*found == '\0') {
+        break;
+      }
+      found = strstr(found + 1, word);
+    }
+    return result;
+  };
+  EffectAnnotationData data;
+  for (u32 i = 0; i != count; i++) {
+    data.unknown00 = tbl[i].unknown00;
+    data.unknown24 = tbl[i].unknown100;
+    data.unknown28 = tbl[i].unknown40;
+    data.unknown4c.unknown00 = tbl[i].unknown104;
+    data.unknown4c.unknown04 = tbl[i].unknownf8;
+    data.unknown54 = tbl[i].unknown80;
+    data.unknown78 = tbl[i].unknownc0;
+    data.unknownd0 = mm::Vec3(tbl[i].unknowndc.x, tbl[i].unknowndc.y, tbl[i].unknowndc.z);
+    data.unknowne0 = tbl[i].unknowne8;
+    data.unknowne0 *= mm::DEG_TO_RAD;
+    data.unknownf0.unknown09 = tbl[i].unknownbd;
+    data.unknownf0.unknown0a = tbl[i].unknownbe;
+    data.unknownf0.unknown0b = tbl[i].unknownbf;
+    data.unknownf0.unknown05 = tbl[i].unknownf7;
+    data.unknownf0.unknown04 = tbl[i].unknownf6;
+    data.unknownf0.unknown06 = tbl[i].unknown114;
+    data.unknownc0.unknown04 = tbl[i].unknown108;
+    data.unknownf0.unknown07 = tbl[i].unknown115;
+    data.unknownf0.unknown10 = tbl[i].unknown10c;
+    data.unknownf0.unknown00 = tbl[i].unknown116;
+    data.unknownf0.unknown24 = tbl[i].unknown110;
+    data.unknownf0.unknown08 = tbl[i].unknown117;
+    data.unknownf0.unknown18 = tbl[i].unknownfc;
+    data.unknownf0.unknown1a = tbl[i].unknownf4;
+    if (!data.unknown00.empty() && data.unknown28.empty()) {
+      data.unknown28 = data.unknown00;
+    }
+    if (findLastSubstring(data.unknown00.c_str(), "_00") != nullptr || findLastSubstring(data.unknown00.c_str(), "_01") != nullptr || findLastSubstring(data.unknown00.c_str(), "_02") != nullptr) {
+      data.unknown9c = data.unknown00;
+      data.unknown9c.resize(data.unknown9c.length() - 3);
+    } else {
+      data.unknown9c = "";
+    }
+    auto setType = [&](const char *name, int type) {
+      if (!strstr(data.unknown00.c_str(), name))
+        return false;
+      data.unknownf0.unknown14 = type;
+      return true;
+    };
+    if (!setType("<SETUP>", 0) && !setType("<COMBAT>", 2) && !setType("<WPN_CHANGE>", 3) && !setType("<FOOTSTEP>", 4) && !setType("<PROG_HIT>", 8) && !setType("<PROG_BUFF>", 9)) {
+      if (!data.unknown00.empty() && data.unknown4c.unknown00 == -1.0f) {
+        data.unknownf0.unknown14 = 5;
+      } else if (strstr(data.unknown28.c_str(), "<END>") != nullptr) {
+        data.unknownf0.unknown14 = 7;
+        data.unknown28 = data.unknown00;
+      } else {
+        data.unknownf0.unknown14 = 6;
+      }
+    }
+    unknown10.push_back(data);
+  }
 }
 
 void EffectResData::init(const SetupInfo &info) {

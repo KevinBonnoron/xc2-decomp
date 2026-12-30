@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
@@ -38,17 +39,21 @@ struct EffectAnnotationData {
     u32 unknown08;
   };
 
+  // initSub copies the two flags at 0xfa and 0xfb separately (0x71001696d8-0x71001696e4).
   // Layout from GfComEffectCaster::procMessageAsmCallback (0x710050354c), callbackImpl (0x7100508db8) and
   // procMsgFxForceCancel (0x7100503888), which read it at 0xf4-0x114 of the annotation.
   struct unknown003 {
     u32 unknown00;
-    u8 unknown04; // Inferred role: setup flag; original member name unknown.
-    u8 unknown05; // Inferred role: setup flag; original member name unknown.
-    u8 _06[0x08 - 0x06];
+    u8 unknown04;  // Inferred role: setup flag; original member name unknown.
+    u8 unknown05;  // Inferred role: setup flag; original member name unknown.
+    u8 unknown06;  // Inferred role: setup flag; original member name unknown.
+    u8 unknown07;  // Inferred role: setup flag; original member name unknown.
     u8 unknown08;  // Inferred role: flag procMsgFxForceCancel tests (ldrb at 0x7100503934) with the effect handle before it ends the effect; original member name unknown.
     u8 unknown09;  // Inferred role: setup flag; original member name unknown.
-    u16 unknown0a; // Inferred role: two setup flags (the scale is absolute when the high byte is set); original member name unknown.
-    u8 _0c[0x14 - 0x0c];
+    u8 unknown0a;  // Inferred role: setup flag; original member name unknown.
+    u8 unknown0b;  // Inferred role: absolute scale flag; original member name unknown.
+    u32 unknown0c; // Inferred role: setup value; original member name unknown.
+    u32 unknown10; // Inferred role: setup value; original member name unknown.
     s32 unknown14; // Inferred role: caster type; original member name unknown.
     u16 unknown18; // Inferred role: caster type of the effect; original member name unknown.
     u16 unknown1a; // Inferred role: setup value; original member name unknown.
@@ -58,6 +63,35 @@ struct EffectAnnotationData {
     u8 _22[0x24 - 0x22];
     u32 unknown24; // Inferred role: setup value read as 32 bits, its low byte goes to EffectSetUp::unknown4f (callbackImpl 0x7100508fb8); original member name unknown.
   };
+
+  // initSub (0x71001694a8) clears the names and frames together. Without the clears, the two five-byte runs
+  // at 0x74 and 0x98 stay separate stores in the opposite order, and two hoisted addresses move.
+  // Zeroing the entire setup block instead of the individual fields gives 319 instructions instead of 324.
+  EffectAnnotationData() {
+    unknown00.clear();
+    unknown28.clear();
+    unknown54.clear();
+    unknown78.clear();
+    unknown9c.clear();
+    unknown24 = 0.0f;
+    unknown4c.unknown00 = 0.0f;
+    unknownc0 = {};
+    unknownf0.unknown00 = 0;
+    unknownf0.unknown06 = 0;
+    unknownf0.unknown07 = 0;
+    unknownf0.unknown0c = 0;
+    unknownf0.unknown10 = 0;
+    unknownf0.unknown14 = 0;
+    unknownf0.unknown08 = 1;
+    unknownf0.unknown24 = 0;
+    unknownf0.unknown04 = 0;
+    unknownf0.unknown05 = 0;
+    unknownf0.unknown20 = 0;
+    unknownf0.unknown21 = 0;
+    unknownf0.unknown18 = 0;
+    unknownf0.unknown1a = 0;
+    unknownf0.unknown1c = 0;
+  }
 
   // Inferred layout from the copy constructor at 0x7100169b84; original member names unknown.
   mm::mtl::FixStr<32> unknown00;
@@ -75,8 +109,32 @@ struct EffectAnnotationData {
   u8 unknown118[0x120 - 0x118]; // Inferred role: not copied by the copy constructor; original member names unknown.
 };
 
+// Inferred layout from initSub (0x71001694a8): stride 0x118, strings at 0, 0x40, 0x80 and 0xc0,
+// packed vectors at 0xdc and 0xe8. Original member names unknown.
 struct EffectAnnotationTbl {
-  u8 unknown00[0x118]; // Inferred role: annotation table record of 0x118 bytes; original member names unknown.
+  char unknown00[0x40]; // Inferred role: start annotation name.
+  char unknown40[0x40]; // Inferred role: end annotation name.
+  char unknown80[0x3d]; // Inferred role: effect name.
+  u8 unknownbd;         // Inferred role: setup flag.
+  u8 unknownbe;         // Inferred role: setup flag.
+  u8 unknownbf;         // Inferred role: scale is absolute.
+  char unknownc0[0x1c]; // Inferred role: point name.
+  mm::Vec3NA unknowndc;
+  mm::Vec3NA unknowne8;
+  u16 unknownf4;  // Inferred role: setup value.
+  u8 unknownf6;   // Inferred role: setup flag.
+  u8 unknownf7;   // Inferred role: setup flag.
+  f32 unknownf8;  // Inferred role: life time.
+  s32 unknownfc;  // Inferred role: caster type of the effect.
+  f32 unknown100; // Inferred role: start frame.
+  f32 unknown104; // Inferred role: end frame.
+  f32 unknown108; // Inferred role: scale.
+  u32 unknown10c; // Inferred role: setup value.
+  u32 unknown110; // Inferred role: setup value.
+  u8 unknown114;  // Inferred role: setup flag.
+  u8 unknown115;  // Inferred role: setup flag.
+  u8 unknown116;  // Inferred role: setup value.
+  u8 unknown117;  // Inferred role: setup flag.
 };
 
 class EffectResData : public mm::mtl::ReferenceObject {
@@ -114,13 +172,21 @@ static_assert(offsetof(EffectAnnotationData, unknownd0) == 0xd0, "");
 static_assert(offsetof(EffectAnnotationData, unknowne0) == 0xe0, "");
 static_assert(offsetof(EffectAnnotationData, unknownf0) == 0xf0, "");
 static_assert(offsetof(EffectAnnotationData::unknown003, unknown05) == 0x05, "");
+static_assert(offsetof(EffectAnnotationData::unknown003, unknown06) == 0x06, "");
+static_assert(offsetof(EffectAnnotationData::unknown003, unknown07) == 0x07, "");
 static_assert(offsetof(EffectAnnotationData::unknown003, unknown08) == 0x08, "");
 static_assert(offsetof(EffectAnnotationData::unknown003, unknown0a) == 0x0a, "");
+static_assert(offsetof(EffectAnnotationData::unknown003, unknown0b) == 0x0b, "");
+static_assert(offsetof(EffectAnnotationData::unknown003, unknown10) == 0x10, "");
 static_assert(offsetof(EffectAnnotationData::unknown003, unknown14) == 0x14, "");
 static_assert(offsetof(EffectAnnotationData::unknown003, unknown1c) == 0x1c, "");
 static_assert(offsetof(EffectAnnotationData::unknown003, unknown24) == 0x24, "");
 static_assert(sizeof(EffectAnnotationData::unknown003) == 0x28, "");
 static_assert(sizeof(EffectAnnotationData) == 0x120, "");
+static_assert(offsetof(EffectAnnotationTbl, unknownbf) == 0xbf, "");
+static_assert(offsetof(EffectAnnotationTbl, unknowndc) == 0xdc, "");
+static_assert(offsetof(EffectAnnotationTbl, unknown100) == 0x100, "");
+static_assert(offsetof(EffectAnnotationTbl, unknown114) == 0x114, "");
 static_assert(sizeof(EffectAnnotationTbl) == 0x118, "");
 static_assert(sizeof(EffectResData::unknown004) == 0x10, "");
 static_assert(offsetof(EffectResData::SetupInfo, unknown08) == 0x08, "");

@@ -11,7 +11,7 @@ A work-in-progress matching decompilation of *Xenoblade Chronicles 2* (Nintendo 
 ## Progress
 
 <!-- progress -->
-48,472 / 48,739 functions (99.452%), 9,606,992 / 10,024,304 bytes of code (95.837%)
+48,474 / 48,739 functions (99.456%), 9,609,220 / 10,024,304 bytes of code (95.859%)
 <!-- /progress -->
 
 Counted over the named functions of `main`, as reported by `check`. Run `check --readme` to update this section. History and details: [decompilati.onl](https://decompilati.onl/projects/xenoblade-chronicles-2).

@@ -182,7 +182,7 @@ static void unknown006(GfComEffectCaster::EffectSetUp &setup, const fw::EffectAn
   setup.unknown10 = it->unknowne0;
   setup.unknown4b = it->unknownf0.unknown09;
   setup.unknown4c = it->unknownf0.unknown0a;
-  setup.unknown4d = it->unknownf0.unknown0a >> 8;
+  setup.unknown4d = it->unknownf0.unknown0b;
   if (setup.unknown4d != 0) {
     setup.unknown38 = it->unknownc0.unknown04;
   }
@@ -259,7 +259,7 @@ void GfComEffectCaster::callbackImpl(const CallBackCache &cache) {
     setup.unknown10 = data->unknowne0;
     setup.unknown4b = data->unknownf0.unknown09;
     setup.unknown4c = data->unknownf0.unknown0a;
-    setup.unknown4d = data->unknownf0.unknown0a >> 8;
+    setup.unknown4d = data->unknownf0.unknown0b;
     setup.unknown4f = data->unknownf0.unknown24;
     if (setup.unknown4d != 0) {
       setup.unknown38 = data->unknownc0.unknown04;
@@ -294,7 +294,7 @@ void GfComEffectCaster::callbackImpl(const CallBackCache &cache) {
     setup.unknown10 = data->unknowne0;
     setup.unknown4b = data->unknownf0.unknown09;
     setup.unknown4c = data->unknownf0.unknown0a;
-    setup.unknown4d = data->unknownf0.unknown0a >> 8;
+    setup.unknown4d = data->unknownf0.unknown0b;
     setup.unknown4f = data->unknownf0.unknown24;
     if (setup.unknown4d != 0) {
       setup.unknown38 = data->unknownc0.unknown04;
