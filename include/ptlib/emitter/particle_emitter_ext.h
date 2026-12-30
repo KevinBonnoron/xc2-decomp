@@ -45,7 +45,8 @@ public:
   f32 unknownf4;   // Inferred role: draw parameter passed to the shader; original member name unknown.
   f32 unknownf8;   // Inferred role: draw size, divided by the screen size for the tails; original member name unknown.
   f32 unknownfc;   // Inferred role: flow map speed; original member name unknown.
-  u8 _100[0x108 - 0x100];
+  f32 unknown100;  // Inferred role: cleared by the particle creation; original member name unknown.
+  f32 unknown104;  // Inferred role: cleared by the particle creation; original member name unknown.
   union {
     struct {
       union {
@@ -65,10 +66,11 @@ public:
   u8 _128[0x130 - 0x128];
   mm::Vec3 unknown130; // Inferred role: first external color, red green blue; original member name unknown.
   mm::Vec3 unknown140; // Inferred role: second external color, red green blue; original member name unknown.
-  u8 _150[0x170 - 0x150];
-  f32 unknown170; // Inferred role: color scale; original member name unknown.
-  f32 unknown174; // Inferred role: external color alpha; original member name unknown.
-  u8 _178[0x17c - 0x178];
+  mm::Vec3 unknown150; // Inferred role: first keyframe color, written when the color key offset is set; original member name unknown.
+  mm::Vec3 unknown160; // Inferred role: second keyframe color, written when the color key offset is set; original member name unknown.
+  f32 unknown170;      // Inferred role: color scale; original member name unknown.
+  f32 unknown174;      // Inferred role: external color alpha; original member name unknown.
+  f32 unknown178;      // Inferred role: factor of the second scale keyframe channel, written when its offset is set; original member name unknown.
   union {
     f32 unknown17c;     // Inferred role: draw parameter passed to the shader; original member name unknown.
     u32 unknown17c_u32; // Inferred role: packed first external color; original member name unknown.
@@ -121,6 +123,9 @@ static_assert(offsetof(ExtObj, unknown190) == 0x190, "");
 static_assert(offsetof(ExtObj, unknown214) == 0x214, "");
 static_assert(offsetof(ExtObj, unknown22c) == 0x22c, "");
 static_assert(offsetof(ExtObj, unknown230) == 0x230, "");
+static_assert(offsetof(ExtObj, unknown150) == 0x150, "");
+static_assert(offsetof(ExtObj, unknown160) == 0x160, "");
+static_assert(offsetof(ExtObj, unknown178) == 0x178, "");
 static_assert(sizeof(ExtObj) == 0x240, "");
 
 } // namespace emitter

@@ -146,11 +146,11 @@ public:
   ExtObj *m_extParam;
   int unknown138; // Inferred role: id; original member name unknown.
   u8 _13c[0x13e - 0x13c];
-  u8 unknown13e; // Inferred role: model particle; original member name unknown.
-  u8 unknown13f; // Inferred role: reset by initUtilObj; original member name unknown.
-  u8 _140[0x144 - 0x140];
-  u8 unknown144; // Inferred role: light particle; original member name unknown.
-  u8 unknown145; // Inferred role: reset by initUtilObj; original member name unknown.
+  u8 unknown13e;    // Inferred role: model particle; original member name unknown.
+  u8 unknown13f;    // Inferred role: reset by initUtilObj; original member name unknown.
+  u8 unknown140[4]; // Inferred role: copied from EmitterArg::unknown148; original member name unknown.
+  u8 unknown144;    // Inferred role: light particle; original member name unknown.
+  u8 unknown145;    // Inferred role: reset by initUtilObj; original member name unknown.
   u8 _146[0x148 - 0x146];
   u16 unknown148; // Inferred role: index in the compute particle buffer, passed to the shader by the draw functions; original member name unknown.
   u8 _14a[0x14c - 0x14a];
@@ -178,6 +178,7 @@ static_assert(offsetof(ParticleObj, m_extParam) == 0x130, "");
 static_assert(offsetof(ParticleObj, unknown138) == 0x138, "");
 static_assert(offsetof(ParticleObj, unknown13e) == 0x13e, "");
 static_assert(offsetof(ParticleObj, unknown13f) == 0x13f, "");
+static_assert(offsetof(ParticleObj, unknown140) == 0x140, "");
 static_assert(offsetof(ParticleObj, unknown144) == 0x144, "");
 static_assert(offsetof(ParticleObj, unknown145) == 0x145, "");
 static_assert(offsetof(ParticleObj, unknown148) == 0x148, "");
