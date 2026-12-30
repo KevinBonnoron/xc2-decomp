@@ -1,4 +1,5 @@
 // Original file name inferred from the job type strings and the skd_detect_info.h assertion file path.
+#include <array>
 #include <float.h>
 
 #include "anm/anm_array-inl.h"
@@ -10,7 +11,7 @@
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/vector.h"
 #include "skd/skd_collision_object.h" // IWYU pragma: keep
-#include "skd/skd_detect_info.h"      // IWYU pragma: keep
+#include "skd/skd_detect_info.h"
 #include "skd/skd_dynamics.h"
 #include "skd/skd_packet.h"
 #include "types.h"
@@ -92,6 +93,31 @@ void addDetectSphereJob(const ShpereCollObj *object, const ResNodeCollision *nod
   }
   DetectSphereJob job(object, nodeCollision, position, unknown003(nodes, nodeCollision->unknown00, buffer), unknown003(nodes, nodeCollision->unknown02, buffer));
   queue->unknown001(job);
+}
+
+void addApplyDetectJobs(DetectInfoBuffer &buffer, NodeArray *nodes, anm::JobQueue *queue) {
+  std::array<mm::mtl::FixedVector<DetectInfo *, 0x20>, 0x100> hits;
+  u32 count = buffer.m_size;
+  for (u32 i = 0; i < count; i++) {
+    DetectInfo &info = buffer.unknown002(i);
+    if (info.unknown20) {
+      auto &list = hits[info.unknown00];
+      if (list.size() != list.capacity()) {
+        list.push_back(&info);
+      }
+    }
+  }
+
+  u32 nodeCount = nodes->unknown10.size();
+  for (u16 i = 0; i < nodeCount; i++) {
+    if (!hits[i].empty()) {
+      ApplyDetectJob job(i, nodes);
+      job.unknown18 = hits[i];
+      // Original defect: the game copies 0x128 bytes into a 0x100-byte JobEntry (size at 0x710097e048,
+      // reloaded at 0x710097e104, memcpy at 0x710097e130). This overruns the temporary by 40 bytes.
+      queue->unknown001(job);
+    }
+  }
 }
 
 void executeApplyDetectJob(anm::Job &job) {
