@@ -4,6 +4,7 @@
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
 
 namespace grlib {
@@ -74,15 +75,15 @@ public:
   void beginTile(CldTileType type);
   void endTile(CldTileType type);
 
-  ml::IDrDrawWorkInfo *unknown00; // Inferred role: draw work info; original member name unknown.
-  mm::Mat44 unknown10;            // Inferred role: projection copy; original member name unknown.
-  mm::Mat44 unknown50;            // Inferred role: view projection; original member name unknown.
-  mm::Mat44 unknown90;            // Inferred role: copy of unknown50; original member name unknown.
-  mm::Mat44 unknownd0;            // Inferred role: sky vertex uniform matrix; original member name unknown.
-  mm::Mat44 unknown110;           // Inferred role: global fog uniform matrix; original member name unknown.
-  f32 unknown150[4];              // Inferred role: position copied by createSkyUniform (0x71007bf61c) as four floats; original member name unknown.
-  u8 _160[0x170 - 0x160];
-  f32 unknown170; // Inferred role: cloud density; original member name unknown.
+  const ml::IDrDrawWorkInfo *unknown00; // Inferred role: draw work info; original member name unknown.
+  mm::Mat44 unknown10;                  // Inferred role: inverse view matrix; original member name unknown.
+  mm::Mat44 unknown50;                  // Inferred role: view matrix; original member name unknown.
+  mm::Mat44 unknown90;                  // Inferred role: view matrix without translation; original member name unknown.
+  mm::Mat44 unknownd0;                  // Inferred role: sky projection; original member name unknown.
+  mm::Mat44 unknown110;                 // Inferred role: inverse projection for fog; original member name unknown.
+  f32 unknown150[4];                    // Inferred role: position copied by createSkyUniform (0x71007bf61c) as four floats; original member name unknown.
+  mm::Vec3 unknown160;                  // Inferred role: view direction copied from IDrDrawWorkInfo +0xc0; original member name unknown.
+  f32 unknown170;                       // Inferred role: cloud density; original member name unknown.
   u8 _174[0x180 - 0x174];
   f32 unknown180; // Inferred role: original member name unknown.
   u8 _184[0x188 - 0x184];
@@ -96,7 +97,8 @@ public:
   u8 _1a1[0x1a4 - 0x1a1];
   f32 unknown1a4; // Inferred role: horizontal blur offset scale; original member name unknown.
   f32 unknown1a8; // Inferred role: vertical blur offset scale; original member name unknown.
-  u8 _1ac[0x1b8 - 0x1ac];
+  u8 _1ac[0x1b4 - 0x1ac];
+  u32 unknown1b4;        // Inferred role: free alpha memory; original member name unknown.
   unknown002 unknown1b8; // Inferred role: first plane; original member name unknown.
   unknown002 unknown254; // Inferred role: second plane; original member name unknown.
   f32 unknown2f0[3];     // Inferred role: cloud colors blended by updateCloudParams; original member name unknown.
@@ -139,21 +141,19 @@ public:
   f32 unknown3b0; // Inferred role: particle uniform fourth component; original member name unknown.
   u32 unknown3b4; // Inferred role: reduction width; original member name unknown.
   u32 unknown3b8; // Inferred role: reduction height; original member name unknown.
-  u8 _3bc[0x3cc - 0x3bc];
-  f32 unknown3cc; // Inferred role: depth range; original member name unknown.
-  f32 unknown3d0; // Inferred role: sky scale; original member name unknown.
+  u32 unknown3bc; // Inferred role: screen width; original member name unknown.
+  u32 unknown3c0; // Inferred role: screen height; original member name unknown.
+  f32 unknown3c4; // Inferred role: screen aspect ratio; original member name unknown.
+  f32 unknown3c8; // Inferred role: field of view; original member name unknown.
+  f32 unknown3cc; // Inferred role: near clip distance; original member name unknown.
+  f32 unknown3d0; // Inferred role: far clip distance; original member name unknown.
   u8 _3d4[0x3e0 - 0x3d4];
-  f32 unknown3e0; // Inferred role: model color; original member name unknown.
-  f32 unknown3e4; // Inferred role: model color; original member name unknown.
-  f32 unknown3e8; // Inferred role: model color; original member name unknown.
-  f32 unknown3ec; // Inferred role: light color and model color; original member name unknown.
-  f32 unknown3f0; // Inferred role: light color and model color; original member name unknown.
-  f32 unknown3f4; // Inferred role: light color and model color; original member name unknown.
+  // apply (0x71007b6d60) copies two 12-byte colors from IDrDrawWorkInfo +0x244 and +0x250.
+  // Six scalar assignments give 363 instructions instead of 361.
+  mm::Col3 unknown3e0; // Inferred role: ambient light color; original member name unknown.
+  mm::Col3 unknown3ec; // Inferred role: sun light color; original member name unknown.
   u8 _3f8[0x400 - 0x3f8];
-  f32 unknown400; // Inferred role: light direction and model color; original member name unknown.
-  f32 unknown404; // Inferred role: light direction and model color; original member name unknown.
-  f32 unknown408; // Inferred role: light direction and model color; original member name unknown.
-  u8 _40c[0x410 - 0x40c];
+  mm::Vec3 unknown400;                  // Inferred role: direction of the sun; original member name unknown.
   f32 unknown410;                       // Inferred role: reduction width scale; original member name unknown.
   f32 unknown414;                       // Inferred role: reduction height scale; original member name unknown.
   f32 unknown418;                       // Inferred role: reduction width factor; original member name unknown.
@@ -163,7 +163,8 @@ public:
   grlib::CGLibDepthTarget *unknown430;  // Inferred role: reduction second depth target; original member name unknown.
   grlib::CGLibDepthBuffer *unknown438;  // Inferred role: main depth buffer; original member name unknown.
   grlib::CGLibRenderTarget *unknown440; // Inferred role: second render target; original member name unknown.
-  u8 _448[0x458 - 0x448];
+  grlib::CGLibRenderTarget *unknown448; // Inferred role: refraction map; original member name unknown.
+  grlib::CGLibRenderTarget *unknown450; // Inferred role: reduced depth target; original member name unknown.
   grlib::CGLibRenderTarget *unknown458; // Inferred role: third render target; original member name unknown.
 
   grlib::CGLibDblUniformBlock unknown460; // Inferred role: calc uniform; original member name unknown.
@@ -179,6 +180,7 @@ static_assert(offsetof(CloudCalcParams, unknown90) == 0x90, "");
 static_assert(offsetof(CloudCalcParams, unknownd0) == 0xd0, "");
 static_assert(offsetof(CloudCalcParams, unknown110) == 0x110, "");
 static_assert(offsetof(CloudCalcParams, unknown150) == 0x150, "");
+static_assert(offsetof(CloudCalcParams, unknown160) == 0x160, "");
 static_assert(offsetof(CloudCalcParams, unknown170) == 0x170, "");
 static_assert(offsetof(CloudCalcParams, unknown180) == 0x180, "");
 static_assert(offsetof(CloudCalcParams, unknown188) == 0x188, "");
@@ -186,6 +188,7 @@ static_assert(offsetof(CloudCalcParams, unknown194) == 0x194, "");
 static_assert(offsetof(CloudCalcParams, unknown19c) == 0x19c, "");
 static_assert(offsetof(CloudCalcParams, unknown1a4) == 0x1a4, "");
 static_assert(offsetof(CloudCalcParams, unknown1a8) == 0x1a8, "");
+static_assert(offsetof(CloudCalcParams, unknown1b4) == 0x1b4, "");
 static_assert(offsetof(CloudCalcParams, unknown1b8) == 0x1b8, "");
 static_assert(offsetof(CloudCalcParams, unknown254) == 0x254, "");
 static_assert(offsetof(CloudCalcParams, unknown2f0) == 0x2f0, "");
@@ -211,9 +214,14 @@ static_assert(offsetof(CloudCalcParams, unknown384) == 0x384, "");
 static_assert(offsetof(CloudCalcParams, unknown3b0) == 0x3b0, "");
 static_assert(offsetof(CloudCalcParams, unknown3b4) == 0x3b4, "");
 static_assert(offsetof(CloudCalcParams, unknown3b8) == 0x3b8, "");
+static_assert(offsetof(CloudCalcParams, unknown3bc) == 0x3bc, "");
+static_assert(offsetof(CloudCalcParams, unknown3c0) == 0x3c0, "");
+static_assert(offsetof(CloudCalcParams, unknown3c4) == 0x3c4, "");
+static_assert(offsetof(CloudCalcParams, unknown3c8) == 0x3c8, "");
 static_assert(offsetof(CloudCalcParams, unknown3cc) == 0x3cc, "");
 static_assert(offsetof(CloudCalcParams, unknown3d0) == 0x3d0, "");
 static_assert(offsetof(CloudCalcParams, unknown3e0) == 0x3e0, "");
+static_assert(offsetof(CloudCalcParams, unknown3ec) == 0x3ec, "");
 static_assert(offsetof(CloudCalcParams, unknown400) == 0x400, "");
 static_assert(offsetof(CloudCalcParams, unknown410) == 0x410, "");
 static_assert(offsetof(CloudCalcParams, unknown414) == 0x414, "");
@@ -224,6 +232,8 @@ static_assert(offsetof(CloudCalcParams, unknown428) == 0x428, "");
 static_assert(offsetof(CloudCalcParams, unknown430) == 0x430, "");
 static_assert(offsetof(CloudCalcParams, unknown438) == 0x438, "");
 static_assert(offsetof(CloudCalcParams, unknown440) == 0x440, "");
+static_assert(offsetof(CloudCalcParams, unknown448) == 0x448, "");
+static_assert(offsetof(CloudCalcParams, unknown450) == 0x450, "");
 static_assert(offsetof(CloudCalcParams, unknown458) == 0x458, "");
 static_assert(offsetof(CloudCalcParams, unknown460) == 0x460, "");
 static_assert(offsetof(CloudCalcParams, unknown498) == 0x498, "");

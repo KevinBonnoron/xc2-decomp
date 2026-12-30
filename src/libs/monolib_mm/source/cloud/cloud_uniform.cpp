@@ -183,13 +183,13 @@ void CloudUniform::createSkyUniform(const mm::Vec3 &pos) {
   buff[0x1d] = params->unknown318 + 1.0f;
   buff[0x1e] = 1.0f / horizontal;
   buff[0x1f] = 1.0f / distance;
-  buff[0x20] = params->unknown3ec;
-  buff[0x21] = params->unknown3f0;
-  buff[0x22] = params->unknown3f4;
+  buff[0x20] = params->unknown3ec.r;
+  buff[0x21] = params->unknown3ec.g;
+  buff[0x22] = params->unknown3ec.b;
   buff[0x23] = 1.0f;
-  buff[0x24] = params->unknown400;
-  buff[0x25] = params->unknown404;
-  buff[0x26] = params->unknown408;
+  buff[0x24] = params->unknown400.x;
+  buff[0x25] = params->unknown400.y;
+  buff[0x26] = params->unknown400.z;
   buff[0x27] = 1.0f;
 }
 
@@ -270,24 +270,23 @@ void CloudUniform::createParticlesUniform(const CloudWrkParticles *particles, u3
   }
 }
 
-// unknown400..408 used as a light direction (rotated by the view matrix and normalized), then
-// unknown3ec..3f4 used as the three light colours.
+// The light direction is rotated into view space before normalization.
 void CloudUniform::createLightUniform() {
   CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
   f32 *buff = static_cast<f32 *>(getBuff());
   const mm::Mat44 &mat = params->unknown50;
   mm::Vec3 dir;
-  dir.x = params->unknown400 * mat.rows[0][0] + params->unknown404 * mat.rows[1][0] + params->unknown408 * mat.rows[2][0];
-  dir.y = params->unknown400 * mat.rows[0][1] + params->unknown404 * mat.rows[1][1] + params->unknown408 * mat.rows[2][1];
-  dir.z = params->unknown400 * mat.rows[0][2] + params->unknown404 * mat.rows[1][2] + params->unknown408 * mat.rows[2][2];
+  dir.x = params->unknown400.x * mat.rows[0][0] + params->unknown400.y * mat.rows[1][0] + params->unknown400.z * mat.rows[2][0];
+  dir.y = params->unknown400.x * mat.rows[0][1] + params->unknown400.y * mat.rows[1][1] + params->unknown400.z * mat.rows[2][1];
+  dir.z = params->unknown400.x * mat.rows[0][2] + params->unknown400.y * mat.rows[1][2] + params->unknown400.z * mat.rows[2][2];
   dir.unknown001();
   buff[0] = dir.x;
   buff[1] = dir.y;
   buff[2] = dir.z;
   buff[3] = 1.0f;
-  buff[4] = params->unknown3ec;
-  buff[5] = params->unknown3f0;
-  buff[6] = params->unknown3f4;
+  buff[4] = params->unknown3ec.r;
+  buff[5] = params->unknown3ec.g;
+  buff[6] = params->unknown3ec.b;
   buff[7] = 1.0f;
 }
 
@@ -352,9 +351,9 @@ void CloudUniform::createMdlPolyUniform(const CloudMdlParts *parts, const mm::Ve
   buff[0x2e] = offsetLocal.z;
   buff[0x2f] = 0.0f;
   mm::Vec3 lightLocal;
-  lightLocal.x = data->unknown00[0][0] * params->unknown400 + data->unknown00[0][1] * params->unknown404 + data->unknown00[0][2] * params->unknown408;
-  lightLocal.y = params->unknown400 * data->unknown00[1][0] + params->unknown404 * data->unknown00[1][1] + params->unknown408 * data->unknown00[1][2];
-  lightLocal.z = params->unknown400 * data->unknown00[2][0] + params->unknown404 * data->unknown00[2][1] + params->unknown408 * data->unknown00[2][2];
+  lightLocal.x = data->unknown00[0][0] * params->unknown400.x + data->unknown00[0][1] * params->unknown400.y + data->unknown00[0][2] * params->unknown400.z;
+  lightLocal.y = params->unknown400.x * data->unknown00[1][0] + params->unknown400.y * data->unknown00[1][1] + params->unknown400.z * data->unknown00[1][2];
+  lightLocal.z = params->unknown400.x * data->unknown00[2][0] + params->unknown400.y * data->unknown00[2][1] + params->unknown400.z * data->unknown00[2][2];
   buff[0x30] = lightLocal.x;
   buff[0x31] = lightLocal.y;
   buff[0x32] = lightLocal.z;
@@ -390,17 +389,17 @@ void CloudUniform::createMdlColUniform() {
   buff[9] = params->unknown150[1];
   buff[0xa] = params->unknown150[2];
   buff[0xb] = 0.0f;
-  buff[0xc] = params->unknown3e0;
-  buff[0xd] = params->unknown3e4;
-  buff[0xe] = params->unknown3e8;
+  buff[0xc] = params->unknown3e0.r;
+  buff[0xd] = params->unknown3e0.g;
+  buff[0xe] = params->unknown3e0.b;
   buff[0xf] = 0.0f;
-  buff[0x10] = params->unknown3ec;
-  buff[0x11] = params->unknown3f0;
-  buff[0x12] = params->unknown3f4;
+  buff[0x10] = params->unknown3ec.r;
+  buff[0x11] = params->unknown3ec.g;
+  buff[0x12] = params->unknown3ec.b;
   buff[0x13] = 0.0f;
-  buff[0x14] = params->unknown400;
-  buff[0x15] = params->unknown404;
-  buff[0x16] = params->unknown408;
+  buff[0x14] = params->unknown400.x;
+  buff[0x15] = params->unknown400.y;
+  buff[0x16] = params->unknown400.z;
   buff[0x17] = 0.0f;
 }
 
