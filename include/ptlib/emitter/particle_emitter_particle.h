@@ -139,6 +139,7 @@ public:
   void move01_common_keyframe_uv23(EmitterObj *emitter, int isMove, f32 speed);
   void move_common_keyframe_uv23(vec2f *uv0, vec2f *uv1, f32 *rotation, EmitterObj *emitter, int index, f32 frame);
   void move_common_keyframe_uv1_full(EmitterObj *emitter, f32 frame, f32 speed);
+  void move_common_keyframe_uv1_3dstep(EmitterObj *emitter, f32 frame, f32 speed);
   void calcMatColor(f32 frame, math::KeyFrameIP &keyFrame, EmitterObj *emitter, f32 emitterFrame, bool isCreate);
   void emitter_create_local_common_grav_wind(EmitterObj *emitter);
   bool move_common_check_begin_end(EmitterObj *emitter, u16 begin, u16 end, int mode) {

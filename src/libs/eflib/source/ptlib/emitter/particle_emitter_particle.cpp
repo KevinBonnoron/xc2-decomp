@@ -36,6 +36,20 @@ inline f32 unknown007(f32 angle) {
   return angle;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Adds step to a uv coordinate and wraps it: below -200 it adds 100, above 200 it adds -100.
+// User: ParticleObj::move_common_keyframe_uv1_3dstep (0x710092ae60). Without the reference parameter the operands of the first three additions load into swapped
+// registers: the sum written in place, and a helper returning the wrapped value of the sum or of (value, step).
+inline void addWrappedStep(f32 &result, f32 step) {
+  f32 value = result + step;
+  if (value < -200.0f) {
+    value += 100.0f;
+  } else if (value > 200.0f) {
+    value += -100.0f;
+  }
+  result = value;
+}
+
 // Inferred role: evaluates one speed keyframe step and returns the speed value; original name unknown.
 inline f32 unknown009(ParticleObj *self, EmitterObj *emitter, unknown006 *speed, EmitterArg *arg, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame) {
   f32 value = 1.0f;
@@ -187,6 +201,30 @@ void ParticleObj::move01_common_keyframe(EmitterObj *emitter, f32 speed, int isM
   calcParPivot(keyFrame, frame, emitter);
   move_common_keyframe_uv1_full(emitter, frame, speed);
   calcMatColor(frame, keyFrame, emitter, emitterFrame, true);
+}
+
+// 0x710092ae60: the 3D step moves three uv coordinates of the first key group and a rotation of the second group.
+void ParticleObj::move_common_keyframe_uv1_3dstep(EmitterObj *emitter, f32 frame, f32 speed) {
+  EmitterArg *arg = emitter->unknown98;
+  if (arg->unknown100 == 0x1c || arg->unknown100 == 4) {
+    if (arg->unknown152 != 0) {
+      math::KeyFrameIP keyFrame;
+      arg->get_kf(&keyFrame, arg->unknown152, 14, frame, m_extParam->unknown214[4], &m_extParam->unknown190[4], &m_particleParam.unknownc8[4], emitter->unknown2b8[4]);
+      keyFrame.setup_keyrand(&m_extParam->unknown190[4], 7, emitter->unknown268);
+      mm::Vec3 first;
+      mm::Vec3 second;
+      keyFrame.get_ip3(&first, 0);
+      keyFrame.get_ip3(&second, 6);
+      const f32 rotation = keyFrame.get_ip1(12);
+      addWrappedStep(m_extParam->unknown108_f32[0], first.x * speed);
+      addWrappedStep(m_extParam->unknown108_f32[1], first.y * speed);
+      addWrappedStep(m_extParam->unknown108_f32[2], first.z * speed);
+      m_extParam->unknown108_f32[3] = second.x * speed + m_extParam->unknown108_f32[3];
+      m_extParam->unknown108_f32[4] = second.y * speed + m_extParam->unknown108_f32[4];
+      m_extParam->unknown108_f32[5] = second.z * speed + m_extParam->unknown108_f32[5];
+      m_extParam->unknown108_f32[6] = unknown007(rotation * speed + m_extParam->unknown108_f32[6]);
+    }
+  }
 }
 
 void ParticleObj::move_common_keyframe_uv23(vec2f *uv0, vec2f *uv1, f32 *rotation, EmitterObj *emitter, int index, f32 frame) {
@@ -509,6 +547,86 @@ void ParticleObj::calcParPivot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj
     emitter->unknown98->get_kf(&keyFrame, offset, 6, frame, m_extParam->unknown214[3], &m_extParam->unknown190[3], &m_particleParam.unknownc8[3], emitter->unknown2b8[3]);
     keyFrame.keyrand_get_ip3(&m_particleParam.unknown90, &m_extParam->unknown190[3], emitter->unknown268);
   }
+}
+
+// 0x710092b7ec: the per-frame version of the colors of EmitterManager::createRGB01 (keyframe channels 9 and 10).
+void ParticleObj::calcMatColor(f32 frame, math::KeyFrameIP &keyFrame, EmitterObj *emitter, f32 emitterFrame, bool isCreate) {
+  EmitterArg *arg = emitter->unknown98;
+  u8 hasColor2 = arg->unknown1fc;
+  f32 colorScale = m_extParam->unknown170;
+  mm::Vec3 color(colorScale, colorScale, colorScale);
+  mm::Vec3 color2(colorScale, colorScale, colorScale);
+  bool isColor = false;
+  bool isColor2 = false;
+  u16 offset = arg->unknown20c;
+  if (offset != 0) {
+    arg->get_kf(&keyFrame, offset, hasColor2 == 0 ? 6 : 12, frame, m_extParam->unknown214[10], &m_extParam->unknown190[9], &m_particleParam.unknownc8[9], emitter->unknown2b8[9]);
+    keyFrame.setup_keyrand(&m_extParam->unknown190[9], hasColor2 == 0 ? 3 : 6, emitter->unknown268);
+    keyFrame.mul_ip3_col(&color, 0);
+    if (hasColor2 != 0) {
+      keyFrame.mul_ip3_col(&color2, 6);
+      isColor2 = true;
+    }
+    isColor = true;
+  }
+  if (isCreate) {
+    u32 value = arg->unknown208;
+    if ((value & 0xffff) != 0) {
+      color.x = m_extParam->unknown150.x * color.x;
+      color.y = m_extParam->unknown150.y * color.y;
+      color.z = m_extParam->unknown150.z * color.z;
+      if (hasColor2 != 0) {
+        color2.x = m_extParam->unknown160.x * color2.x;
+        color2.y = m_extParam->unknown160.y * color2.y;
+        color2.z = m_extParam->unknown160.z * color2.z;
+        isColor2 = true;
+      }
+      isColor = true;
+    } else if ((value >> 16) != 0) {
+      arg->get_kf(
+          &keyFrame, static_cast<u16>(value >> 16), hasColor2 == 0 ? 6 : 12, emitterFrame, emitter->unknown250[5], &emitter->unknown220[2], &m_particleParam.unknownc8[9], emitter->unknown2b8[9]);
+      keyFrame.setup_keyrand(&emitter->unknown220[2], hasColor2 == 0 ? 3 : 6, emitter->unknown268);
+      keyFrame.mul_ip3_col(&color, 0);
+      if (hasColor2 != 0) {
+        keyFrame.mul_ip3_col(&color2, 6);
+        isColor2 = true;
+      }
+      isColor = true;
+    }
+  }
+  bool isFirst = false;
+  bool isSecond = false;
+  if (isColor) {
+    m_extParam->unknown130 = color;
+    isFirst = true;
+  }
+  if (isColor2) {
+    m_extParam->unknown140 = color2;
+    isSecond = true;
+  }
+  f32 alpha = 1.0f;
+  bool isAlpha = false;
+  if (arg->unknown212 != 0) {
+    arg->get_kf(&keyFrame, arg->unknown212, 2, frame, m_extParam->unknown214[11], &m_extParam->unknown190[10], &m_particleParam.unknownc8[10], emitter->unknown2b8[10]);
+    alpha = keyFrame.keyrand_get_ip1(&m_extParam->unknown190[10], emitter->unknown268);
+    isAlpha = true;
+  }
+  if (arg->unknown20e != 0) {
+    alpha = m_extParam->unknown178 * alpha;
+    isAlpha = true;
+  } else if (arg->unknown210 != 0) {
+    arg->get_kf(&keyFrame, arg->unknown210, 2, emitterFrame, emitter->unknown250[6], &emitter->unknown220[3], &m_particleParam.unknownc8[10], emitter->unknown2b8[10]);
+    alpha = keyFrame.keyrand_get_ip1(&emitter->unknown220[3], emitter->unknown268) * alpha;
+    isAlpha = true;
+  }
+  if (isAlpha) {
+    m_extParam->unknown174 = alpha;
+    isFirst = true;
+    if (hasColor2 != 0) {
+      isSecond = true;
+    }
+  }
+  calcExternalColor(color, emitter, alpha, isFirst, isSecond);
 }
 
 void ParticleObj::calcParSize(int isMove, EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32 frame, f32 emitterFrame, bool isCreate) {
