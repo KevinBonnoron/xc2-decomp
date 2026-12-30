@@ -12,8 +12,8 @@
 namespace idcoli {
 
 void IDColiInputUtil::getLine(IDColiInput &input, const mm::Vec3 &start, const mm::Vec3 &end, bool isTree) {
-  input.unknown70 = start;
-  input.unknown80 = end;
+  input.unknown70[0] = start;
+  input.unknown70[1] = end;
   if (start.x > end.x) {
     input.unknown00.x = start.x;
     input.unknown10.x = end.x;
@@ -62,8 +62,8 @@ void IDColiInputUtil::calcTreeAABB(IDColiInput &input, const mm::Vec3 &max, cons
 }
 
 void IDColiPrimitive::createLine(CLLineWork &line, const IDColiInput &input) {
-  line.unknown00 = input.unknown70;
-  line.unknown10 = input.unknown80;
+  line.unknown00 = input.unknown70[0];
+  line.unknown10 = input.unknown70[1];
   line.unknown20 = input.unknown30;
   line.unknown40 = input.unknown00;
   line.unknown50 = input.unknown10;
@@ -79,8 +79,8 @@ void IDColiPrimitive::createLine(CLLineWork &line, const IDColiInput &input) {
 }
 
 void IDColiInputUtil::getLine(IDColiInput &input, const IDColiInput &source, const IDCmfPosData *posData, bool isTree) {
-  mm::Vec3 deltaStart = source.unknown70 - posData->unknown081();
-  mm::Vec3 deltaEnd = source.unknown80 - posData->unknown081();
+  mm::Vec3 deltaStart = source.unknown70[0] - posData->unknown081();
+  mm::Vec3 deltaEnd = source.unknown70[1] - posData->unknown081();
   mm::Vec3 start;
   mm::Vec3 end;
   posData->unknown080(start, deltaStart);
@@ -119,8 +119,8 @@ void IDColiInputUtil::getSphere(IDColiInput &input, const IDColiInput &source, c
 }
 
 void IDColiInputUtil::getRay(IDColiInput &input, const mm::Vec3 &start, const mm::Vec3 &direction, f32 length, f32 backLength, bool isTree) {
-  input.unknown70 = start;
-  input.unknown80 = direction;
+  input.unknown70[0] = start;
+  input.unknown70[1] = direction;
   input.unknown90 = length;
   input.unknown94 = backLength;
   input.unknown98 = 1.0f;
@@ -203,9 +203,9 @@ void IDColiPrimitive::createRay(CLRayWork &ray, const mm::Vec3 &start, const mm:
 
 void IDColiInputUtil::getRay(IDColiInput &input, const IDColiInput &source, const IDCmfPosData *posData, bool isTree) {
   mm::Vec3 start;
-  posData->unknown011(start, source.unknown70);
+  posData->unknown011(start, source.unknown70[0]);
   mm::Vec3 direction;
-  posData->unknown080(direction, source.unknown80);
+  posData->unknown080(direction, source.unknown70[1]);
   direction.unknown001();
   f32 scale = posData->unknown012() * IDColiObj::OBJ_CALC_RADIUS;
   getRay(input, start, direction, source.unknown90 * scale, scale * source.unknown94, false);
@@ -213,8 +213,8 @@ void IDColiInputUtil::getRay(IDColiInput &input, const IDColiInput &source, cons
 }
 
 void IDColiInputUtil::getCapsule(IDColiInput &input, const mm::Vec3 &start, const mm::Vec3 &end, f32 radius, bool isTree) {
-  input.unknown70 = start;
-  input.unknown80 = end;
+  input.unknown70[0] = start;
+  input.unknown70[1] = end;
   if (start.x > end.x) {
     input.unknown00.x = start.x + radius;
     input.unknown10.x = end.x - radius;
@@ -252,8 +252,8 @@ void IDColiInputUtil::getCapsule(IDColiInput &input, const mm::Vec3 &start, cons
 }
 
 void IDColiPrimitive::createCapsule(CLCapsuleWork &capsule, const IDColiInput &input) {
-  capsule.unknown00 = input.unknown70;
-  capsule.unknown10 = input.unknown80;
+  capsule.unknown00 = input.unknown70[0];
+  capsule.unknown10 = input.unknown70[1];
   capsule.unknown20 = input.unknown30;
   capsule.unknown50 = input.unknown90;
   f32 lengthSq = capsule.unknown20.unknown005(capsule.unknown20);
@@ -264,8 +264,8 @@ void IDColiPrimitive::createCapsule(CLCapsuleWork &capsule, const IDColiInput &i
 }
 
 void IDColiInputUtil::getCapsule(IDColiInput &input, const IDColiInput &source, const IDCmfPosData *posData, bool isTree) {
-  mm::Vec3 deltaStart = source.unknown70 - posData->unknown081();
-  mm::Vec3 deltaEnd = source.unknown80 - posData->unknown081();
+  mm::Vec3 deltaStart = source.unknown70[0] - posData->unknown081();
+  mm::Vec3 deltaEnd = source.unknown70[1] - posData->unknown081();
   mm::Vec3 start;
   mm::Vec3 end;
   posData->unknown080(start, deltaStart);

@@ -248,18 +248,17 @@ struct IDColiInput {
 
   const CLBoxWork *getBox() const { return &box; }
 
-  mm::Vec3 unknown00; // Inferred role: max; original member name unknown.
-  mm::Vec3 unknown10; // Inferred role: min; original member name unknown.
-  mm::Vec3 unknown20; // Inferred role: shape position; original member name unknown.
-  mm::Vec3 unknown30; // Inferred role: line direction; original member name unknown.
-  mm::Vec3 unknown40; // Inferred role: center; original member name unknown.
-  mm::Vec3 unknown50; // Inferred role: half size; original member name unknown.
-  mm::Vec3 unknown60; // Inferred role: absolute half size plus epsilon; original member name unknown.
-  mm::Vec3 unknown70; // Inferred role: line start point; original member name unknown.
-  mm::Vec3 unknown80; // Inferred role: line end point; original member name unknown.
-  f32 unknown90;      // Inferred role: radius; original member name unknown.
-  f32 unknown94;      // Inferred role: squared radius; original member name unknown.
-  f32 unknown98;      // Inferred role: line length; original member name unknown.
+  mm::Vec3 unknown00;    // Inferred role: max; original member name unknown.
+  mm::Vec3 unknown10;    // Inferred role: min; original member name unknown.
+  mm::Vec3 unknown20;    // Inferred role: shape position; original member name unknown.
+  mm::Vec3 unknown30;    // Inferred role: line direction; original member name unknown.
+  mm::Vec3 unknown40;    // Inferred role: center; original member name unknown.
+  mm::Vec3 unknown50;    // Inferred role: half size; original member name unknown.
+  mm::Vec3 unknown60;    // Inferred role: absolute half size plus epsilon; original member name unknown.
+  mm::Vec3 unknown70[2]; // Inferred role: line endpoints (start and direction for a ray), indexed at 0x71008e1f8c; original member name unknown.
+  f32 unknown90;         // Inferred role: radius; original member name unknown.
+  f32 unknown94;         // Inferred role: squared radius; original member name unknown.
+  f32 unknown98;         // Inferred role: line length; original member name unknown.
   u8 _9c[0xa0 - 0x9c];
   f32 unknowna0;    // Inferred role: squared range; original member name unknown.
   s16 unknowna4[6]; // Inferred role: tree bounds, max then min; original member name unknown.
@@ -272,6 +271,7 @@ struct IDColiInput {
   };
 };
 
+static_assert(offsetof(IDColiInput, unknown70) == 0x70, "");
 static_assert(offsetof(IDColiInput, ray) == 0xb0, "");
 static_assert(offsetof(IDColiInput, unknowna4) == 0xa4, "");
 

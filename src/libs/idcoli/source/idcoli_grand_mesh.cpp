@@ -14,6 +14,29 @@ void IDColiGrandMesh::calNomParm(mm::Vec3 &normal, const IDCmfNormalData *data) 
   normal.z = data->unknown04 * 6.1035156e-05f;
 }
 
+// Inferred role: true when the point lies inside the triangle whose corners, seen from it, are a, b and c; original name unknown.
+// With internal linkage the operands of two products are reversed in both mesh tests.
+// Ruling 8: moving the vertex differences here changes the load order in meshSphere (6 rows) and meshCapsule (16).
+inline bool unknown092(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c) {
+  mm::Vec3 normal;
+  normal.unknown004(b, c);
+  mm::Vec3 normalA;
+  normalA.unknown004(c, a);
+  if (!(0.0f <= normal.unknown005(normalA))) {
+    return false;
+  }
+  mm::Vec3 normalB;
+  normalB.unknown004(a, b);
+  return 0.0f <= normal.unknown005(normalB);
+}
+
+// Inferred role: marks the current stock entry as an edge contact; original name unknown.
+static inline void unknown093(IDColiResult *result) {
+  if (result->unknownd8 != nullptr) {
+    result->unknownd8[result->unknowne0 >> 5] |= 1u << (result->unknowne0 & 0x1f);
+  }
+}
+
 bool IDColiGrandMesh::meshSphere(u32 index) {
   const IDCmfPoliData *poli = m_wrkIDCmfWork->m_iDCmfPoliData + index;
   IDColiCallArg arg;
@@ -31,24 +54,6 @@ bool IDColiGrandMesh::meshSphere(u32 index) {
   bool skipClosingEdge = false;
   bool isHit = false;
 
-  auto inside = [](const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c) {
-    mm::Vec3 normal;
-    normal.unknown004(b, c);
-    mm::Vec3 normalA;
-    normalA.unknown004(c, a);
-    if (!(0.0f <= normal.unknown005(normalA))) {
-      return false;
-    }
-    mm::Vec3 normalB;
-    normalB.unknown004(a, b);
-    return 0.0f <= normal.unknown005(normalB);
-  };
-  auto markEdge = [&] {
-    IDColiResult *result = m_iDColiResult;
-    if (result->unknownd8 != nullptr) {
-      result->unknownd8[result->unknowne0 >> 5] |= 1u << (result->unknowne0 & 0x1f);
-    }
-  };
   // Inlining this test by hand adds a register move before the first stock call at 0x71008e1910.
   auto checkEdge = [&](bool &notify) {
     mm::Vec3 delta = m_iDColiInput->unknown20 - arg.unknown00;
@@ -60,7 +65,7 @@ bool IDColiGrandMesh::meshSphere(u32 index) {
       notify = true;
       return true;
     }
-    markEdge();
+    unknown093(m_iDColiResult);
     f32 length = 0.0f;
     if (lengthSq >= 0.0001f) {
       length = sqrtf(lengthSq);
@@ -92,7 +97,7 @@ bool IDColiGrandMesh::meshSphere(u32 index) {
     mm::Vec3 b = second - arg.unknown00;
     const mm::Vec3 &third = vertices[vertexIndices[2 + i]];
     mm::Vec3 c = third - arg.unknown00;
-    if (inside(a, b, c)) {
+    if (unknown092(a, b, c)) {
       if (!unknown30) {
         return m_iDColiResult->unknown001();
       }
@@ -123,7 +128,7 @@ bool IDColiGrandMesh::meshSphere(u32 index) {
       if (!unknown30) {
         return m_iDColiResult->unknown001();
       }
-      markEdge();
+      unknown093(m_iDColiResult);
       f32 length = sqrtf(lengthSq);
       if (length >= 0.0001f) {
         f32 inverse = 1.0f / length;
@@ -138,6 +143,147 @@ bool IDColiGrandMesh::meshSphere(u32 index) {
       (this->*unknown30)(arg, poli, length);
       isHit = true;
     }
+  }
+  return isHit;
+}
+
+bool IDColiGrandMesh::meshCapsule(u32 index) {
+  const IDCmfPoliData *poli = m_wrkIDCmfWork->m_iDCmfPoliData + index;
+  IDColiCallArg arg;
+  const unknown097 *materials = m_wrkIDCmfWork->unknown40;
+  arg.unknown30 = &materials[poli->unknown0a].unknown00;
+  if (arg.unknown30->m_materialBit & m_iDColiResult->unknowne8) {
+    return false;
+  }
+  const IDCmfNormalData *normals = m_wrkIDCmfWork->unknown20[poli->unknown06];
+  const mm::Vec3 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
+  int count = poli->unknown04;
+  const u16 *normalIndex = reinterpret_cast<const u16 *>(m_wrkIDCmfWork->unknown00 + poli->unknown00);
+  const u16 *vertexIndices = normalIndex + count;
+  const mm::Vec3 &center = vertices[vertexIndices[0]];
+  // The closing edge test at 0x71008e2374 checks the whole word; a bool gives a bit test.
+  int isOpen = 1;
+  bool isHit = false;
+
+  mm::Vec3 near;
+  // Inlining the three checks by hand moves the normal index spill from 0x71008e1d14 into the endpoint path.
+  auto checkEdge = [&](bool &notify) {
+    mm::Vec3 delta = near - arg.unknown00;
+    f32 lengthSq = delta.unknown005(delta);
+    if (!(lengthSq < m_iDColiInput->unknown94)) {
+      return false;
+    }
+    if (!unknown30) {
+      notify = true;
+      return true;
+    }
+    unknown093(m_iDColiResult);
+    f32 length = sqrtf(lengthSq);
+    // Ruling 8: sharing the fallback normal with meshSphere gives 592 instructions instead of 596.
+    if (length >= 0.0001f) {
+      f32 inverse = 1.0f / length;
+      arg.unknown10.x = delta.x * inverse;
+      arg.unknown10.y = delta.y * inverse;
+      arg.unknown10.z = delta.z * inverse;
+    } else {
+      arg.unknown10.x = 0.0f;
+      arg.unknown10.y = 1.0f;
+      arg.unknown10.z = 0.0f;
+    }
+    (this->*unknown30)(arg, poli, length);
+    return true;
+  };
+
+  for (int i = 0; i < count; i++, normalIndex++) {
+    calNomParm(arg.unknown10, &normals[*normalIndex]);
+    const IDColiInput *input = m_iDColiInput;
+    f32 slope = arg.unknown10.unknown005(input->unknown30);
+    if (slope != 0.0f) {
+      f32 distance = (arg.unknown10.unknown005(center) - arg.unknown10.unknown005(input->unknown20)) / slope;
+      if ((this->*unknown50)(distance)) {
+        input = m_iDColiInput;
+        mm::Vec3 offset = input->unknown30 * distance;
+        arg.unknown00.x = offset.x + input->unknown20.x;
+        arg.unknown00.y = offset.y + input->unknown20.y;
+        arg.unknown00.z = offset.z + input->unknown20.z;
+        mm::Vec3 a = center - arg.unknown00;
+        const mm::Vec3 &second = vertices[vertexIndices[1 + i]];
+        mm::Vec3 b = second - arg.unknown00;
+        const mm::Vec3 &third = vertices[vertexIndices[2 + i]];
+        mm::Vec3 c = third - arg.unknown00;
+        if (unknown092(a, b, c)) {
+          if (!unknown30) {
+            return m_iDColiResult->unknown001();
+          }
+          (this->*unknown30)(arg, poli, distance * input->unknown98);
+          return true;
+        }
+      }
+    }
+
+    bool isSide = false;
+    f32 plane = arg.unknown10.unknown005(center);
+    int k;
+    for (k = 0; k < 2; k++) {
+      f32 distance = arg.unknown10.unknown005(m_iDColiInput->unknown70[k]) - plane;
+      if (!(this->*unknown60)(distance)) {
+        continue;
+      }
+      mm::Vec3 offset = arg.unknown10 * distance;
+      arg.unknown00.x = m_iDColiInput->unknown70[k].x - offset.x;
+      arg.unknown00.y = m_iDColiInput->unknown70[k].y - offset.y;
+      arg.unknown00.z = m_iDColiInput->unknown70[k].z - offset.z;
+      mm::Vec3 a = center - arg.unknown00;
+      const mm::Vec3 &second = vertices[vertexIndices[1 + i]];
+      mm::Vec3 b = second - arg.unknown00;
+      const mm::Vec3 &third = vertices[vertexIndices[2 + i]];
+      mm::Vec3 c = third - arg.unknown00;
+      if (unknown092(a, b, c)) {
+        if (!unknown30) {
+          return m_iDColiResult->unknown001();
+        }
+        (this->*unknown30)(arg, poli, fabsf(distance));
+        break;
+      }
+      isSide = true;
+    }
+
+    if (k < 2) {
+      isHit = true;
+      isOpen = 0;
+    } else if (isSide) {
+      bool notify = false;
+      IDColiUtilMath::getNearLineToLine(near, arg.unknown00, m_iDColiInput->unknown70[0], m_iDColiInput->unknown70[1], vertices[vertexIndices[1 + i]], vertices[vertexIndices[2 + i]]);
+      isOpen = !checkEdge(notify);
+      if (notify) {
+        return m_iDColiResult->unknown001();
+      }
+      if (!isOpen) {
+        IDColiUtilMath::getNearLineToLine(near, arg.unknown00, m_iDColiInput->unknown70[0], m_iDColiInput->unknown70[1], vertices[vertexIndices[0]], vertices[vertexIndices[1 + i]]);
+        checkEdge(notify);
+        if (notify) {
+          return m_iDColiResult->unknown001();
+        }
+        isHit = true;
+      }
+    } else {
+      isOpen = 1;
+    }
+  }
+
+  if (!isOpen) {
+    return isHit;
+  }
+  if (vertexIndices[count + 1] == vertexIndices[1]) {
+    return isHit;
+  }
+  bool notify = false;
+  IDColiUtilMath::getNearLineToLine(near, arg.unknown00, m_iDColiInput->unknown70[0], m_iDColiInput->unknown70[1], vertices[vertexIndices[0]], vertices[vertexIndices[count + 1]]);
+  if (checkEdge(notify)) {
+    if (notify) {
+      return m_iDColiResult->unknown001();
+    }
+    isHit = true;
   }
   return isHit;
 }
