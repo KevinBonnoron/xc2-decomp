@@ -90,12 +90,12 @@ void LayerObjTopLayout::apply(LayerSortMan *sortMan, const LayerRenderView *view
     updateBeginLayout(info, view);
     LayerResMatrix matrix;
     if (m_space == LAYER_SPACE_TYPE_UNKNOWN_2) {
-      LayerObjUtil::calcLayer3DSpaceTransRotScaleMatrix(matrix, m_layerResParmInfo[2].m_layerBasePos);
+      LayerObjUtil::calcLayer3DSpaceTransRotScaleMatrix(matrix, unknown138.m_layerBasePos);
     } else {
-      LayerObjUtil::calcLayerTransRotScaleLaoutMatrix(matrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+      LayerObjUtil::calcLayerTransRotScaleLaoutMatrix(matrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
     }
     info.m_layerResMatrix = &matrix;
-    info.m_layerResColor = &m_layerResParmInfo[2].m_layerResColor;
+    info.m_layerResColor = &unknown138.m_layerResColor;
     updateEndLayout(view, info);
     m_layerResDispInfo.unknown001();
     LayerObjUtil::calcLayoutDispInfo(m_layerResDispInfo, matrix, m_layerResRenderInfo);
@@ -157,7 +157,7 @@ void LayerObjTopLayout::updateBeginLayout(LayerResUpdateInfo &info, const LayerR
     }
   }
   m_layerResRenderInfo.unknown0c = aspect;
-  LayerBasePos &pos = m_layerResParmInfo[2].m_layerBasePos;
+  LayerBasePos &pos = unknown138.m_layerBasePos;
   switch (unknown2a0.m_autoAnchorMode) {
   case LAYER_ANCHOR_UNKNOWN_1:
     if (fabsf(info.m_layerResDispInfo.unknown00) >= 0.001f) {
@@ -258,21 +258,19 @@ void LayerObjTopLayout::applyBegin(LayerResUpdateInfo &info, const LayerRenderVi
   updateSpace(child);
   updateBeginLayout(child, view);
   if (space == LAYER_SPACE_TYPE_UNKNOWN_2) {
-    LayerObjUtil::calcLayer3DSpaceTransRotScaleMatrix(m_layerResMatrix, m_layerResParmInfo[2].m_layerBasePos);
+    LayerObjUtil::calcLayer3DSpaceTransRotScaleMatrix(m_layerResMatrix, unknown138.m_layerBasePos);
   } else {
-    LayerObjUtil::calcLayerTransRotScaleLaoutMatrix(m_layerResMatrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayerTransRotScaleLaoutMatrix(m_layerResMatrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   }
   LayerObjUtil::calcLayoutDispInfo(info.m_layerResDispInfo, m_layerResMatrix, m_layerResRenderInfo);
 }
 
 void LayerObjTopLayout::applyEnd(LayerResUpdateInfo &info, const LayerRenderView *view) {
-  if (unknowna8 & 0x10000) {
+  LayerResMatrix matrix;
+  LayerResColor color;
+  if (!unknown028(*this, info, matrix, color)) {
     return;
   }
-  LayerResMatrix matrix;
-  LayerObjUtil::calcLayerMatrix(matrix, m_layerResMatrix, *info.m_layerResMatrix);
-  LayerResColor color;
-  LayerObjUtil::calcLayerColor(color, m_layerResParmInfo[2].m_layerResColor, *info.m_layerResColor);
   LayerResUpdateInfo child;
   child.m_layerResMatrix = &matrix;
   child.m_layerResColor = &color;

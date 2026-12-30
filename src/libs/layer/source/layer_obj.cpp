@@ -18,26 +18,26 @@ namespace {
 
 const LayerBasePos *getMatrixParm(const LayerObj *layer, u32 flag) {
   if (layer->getStateFlags(LayerManager::s_nStkIdx) & flag) {
-    return &layer->m_layerResParmInfo[LayerManager::s_nStkIdx].m_layerBasePos;
+    return &layer->unknownc8[LayerManager::s_nStkIdx].m_layerBasePos;
   }
 
   if (layer->getStateFlags(LayerManager::s_nDebIdx) & flag) {
-    return &layer->m_layerResParmInfo[LayerManager::s_nDebIdx].m_layerBasePos;
+    return &layer->unknownc8[LayerManager::s_nDebIdx].m_layerBasePos;
   }
 
-  return &layer->m_layerResParmInfo[2].m_layerBasePos;
+  return &layer->unknown138.m_layerBasePos;
 }
 
 const LayerResColor *getColorParm(const LayerObj *layer, u32 flag) {
   if (layer->getStateFlags(LayerManager::s_nStkIdx) & flag) {
-    return &layer->m_layerResParmInfo[LayerManager::s_nStkIdx].m_layerResColor;
+    return &layer->unknownc8[LayerManager::s_nStkIdx].m_layerResColor;
   }
 
   if (layer->getStateFlags(LayerManager::s_nDebIdx) & flag) {
-    return &layer->m_layerResParmInfo[LayerManager::s_nDebIdx].m_layerResColor;
+    return &layer->unknownc8[LayerManager::s_nDebIdx].m_layerResColor;
   }
 
-  return &layer->m_layerResParmInfo[2].m_layerResColor;
+  return &layer->unknown138.m_layerResColor;
 }
 
 // Inferred layout of an action command header, followed by its f32 parameters; original type and member names unknown.
@@ -65,15 +65,17 @@ LayerObj::LayerObj() {
   }
   m_resData = nullptr;
   unknown220[0] = unknown220[1] = unknown220[2] = nullptr;
-  for (s32 i = 0; i < 3; i++) {
-    LayerResParmInfo &parm = m_layerResParmInfo[i];
+  auto initParm = [](LayerResParmInfo &parm) {
     parm.m_layerBasePos.unknown00 = parm.m_layerBasePos.unknown04 = 0.0f;
     parm.m_layerBasePos.unknown0c = parm.m_layerBasePos.unknown10 = 1.0f;
     parm.m_layerBasePos.unknown08 = 0.0f;
     parm.m_layerBasePos.unknown14 = parm.m_layerBasePos.unknown18 = 0.0f;
     parm.m_layerResColor.m_mulCol = mm::Col4(1.0f, 1.0f, 1.0f, 1.0f);
     parm.m_layerResColor.m_addCol = mm::Col3(0.0f, 0.0f, 0.0f);
-  }
+  };
+  initParm(unknownc8[0]);
+  initParm(unknownc8[1]);
+  initParm(unknown138);
   unknownb0 = 0;
   unknown208[0] = unknown208[1] = unknown208[2] = nullptr;
   m_ctrlSpd = unknown1f8 = 1.0f;
@@ -130,36 +132,32 @@ void LayerObj::baseRelease() {
 }
 
 void LayerObj::setInitPos(f32 x, f32 y) {
-  m_layerResParmInfo[1].m_layerBasePos.unknown00 = x;
-  m_layerResParmInfo[0].m_layerBasePos.unknown00 = x;
-  m_layerResParmInfo[2].m_layerBasePos.unknown00 = x;
-  m_layerResParmInfo[1].m_layerBasePos.unknown04 = y;
-  m_layerResParmInfo[0].m_layerBasePos.unknown04 = y;
-  m_layerResParmInfo[2].m_layerBasePos.unknown04 = y;
+  unknownc8[1].m_layerBasePos.unknown00 = x;
+  unknownc8[0].m_layerBasePos.unknown00 = x;
+  unknown138.m_layerBasePos.unknown00 = x;
+  unknownc8[1].m_layerBasePos.unknown04 = y;
+  unknownc8[0].m_layerBasePos.unknown04 = y;
+  unknown138.m_layerBasePos.unknown04 = y;
 }
 
 void LayerObj::setInitRot(f32 rot) {
-  m_layerResParmInfo[1].m_layerBasePos.unknown08 = rot;
-  m_layerResParmInfo[0].m_layerBasePos.unknown08 = rot;
-  m_layerResParmInfo[2].m_layerBasePos.unknown08 = rot;
+  unknownc8[1].m_layerBasePos.unknown08 = rot;
+  unknownc8[0].m_layerBasePos.unknown08 = rot;
+  unknown138.m_layerBasePos.unknown08 = rot;
 }
 
 void LayerObj::setInitScl(f32 x, f32 y) {
-  m_layerResParmInfo[1].m_layerBasePos.unknown0c = x;
-  m_layerResParmInfo[0].m_layerBasePos.unknown0c = x;
-  m_layerResParmInfo[2].m_layerBasePos.unknown0c = x;
-  m_layerResParmInfo[1].m_layerBasePos.unknown10 = y;
-  m_layerResParmInfo[0].m_layerBasePos.unknown10 = y;
-  m_layerResParmInfo[2].m_layerBasePos.unknown10 = y;
+  unknownc8[1].m_layerBasePos.unknown0c = x;
+  unknownc8[0].m_layerBasePos.unknown0c = x;
+  unknown138.m_layerBasePos.unknown0c = x;
+  unknownc8[1].m_layerBasePos.unknown10 = y;
+  unknownc8[0].m_layerBasePos.unknown10 = y;
+  unknown138.m_layerBasePos.unknown10 = y;
 }
 
-void LayerObj::setInitMulCol(const mm::Col4 &color) {
-  m_layerResParmInfo[2].m_layerResColor.m_mulCol = m_layerResParmInfo[0].m_layerResColor.m_mulCol = m_layerResParmInfo[1].m_layerResColor.m_mulCol = color;
-}
+void LayerObj::setInitMulCol(const mm::Col4 &color) { unknown138.m_layerResColor.m_mulCol = unknownc8[0].m_layerResColor.m_mulCol = unknownc8[1].m_layerResColor.m_mulCol = color; }
 
-void LayerObj::setInitAddCol(const mm::Col3 &color) {
-  m_layerResParmInfo[2].m_layerResColor.m_addCol = m_layerResParmInfo[0].m_layerResColor.m_addCol = m_layerResParmInfo[1].m_layerResColor.m_addCol = color;
-}
+void LayerObj::setInitAddCol(const mm::Col3 &color) { unknown138.m_layerResColor.m_addCol = unknownc8[0].m_layerResColor.m_addCol = unknownc8[1].m_layerResColor.m_addCol = color; }
 
 void LayerObj::setInitPosScl(f32 x, f32 y, f32 sclX, f32 sclY) {
   if (unknown18 == LAYER_OBJ_TYPE_FONT) {
@@ -209,13 +207,13 @@ void LayerObj::updateAnimObj() {
       frame = 0.0f;
     }
 
-    if (unknown208[2]->update(m_layerResParmInfo[2], frame) && unknown208[2] != nullptr) {
+    if (unknown208[2]->update(unknown138, frame) && unknown208[2] != nullptr) {
       delete unknown208[2];
       unknown208[2] = nullptr;
     }
   }
 
-  if (m_layerResParmInfo[2].m_layerResColor.m_mulCol.a <= 0.0f && unknown18 != LAYER_OBJ_TYPE_MASK) {
+  if (unknown138.m_layerResColor.m_mulCol.a <= 0.0f && unknown18 != LAYER_OBJ_TYPE_MASK) {
     unknowna8 |= 0x80000;
   }
 }
@@ -224,6 +222,101 @@ void LayerObj::updateSecondTex() {
   if (unknown220[2] != nullptr) {
     unknown220[2]->update();
   }
+}
+
+void LayerObj::updateDefPos() {
+  unknowna8 &= ~0x90c00;
+  const u32 &flags = unknowna0[static_cast<u32>(LayerManager::s_nDebIdx)];
+
+  if (flags & 0x41e) {
+    LayerBasePos &dstPos = unknown138.m_layerBasePos;
+    const LayerBasePos &srcPos = unknownc8[LayerManager::s_nDebIdx].m_layerBasePos;
+    if (flags & 0x2) {
+      dstPos.unknown00 = srcPos.unknown00;
+      dstPos.unknown04 = srcPos.unknown04;
+    }
+    if (flags & 0x8) {
+      dstPos.unknown08 = srcPos.unknown08;
+    }
+    if (flags & 0x4) {
+      dstPos.unknown0c = srcPos.unknown0c;
+      dstPos.unknown10 = srcPos.unknown10;
+    }
+    if (flags & 0x10) {
+      dstPos.unknown14 = srcPos.unknown14;
+      dstPos.unknown18 = srcPos.unknown18;
+    }
+    if (flags & 0x400) {
+      unknown023 &dstUV = m_layerResUvParam.unknown00[2];
+      const unknown023 &srcUV = m_layerResUvParam.unknown00[LayerManager::s_nDebIdx];
+      dstUV.unknown00.x = srcUV.unknown00.x;
+      dstUV.unknown00.y = srcUV.unknown00.y;
+      dstUV.unknown08 = srcUV.unknown08;
+      dstUV.unknown0c = srcUV.unknown0c;
+      dstUV.unknown10 = srcUV.unknown10;
+    }
+  }
+
+  if (flags & 0x60) {
+    LayerResColor &dstColor = unknown138.m_layerResColor;
+    const LayerResColor &srcColor = unknownc8[LayerManager::s_nDebIdx].m_layerResColor;
+    if (flags & 0x20) {
+      dstColor.m_mulCol = srcColor.m_mulCol;
+    }
+    if (flags & 0x40) {
+      dstColor.m_addCol = srcColor.m_addCol;
+    }
+  }
+
+  if (flags & 0x780180) {
+    auto applyFlag = [&](u32 set, u32 clear, u32 mask) {
+      if (flags & set) {
+        unknowna8 |= mask;
+      } else if (flags & clear) {
+        unknowna8 &= ~mask;
+      }
+    };
+    applyFlag(0x80, 0x100, 0x20000);
+    applyFlag(0x80000, 0x200000, 0x100000);
+    applyFlag(0x100000, 0x400000, 0x200000);
+  }
+
+  if (!(unknowna8 & 0x20000)) {
+    unknowna8 |= 0x10000;
+  }
+
+  if ((flags & 0x200) && unknown208[2] != nullptr) {
+    delete unknown208[2];
+    unknown208[2] = nullptr;
+  }
+  if (unknown208[LayerManager::s_nDebIdx] != nullptr) {
+    if (unknown208[2] != nullptr) {
+      delete unknown208[2];
+      unknown208[2] = nullptr;
+    }
+    unknown208[2] = unknown208[LayerManager::s_nDebIdx];
+    unknown208[LayerManager::s_nDebIdx] = nullptr;
+  }
+
+  if ((getStateFlags(LayerManager::s_nDebIdx) & 0x1000000) && unknown220[2] != nullptr) {
+    delete unknown220[2];
+    unknown220[2] = nullptr;
+  }
+  if (unknown220[LayerManager::s_nDebIdx] != nullptr) {
+    if (unknown220[2] != nullptr) {
+      delete unknown220[2];
+      unknown220[2] = nullptr;
+    }
+    unknown220[2] = unknown220[LayerManager::s_nDebIdx];
+    unknown220[LayerManager::s_nDebIdx] = nullptr;
+    unknown220[2]->resourceInit();
+  }
+
+  if (getStateFlags(LayerManager::s_nDebIdx) & 0x40000) {
+    unknownc2 = !unknownc2;
+  }
+
+  unknowna0[LayerManager::s_nDebIdx] = 0;
 }
 
 void LayerObj::updateDefSpace(grlib::CGLibDblUniformBlock *&uniform, LAYER_SPACE_TYPE space, const mm::Mat44 &matrix) {
@@ -261,11 +354,11 @@ void LayerObj::apply(LayerSortMan *sortMan, const LayerRenderView *view) {
   updateDefSpace(unknown238, static_cast<LAYER_SPACE_TYPE>(m_space), unknown20[unknownc2]);
   LayerResMatrix matrix;
   if (unknowna8 & 0x800) {
-    LayerObjUtil::calcLayer3DSpaceTransRotScaleFontMatrix(matrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayer3DSpaceTransRotScaleFontMatrix(matrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   } else {
-    LayerObjUtil::calcLayerTransRotScaleFontMatrix(matrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayerTransRotScaleFontMatrix(matrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   }
-  applyParams(view, matrix, m_layerResParmInfo[2].m_layerResColor);
+  applyParams(view, matrix, unknown138.m_layerResColor);
   setDrawList(sortMan, true);
 }
 
@@ -291,21 +384,19 @@ void LayerObj::applyBegin(LayerResUpdateInfo &info, const LayerRenderView *view)
     unknownc5 = info.unknown58;
   }
   if (unknowna8 & 0x800) {
-    LayerObjUtil::calcLayer3DSpaceTransRotScaleFontMatrix(m_layerResMatrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayer3DSpaceTransRotScaleFontMatrix(m_layerResMatrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   } else {
-    LayerObjUtil::calcLayerTransRotScaleFontMatrix(m_layerResMatrix, m_layerResParmInfo[2].m_layerBasePos, m_layerResRenderInfo);
+    LayerObjUtil::calcLayerTransRotScaleFontMatrix(m_layerResMatrix, unknown138.m_layerBasePos, m_layerResRenderInfo);
   }
   LayerObjUtil::calcDispInfo(info.m_layerResDispInfo, m_layerResMatrix, m_layerResRenderInfo);
 }
 
 void LayerObj::applyEnd(LayerResUpdateInfo &info, const LayerRenderView *view) {
-  if (unknowna8 & 0x10000) {
+  LayerResMatrix matrix;
+  LayerResColor color;
+  if (!unknown028(*this, info, matrix, color)) {
     return;
   }
-  LayerResMatrix matrix;
-  LayerObjUtil::calcLayerMatrix(matrix, m_layerResMatrix, *info.m_layerResMatrix);
-  LayerResColor color;
-  LayerObjUtil::calcLayerColor(color, m_layerResParmInfo[2].m_layerResColor, *info.m_layerResColor);
   applyParams(view, matrix, color);
   const LayerObjTopMaskObj *mask = static_cast<const LayerObjTopMaskObj *>(m_maskObj);
   if (mask == nullptr) {
@@ -315,38 +406,38 @@ void LayerObj::applyEnd(LayerResUpdateInfo &info, const LayerRenderView *view) {
 }
 
 void LayerObj::setPos(f32 x, f32 y) {
-  LayerBasePos &pos = m_layerResParmInfo[LayerManager::s_nStkIdx].m_layerBasePos;
+  LayerBasePos &pos = unknownc8[LayerManager::s_nStkIdx].m_layerBasePos;
   pos.unknown00 = x;
   pos.unknown04 = y;
   onStateFlags(0x2);
 }
 
 void LayerObj::setRot(f32 rot) {
-  m_layerResParmInfo[LayerManager::s_nStkIdx].m_layerBasePos.unknown08 = rot;
+  unknownc8[LayerManager::s_nStkIdx].m_layerBasePos.unknown08 = rot;
   onStateFlags(0x8);
 }
 
 void LayerObj::setScale(f32 x, f32 y) {
-  LayerBasePos &pos = m_layerResParmInfo[LayerManager::s_nStkIdx].m_layerBasePos;
+  LayerBasePos &pos = unknownc8[LayerManager::s_nStkIdx].m_layerBasePos;
   pos.unknown0c = x;
   pos.unknown10 = y;
   onStateFlags(0x4);
 }
 
 void LayerObj::setAnchor(f32 x, f32 y) {
-  LayerBasePos &pos = m_layerResParmInfo[LayerManager::s_nStkIdx].m_layerBasePos;
+  LayerBasePos &pos = unknownc8[LayerManager::s_nStkIdx].m_layerBasePos;
   pos.unknown14 = x;
   pos.unknown18 = y;
   onStateFlags(0x10);
 }
 
 void LayerObj::setMulCol(const mm::Col4 &color) {
-  m_layerResParmInfo[LayerManager::s_nStkIdx].m_layerResColor.m_mulCol = color;
+  unknownc8[LayerManager::s_nStkIdx].m_layerResColor.m_mulCol = color;
   onStateFlags(0x20);
 }
 
 void LayerObj::setAddCol(const mm::Col3 &color) {
-  m_layerResParmInfo[LayerManager::s_nStkIdx].m_layerResColor.m_addCol = color;
+  unknownc8[LayerManager::s_nStkIdx].m_layerResColor.m_addCol = color;
   onStateFlags(0x40);
 }
 
@@ -679,7 +770,7 @@ bool LayerActBase::actcmd_pos(const u8 *&cmd) {
       }
       result = false;
     } else {
-      const LayerBasePos &base = m_layerResParmInfo[2].m_layerBasePos;
+      const LayerBasePos &base = unknown138.m_layerBasePos;
       pos[0] = base.unknown00 + (parm[0] - base.unknown00) * rate;
       pos[1] = base.unknown04 + (parm[1] - base.unknown04) * rate;
     }
@@ -702,7 +793,7 @@ bool LayerActBase::actcmd_rot(const u8 *&cmd) {
       if (rate > 1.0f) {
         rate = 1.0f;
       }
-      rot = m_layerResParmInfo[2].m_layerBasePos.unknown08 + (parm[0] - m_layerResParmInfo[2].m_layerBasePos.unknown08) * rate;
+      rot = unknown138.m_layerBasePos.unknown08 + (parm[0] - unknown138.m_layerBasePos.unknown08) * rate;
     }
     setInitRot(rot);
   }
@@ -726,7 +817,7 @@ bool LayerActBase::actcmd_scl(const u8 *&cmd) {
       }
       result = false;
     } else {
-      const LayerBasePos &base = m_layerResParmInfo[2].m_layerBasePos;
+      const LayerBasePos &base = unknown138.m_layerBasePos;
       scale[0] = base.unknown0c + (parm[0] - base.unknown0c) * rate;
       scale[1] = base.unknown10 + (parm[1] - base.unknown10) * rate;
     }
@@ -742,7 +833,7 @@ bool LayerActBase::actcmd_numrot(const u8 *&cmd) {
   if (delta != 0.0f) {
     const f32 *parm = reinterpret_cast<const f32 *>(reinterpret_cast<const unknown020 *>(cmd) + 1);
     result = !(parm[1] <= unknown250->unknown14);
-    setInitRot(fmodf(m_layerResParmInfo[2].m_layerBasePos.unknown08 + delta * parm[0], 6.2831855f));
+    setInitRot(fmodf(unknown138.m_layerBasePos.unknown08 + delta * parm[0], 6.2831855f));
   }
   cmd += sizeof(unknown020) + 2 * sizeof(f32);
   return result;
@@ -767,7 +858,7 @@ bool LayerActBase::actcmd_mulcol(const u8 *&cmd) {
       if (rate > 1.0f) {
         rate = 1.0f;
       }
-      const mm::Col4 &base = m_layerResParmInfo[2].m_layerResColor.m_mulCol;
+      const mm::Col4 &base = unknown138.m_layerResColor.m_mulCol;
       color.r = base.r + (parm[0] - base.r) * rate;
       color.g = base.g + (parm[1] - base.g) * rate;
       color.b = base.b + (parm[2] - base.b) * rate;
@@ -795,7 +886,7 @@ bool LayerActBase::actcmd_addcol(const u8 *&cmd) {
       if (rate > 1.0f) {
         rate = 1.0f;
       }
-      const mm::Col3 &base = m_layerResParmInfo[2].m_layerResColor.m_addCol;
+      const mm::Col3 &base = unknown138.m_layerResColor.m_addCol;
       color.r = base.r + (parm[0] - base.r) * rate;
       color.g = base.g + (parm[1] - base.g) * rate;
       color.b = base.b + (parm[2] - base.b) * rate;
