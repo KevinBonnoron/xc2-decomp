@@ -15,7 +15,6 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat34.h"
 #include "mm_math/mm_mat44.h"
-#include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
@@ -535,7 +534,7 @@ void SystemManager::es_conv_param(ptlib::emitter::EmitterParam *param, const Sen
   param->unknown50.g = src->unknown70.y;
   param->unknown50.b = src->unknown70.z;
   param->unknown40 = src->unknown40;
-  memcpy(&param->unknown60, &src->unknown50, sizeof(mm::Pnt<f32>));
+  memcpy(&param->unknown60, &src->unknown50, sizeof(param->unknown60));
   param->unknown70 = src->unknowna2;
   param->unknown71 = src->unknowna3;
   param->unknown72 = src->unknowna4;

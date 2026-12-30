@@ -45,6 +45,12 @@ inline f32 unknown008(u32 &seed) {
   return value - 1.0f;
 }
 
+// Inferred role: advances a linear congruential seed and returns it; original name unknown.
+inline u32 unknown009(u32 &seed) {
+  seed = seed * 0x41c64e6d + 0x3039;
+  return seed;
+}
+
 f32 fxMath_rsqrt(f32 value);
 u32 fxMath_RandI();
 f32 randf2();

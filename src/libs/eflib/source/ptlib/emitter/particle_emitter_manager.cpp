@@ -16,7 +16,8 @@
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
-#include "mm_math/mm_pnt.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixed_vector.h"
@@ -46,6 +47,38 @@ namespace emitter {
 
 namespace {
 EmitterManager *s_instance;
+
+// Inferred role: value of ParticleObj::unknownc8 for each EmitterArg::unknownc4; original name unknown.
+const f32 unknown018[16] = {0.0f, -1.0f, -2.0f, 0.0f, 3.0f, 2.0f, 1.0f, 4.0f, 2.0f, -3.0f, 0.0f, 0.0f, -3.0f, 2.0f, 0.0f, 0.0f};
+
+// Inferred role: draws three values, each between base - range and base + range; original name unknown.
+inline void unknown019(f32 &x, f32 &y, f32 &z, const math::Vec3r &range, u32 &seed) {
+  x = range.unknown00 + range.unknown0c * math::unknown001(seed);
+  y = range.unknown04 + range.unknown10 * math::unknown001(seed);
+  z = range.unknown08 + range.unknown14 * math::unknown001(seed);
+}
+
+// Inferred role: the same for two values; original name unknown.
+inline void unknown020(vec2f &result, const vec2f &base, const vec2f &range, u32 &seed) {
+  result.unknown00 = base.unknown00 + range.unknown00 * math::unknown001(seed);
+  result.unknown04 = base.unknown04 + range.unknown04 * math::unknown001(seed);
+}
+
+// Sets a flip flag, always for the mode 1 and at random for the mode 2.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field (0x71009291a0). A loop over the three modes and switches written in place order the mode comparisons differently.
+inline void setFlipFlag(u8 &flags, u8 mode, u8 flag, u32 &seed) {
+  switch (mode) {
+  case 1:
+    flags |= flag;
+    break;
+  case 2:
+    if ((math::unknown009(seed) & 1) != 0) {
+      flags |= flag;
+    }
+    break;
+  }
+}
 } // namespace
 
 int EmitterObj::getParentParticleState() const {
@@ -396,7 +429,7 @@ void EmitterManager::emitter_set_viewnum(u32 handle, int viewnum) {
   for (IntrusiveList<EmitterObj>::iterator it = unknown17a8.begin(); it != unknown17a8.end(); ++it) {
     if (it->unknown264 == handle) {
       it->unknown274 = viewnum;
-      it->unknown90 = ParticleManager::getGrp(viewnum & 0xff);
+      it->m_pGrp = ParticleManager::getGrp(viewnum & 0xff);
     }
   }
 }
@@ -520,6 +553,64 @@ void EmitterManager::createScale01(EmitterArg *arg, EmitterObj *emitter, Particl
   }
 }
 
+void EmitterManager::createRGB01(EmitterArg *arg, EmitterObj *emitter, ParticleObj *particle, math::KeyFrameIP &keyFrame, f32 frame) {
+  u8 hasColor2 = arg->unknown1fc;
+  mm::Vec3 color;
+  mm::Vec3 color2;
+  f32 scale;
+  emitter_create_local_common_rgba(emitter, particle, arg, color, color2, scale);
+
+  u32 offset = arg->unknown208;
+  if ((offset & 0xffff) != 0 || (offset >>= 16) != 0) {
+    arg->get_kf(&keyFrame, offset, hasColor2 == 0 ? 6 : 12, frame, emitter->unknown250[5], &emitter->unknown220[2], &particle->unknownd8[9], emitter->unknown2b8[9]);
+    keyFrame.setup_keyrand(&emitter->unknown220[2], hasColor2 == 0 ? 3 : 6, emitter->unknown268);
+    mm::Vec3 key;
+    keyFrame.get_ip3_col(&key, 0);
+    if ((arg->unknown208 & 0xffff) != 0) {
+      particle->getExtParam().unknown150 = key;
+    }
+    color.x = key.x * color.x;
+    color.y = key.y * color.y;
+    color.z = key.z * color.z;
+    if (hasColor2 != 0) {
+      keyFrame.get_ip3_col(&key, 6);
+      if ((arg->unknown208 & 0xffff) != 0) {
+        particle->getExtParam().unknown160 = key;
+      }
+      color2.x = key.x * color2.x;
+      color2.y = key.y * color2.y;
+      color2.z = key.z * color2.z;
+    }
+  }
+
+  u16 offset2 = arg->unknown20e;
+  if (offset2 == 0) {
+    offset2 = arg->unknown210;
+  }
+  if (offset2 != 0) {
+    arg->get_kf(&keyFrame, offset2, 2, frame, emitter->unknown250[6], &emitter->unknown220[3], &particle->unknownd8[10], emitter->unknown2b8[10]);
+    f32 factor = keyFrame.keyrand_get_ip1(&emitter->unknown220[3], emitter->unknown268);
+    if (arg->unknown20e != 0) {
+      particle->getExtParam().unknown178 = factor;
+    }
+    scale = scale * factor;
+  }
+
+  particle->getExtParam().unknown130 = color;
+  particle->getExtParam().unknown174 = scale;
+  if (arg->unknown109 != 0) {
+    color.x = emitter->m_param.unknown40.r * color.x;
+    color.y = emitter->m_param.unknown40.g * color.y;
+    color.z = emitter->m_param.unknown40.b * color.z;
+    scale = scale * emitter->m_param.unknown40.a;
+  }
+  particle->getExtParam().unknown17c_u32 = Utility::conv_rgba(&color, scale);
+  if (hasColor2 != 0) {
+    particle->getExtParam().unknown140 = color2;
+    particle->getExtParam().unknown180_u32 = Utility::conv_rgba(&color2, scale);
+  }
+}
+
 void EmitterManager::emitter_create_local_common_life(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg) {
   u16 base = arg->unknown8e;
   u32 life;
@@ -598,6 +689,138 @@ void EmitterManager::emitter_create_local_common_rgba(EmitterObj *emitter, Parti
   scale = arg->unknown244 + arg->unknown248 * math::unknown001(emitter->unknown268);
   if (hasColor2 != 0) {
     EmitterObj::calc_scale_col(&color2, &arg->unknown22c, scale, emitter->unknown268);
+  }
+}
+
+void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(EmitterObj *em, ParticleObj *particle, EmitterArg *arg) {
+  if (arg->unknown09 != 0) {
+    particle->unknown60 = mm::Quat::identity;
+  } else {
+    particle->unknown60 = em->unknownc0->unknown50;
+  }
+  particle->unknownc8 = unknown018[arg->unknownc4];
+  unknown019(particle->unknown94.x, particle->unknown94.y, particle->unknown94.z, arg->unknownc8, em->unknown268);
+  switch (arg->unknownc4) {
+  case 8:
+  case 9:
+  case 12:
+    if (em->unknown98 == nullptr || em->unknown98->unknown00 != 4) {
+      switch (arg->unknown00) {
+      case 1: {
+        ParticleObj *top = EmitterObj::move_type1_sort(nullptr, em);
+        if (top != nullptr) {
+          particle->unknown94.x = top->unknown94.x;
+          particle->unknown94.y = top->unknown94.y;
+        }
+        break;
+      }
+      case 9:
+        break;
+      default:
+        if (em->getParentParticleState() == 1 && arg->unknown09 != 0) {
+          ParticleObj *parent = em->unknown80;
+          particle->unknown94.x = parent->unknown94.x;
+          particle->unknown94.y = parent->unknown94.y;
+        } else if (particle->unknownac.x < 0.0f) {
+          mm::Vec3 direction;
+          direction.x = particle->unknownac.x * particle->unknown30.x;
+          direction.y = particle->unknownac.x * particle->unknown30.y;
+          direction.z = particle->unknownac.x * particle->unknown30.z;
+          particle->calc_fit(particle->unknown94.x, particle->unknown94.y, &direction);
+        } else {
+          particle->calc_fit(particle->unknown94.x, particle->unknown94.y, &particle->unknown30);
+        }
+        break;
+      }
+      particle->unknown60 = mm::Quat::identity;
+    }
+    break;
+  case 13:
+    if (em->unknown98 == nullptr || (em->unknown98->unknown00 != 4 && em->unknown98->unknown00 != 5)) {
+      particle->unknown94.x = em->unknown1a8 + particle->unknown94.x;
+      particle->unknown94.y = em->unknown1ac + particle->unknown94.y;
+      particle->unknown60 = mm::Quat::identity;
+    }
+    break;
+  }
+  particle->unknownc2 = math::unknown009(em->unknown268) & 7;
+  setFlipFlag(particle->unknownc2, arg->unknown95[0], 0x08, em->unknown268);
+  setFlipFlag(particle->unknownc2, arg->unknown95[1], 0x10, em->unknown268);
+  setFlipFlag(particle->unknownc2, arg->unknown95[2], 0x20, em->unknown268);
+  unknown019(particle->unknowna0.x, particle->unknowna0.y, particle->unknowna0.z, arg->unknowne4, em->unknown268);
+  for (int i = 0; i < 4; i++) {
+    particle->unknown140[i] = arg->unknown148[i];
+  }
+  switch (arg->unknown00) {
+  case 4: {
+    // The assertion records its line number.
+#line 2508
+    MM_ASSERT(em->m_pGrp);
+    particle->getExtParam().unknown110 = ParticleManager::createMdl(em->unknowna0, nullptr, em->unknown274, em->m_pGrp, em->unknown260 + em->m_param.unknown70);
+    break;
+  }
+  case 5: {
+    if (arg->unknown12c < 1.5f) {
+      particle->getExtParam().unknown110_u8 = 1;
+      particle->getExtParam().unknown108 = ParticleManager::createLgt(1, em->unknown274);
+    } else {
+      particle->getExtParam().unknown110_u8 = 2;
+      particle->getExtParam().unknown108 = ParticleManager::createLgt(2, em->unknown274);
+    }
+    break;
+  }
+  default: {
+    if (arg->unknown100 == 4 || arg->unknown100 == 0x1c) {
+      unknown019(particle->getExtParam().unknown108_f32[0], particle->getExtParam().unknown108_f32[1], particle->getExtParam().unknown108_f32[2], arg->unknown154, em->unknown268);
+      unknown019(particle->getExtParam().unknown108_f32[3], particle->getExtParam().unknown108_f32[4], particle->getExtParam().unknown108_f32[5], arg->unknown16c, em->unknown268);
+      particle->getExtParam().unknown108_f32[6] = arg->unknown184 + arg->unknown188 * math::unknown001(em->unknown268);
+    }
+    particle->getExtParam().unknown22c = 0.0f;
+    particle->getExtParam().unknown230 = 0;
+    const unknown008 &layer1 = arg->unknown18c[0];
+    unknown020(particle->getExtParam().unknownc0, layer1.unknown08, layer1.unknown10, em->unknown268);
+    unknown020(particle->getExtParam().unknownc8, layer1.unknown18, layer1.unknown20, em->unknown268);
+    particle->getExtParam().unknownd0 = layer1.unknown28 + layer1.unknown2c * math::unknown001(em->unknown268);
+    particle->getExtParam().unknownd4 = layer1.unknown30;
+    particle->getExtParam().unknownd8 = layer1.unknown34;
+    particle->getExtParam().unknowndc = 0.0f;
+    particle->getExtParam().unknowne0 = 0.0f;
+    const unknown008 &layer2 = arg->unknown18c[1];
+    unknown020(particle->getExtParam().unknowne4, layer2.unknown08, layer2.unknown10, em->unknown268);
+    unknown020(particle->getExtParam().unknownec, layer2.unknown18, layer2.unknown20, em->unknown268);
+    particle->getExtParam().unknownf4 = layer2.unknown28 + layer2.unknown2c * math::unknown001(em->unknown268);
+    particle->getExtParam().unknownf8 = layer2.unknown30;
+    particle->getExtParam().unknownfc = layer2.unknown34;
+    particle->getExtParam().unknown100 = 0.0f;
+    particle->getExtParam().unknown104 = 0.0f;
+    break;
+  }
+  }
+  // The game reads the field state as one word here.
+  const u32 field = em->unknown270;
+  if ((field & 0xff) == 0) {
+    if (((field >> 16) & 0xff) != 0) {
+      if (em->m_param.unknown60 != nullptr) {
+        const int index = (field >> 16) & 0xff;
+        const mm::Col3 &color = em->m_param.unknown60[index - 1];
+        em->m_param.unknown40.r = color.r;
+        em->m_param.unknown40.g = color.g;
+        em->m_param.unknown40.b = color.b;
+      } else {
+        mm::Vec3 start = particle->unknown10;
+        start.y += 1.0f;
+        EmitterObj::check_ground_col(em, start, 0);
+      }
+      em->unknown272 = 0;
+    }
+  } else {
+    mm::Vec3 start = em->unknownc0->unknown10.unknown004();
+    start.y -= em->unknown194 * 0.5f;
+    mm::Vec3 end;
+    end.x = em->unknown190 * 0.5f;
+    end.y = start.y + em->unknown194;
+    end.z = em->unknown198 * 0.5f;
+    particle->move_field_clip(em, start, end);
   }
 }
 
@@ -755,8 +978,8 @@ EmitterObj *EmitterManager::emitter_free_core(EmitterObj *emitter) {
       break;
     }
   }
-  if (emitter->unknown90 != nullptr) {
-    emitter->unknown90 = nullptr;
+  if (emitter->m_pGrp != nullptr) {
+    emitter->m_pGrp = nullptr;
   }
   EmitterObj *next = static_cast<EmitterObj *>(emitter->unknown00);
   if (emitter->m_pGpuCheck != nullptr) {

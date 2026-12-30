@@ -304,6 +304,80 @@ void EmitterObj::calc_scale(mm::Vec3 *result, math::Vec3r *range, f32 scale, u32
   result->z = (range->unknown08 + z) * scale;
 }
 
+// Converts a hue, saturation and value to RGB.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: EmitterObj::calc_scale_col (0x710092033c). Written in place the function has 126 instructions against 131.
+static inline void hsvToRgb(const mm::Vec3 &hsv, f32 &r, f32 &g, f32 &b) {
+  f32 hue = hsv.x;
+  f32 saturation = hsv.y;
+  f32 value = hsv.z;
+  if (saturation <= 0.000001f) {
+    r = value;
+    g = value;
+    b = value;
+  } else {
+    f32 h6 = hue * 6.0f;
+    mm::clampRef(h6, 0.0f, 5.986111f);
+    f32 sector = floorf(h6);
+    f32 fraction = h6 - sector;
+    f32 p = value * (1.0f - saturation);
+    f32 q = value * (1.0f - saturation * fraction);
+    f32 t = value * (1.0f - saturation * (1.0f - fraction));
+    if (sector < 1.0f) {
+      r = value;
+      g = t;
+      b = p;
+    } else if (sector < 2.0f) {
+      r = q;
+      g = value;
+      b = p;
+    } else if (sector < 3.0f) {
+      r = p;
+      g = value;
+      b = t;
+    } else if (sector < 4.0f) {
+      r = p;
+      g = q;
+      b = value;
+    } else if (sector < 5.0f) {
+      r = t;
+      g = p;
+      b = value;
+    } else {
+      r = value;
+      g = p;
+      b = q;
+    }
+  }
+}
+
+void EmitterObj::calc_scale_col(mm::Vec3 *result, math::Vec3r *range, f32, u32 &seed) {
+  math::Vec3r key = *range;
+  f32 end = key.unknown0c;
+  f32 start = key.unknown00;
+  if (fabsf(start - end) > 0.5f) {
+    if (end < start) {
+      end += 1.0f;
+    } else {
+      start += 1.0f;
+    }
+  }
+  result->x = start + (end - start) * fabsf(math::unknown001(seed));
+  result->y = key.unknown04 + (key.unknown10 - key.unknown04) * fabsf(math::unknown001(seed));
+  result->z = key.unknown08 + (key.unknown14 - key.unknown08) * fabsf(math::unknown001(seed));
+  if (result->x > 1.0f) {
+    result->x -= 1.0f;
+  }
+  // With r declared before g, the registers of the gray case and of the last sector differ (7 rows).
+  f32 g;
+  f32 r;
+  f32 b;
+  hsvToRgb(*result, r, g, b);
+  result->x = r;
+  result->y = g;
+  result->z = b;
+}
+
 void EmitterObj::emitter_set_param_sub_pos_only(EmitterParam *param) {
   if (unknown80 == nullptr) {
     memcpy(&m_param.unknown00, param, sizeof(unknown001));

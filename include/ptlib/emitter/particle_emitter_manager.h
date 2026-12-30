@@ -118,6 +118,7 @@ public:
   ParticleObj *createCommon(EmitterObj *emitter);
   void createSpd(EmitterObj *emitter, EmitterArg *arg, math::KeyFrameIP &keyFrame, f32 frame, ParticleObj *particle, bool isKeyframe);
   void createScale01(EmitterArg *arg, EmitterObj *emitter, ParticleObj *particle, math::KeyFrameIP &keyFrame, f32 frame);
+  void createRGB01(EmitterArg *arg, EmitterObj *emitter, ParticleObj *particle, math::KeyFrameIP &keyFrame, f32 frame);
   void emitter_set_param_pos_only(u32 handle, EmitterParam *param);
   void emitter_set_param_pos_only2(u32 handle, EmitterParam *param);
   void emitter_set_param(u32 handle, EmitterParam *param);
@@ -136,6 +137,7 @@ public:
   void emitter_create_local_common_child(EmitterObj *emitter, ParticleObj *particle, f32 frame, int param);
   void emitter_create_local_common_update_kfinit(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg);
   void emitter_create_local_common_rgba(EmitterObj *emitter, ParticleObj *particle, EmitterArg *arg, mm::Vec3 &color, mm::Vec3 &color2, f32 &scale);
+  void emitter_create_local_common_rot_pivot_tex_uv1_field(EmitterObj *em, ParticleObj *particle, EmitterArg *arg);
   void emitter_pack_free(u64 pack);
   EmitterObj *emitter_alloc01(FxHeader *header, EmitterGroup *group, u32 key, ParticleObj *parent, int index, bool option, EmitterParam *param, f32 scale, int flags);
   void emitter_set_free(FxHeader *header, int frame);

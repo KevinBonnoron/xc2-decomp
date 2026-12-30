@@ -38,13 +38,22 @@ class ParticleObj;
 // Evidence: ParticleObj::move01_common_keyframe_uv23 walks two of them with a stride of 0x38 and reads the bytes 3, 4 and 6 of each.
 struct unknown008 {
   u8 _00[0x03 - 0x00];
-  u8 unknown03;  // Inferred role: accumulates the keyframe values instead of setting them; original member name unknown.
-  u16 unknown04; // Inferred role: uv keyframe offset; original member name unknown.
-  u16 unknown06; // Inferred role: scroll keyframe offset; original member name unknown.
-  u8 _08[0x38 - 0x08];
+  u8 unknown03;    // Inferred role: accumulates the keyframe values instead of setting them; original member name unknown.
+  u16 unknown04;   // Inferred role: uv keyframe offset; original member name unknown.
+  u16 unknown06;   // Inferred role: scroll keyframe offset; original member name unknown.
+  vec2f unknown08; // Inferred role: uv scale base; original member name unknown.
+  vec2f unknown10; // Inferred role: uv scale random range; original member name unknown.
+  vec2f unknown18; // Inferred role: scroll base; original member name unknown.
+  vec2f unknown20; // Inferred role: scroll random range; original member name unknown.
+  f32 unknown28;   // Inferred role: uv rotation base; original member name unknown.
+  f32 unknown2c;   // Inferred role: uv rotation random range; original member name unknown.
+  f32 unknown30;   // Inferred role: copied to the particle; original member name unknown.
+  f32 unknown34;   // Inferred role: copied to the particle; original member name unknown.
 };
 
 static_assert(offsetof(unknown008, unknown04) == 0x04, "");
+static_assert(offsetof(unknown008, unknown08) == 0x08, "");
+static_assert(offsetof(unknown008, unknown28) == 0x28, "");
 static_assert(sizeof(unknown008) == 0x38, "");
 
 struct EmitterArg {
@@ -78,9 +87,9 @@ struct EmitterArg {
   u16 unknown8e; // Inferred role: life; original member name unknown.
   u16 unknown90; // Inferred role: life random range; original member name unknown.
   u8 _092[0x094 - 0x092];
-  u8 unknown94; // Inferred role: draw parameter; original member name unknown.
-  u8 _095[0x098 - 0x095];
-  u8 unknown98; // Inferred role: scale mode. 1 keeps the three random components, 2 uses x for y, 3 uses y for z, 4 uses x for z and any other value gives 1; original member name unknown.
+  u8 unknown94;    // Inferred role: draw parameter; original member name unknown.
+  u8 unknown95[3]; // Inferred role: flip mode of the three flip flags of a particle, 1 sets the flag and 2 sets it at random; original member name unknown.
+  u8 unknown98;    // Inferred role: scale mode. 1 keeps the three random components, 2 uses x for y, 3 uses y for z, 4 uses x for z and any other value gives 1; original member name unknown.
   u8 _099[0x09c - 0x099];
   f32 unknown9c; // Inferred role: bound extent; original member name unknown.
   f32 unknowna0; // Inferred role: bound extent; original member name unknown.
@@ -89,21 +98,21 @@ struct EmitterArg {
   u32 unknowna4;
   u16 unknowna8; // Inferred role: size keyframe offset of the particle channel; original member name unknown.
   u8 _0aa[0x0ac - 0x0aa];
-  mm::Vec3NA unknownac; // Inferred role: scale multiplier of the particle, multiplied by the keyframe random vector; original member name unknown.
-  f32 unknownb8;        // Inferred role: scale random base, the x scale is drawn between 1 and this; original member name unknown.
-  f32 unknownbc;        // Inferred role: scale random base, the y scale is drawn between 1 and this; original member name unknown.
-  f32 unknownc0;        // Inferred role: scale random base, the z scale is drawn between 1 and this; original member name unknown.
-  u8 unknownc4;         // Inferred role: fit mode flags, bit 3 set for the fitting modes; original member name unknown.
-  u8 unknownc5;         // Inferred role: rotation mode, 0 for a set rotation, 1 to add it, 2 to add it with a random sign; original member name unknown.
-  u16 unknownc6;        // Inferred role: rotation keyframe offset; original member name unknown.
-  u8 _0c8[0x0e0 - 0x0c8];
-  u8 unknowne0; // Inferred role: draw parameter; original member name unknown.
+  mm::Vec3NA unknownac;  // Inferred role: scale multiplier of the particle, multiplied by the keyframe random vector; original member name unknown.
+  f32 unknownb8;         // Inferred role: scale random base, the x scale is drawn between 1 and this; original member name unknown.
+  f32 unknownbc;         // Inferred role: scale random base, the y scale is drawn between 1 and this; original member name unknown.
+  f32 unknownc0;         // Inferred role: scale random base, the z scale is drawn between 1 and this; original member name unknown.
+  u8 unknownc4;          // Inferred role: fit mode flags, bit 3 set for the fitting modes; original member name unknown.
+  u8 unknownc5;          // Inferred role: rotation mode, 0 for a set rotation, 1 to add it, 2 to add it with a random sign; original member name unknown.
+  u16 unknownc6;         // Inferred role: rotation keyframe offset; original member name unknown.
+  math::Vec3r unknownc8; // Inferred role: rotation of a particle with its random range; original member name unknown.
+  u8 unknowne0;          // Inferred role: draw parameter; original member name unknown.
   u8 _0e1[0x0e2 - 0x0e1];
-  u16 unknowne2; // Inferred role: pivot keyframe offset; original member name unknown.
-  u8 _0e4[0x0fc - 0x0e4];
-  u8 unknownfc; // Inferred role: blend mode; original member name unknown.
-  u8 unknownfd; // Inferred role: fadeout mode; original member name unknown.
-  u8 unknownfe; // Inferred role: fadeout value; original member name unknown.
+  u16 unknowne2;         // Inferred role: pivot keyframe offset; original member name unknown.
+  math::Vec3r unknowne4; // Inferred role: pivot of a particle with its random range; original member name unknown.
+  u8 unknownfc;          // Inferred role: blend mode; original member name unknown.
+  u8 unknownfd;          // Inferred role: fadeout mode; original member name unknown.
+  u8 unknownfe;          // Inferred role: fadeout value; original member name unknown.
   u8 _0ff;
   int unknown100; // Inferred role: draw type; original member name unknown.
   u8 unknown104;  // Inferred role: shader mode, selects draw parameters in RenderGrObj::draw_common_uparam; original member name unknown.
@@ -127,13 +136,22 @@ struct EmitterArg {
   u8 _13c[0x144 - 0x13c];
   // Inferred role: low byte enables the material keys, high half is their offset in the keyframe data; original member name unknown.
   u32 unknown144;
-  u8 _148[0x18c - 0x148];
+  u8 unknown148[4]; // Inferred role: bytes copied to each particle; original member name unknown.
+  u8 _14c[0x154 - 0x14c];
+  math::Vec3r unknown154;   // Inferred role: first draw parameters of the draw types 4 and 28 with their random range; original member name unknown.
+  math::Vec3r unknown16c;   // Inferred role: the same for the second three; original member name unknown.
+  f32 unknown184;           // Inferred role: the same for the last one; original member name unknown.
+  f32 unknown188;           // Inferred role: random range of unknown184; original member name unknown.
   unknown008 unknown18c[2]; // Inferred role: animation parameters of the second and third uv layers; original member name unknown.
   u8 unknown1fc;            // Inferred role: second color enabled; original member name unknown.
   u8 _1fd[0x200 - 0x1fd];
   f32 unknown200; // Inferred role: color scale base; original member name unknown.
   f32 unknown204; // Inferred role: color scale random range; original member name unknown.
-  u8 _208[0x214 - 0x208];
+  u32 unknown208; // Inferred role: color key offsets, low half first and high half when it is zero; original member name unknown.
+  u8 _20c[0x20e - 0x20c];
+  u16 unknown20e; // Inferred role: scale key offset; original member name unknown.
+  u16 unknown210; // Inferred role: scale key offset, used when unknown20e is zero; original member name unknown.
+  u8 _212[0x214 - 0x212];
   math::Vec3r unknown214; // Inferred role: first color in HSV with the random end; original member name unknown.
   math::Vec3r unknown22c; // Inferred role: second color in HSV with the random end; original member name unknown.
   f32 unknown244;         // Inferred role: second color scale base; original member name unknown.
@@ -164,6 +182,13 @@ static_assert(offsetof(EmitterArg, unknowna0) == 0xa0, "");
 static_assert(offsetof(EmitterArg, unknowna4) == 0xa4, "");
 static_assert(offsetof(EmitterArg, unknowna8) == 0xa8, "");
 static_assert(offsetof(EmitterArg, unknownc6) == 0xc6, "");
+static_assert(offsetof(EmitterArg, unknown95) == 0x95, "");
+static_assert(offsetof(EmitterArg, unknownc8) == 0xc8, "");
+static_assert(offsetof(EmitterArg, unknowne4) == 0xe4, "");
+static_assert(offsetof(EmitterArg, unknown148) == 0x148, "");
+static_assert(offsetof(EmitterArg, unknown154) == 0x154, "");
+static_assert(offsetof(EmitterArg, unknown16c) == 0x16c, "");
+static_assert(offsetof(EmitterArg, unknown184) == 0x184, "");
 static_assert(offsetof(EmitterArg, unknown90) == 0x90, "");
 static_assert(offsetof(EmitterArg, unknown94) == 0x94, "");
 static_assert(offsetof(EmitterArg, unknowne0) == 0xe0, "");
@@ -187,6 +212,8 @@ static_assert(offsetof(EmitterArg, unknown138) == 0x138, "");
 static_assert(offsetof(EmitterArg, unknown24c) == 0x24c, "");
 static_assert(offsetof(EmitterArg, unknown1fc) == 0x1fc, "");
 static_assert(offsetof(EmitterArg, unknown200) == 0x200, "");
+static_assert(offsetof(EmitterArg, unknown208) == 0x208, "");
+static_assert(offsetof(EmitterArg, unknown20e) == 0x20e, "");
 static_assert(offsetof(EmitterArg, unknown214) == 0x214, "");
 static_assert(offsetof(EmitterArg, unknown22c) == 0x22c, "");
 static_assert(offsetof(EmitterArg, unknown244) == 0x244, "");
@@ -368,9 +395,10 @@ public:
   ParticleObj *unknown80; // Inferred role: parent particle; original member name unknown.
   int unknown88;          // Inferred role: parent particle id; original member name unknown.
   u8 _08c[0x090 - 0x08c];
-  void *unknown90;       // Inferred role: group; original member name unknown.
+  void *m_pGrp;          // Evidence: name from the assertion string "em->m_pGrp" in EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field.
   EmitterArg *unknown98; // Inferred role: p arg; original member name unknown.
-  u8 _0a0[0x0c0 - 0x0a0];
+  const void *unknowna0; // Inferred role: model of the model particles; original member name unknown.
+  u8 _0a8[0x0c0 - 0x0a8];
   unknown002 *unknownc0;  // Inferred role: shared data; original member name unknown.
   EmitterObj *unknownc8;  // Inferred role: p next; original member name unknown.
   unknown010 m_move_type; // Evidence: name from the assertion string "m_move_type < MOVE_TYPE_MAX" in move_func.
@@ -383,7 +411,13 @@ public:
   u8 _183[0x188 - 0x183];
   u32 unknown188; // Inferred role: dead value; original member name unknown.
   f32 unknown18c; // Inferred role: frame; original member name unknown.
-  u8 _190[0x1c0 - 0x190];
+  f32 unknown190; // Inferred role: size x of the field box; original member name unknown.
+  f32 unknown194; // Inferred role: size y of the field box; original member name unknown.
+  f32 unknown198; // Inferred role: size z of the field box; original member name unknown.
+  u8 _19c[0x1a8 - 0x19c];
+  f32 unknown1a8; // Inferred role: ground rotation x of a corner of the field box; original member name unknown.
+  f32 unknown1ac; // Inferred role: ground rotation z of the next corner; original member name unknown.
+  u8 _1b0[0x1c0 - 0x1b0];
   unknown006 *unknown1c0; // Inferred role: speed; original member name unknown.
   unknown004 *unknown1c8; // Inferred role: gravity; original member name unknown.
   unknown005 *unknown1d0; // Inferred role: newton; original member name unknown.
@@ -409,7 +443,15 @@ public:
   u16 _26c_5 : 11;
   u8 unknown26e; // Inferred role: draw kind selected by RenderManager::setEmitterDraw; original member name unknown.
   u8 unknown26f; // Inferred role: draw mode selected by RenderManager::setEmitterDraw; original member name unknown.
-  u8 _270[0x274 - 0x270];
+  union {
+    u32 unknown270; // Inferred role: field state, read as one word by the particle creation; original member name unknown.
+    struct {
+      u8 unknown270_u8; // Inferred role: field mode; original member name unknown.
+      u8 _271;
+      u8 unknown272; // Inferred role: index from 1 of the particle color in EmitterParam::unknown60, 0 for the ground color; original member name unknown.
+      u8 _273;
+    };
+  };
   u8 unknown274; // Inferred role: prio idx; original member name unknown.
   u8 _275[0x278 - 0x275];
   u16 unknown278; // Inferred role: set to 1 when the fadeout kills the emitter's particles; original member name unknown.
@@ -431,13 +473,16 @@ static_assert(offsetof(EmitterObj, unknown58) == 0x58, "");
 static_assert(offsetof(EmitterObj, unknown60) == 0x60, "");
 static_assert(offsetof(EmitterObj, unknown80) == 0x80, "");
 static_assert(offsetof(EmitterObj, unknown88) == 0x88, "");
-static_assert(offsetof(EmitterObj, unknown90) == 0x90, "");
+static_assert(offsetof(EmitterObj, m_pGrp) == 0x90, "");
 static_assert(offsetof(EmitterObj, unknown98) == 0x98, "");
 static_assert(offsetof(EmitterObj, unknownc0) == 0xc0, "");
 static_assert(offsetof(EmitterObj, unknownc8) == 0xc8, "");
 static_assert(offsetof(EmitterObj, m_move_type) == 0xd0, "");
 static_assert(offsetof(EmitterObj, unknownd4) == 0xd4, "");
 static_assert(offsetof(EmitterObj, m_param) == 0xe0, "");
+static_assert(offsetof(EmitterObj, unknowna0) == 0xa0, "");
+static_assert(offsetof(EmitterObj, unknown190) == 0x190, "");
+static_assert(offsetof(EmitterObj, unknown1a8) == 0x1a8, "");
 static_assert(offsetof(EmitterObj, unknown1c0) == 0x1c0, "");
 static_assert(offsetof(EmitterObj, unknown2b8) == 0x2b8, "");
 static_assert(offsetof(EmitterObj, unknown180) == 0x180, "");
@@ -455,6 +500,8 @@ static_assert(offsetof(EmitterObj, unknown264) == 0x264, "");
 static_assert(offsetof(EmitterObj, unknown268) == 0x268, "");
 static_assert(offsetof(EmitterObj, unknown26e) == 0x26e, "");
 static_assert(offsetof(EmitterObj, unknown26f) == 0x26f, "");
+static_assert(offsetof(EmitterObj, unknown270) == 0x270, "");
+static_assert(offsetof(EmitterObj, unknown272) == 0x272, "");
 static_assert(offsetof(EmitterObj, unknown274) == 0x274, "");
 static_assert(offsetof(EmitterObj, unknown278) == 0x278, "");
 static_assert(offsetof(EmitterObj, unknown27a) == 0x27a, "");
