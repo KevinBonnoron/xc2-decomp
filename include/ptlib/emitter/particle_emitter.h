@@ -339,6 +339,7 @@ public:
   void move_common_cas_update(EmitterArg *arg);
   void move01_common_posVec_emitter();
   void move_field_begin(EmitterArg *arg, mm::Vec3 &start, mm::Vec3 &end);
+  void update(f32 speed); // Game symbol EmitterObj::update (0x7100921bcc), called once per active emitter by EmitterManager::emitter_update.
   void update_col(f32 speed, int isMove);
   int move_func(f32 speed, int isMove);
   int move01_type0(f32 speed, int isMove);
