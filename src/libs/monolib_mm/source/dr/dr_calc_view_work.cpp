@@ -26,6 +26,7 @@
 #include "ml/threadval.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 
@@ -42,7 +43,7 @@ f32 calcHaltonSequence(u32 index, u32 base) {
       u32 next = index / base;
       fraction = fraction / (f32)base;
       hasNext = base <= index;
-      result += fraction * (f32)(index - next * base);
+      result += fraction * (f32)(index % base);
       index = next;
     } while (hasNext);
   }
@@ -95,6 +96,102 @@ int DrCalcViewWork::unistatic_preProjMat(f32 *work, bool isJitter) {
   matrix.unknown009(matrix, isJitter ? unknown180 : unknown380);
   grlib::ShdMat44TransposeMat44(work, matrix);
   return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_68];
+}
+
+DrCalcViewWork::DrCalcViewWork(DrMan *man) : m_drMan(man), unknown9b4(0) {
+  unknown280 = mm::Mat44::identity;
+  unknown300 = mm::Mat44::identity;
+  unknown00 = mm::Mat44::identity;
+  unknown40 = mm::Mat44::identity;
+  unknown80 = mm::Mat44::identity;
+  unknown180 = mm::Mat44::identity;
+  unknown1c0 = mm::Mat44::identity;
+  unknown200 = mm::Mat44::identity;
+  unknown2c0 = mm::Mat44::identity;
+  unknown340 = mm::Mat44::identity;
+  unknown380 = mm::Mat44::identity;
+  unknown3c0 = mm::Mat44::identity;
+
+  unknown400 = mm::Vec3::zero;
+  unknown410 = mm::Vec3::zero;
+  unknown420 = mm::Vec3::zero;
+  unknown460.x = 0.0f;
+  unknown460.y = 1.0f;
+  unknown460.z = 0.0f;
+  unknown794 = 0.0f;
+  unknown798 = 0.0f;
+  unknown79c = 0.0f;
+  unknown7a0 = 0.0f;
+  unknown7a4 = 0.0f;
+  unknown770 = mm::Vec3(100000.0f, 10000.0f, 10000.0f);
+  unknown780 = mm::Vec3(0.0f, 0.0f, 1.0f);
+  unknown790 = 0.0f;
+  unknown450 = mm::Vec3::zero;
+  unknown9aa = true;
+  unknown9ab = true;
+  unknown9ac = true;
+  unknown9b0 = 0;
+  unknown9a9 = false;
+  unknown9ae = false;
+  unknown4c0 = 1.0f;
+  unknown4c4 = 45.0f * mm::DEG_TO_RAD;
+  unknown4c8 = 0.1f;
+  unknown4cc = 10000.0f;
+  unknown4d0 = 1.0f;
+  unknown9ad = true;
+  unknown7a8 = false;
+  unknown7a9 = false;
+  unknown7ac = 0.0f;
+
+  m_drCalcClipWorkViewPlane.setMatrix(unknown180);
+  u32 staticSize = DrResMdoUniformBlock::getStaticUniformBlockSize();
+  unknown7b0.setup(staticSize);
+  unknown7e8.setup(staticSize);
+  unknown820.setup(0x70);
+  unknown858.setup(DrResMdoUniformBlock::getToonUniformBlockSize());
+  unknown890.setup(DrResMdoUniformBlock::getToon2UniformBlockSize());
+  unknown8c8.setup(DrResMdoUniformBlock::getLightUniformBlockSize());
+  unknown900.setup(400);
+  unknown938.setup(0x110);
+  unknown970.setup(0x110);
+
+  unknown9a8 = false;
+  unknown760 = mm::Vec3(0.0f, 0.0f, 0.0f);
+  for (u32 i = 0; i < 16; i++) {
+    unknown9c0[i].x = _dcvwk::calcHaltonSequence(i + 1, 2);
+    unknown9c0[i].y = _dcvwk::calcHaltonSequence(i + 1, 3);
+  }
+  unknownac0 = unknownad0 = mm::Vec2::zero;
+  unknownae0 = unknownaf0 = mm::Vec2::zero;
+  unknownb00[0] = mm::Vec4::zero.x;
+  unknownb00[1] = mm::Vec4::zero.y;
+  unknownb00[2] = mm::Vec4::zero.z;
+  unknownb00[3] = mm::Vec4::zero.w;
+
+  updateDitherMatrix();
+  u32 bayer[16];
+  GenerateBayerDitherMatrix(bayer, 4);
+  for (int i = 0; i < 4; i++) {
+    for (int j = 0; j < 4; j++) {
+      unknownc20.rows[i][j] = static_cast<f32>(bayer[i * 4 + j]) * 0.0625f;
+    }
+  }
+
+  auto invWidth = [](f32 start, f32 end) { return 1.0f / (end - start + 0.00001f); };
+  const mm::Vec3 fadeStart(0.0f, 0.0f, 7.0f);
+  const mm::Vec3 fadeEnd(0.0f, 0.0f, 15.0f);
+  unknown490[0] = fadeStart.x;
+  unknown490[1] = invWidth(fadeStart.x, fadeEnd.x);
+  unknown490[2] = 50.0f;
+  unknown490[3] = invWidth(50.0f, 49.0f);
+  unknown490[4] = fadeStart.y;
+  unknown490[5] = invWidth(fadeStart.y, fadeEnd.y);
+  unknown490[6] = 15.0f;
+  unknown490[7] = invWidth(15.0f, 7.0f);
+  unknown490[8] = fadeStart.z;
+  unknown490[9] = invWidth(fadeStart.z, fadeEnd.z);
+  unknown490[10] = 30.0f;
+  unknown490[11] = invWidth(30.0f, 20.0f);
 }
 
 DrCalcViewWork::~DrCalcViewWork() {}
@@ -180,12 +277,12 @@ void DrCalcViewWork::begin(int loop) {
     m_drCalcClipWorkViewPlane.setMatrix(unknown200);
     m_drCalcClipWorkViewPoli.setMatrix(unknown40, unknown4c4, unknown4c0, unknown400);
   }
-  unknown470 = mm::Vec3(1.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
-                        1.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
-                        1.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
-  unknown480 = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
-  unknown470.unknown001();
-  unknown480.unknown001();
+  unknown470[0] = mm::Vec3(1.0f * unknown00.rows[0][0] + 0.0f * unknown00.rows[1][0] + 0.0f * unknown00.rows[2][0],
+                           1.0f * unknown00.rows[0][1] + 0.0f * unknown00.rows[1][1] + 0.0f * unknown00.rows[2][1],
+                           1.0f * unknown00.rows[0][2] + 0.0f * unknown00.rows[1][2] + 0.0f * unknown00.rows[2][2]);
+  unknown470[1] = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
+  unknown470[0].unknown001();
+  unknown470[1].unknown001();
   f32 depthParam = unknown180.rows[2][2];
   unknown430.x = 1.0f / depthParam;
   unknown430.y = unknown180.rows[3][2];
@@ -401,10 +498,10 @@ void DrCalcViewWork::reflectionBegin(const mm::Mat44 &matrix) {
   unknown420 = mm::unknown019(unknown00, unknown410);
   unknown420.unknown001();
   unknown40.unknown031(unknown450, unknown400);
-  mm::unknown029(unknown470, unknown00, mm::Vec3(1.0f, 0.0f, 0.0f));
-  unknown480 = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
-  unknown470.unknown001();
-  unknown480.unknown001();
+  mm::unknown029(unknown470[0], unknown00, mm::Vec3(1.0f, 0.0f, 0.0f));
+  unknown470[1] = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
+  unknown470[0].unknown001();
+  unknown470[1].unknown001();
 }
 
 void DrCalcViewWork::reflectionEnd() {
@@ -419,10 +516,10 @@ void DrCalcViewWork::reflectionEnd() {
   unknown420 = mm::unknown019(unknown00, unknown410);
   unknown420.unknown001();
   unknown40.unknown031(unknown450, unknown400);
-  mm::unknown029(unknown470, unknown00, mm::Vec3(1.0f, 0.0f, 0.0f));
-  unknown480 = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
-  unknown470.unknown001();
-  unknown480.unknown001();
+  mm::unknown029(unknown470[0], unknown00, mm::Vec3(1.0f, 0.0f, 0.0f));
+  unknown470[1] = mm::unknown019(unknown00, mm::Vec3(0.0f, 1.0f, 0.0f));
+  unknown470[0].unknown001();
+  unknown470[1].unknown001();
 }
 
 f32 DrCalcViewWork::getPixlLen(f32 depth, f32 length) const {

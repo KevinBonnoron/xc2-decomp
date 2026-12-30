@@ -100,9 +100,9 @@ public:
   u8 _440[0x450 - 0x440];
   mm::Vec3 unknown450; // Inferred role: view position transformed by the view matrix (1.0.0: 0x71008ab0f0); original member name unknown.
   mm::Vec3 unknown460; // Inferred role: view y vec; original member name unknown.
-  mm::Vec3 unknown470; // Inferred role: unit vector of the x axis of unknown00 (1.0.0: 0x71008ab1c0); original member name unknown.
-  mm::Vec3 unknown480; // Inferred role: unit vector of the y axis of unknown00 (1.0.0: 0x71008ab1c0); original member name unknown.
-  f32 unknown490[12];  // Inferred role: fades; original member name unknown.
+  // The axis pair as an array reproduces the matrix address spills of the constructor (0x71008ae148); two separate Vec3 members do not.
+  mm::Vec3 unknown470[2]; // Inferred role: unit vectors of the x and y axes of unknown00 (1.0.0: 0x71008ab1c0); original member name unknown.
+  f32 unknown490[12];     // Inferred role: three pairs of fade ranges (start and reciprocal width), uploaded by unistatic_mpf_Fade; original member name unknown.
   f32 unknown4c0; // Inferred role: aspect factor of the screen to view position (gScreenToViewPos of DrPixlPostObjTSSAO::passTemporalFiltering, loaded at 0x71008c2ec4 and multiplied by the tangent);
                   // original member name unknown.
   f32 unknown4c4; // Inferred role: field of view of the screen to view position (gScreenToViewPos of DrPixlPostObjTSSAO::passTemporalFiltering, halved and passed to tanf at 0x71008c2eb0); original
@@ -150,10 +150,9 @@ public:
   s32 unknown9b0; // Inferred role: frames left after a camera cut; original member name unknown.
   u32 unknown9b4; // Inferred role: index of the next jitter entry; original member name unknown.
   u8 _9b8[0x9c0 - 0x9b8];
-  // Inferred role: eight jitter entries (Vec2, 16 bytes apart: the game copies the pair as one unit), the second float of each (offset 0x9c4 + 0x10 * index)
+  // Inferred role: sixteen jitter entries (Vec2, 16 bytes apart, filled by the constructor at 0x71008ae148), the second float of each (offset 0x9c4 + 0x10 * index)
   // times 2 pi is the fourth gParam2 value of DrPixlPostObjTSSAO::passSSAO (index from the counter of that function); original member name unknown.
-  mm::Vec2 unknown9c0[8];
-  u8 _a40[0xac0 - 0xa40];
+  mm::Vec2 unknown9c0[16];
   // Inferred role: two pairs of floats, the differences of which (offset 0xac0 - 0xad0 and 0xac4 - 0xad4) are the gJitter uniform of
   // DrPixlPostMan::renderDownDepth (0x710084fcc0); original member names unknown. Vec2 members: 0x10 apart, and begin copies the
   // pair as one 64-bit unit (ldr x8, [x19, #0xac0]; str x8, [x19, #0xad0], 0x71008aaa04).
@@ -187,7 +186,7 @@ static_assert(offsetof(DrCalcViewWork, unknown430) == 0x430, "");
 static_assert(offsetof(DrCalcViewWork, unknown450) == 0x450, "");
 static_assert(offsetof(DrCalcViewWork, unknown460) == 0x460, "");
 static_assert(offsetof(DrCalcViewWork, unknown470) == 0x470, "");
-static_assert(offsetof(DrCalcViewWork, unknown480) == 0x480, "");
+static_assert(offsetof(DrCalcViewWork, unknown470[1]) == 0x480, "");
 static_assert(offsetof(DrCalcViewWork, unknown490) == 0x490, "");
 static_assert(offsetof(DrCalcViewWork, unknown4c0) == 0x4c0, "");
 static_assert(offsetof(DrCalcViewWork, unknown4c4) == 0x4c4, "");
