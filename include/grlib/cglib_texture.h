@@ -243,6 +243,8 @@ public:
   static void createColorTextureMipMapBuff(CGLibColorBuffer *colorBuffers, CGLibTextureBuffer &texture, u32 width, u32 height, u32 mipmap, GrlSurfaceFormat format);
   static void createTextureArrayBuff(CGLibTextureBuffer &texture, u32 width, u32 height, u32 slice, u32 mipmap, GrlSurfaceFormat format, u32 offset);
   static void createTextureArrayBuff(CGLibTextureBuffer &texture, u32 width, u32 height, u32 slice, u32 mipmap, GrlSurfaceFormat format);
+  static void createArrayColorTextureBuff(CGLibColorBuffer *colorBuffers, CGLibTextureBuffer &texture, u32 width, u32 height, u32 slice, u32 mipmap, GrlSurfaceFormat format);
+  static void createArrayCubemapColorTextureBuff(CGLibColorBuffer *colorBuffers, CGLibTextureBuffer &texture, u32 width, u32 height, u32 slice, u32 mipmap, GrlSurfaceFormat format);
   static void createCubemapMipMapColorTextureBuff(CGLibColorBuffer (*colorBuffers)[16], CGLibTextureBuffer &texture, u32 width, u32 height, u32 mipmap, GrlSurfaceFormat format);
   static void createCubemapTextureBuff(CGLibTextureBuffer &texture, u32 width, u32 height, GrlSurfaceFormat format, u32 offset);
   static void createCubemapTextureBuff(CGLibTextureBuffer &texture, u32 width, u32 height, GrlSurfaceFormat format);

@@ -249,6 +249,59 @@ void CGLibTexture::createCubeMapTextureArrayBuff(CGLibTextureBuffer &texture, u3
   CGLibTexture_plf::setupCubeMapTextureArrayBuff(texture, width, height, slice, mipmap, format, context::CGLibSystemContext::get()->unknown2478, offset);
 }
 
+// Inferred role: dimensions of the next mip level; original name unknown.
+static void unknown022(u32 &width, u32 &height) {
+  width >>= 1;
+  height >>= 1;
+  if (width == 0) {
+    width = 1;
+  }
+  if (height == 0) {
+    height = 1;
+  }
+}
+
+void CGLibTexture::createArrayColorTextureBuff(CGLibColorBuffer *colorBuffers, CGLibTextureBuffer &texture, u32 width, u32 height, u32 slice, u32 mipmap, GrlSurfaceFormat format) {
+  for (u32 i = 0; i < slice; i++) {
+    CGLibColorBuffer &colorBuffer = colorBuffers[i];
+    unknown020(colorBuffer, texture, width, height, 0, i, format, NVN_TEXTURE_TARGET_2D_ARRAY);
+    nvnTextureViewSetLayers(&colorBuffer.unknown10, i, 1);
+  }
+  for (u32 level = 1; level <= mipmap; level++) {
+    unknown022(width, height);
+    u32 index = level * slice;
+    for (u32 i = 0; i < slice; i++, index++) {
+      CGLibColorBuffer &colorBuffer = colorBuffers[index];
+      unknown020(colorBuffer, texture, width, height, level, i, format, NVN_TEXTURE_TARGET_2D_ARRAY);
+      nvnTextureViewSetLayers(&colorBuffer.unknown10, i, 1);
+      nvnTextureViewSetLevels(&colorBuffer.unknown10, level, 1);
+    }
+  }
+}
+
+void CGLibTexture::createArrayCubemapColorTextureBuff(CGLibColorBuffer *colorBuffers, CGLibTextureBuffer &texture, u32 width, u32 height, u32 slice, u32 mipmap, GrlSurfaceFormat format) {
+  for (u32 face = 0; face < GRL_CUBE_MAP_FACE_NUM; face++) {
+    u32 levelWidth = width;
+    u32 levelHeight = height;
+    u32 base = face * (slice + slice * mipmap);
+    for (u32 i = 0; i < slice; i++) {
+      CGLibColorBuffer &colorBuffer = colorBuffers[base + i];
+      unknown020(colorBuffer, texture, levelWidth, levelHeight, 0, face + i * GRL_CUBE_MAP_FACE_NUM, format, NVN_TEXTURE_TARGET_2D);
+      nvnTextureViewSetLayers(&colorBuffer.unknown10, CGLibTexture_plf::s_CubeMapFaceTable[face] + i * GRL_CUBE_MAP_FACE_NUM, 1);
+    }
+    for (u32 level = 1; level <= mipmap; level++) {
+      unknown022(levelWidth, levelHeight);
+      u32 index = base + level * slice;
+      for (u32 i = 0; i < slice; i++, index++) {
+        CGLibColorBuffer &colorBuffer = colorBuffers[index];
+        unknown020(colorBuffer, texture, levelWidth, levelHeight, level, face + i * GRL_CUBE_MAP_FACE_NUM, format, NVN_TEXTURE_TARGET_2D);
+        nvnTextureViewSetLayers(&colorBuffer.unknown10, CGLibTexture_plf::s_CubeMapFaceTable[face] + i * GRL_CUBE_MAP_FACE_NUM, 1);
+        nvnTextureViewSetLevels(&colorBuffer.unknown10, level, 1);
+      }
+    }
+  }
+}
+
 void CGLibTexture::createCubemapTextureBuff(CGLibTextureBuffer &texture, u32 width, u32 height, GrlSurfaceFormat format, u32 offset) {
   texture.release();
   u32 size;
@@ -329,14 +382,7 @@ void CGLibTexture::createCubemapMipMapColorTextureBuff(CGLibColorBuffer (*colorB
       if (level != 0) {
         nvnTextureViewSetLevels(&colorBuffer.unknown10, level, 1);
       }
-      levelWidth >>= 1;
-      levelHeight >>= 1;
-      if (levelWidth == 0) {
-        levelWidth = 1;
-      }
-      if (levelHeight == 0) {
-        levelHeight = 1;
-      }
+      unknown022(levelWidth, levelHeight);
     }
   }
 }
