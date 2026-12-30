@@ -4,6 +4,7 @@
 #include "dr/dr_gpu_check_base.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
 #include "ptlib/emitter/particle_emitter.h"
@@ -765,6 +766,11 @@ ParticleObj *EmitterObj::move_type1_sort(ParticleObj **table, EmitterObj *emitte
     }
   }
   return top;
+}
+
+void EmitterObj::move_common_cas_update(EmitterArg *arg) {
+  calc_start2goal_axis(unknownc0->unknown10, unknownc0->unknown88, this, arg->unknown10, 0, false);
+  mm::unknown004(unknownc0->unknown50, unknownc0->unknown10);
 }
 
 void ParticleObj::move_common_check_begin_end_sub(EmitterObj *emitter, int mode, u16 &begin, u16 &end) {

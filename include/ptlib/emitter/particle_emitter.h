@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
 #include "ptlib/emitter/particle_emitter_param.h"
@@ -56,12 +57,17 @@ struct EmitterArg {
     return &unknown24c[offset];
   }
 
-  u8 unknown00; // Inferred role: emitter type; original member name unknown.
-  u8 unknown01; // Inferred role: material load state, emitter_set_free_arg changes 1 to 2; original member name unknown.
-  u8 _002[0x008 - 0x002];
+  u8 unknown00;  // Inferred role: emitter type; original member name unknown.
+  u8 unknown01;  // Inferred role: material load state, emitter_set_free_arg changes 1 to 2; original member name unknown.
+  u16 unknown02; // Inferred role: keyframe block offset of the model node name used by the axis mode 0x263 (ldrh +0x2 at 0x710091ef7c); original member name unknown.
+  u16 unknown04; // Inferred role: the same for the second name (ldrh +0x4 at 0x710091ea5c); original member name unknown.
+  u8 _006[0x008 - 0x006];
   u8 unknown08; // Inferred role: ignores the force fields; original member name unknown.
   u8 unknown09; // Inferred role: follows the fit direction of the parent particle; original member name unknown.
-  u8 _00a[0x014 - 0x00a];
+  u8 unknown0a; // Inferred role: multiplies the scale of the model into the emitter scale (ldrb +0xa at 0x710091eac8); original member name unknown.
+  u8 _00b[0x010 - 0x00b];
+  u16 unknown10; // Inferred role: axis mode passed to EmitterObj::calc_start2goal_axis (ldrh +0x10 at 0x710092a098); original member name unknown.
+  u8 _012[0x014 - 0x012];
   mm::Vec3NA unknown14; // Inferred role: bound start point; original member name unknown.
   u8 _020[0x044 - 0x020];
   mm::Vec3NA unknown44; // Inferred role: bound end point; original member name unknown.
@@ -99,7 +105,10 @@ struct EmitterArg {
   u8 _107[0x108 - 0x107];
   u8 unknown108; // Inferred role: draw flags; original member name unknown.
   u8 unknown109; // Inferred role: color mode, 0xff for a color block; original member name unknown.
-  u8 _10a[0x11c - 0x10a];
+  u8 _10a[0x10c - 0x10a];
+  f32 unknown10c; // Inferred role: added to unknown118 for the offset of the axis mode 8 (ldr +0x10c at 0x710091ea30); original member name unknown.
+  u8 _110[0x118 - 0x110];
+  f32 unknown118; // Inferred role: the other term of that offset (ldr +0x118 at 0x710091ea34); original member name unknown.
   f32 unknown11c; // Inferred role: draw parameter, also the tail color of the tail mode 3; original member name unknown.
   f32 unknown120; // Inferred role: draw parameter; original member name unknown.
   f32 unknown124; // Inferred role: draw parameter; original member name unknown.
@@ -128,6 +137,10 @@ struct EmitterArg {
 static_assert(offsetof(EmitterArg, unknown00) == 0x00, "");
 static_assert(offsetof(EmitterArg, unknown08) == 0x08, "");
 static_assert(offsetof(EmitterArg, unknown09) == 0x09, "");
+static_assert(offsetof(EmitterArg, unknown02) == 0x02, "");
+static_assert(offsetof(EmitterArg, unknown04) == 0x04, "");
+static_assert(offsetof(EmitterArg, unknown0a) == 0x0a, "");
+static_assert(offsetof(EmitterArg, unknown10) == 0x10, "");
 static_assert(offsetof(EmitterArg, unknown14) == 0x14, "");
 static_assert(offsetof(EmitterArg, unknown44) == 0x44, "");
 static_assert(offsetof(EmitterArg, unknown01) == 0x01, "");
@@ -148,6 +161,8 @@ static_assert(offsetof(EmitterArg, unknowne2) == 0xe2, "");
 static_assert(offsetof(EmitterArg, unknownfc) == 0xfc, "");
 static_assert(offsetof(EmitterArg, unknown106) == 0x106, "");
 static_assert(offsetof(EmitterArg, unknown11c) == 0x11c, "");
+static_assert(offsetof(EmitterArg, unknown10c) == 0x10c, "");
+static_assert(offsetof(EmitterArg, unknown118) == 0x118, "");
 static_assert(offsetof(EmitterArg, unknown120) == 0x120, "");
 static_assert(offsetof(EmitterArg, unknown128) == 0x128, "");
 static_assert(offsetof(EmitterArg, unknownfd) == 0xfd, "");
@@ -171,7 +186,8 @@ struct unknown002 {
   const void *unknown00; // Inferred role: owner; original member name unknown.
   u8 _08[0x10 - 0x08];
   mm::Mat44 unknown10; // Inferred role: transform of the emitter; original member name unknown.
-  u8 _50[0x70 - 0x50];
+  mm::Quat unknown50;  // Inferred role: rotation of unknown10, written by EmitterObj::move_common_cas_update (stores at 0x50..0x5c); original member name unknown.
+  u8 _60[0x70 - 0x60];
   char unknown70[0x10]; // Inferred role: name; original member name unknown.
   u8 _80[0x88 - 0x80];
   f32 unknown88; // Inferred role: scale; original member name unknown.
@@ -179,9 +195,25 @@ struct unknown002 {
 };
 
 static_assert(offsetof(unknown002, unknown10) == 0x10, "");
+static_assert(offsetof(unknown002, unknown50) == 0x50, "");
 static_assert(offsetof(unknown002, unknown70) == 0x70, "");
 static_assert(offsetof(unknown002, unknown88) == 0x88, "");
 static_assert(sizeof(unknown002) == 0x90, "");
+
+// Inferred role: the model an emitter is attached to, reached through unknown002::unknown00; original name unknown.
+// Evidence: EmitterObj::calc_start2goal_axis calls the virtual functions at vtable +0x30 (0x710091ead8) and +0x40 (0x710091eaa0).
+class unknown021 {
+public:
+  virtual void unknown001() const = 0;
+  virtual void unknown002() const = 0;
+  virtual void unknown003() const = 0;
+  virtual void unknown004() const = 0;
+  virtual void unknown005() const = 0;
+  virtual void unknown006() const = 0;
+  virtual f32 unknown007() const = 0; // Inferred role: scale of the model; original name unknown.
+  virtual void unknown008() const = 0;
+  virtual void unknown009(mm::Mat44 &matrix, const char *name) const = 0; // Inferred role: transform of the node with that name; original name unknown.
+};
 
 // Inferred role: gravity parameters of an emitter; original name unknown.
 struct unknown004 {
@@ -303,6 +335,7 @@ public:
   bool localUpdateParticleObj(ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count);
   bool localUpdateParticleObjLgt(ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count);
   bool localUpdateParticleObjMdl(ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count);
+  static void calc_start2goal_axis(mm::Mat44 &outMtx, f32 &scale, EmitterObj *emitter, u16 mode, u32 unknown, bool isSecond);
   void move_common_cas_update(EmitterArg *arg);
   void move01_common_posVec_emitter();
   void move_field_begin(EmitterArg *arg, mm::Vec3 &start, mm::Vec3 &end);
