@@ -68,6 +68,91 @@ void CGLibSystemContext::createUniformBuffer() {
   unknown2578 = static_cast<u32>(unknown10.cntOffset(0x80000, 0x1000));
 }
 
+void CGLibSystemContext::setup() {
+  NVNdevice *device = &CGLibManager::get()->unknown00;
+  unknown2540 = true;
+  auto queryDescriptors = [device](NVNdeviceInfo textureInfo, int &textures, NVNdeviceInfo samplerInfo, int &samplers) {
+    nvnDeviceGetInteger(device, textureInfo, &textures);
+    nvnDeviceGetInteger(device, samplerInfo, &samplers);
+  };
+  nvnDeviceGetInteger(device, NVN_DEVICE_INFO_COUNTER_ALIGNMENT, &s_nvReportCounterSize);
+  queryDescriptors(NVN_DEVICE_INFO_TEXTURE_DESCRIPTOR_SIZE, s_nvTextureSize, NVN_DEVICE_INFO_SAMPLER_DESCRIPTOR_SIZE, s_nvSamplerSize);
+  queryDescriptors(NVN_DEVICE_INFO_RESERVED_TEXTURE_DESCRIPTORS, s_nNnumReservedTextures, NVN_DEVICE_INFO_RESERVED_SAMPLER_DESCRIPTORS, s_nNumReservedSamplers);
+  nvnDeviceGetInteger(device, NVN_DEVICE_INFO_LINEAR_TEXTURE_STRIDE_ALIGNMENT, &s_nLinerTextureStride);
+
+  unknowne90.createMemPoolTbl(0x2000);
+  unknowne60.createTexture(0x2800);
+  unknowneb8.setup(0x3000);
+  createMemPool(unknown2458, CGLibMemHandle::s_hCntHandle, 0x12);
+  createMemPool(unknown2478, CGLibMemHandle::s_hPxlHandle, 0xa4);
+  createMemPool(unknown2498, CGLibMemHandle::s_hVtxHandle, 0x24);
+  createMemPool(unknown24b8, CGLibMemHandle::s_hUniHandle, 0x24);
+  unknown10.setupHandle(CGLibMemHandle::s_hDefHandle, 0x1ec2000, 0x22);
+  unknown60.setupHandle(CGLibMemHandle::s_hDefHandle, 0x4000, 0x22);
+  unknown38.setupHandle(CGLibMemHandle::s_hDefHandle, 0x180000, 0x22);
+  const u32 uniforms[][2] = {{ETCBUFFER_128_SIZE, 128}, {ETCBUFFER_256_SIZE, 256}, {ETCBUFFER_512_SIZE, 512}, {ETCBUFFER_768_SIZE, 768}, {ETCBUFFER_1024_SIZE, 1024}};
+  for (int i = 0; i < 5; i++) {
+    unknownf08[i].createUniform(uniforms[i][0], uniforms[i][1]);
+  }
+  unknowne38.createOcclusion(0x2000);
+  unknownef8.setup();
+  unknown2448 = 0;
+  unknown2450 = 0;
+  unknown1070.setDefaults();
+
+  unknown538.setupTbl(CGLibMemHandle::s_hDefHandle, 0xa000 - s_nNnumReservedTextures, 0);
+  unknown5a0.setupTbl(CGLibMemHandle::s_hDefHandle, 0x1000 - s_nNumReservedSamplers, 0);
+  unknown608.setup(CGLibMemHandle::s_hDefHandle, 0x1000 - s_nNumReservedSamplers);
+  unknown38.cntOffset(unknown538.setup(unknown38, unknown38.unknown20, 0xa000), 0x20);
+  unknown38.cntOffset(unknown5a0.setup(unknown38, unknown38.unknown20, 0x1000), 0x20);
+  unknown1110.setup(device);
+  u32 offset = unknown10.cntOffset(0x1000, 8);
+  unknown448.setup(offset, 0x1000, unknown10, 0x400);
+  for (int i = 0; i < 2; i++) {
+    offset = unknown10.cntOffset(0x20000, 8);
+    unknown88[i].setup(offset, 0x20000, unknown10, 0x50000);
+  }
+  for (int i = 0; i < 2; i++) {
+    offset = unknown10.cntOffset(0x800000, 8);
+    unknown268[i].setup(offset, 0x800000, unknown10, 0x300000);
+  }
+  createUniformBuffer();
+
+  {
+    float blendColor[] = {1.0f, 1.0f, 1.0f, 1.0f};
+    unknown448.begin();
+    NVNcommandBuffer *cmdBuf = &unknown448.unknown00;
+    nvnCommandBufferBindBlendState(cmdBuf, &unknown1070.unknown08);
+    nvnCommandBufferBindColorState(cmdBuf, &unknown1070.unknown1c);
+    nvnCommandBufferSetBlendColor(cmdBuf, blendColor);
+    nvnCommandBufferBindChannelMaskState(cmdBuf, &unknown1070.unknown14);
+    nvnCommandBufferBindPolygonState(cmdBuf, &unknown1070.unknown30);
+    nvnCommandBufferBindDepthStencilState(cmdBuf, &unknown1070.unknown28);
+    nvnCommandBufferSetShaderScratchMemory(cmdBuf, unknown10.m_memoryPool, unknown2578, 0x80000);
+    nvnCommandBufferSetDepthRange(cmdBuf, 0.0f, 1.0f);
+    unknown448.end();
+  }
+  unknown2320.setup();
+  unknown25ac = 0;
+  unknown25a8 = 0;
+  unknown2630.unknown00 = 0.0f;
+  unknown2630.unknown04 = 0.0f;
+  unknown2630.unknown08 = 1280.0f;
+  unknown2630.unknown0c = 720.0f;
+  unknown25a0 = 0;
+  unknown2598 = 0;
+  unknown2588[1] = nullptr;
+  unknown2588[0] = nullptr;
+  unknown2580 = nullptr;
+
+  float clearColor[4] = {};
+  const NVNformat formats[] = {NVN_FORMAT_RGBA8, NVN_FORMAT_RGBA16, NVN_FORMAT_RGBA16F, NVN_FORMAT_RG16F, NVN_FORMAT_RG32F};
+  for (NVNformat format : formats) {
+    nvnDeviceRegisterFastClearColor(&CGLibManager::get()->unknown00, clearColor, format);
+  }
+  nvnDeviceRegisterFastClearDepth(&CGLibManager::get()->unknown00, 1.0f);
+}
+
 bool CGLibSystemContext::cleanup() {
   if (unknown2540) {
     unknown2320.release();
