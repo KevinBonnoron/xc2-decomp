@@ -10,7 +10,7 @@
   {
     "name": "monolib_mm",
     "code": {
-      "total": 1738736,
+      "total": 1738724,
       "matching": 1639684,
       "non_matching": 0
     }
@@ -244,6 +244,14 @@
     "code": {
       "total": 40,
       "matching": 40,
+      "non_matching": 0
+    }
+  },
+  {
+    "name": "nn_runtime",
+    "code": {
+      "total": 12,
+      "matching": 12,
       "non_matching": 0
     }
   },
