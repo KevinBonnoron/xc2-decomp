@@ -718,6 +718,83 @@ void CharacterParameter::AddEnhance(int enhance) const {
   }
 }
 
+bool CharacterParameter::GetAdditionalEnhanceEffect(ENHANCE_DATA &data, int type, int *valueType) const {
+  data.unknown001();
+
+  bool isFound = false;
+  u32 mask = 0;
+  u32 dispMask = 0;
+  int kind;
+  for (int i = 0; i < ADDITIONAL_ENHANCE_COUNT; i++) {
+    const ADDITIONAL_ENHANCE_DATA &additional = unknown3f8[i];
+    if (additional.unknown0c == 0 || (i == 0 && unknown5e0_0)) {
+      continue;
+    }
+    const ENHANCE_EFFECT_DATA &effect = additional.m_ENHANCE_EFFECT_DATA;
+    if (effect.unknown00 != type) {
+      continue;
+    }
+    if (!effect.unknown06_3) {
+      data.unknown00 += effect.unknown08;
+    } else {
+      f32 current = fabsf(data.unknown00);
+      if (effect.unknown08 > current) {
+        data.unknown00 = effect.unknown08;
+      }
+    }
+    if (effect.unknown02 > data.unknown04) {
+      data.unknown04 = effect.unknown02;
+    }
+    kind = effect.unknown04;
+    if (effect.unknown06_1) {
+      dispMask |= 1 << i;
+    }
+    if (effect.unknown06_2) {
+      data.unknown07_2 = 1;
+    }
+    if (effect.unknown05 != 0) {
+      data.unknown06 = effect.unknown05;
+      data.unknown07_0 = effect.unknown06_0;
+    }
+    mask |= 1 << i;
+    isFound = true;
+  }
+
+  if (!isFound) {
+    return false;
+  }
+
+  if (valueType != nullptr) {
+    *valueType = kind;
+  } else {
+    switch (kind) {
+    case 0:
+      data.unknown00 *= 0.01f;
+      break;
+    case 1:
+      break;
+    case 2:
+      data.unknown00 = 1.0f;
+      break;
+    default:
+      data.unknown00 = 0.0f;
+      break;
+    }
+  }
+
+  if (mask & 7) {
+    if (data.unknown07_2) {
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown5ae);
+      if (character != nullptr) {
+        character->FluctuatePartyGauge(4);
+      }
+    }
+    data.unknown07_1 = (dispMask & 7) != 0;
+  }
+
+  return true;
+}
+
 bool CharacterParameter::SetElementalComboID(int combo, int id) {
   if (unknown5a5 == combo) {
     return false;
@@ -972,7 +1049,7 @@ bool CharacterParameter::GetEnhanceEffect(ENHANCE_DATA &data, int enhance) const
 // User: CharacterParameter::SetAdditionalEnhanceSub (0x7100067218). Tried without it: ENHANCE_EFFECT_DATA(), {}, a local zero object, a memset of the whole struct, a second store of
 // the value, and this body written in place (directly, through a reference to the data or to the element, through a pointer).
 static void clearEnhanceEffect(ENHANCE_EFFECT_DATA &data) {
-  memset(&data, 0, offsetof(ENHANCE_EFFECT_DATA, unknown08));
+  memset(&data, 0, sizeof(data.unknown00_u32));
   data.unknown08 = 0.0f;
 }
 
@@ -995,9 +1072,9 @@ void CharacterParameter::SetAdditionalEnhance(ADD_ENHANCE_TYPE type, int value) 
 void CharacterParameter::SetAdditionalEnhanceSub(ADD_ENHANCE_TYPE type, int value) {
   if (unknown3f8[type].unknown0c != value) {
     if (value != 0) {
-      DataManager::GetEnhanceData(value, unknown3f8[type].unknown00, true);
+      DataManager::GetEnhanceData(value, unknown3f8[type].m_ENHANCE_EFFECT_DATA, true);
     } else {
-      clearEnhanceEffect(unknown3f8[type].unknown00);
+      clearEnhanceEffect(unknown3f8[type].m_ENHANCE_EFFECT_DATA);
     }
     unknown3f8[type].unknown0c = value;
   }
@@ -1537,6 +1614,15 @@ void PlayerParameter::Update(const fw::UpdateInfo &updateInfo, bool) {
   }
   SetBuddy(handle, isIgnoreBuddy);
   CharacterParameter::Update(updateInfo, false);
+}
+
+void PlayerParameter::BattleStart(int arg) {
+  if (m_invalidTarget) {
+    unknown5a0 = gf::GfGameUtil::getKizunaLink(unknown24);
+  }
+  CharacterParameter::BattleStart(arg);
+  SetupPouchDamageArmor();
+  ResetUseWeapon();
 }
 
 void PlayerParameter::BattleEnd() {

@@ -65,15 +65,22 @@ struct FIGHT_COMBO_DATA {
 static_assert(sizeof(FIGHT_COMBO_DATA) == 0x18, "");
 
 struct ENHANCE_EFFECT_DATA {
-  u16 unknown00;      // Inferred role: enhance id; original member name unknown.
-  u16 unknown02;      // Inferred role: second value; original member name unknown.
-  u8 unknown04;       // Inferred role: kind; original member name unknown.
-  u8 unknown05;       // Inferred role: name id; original member name unknown.
-  u8 unknown06_0 : 1; // Inferred role: not applied directly; original member name unknown.
-  u8 unknown06_1 : 1; // Inferred role: shown in the UI; original member name unknown.
-  u8 unknown06_2 : 1; // Role and original member name unknown.
-  u8 unknown06_3 : 1; // Role and original member name unknown.
-  f32 unknown08;      // Inferred role: value; original member name unknown.
+  // SetAdditionalEnhanceSub (0x7100067218) clears eight bytes together, then the float. GetAdditionalEnhanceEffect (0x7100066f7c) uses
+  // the entry base for +2, +5 and +6, but the array base for +0, +4 and +8. Both match with a two-word header. Keep the fields active even in a cleared slot.
+  union {
+    struct {
+      u16 unknown00;      // Inferred role: enhance id; original member name unknown.
+      u16 unknown02;      // Inferred role: second value; original member name unknown.
+      u8 unknown04;       // Inferred role: kind; original member name unknown.
+      u8 unknown05;       // Inferred role: name id; original member name unknown.
+      u8 unknown06_0 : 1; // Inferred role: not applied directly; original member name unknown.
+      u8 unknown06_1 : 1; // Inferred role: shown in the UI; original member name unknown.
+      u8 unknown06_2 : 1; // Role and original member name unknown.
+      u8 unknown06_3 : 1; // Role and original member name unknown.
+    };
+    u32 unknown00_u32[2]; // Inferred role: header cleared as a unit; original member name unknown.
+  };
+  f32 unknown08; // Inferred role: value; original member name unknown.
 };
 
 struct BUFF_DATA {
@@ -127,8 +134,8 @@ public:
   };
 
   struct ADDITIONAL_ENHANCE_DATA {
-    ENHANCE_EFFECT_DATA unknown00; // Inferred role: effect; original member name unknown.
-    int unknown0c;                 // Inferred role: enhance; original member name unknown.
+    ENHANCE_EFFECT_DATA m_ENHANCE_EFFECT_DATA;
+    int unknown0c; // Inferred role: enhance; original member name unknown.
   };
 
   struct ENHANCE_DATA {
@@ -407,6 +414,7 @@ static_assert(offsetof(CharacterParameter, unknown5aa) == 0x5aa, "");
 static_assert(offsetof(CharacterParameter, unknown5ad) == 0x5ad, "");
 static_assert(offsetof(CharacterParameter, unknown5ae) == 0x5ae, "");
 static_assert(offsetof(CharacterParameter, unknown5b0) == 0x5b0, "");
+static_assert(offsetof(ENHANCE_EFFECT_DATA, unknown08) == sizeof(ENHANCE_EFFECT_DATA::unknown00_u32), "");
 static_assert(sizeof(ENHANCE_EFFECT_DATA) == 0xc, "");
 static_assert(offsetof(CharacterParameter, unknown5af) == 0x5af, "");
 static_assert(sizeof(CharacterParameter) == 0x5e8, "");
