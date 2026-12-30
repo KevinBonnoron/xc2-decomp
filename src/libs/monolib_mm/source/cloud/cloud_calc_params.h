@@ -58,10 +58,8 @@ public:
   mm::Mat44 unknown90;            // Inferred role: copy of unknown50; original member name unknown.
   mm::Mat44 unknownd0;            // Inferred role: sky vertex uniform matrix; original member name unknown.
   mm::Mat44 unknown110;           // Inferred role: global fog uniform matrix; original member name unknown.
-  f32 unknown150;                 // Inferred role: original member name unknown.
-  f32 unknown154;                 // Inferred role: original member name unknown.
-  f32 unknown158;                 // Inferred role: original member name unknown.
-  u8 _15c[0x170 - 0x15c];
+  f32 unknown150[4];              // Inferred role: position copied by createSkyUniform (0x71007bf61c) as four floats; original member name unknown.
+  u8 _160[0x170 - 0x160];
   f32 unknown170; // Inferred role: cloud density; original member name unknown.
   u8 _174[0x180 - 0x174];
   f32 unknown180; // Inferred role: original member name unknown.

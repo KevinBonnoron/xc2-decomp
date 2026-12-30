@@ -15,12 +15,14 @@ class CloudMdlParts;
 // CloudMdlDataObj::setMdl; original type name and member names unknown. Evidence: setMdl reads
 // unknown50 at 0x50 and createUniform passes unknown68->unknown50 + unknown70 as a const CMLObjData *.
 struct CMLObjData {
-  u8 _00[0x50];
+  f32 unknown00[3][4]; // Inferred role: transform rows copied and dotted with two vectors in createMdlPolyUniform (0x71007c1088); original name unknown.
+  u8 _30[0x50 - 0x30];
   mm::Vec3 unknown50;
-  u8 _60[0x70 - 0x60];
+  f32 unknown60[4]; // Inferred role: factors copied at +0xe0 and scaled at +0xd0 in createMdlPolyUniform; original name unknown.
 };
 
 static_assert(offsetof(CMLObjData, unknown50) == 0x50, "");
+static_assert(offsetof(CMLObjData, unknown60) == 0x60, "");
 static_assert(sizeof(CMLObjData) == 0x70, "");
 
 class CloudMdlDataObj {
