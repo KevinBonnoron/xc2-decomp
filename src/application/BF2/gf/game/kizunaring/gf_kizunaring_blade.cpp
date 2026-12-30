@@ -1,3 +1,5 @@
+#include <stddef.h>
+
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_quest.h"
 #include "gf/data/gf_data_achievement.h"
@@ -53,6 +55,68 @@ void GfKizunaringBlade::orderAchievement(u32 blade, u32 line, u32 level) {
     }
   } else if (GfQuestInfo::isQuestNotOrder(achievQuest.m_questID)) {
     GfQuestManager::openOrder(achievQuest.m_questID, false);
+  }
+}
+
+void GfKizunaringBlade::orderAchievement(u32 blade) {
+  auto orderNext = [](const SDataBladeAchievement &achievement) {
+    for (u32 level = 2; level <= ACHIEVEMENT_UNKNOWN_5; level++) {
+      const QuestID &quest = achievement.m_achievQuest[level - 1].m_questID;
+      if (!quest.empty() && !GfQuestInfo::isQuestFin(quest)) {
+        if (!GfQuestInfo::isQuestOrder(quest)) {
+          GfQuestManager::openOrder(quest, false);
+        }
+        break;
+      }
+    }
+  };
+
+  auto orderLine = [&](u32 line) {
+    if (blade == 0) {
+      return;
+    }
+
+    SDataBladeAchievement *achievement = GfDataBlade::getAchievInfo(blade, line);
+    if (achievement->unknown00 == 0) {
+      return;
+    }
+
+    u32 keyReleaseLevel = GfDataBlade::getKeyReleaseLevel(blade);
+    if (line == ACHIEVEMENT_UNKNOWN_9) {
+      orderNext(*achievement);
+      return;
+    }
+
+    const AchievQuest *achievQuest;
+    for (size_t level = 1; level <= ACHIEVEMENT_UNKNOWN_5; level++) {
+      achievQuest = &achievement->m_achievQuest[level - 1];
+      if (level == 1) {
+        if (achievQuest->m_questID.unknown00 != 0) {
+          if (GfQuestInfo::isQuestNotOrder(achievQuest->m_questID)) {
+            GfDataBlade::setSkillLevel(blade, line, 0);
+            GfQuestManager::openOrder(achievQuest->m_questID, false);
+          }
+          continue;
+        }
+        if (achievQuest->unknown18 == 0 && (achievQuest->unknown0c & 1) == 0) {
+          GfDataBlade::setSkillLevel(blade, line, 0);
+        }
+        level++;
+        achievQuest = &achievement->m_achievQuest[level - 1];
+      }
+
+      const QuestID &quest = achievQuest->m_questID;
+      if (level <= keyReleaseLevel && !quest.empty()) {
+        bool isNotOrder = GfQuestInfo::isQuestNotOrder(quest);
+        if (isNotOrder) {
+          GfQuestManager::openOrder(quest, false);
+        }
+      }
+    }
+  };
+
+  for (u32 line = 0; line < ACHIEVEMENT_UNKNOWN_10; line++) {
+    orderLine(line);
   }
 }
 
