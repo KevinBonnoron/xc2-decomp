@@ -51,12 +51,12 @@ const GrlBlendFunc unknown003[11] = {GRL_BLEND_FUNC_UNKNOWN_1,
 const GrlBlendCombine unknown004[5] = {GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_4, GRL_BLEND_COMBINE_UNKNOWN_5, GRL_BLEND_COMBINE_UNKNOWN_3};
 // Inferred role: writes the position, the compute index and the transform of a particle, shared by the screen and string attributes; original name unknown.
 inline void unknown005(f32 *uniform, emitter::ParticleObj *particle) {
-  memcpy(&uniform[0], &particle->unknown10, sizeof(mm::Vec3NA));
+  memcpy(&uniform[0], &particle->m_particleParam.unknown00, sizeof(mm::Vec3NA));
   reinterpret_cast<u32 *>(uniform)[3] = particle->unknown148;
-  memcpy(&uniform[4], &particle->unknown94, sizeof(mm::Vec3NA));
-  uniform[7] = particle->unknownc8;
-  memcpy(&uniform[8], &particle->unknown60, sizeof(mm::Quat));
-  memcpy(&uniform[12], &particle->unknowna0, sizeof(mm::Vec3NA));
+  memcpy(&uniform[4], &particle->m_particleParam.unknown84, sizeof(mm::Vec3NA));
+  uniform[7] = particle->m_particleParam.unknownb8;
+  memcpy(&uniform[8], &particle->m_particleParam.unknown50, sizeof(mm::Quat));
+  memcpy(&uniform[12], &particle->m_particleParam.unknown90, sizeof(mm::Vec3NA));
 }
 // Inferred role: blend control type of an alpha mode, read by set_alpha_mode; original name unknown.
 const u8 unknown006[] = {0x00, 0x02, 0x01, 0x03, 0x02, 0x01, 0x06, 0x05, 0x07, 0x08, 0x06, 0x05, 0x07, 0x04, 0x00, 0x20, 0x40, 0x60, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80};
@@ -333,22 +333,22 @@ void RenderGrObj::draw_common_atr_wpn_tail(WpnTailShdVtxLayout *layout, mm::Vec3
   layout->unknown00[1] = position.y;
   layout->unknown00[2] = position.z;
   layout->unknown0c = particle->unknown148;
-  memcpy(layout->unknown10, &particle->unknown94, sizeof(mm::Vec3NA));
-  layout->unknown1c = particle->unknownc8;
-  memcpy(layout->unknown20, &particle->unknown60, sizeof(mm::Quat));
-  memcpy(layout->unknown30, &particle->unknowna0, sizeof(mm::Vec3NA));
-  layout->unknown3c = 1.0f - (!work->unknown1c ? top->unknown70.y : top->unknown70.z);
+  memcpy(layout->unknown10, &particle->m_particleParam.unknown84, sizeof(mm::Vec3NA));
+  layout->unknown1c = particle->m_particleParam.unknownb8;
+  memcpy(layout->unknown20, &particle->m_particleParam.unknown50, sizeof(mm::Quat));
+  memcpy(layout->unknown30, &particle->m_particleParam.unknown90, sizeof(mm::Vec3NA));
+  layout->unknown3c = 1.0f - (!work->unknown1c ? top->m_particleParam.unknown60.y : top->m_particleParam.unknown60.z);
   switch (work->unknown18) {
   case 0:
-    layout->unknown40[0] = particle->unknown70.x;
-    layout->unknown40[1] = particle->unknown70.y;
-    layout->unknown40[2] = particle->unknown70.z;
+    layout->unknown40[0] = particle->m_particleParam.unknown60.x;
+    layout->unknown40[1] = particle->m_particleParam.unknown60.y;
+    layout->unknown40[2] = particle->m_particleParam.unknown60.z;
     break;
   case 1:
     memset(layout->unknown40, 0, sizeof(layout->unknown40));
     break;
   case 2:
-    layout->unknown40[0] = particle->unknown70.x;
+    layout->unknown40[0] = particle->m_particleParam.unknown60.x;
     layout->unknown40[1] = 0.0f;
     layout->unknown40[2] = 0.0f;
     break;
@@ -372,18 +372,18 @@ void RenderGrObj::draw_common_atr_wpn_tail(WpnTailShdVtxLayout *layout, mm::Vec3
 }
 
 void RenderGrObj::draw_common_atr_normal(f32 *uniform, emitter::ParticleObj *particle, f32 alpha, u32 drawType, f32 scaleX, f32 scaleY) {
-  uniform[0] = particle->unknown10.x + particle->unknown50.x;
-  uniform[1] = particle->unknown10.y + particle->unknown50.y;
-  uniform[2] = particle->unknown10.z + particle->unknown50.z;
+  uniform[0] = particle->m_particleParam.unknown00.x + particle->m_particleParam.unknown40.x;
+  uniform[1] = particle->m_particleParam.unknown00.y + particle->m_particleParam.unknown40.y;
+  uniform[2] = particle->m_particleParam.unknown00.z + particle->m_particleParam.unknown40.z;
   reinterpret_cast<u32 *>(uniform)[3] = particle->unknown148;
-  uniform[4] = particle->unknown94.x;
-  uniform[5] = particle->unknown94.y;
-  uniform[6] = particle->unknown94.z + particle->unknown14c;
-  uniform[7] = particle->unknownc8;
-  memcpy(&uniform[8], &particle->unknown60, sizeof(mm::Quat));
-  memcpy(&uniform[12], &particle->unknowna0, sizeof(mm::Vec3NA));
+  uniform[4] = particle->m_particleParam.unknown84.x;
+  uniform[5] = particle->m_particleParam.unknown84.y;
+  uniform[6] = particle->m_particleParam.unknown84.z + particle->unknown14c;
+  uniform[7] = particle->m_particleParam.unknownb8;
+  memcpy(&uniform[8], &particle->m_particleParam.unknown50, sizeof(mm::Quat));
+  memcpy(&uniform[12], &particle->m_particleParam.unknown90, sizeof(mm::Vec3NA));
   uniform[15] = particle->getExtParam().unknownd0;
-  memcpy(&uniform[16], &particle->unknown70, sizeof(mm::Vec3NA));
+  memcpy(&uniform[16], &particle->m_particleParam.unknown60, sizeof(mm::Vec3NA));
   uniform[19] = particle->getExtParam().unknownf4;
   memcpy(&uniform[20], &particle->getExtParam().unknownc0, sizeof(vec2f));
   memcpy(&uniform[22], &particle->getExtParam().unknownc8, sizeof(vec2f));
@@ -414,9 +414,9 @@ void RenderGrObj::draw_common_atr_normal(f32 *uniform, emitter::ParticleObj *par
   case 15:
     uniform[30] = 0.0f;
     uniform[31] = 0.0f;
-    uniform[32] = particle->getExtParam().unknown108_f32[0];
-    uniform[33] = particle->getExtParam().unknown108_f32[1];
-    uniform[34] = particle->getExtParam().unknown108_f32[2];
+    for (int i = 0; i < 3; i++) {
+      uniform[32 + i] = particle->getExtParam().unknown108_f32[i];
+    }
     uniform[35] = particle->getExtParam().unknown108_f32[6];
     uniform[36] = particle->getExtParam().unknown108_f32[3];
     uniform[37] = particle->getExtParam().unknown108_f32[4];
@@ -440,29 +440,29 @@ void RenderGrObj::draw_common_atr_normal(f32 *uniform, emitter::ParticleObj *par
 
 void RenderGrObj::draw_common_atr_strip(f32 *uniform, emitter::ParticleObj *particle, emitter::ParticleObj *top, f32 alpha, u32 drawType, DrawTailWork *work, mm::Vec3 position, mm::Vec3 direction,
                                         f32 scaleX, f32 scaleY) {
-  memcpy(&uniform[0], &particle->unknown10, sizeof(mm::Vec3NA));
+  memcpy(&uniform[0], &particle->m_particleParam.unknown00, sizeof(mm::Vec3NA));
   reinterpret_cast<u32 *>(uniform)[3] = particle->unknown148;
-  if (particle->unknownc8 < -2.5f) {
+  if (particle->m_particleParam.unknownb8 < -2.5f) {
     memcpy(&uniform[4], &position, sizeof(mm::Vec3NA));
-    uniform[7] = particle->unknownc8;
+    uniform[7] = particle->m_particleParam.unknownb8;
     memcpy(&uniform[8], &direction, sizeof(mm::Vec3NA));
   } else {
-    memcpy(&uniform[4], &particle->unknown94, sizeof(mm::Vec3NA));
-    uniform[7] = particle->unknownc8;
-    memcpy(&uniform[8], &particle->unknown60, sizeof(mm::Quat));
+    memcpy(&uniform[4], &particle->m_particleParam.unknown84, sizeof(mm::Vec3NA));
+    uniform[7] = particle->m_particleParam.unknownb8;
+    memcpy(&uniform[8], &particle->m_particleParam.unknown50, sizeof(mm::Quat));
   }
-  memcpy(&uniform[12], &particle->unknowna0, sizeof(mm::Vec3NA));
+  memcpy(&uniform[12], &particle->m_particleParam.unknown90, sizeof(mm::Vec3NA));
   switch (work->unknown18) {
   case 0:
-    uniform[16] = particle->unknown70.x;
-    uniform[17] = particle->unknown70.y;
-    uniform[18] = particle->unknown70.z;
+    uniform[16] = particle->m_particleParam.unknown60.x;
+    uniform[17] = particle->m_particleParam.unknown60.y;
+    uniform[18] = particle->m_particleParam.unknown60.z;
     break;
   case 1:
     memset(&uniform[16], 0, sizeof(mm::Vec3NA));
     break;
   case 2:
-    uniform[16] = particle->unknown70.x;
+    uniform[16] = particle->m_particleParam.unknown60.x;
     uniform[17] = 0.0f;
     uniform[18] = 0.0f;
     break;
@@ -471,11 +471,11 @@ void RenderGrObj::draw_common_atr_strip(f32 *uniform, emitter::ParticleObj *part
     break;
   }
   if (work->unknown1c) {
-    uniform[15] = top->unknown70.z;
+    uniform[15] = top->m_particleParam.unknown60.z;
   } else {
-    uniform[15] = top->unknown70.y;
+    uniform[15] = top->m_particleParam.unknown60.y;
   }
-  uniform[19] = static_cast<f32>(work->unknown08) * top->unknownc4;
+  uniform[19] = static_cast<f32>(work->unknown08) * top->m_particleParam.unknownb4;
   uniform[20] = particle->getExtParam().unknown17c;
   uniform[21] = particle->getExtParam().unknown180;
   uniform[22] = particle->getExtParam().unknownf8 / static_cast<f32>(unknown258->unknown550);
@@ -485,7 +485,7 @@ void RenderGrObj::draw_common_atr_strip(f32 *uniform, emitter::ParticleObj *part
 void RenderGrObj::draw_common_atr_screen(f32 *uniform, emitter::ParticleObj *particle, f32 alpha, u32 drawType, f32 scaleX, f32 scaleY) {
   unknown005(uniform, particle);
   uniform[15] = particle->getExtParam().unknownd0;
-  memcpy(&uniform[16], &particle->unknown70, sizeof(mm::Vec3NA));
+  memcpy(&uniform[16], &particle->m_particleParam.unknown60, sizeof(mm::Vec3NA));
   uniform[19] = particle->getExtParam().unknownf4;
 }
 
@@ -493,25 +493,25 @@ void RenderGrObj::draw_common_atr_string(f32 *uniform, emitter::ParticleObj *par
   unknown005(uniform, particle);
   switch (work->unknown18) {
   case 0:
-    uniform[16] = particle->unknown70.x;
-    uniform[17] = particle->unknown70.y;
-    uniform[18] = particle->unknown70.z;
+    uniform[16] = particle->m_particleParam.unknown60.x;
+    uniform[17] = particle->m_particleParam.unknown60.y;
+    uniform[18] = particle->m_particleParam.unknown60.z;
     break;
   case 1:
     memset(&uniform[16], 0, sizeof(mm::Vec3NA));
     break;
   case 2:
-    uniform[16] = particle->unknown70.x;
+    uniform[16] = particle->m_particleParam.unknown60.x;
     uniform[17] = 0.0f;
     uniform[18] = 0.0f;
     break;
   }
   if (work->unknown1c) {
-    uniform[15] = top->unknown70.z;
+    uniform[15] = top->m_particleParam.unknown60.z;
   } else {
-    uniform[15] = top->unknown70.y;
+    uniform[15] = top->m_particleParam.unknown60.y;
   }
-  uniform[19] = static_cast<f32>(work->unknown08) * top->unknownc4;
+  uniform[19] = static_cast<f32>(work->unknown08) * top->m_particleParam.unknownb4;
   uniform[20] = particle->getExtParam().unknown17c;
   uniform[21] = particle->getExtParam().unknown180;
   uniform[22] = particle->getExtParam().unknownf8 / static_cast<f32>(unknown258->unknown550);

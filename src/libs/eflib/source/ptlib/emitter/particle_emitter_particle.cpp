@@ -40,17 +40,17 @@ inline f32 unknown009(ParticleObj *self, EmitterObj *emitter, unknown006 *speed,
   f32 value = 1.0f;
   int hasKey = 0;
   if (speed->unknown0c != 0) {
-    arg->get_kf(&keyFrame, speed->unknown0c, 2, frame, self->m_extParam->unknown214[0], &self->m_extParam->unknown190[0], &self->unknownd8[0], emitter->unknown2b8[0]);
+    arg->get_kf(&keyFrame, speed->unknown0c, 2, frame, self->m_extParam->unknown214[0], &self->m_extParam->unknown190[0], &self->m_particleParam.unknownc8[0], emitter->unknown2b8[0]);
     value = keyFrame.keyrand_get_ip1(&self->m_extParam->unknown190[0], emitter->unknown268);
     hasKey = 1;
   }
   if (speed->unknown08 != 0) {
-    value *= self->unknownac.z;
+    value *= self->m_particleParam.unknown9c.z;
   } else if (speed->unknown0a != 0) {
-    arg->get_kf(&keyFrame, speed->unknown0a, 2, emitterFrame, emitter->unknown250[3], &emitter->unknown220[0], &self->unknownd8[0], emitter->unknown2b8[0]);
+    arg->get_kf(&keyFrame, speed->unknown0a, 2, emitterFrame, emitter->unknown250[3], &emitter->unknown220[0], &self->m_particleParam.unknownc8[0], emitter->unknown2b8[0]);
     value *= keyFrame.keyrand_get_ip1(&emitter->unknown220[0], emitter->unknown268);
   } else if (!hasKey) {
-    value = self->unknownac.y;
+    value = self->m_particleParam.unknown9c.y;
   }
   return value;
 }
@@ -71,7 +71,7 @@ f32 EmitterObj::getEmitterScale() {
 ParticleObj::ParticleObj() {
   unknown00 = this;
   unknown08 = this;
-  unknown001();
+  m_particleParam.unknown001();
 }
 
 ParticleObj::~ParticleObj() {}
@@ -119,9 +119,9 @@ void ParticleObj::particle_clear_union() {
 }
 
 void ParticleObj::addCalcTbl(mm::Vec3 &vector, f32 scale) {
-  unknown10.x += vector.x * scale;
-  unknown10.y += vector.y * scale;
-  unknown10.z += vector.z * scale;
+  m_particleParam.unknown00.x += vector.x * scale;
+  m_particleParam.unknown00.y += vector.y * scale;
+  m_particleParam.unknown00.z += vector.z * scale;
 }
 
 void ParticleObj::move01_common_keyframe(EmitterObj *emitter, f32 speed, int isMove) {
@@ -145,7 +145,7 @@ void ParticleObj::move_common_keyframe_uv23(vec2f *uv0, vec2f *uv1, f32 *rotatio
                              frame,
                              m_extParam->unknown214[6 + index],
                              &m_extParam->unknown190[5] + index,
-                             &unknownd8[5] + index,
+                             &m_particleParam.unknownc8[5] + index,
                              (&emitter->unknown2b8[5])[index]);
   keyFrame.setup_keyrand(&m_extParam->unknown190[5] + index, 5, emitter->unknown268);
   keyFrame.get_ip2(uv0, 0);
@@ -157,17 +157,17 @@ void ParticleObj::move01_common_posVec(EmitterObj *emitter, int isFit) {
   EmitterManager *manager = EmitterManager::getPtr();
   f32 speed = emitter->m_param.speed * manager->unknown1700[emitter->m_param.unknown90];
   mm::Vec3 offset;
-  offset.x = unknownac.x * unknown30.x;
-  offset.y = unknownac.x * unknown30.y;
-  offset.z = unknownac.x * unknown30.z;
+  offset.x = m_particleParam.unknown9c.x * m_particleParam.unknown20.x;
+  offset.y = m_particleParam.unknown9c.x * m_particleParam.unknown20.y;
+  offset.z = m_particleParam.unknown9c.x * m_particleParam.unknown20.z;
   calcGravity(emitter, speed, offset);
   calcWind(emitter, offset);
   calcNoise(emitter, offset);
   calcVortex2(emitter, offset);
   calcNewton(emitter, offset);
-  unknown10.x += speed * offset.x;
-  unknown10.y += speed * offset.y;
-  unknown10.z += speed * offset.z;
+  m_particleParam.unknown00.x += speed * offset.x;
+  m_particleParam.unknown00.y += speed * offset.y;
+  m_particleParam.unknown00.z += speed * offset.z;
   calcIsFit(isFit, emitter, offset);
 }
 
@@ -292,7 +292,7 @@ int EmitterObj::move01_type0(f32 speed, int isMove) {
 static inline ParticleObj *findLongLifeParticle(IntrusiveList<ParticleObj> &list) {
   for (IntrusiveList<ParticleObj>::iterator it = list.begin(); it != list.end(); ++it) {
     ParticleObj &particle = *it;
-    if (particle.unknownc0 > 100) {
+    if (particle.m_particleParam.unknownb0 > 100) {
       return &particle;
     }
   }
@@ -320,7 +320,7 @@ int EmitterObj::move01_type9(f32 speed, int isMove) {
         remove_particle_free_tbl(particle);
         continue;
       }
-      particle->unknownb8 += speed;
+      particle->m_particleParam.unknowna8 += speed;
       particle->m_extParam->unknown110 = prev;
       if (particle->m_extParam->unknown108_u8 == 0) {
         if (prev2 != nullptr) {
@@ -406,7 +406,7 @@ void ParticleObj::calcNoise(EmitterObj *emitter, mm::Vec3 &result) {
     f32 force = rate * emitter->getEmitterScale();
     if (force > 0.0f) {
       mm::Vec3 turbulence;
-      TurbulenceN::turb3d(turbulence, unknown10, noise->unknown0c, noise->unknown10, noise->unknown06);
+      TurbulenceN::turb3d(turbulence, m_particleParam.unknown00, noise->unknown0c, noise->unknown10, noise->unknown06);
       m_extParam->unknown40 += turbulence;
       result.x += force * m_extParam->unknown40.x;
       result.y += force * m_extParam->unknown40.y;
@@ -420,9 +420,9 @@ void ParticleObj::calcParRot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *
   if (arg->unknownc6 == 0) {
     return;
   }
-  arg->get_kf(&keyFrame, arg->unknownc6, 6, frame, m_extParam->unknown214[2], &m_extParam->unknown190[2], &unknownd8[2], emitter->unknown2b8[2]);
+  arg->get_kf(&keyFrame, arg->unknownc6, 6, frame, m_extParam->unknown214[2], &m_extParam->unknown190[2], &m_particleParam.unknownc8[2], emitter->unknown2b8[2]);
   if (arg->unknownc5 == 0 && isCreate) {
-    keyFrame.keyrand_get_ip3(&unknown94, &m_extParam->unknown190[2], emitter->unknown268);
+    keyFrame.keyrand_get_ip3(&m_particleParam.unknown84, &m_extParam->unknown190[2], emitter->unknown268);
     return;
   }
   mm::Vec3 rotation;
@@ -434,7 +434,7 @@ void ParticleObj::calcParRot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *
     if (arg->unknownc5 != 2) {
       return;
     }
-    u8 flip = unknownc2;
+    u8 flip = m_particleParam.unknownb2;
     if (flip & 1) {
       rotation.x = -rotation.x;
     }
@@ -445,16 +445,16 @@ void ParticleObj::calcParRot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *
       rotation.z = -rotation.z;
     }
   }
-  unknown94.x = unknown007(rotation.x + unknown94.x);
-  unknown94.y = unknown007(rotation.y + unknown94.y);
-  unknown94.z = unknown007(rotation.z + unknown94.z);
+  m_particleParam.unknown84.x = unknown007(rotation.x + m_particleParam.unknown84.x);
+  m_particleParam.unknown84.y = unknown007(rotation.y + m_particleParam.unknown84.y);
+  m_particleParam.unknown84.z = unknown007(rotation.z + m_particleParam.unknown84.z);
 }
 
 void ParticleObj::calcParPivot(math::KeyFrameIP &keyFrame, f32 frame, EmitterObj *emitter) {
   u16 offset = emitter->unknown98->unknowne2;
   if (offset != 0) {
-    emitter->unknown98->get_kf(&keyFrame, offset, 6, frame, m_extParam->unknown214[3], &m_extParam->unknown190[3], &unknownd8[3], emitter->unknown2b8[3]);
-    keyFrame.keyrand_get_ip3(&unknowna0, &m_extParam->unknown190[3], emitter->unknown268);
+    emitter->unknown98->get_kf(&keyFrame, offset, 6, frame, m_extParam->unknown214[3], &m_extParam->unknown190[3], &m_particleParam.unknownc8[3], emitter->unknown2b8[3]);
+    keyFrame.keyrand_get_ip3(&m_particleParam.unknown90, &m_extParam->unknown190[3], emitter->unknown268);
   }
 }
 
@@ -463,34 +463,34 @@ void ParticleObj::calcParSize(int isMove, EmitterObj *emitter, math::KeyFrameIP 
     return;
   }
   EmitterArg *arg = emitter->unknown98;
-  f32 scale = emitter->getEmitterScale() * unknownc4;
+  f32 scale = emitter->getEmitterScale() * m_particleParam.unknownb4;
   mm::Vec3NA size(scale, scale, scale);
   u16 offset = arg->unknowna8;
   if (offset != 0) {
-    arg->get_kf(&keyFrame, offset, 6, frame, m_extParam->unknown214[1], &m_extParam->unknown190[1], &unknownd8[1], emitter->unknown2b8[1]);
+    arg->get_kf(&keyFrame, offset, 6, frame, m_extParam->unknown214[1], &m_extParam->unknown190[1], &m_particleParam.unknownc8[1], emitter->unknown2b8[1]);
     keyFrame.keyrand_mul_ip3(&size, &m_extParam->unknown190[1], emitter->unknown268);
   } else {
-    size.x = unknown7c.x * scale;
-    size.y = unknown7c.y * scale;
-    size.z = unknown7c.z * scale;
+    size.x = m_particleParam.unknown6c.x * scale;
+    size.y = m_particleParam.unknown6c.y * scale;
+    size.z = m_particleParam.unknown6c.z * scale;
   }
   if (isCreate) {
     u32 value = arg->unknowna4;
     if ((value & 0xffff) != 0) {
-      size.x = size.x * unknown88.x;
-      size.y = size.y * unknown88.y;
-      size.z = size.z * unknown88.z;
+      size.x = size.x * m_particleParam.unknown78.x;
+      size.y = size.y * m_particleParam.unknown78.y;
+      size.z = size.z * m_particleParam.unknown78.z;
     } else if ((value >> 16) != 0) {
-      arg->get_kf(&keyFrame, static_cast<u16>(value >> 16), 6, emitterFrame, emitter->unknown250[4], &emitter->unknown220[1], &unknownd8[1], emitter->unknown2b8[1]);
+      arg->get_kf(&keyFrame, static_cast<u16>(value >> 16), 6, emitterFrame, emitter->unknown250[4], &emitter->unknown220[1], &m_particleParam.unknownc8[1], emitter->unknown2b8[1]);
       keyFrame.keyrand_mul_ip3(&size, &emitter->unknown220[1], emitter->unknown268);
     }
   }
-  if (isValidScale()) {
-    size.x = size.x * unknowncc.x;
-    size.y = size.y * unknowncc.y;
-    size.z = size.z * unknowncc.z;
+  if (m_particleParam.isValidScale()) {
+    size.x = size.x * m_particleParam.unknownbc.x;
+    size.y = size.y * m_particleParam.unknownbc.y;
+    size.z = size.z * m_particleParam.unknownbc.z;
   }
-  unknown70 = size;
+  m_particleParam.unknown60 = size;
 }
 
 void ParticleObj::calcNewton(EmitterObj *emitter, mm::Vec3 &result) {
@@ -498,9 +498,9 @@ void ParticleObj::calcNewton(EmitterObj *emitter, mm::Vec3 &result) {
   if (newton != nullptr) {
     if (move_common_check_begin_end(emitter, newton->unknown00, newton->unknown02, newton->unknown04)) {
       mm::Vec3 direction;
-      direction.x = unknown10.x - emitter->unknown1e0.x;
-      direction.y = unknown10.y - emitter->unknown1e0.y;
-      direction.z = unknown10.z - emitter->unknown1e0.z;
+      direction.x = m_particleParam.unknown00.x - emitter->unknown1e0.x;
+      direction.y = m_particleParam.unknown00.y - emitter->unknown1e0.y;
+      direction.z = m_particleParam.unknown00.z - emitter->unknown1e0.z;
       f32 distanceSquared = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
       f32 distance = sqrtf(distanceSquared);
       if (distance > newton->unknown14) {
@@ -532,10 +532,10 @@ void ParticleObj::calcIsFit(int isFit, EmitterObj *emitter, mm::Vec3 &direction)
   if (isFit != 0 && (emitter->unknown98 == nullptr || emitter->unknown98->unknown00 != 4) && (emitter->unknown98->unknownc4 == 8 || emitter->unknown98->unknownc4 == 9)) {
     if (emitter->unknown98->unknown09 != 0 && emitter->unknown80 != nullptr && emitter->unknown80->getExtParam().getEmParent() != nullptr && emitter->unknown88 == emitter->unknown80->unknown138 &&
         emitter->unknown80->getExtParam().getEmParent()->unknown98 != nullptr && (emitter->unknown80->getExtParam().getEmParent()->unknown98->unknownc4 & 8) != 0) {
-      unknown94.x = emitter->unknown80->unknown94.x;
-      unknown94.y = emitter->unknown80->unknown94.y;
+      m_particleParam.unknown84.x = emitter->unknown80->m_particleParam.unknown84.x;
+      m_particleParam.unknown84.y = emitter->unknown80->m_particleParam.unknown84.y;
     } else {
-      calc_fit(unknown94.x, unknown94.y, &direction);
+      calc_fit(m_particleParam.unknown84.x, m_particleParam.unknown84.y, &direction);
     }
   }
 }
@@ -547,24 +547,24 @@ void ParticleObj::calcSpeedKeyframe(EmitterObj *emitter, math::KeyFrameIP &keyFr
   }
   EmitterArg *arg = emitter->unknown98;
   if (emitter->unknown280 > 1.0f) {
-    f32 start = frame - emitter->unknown280 * unknownbc;
+    f32 start = frame - emitter->unknown280 * m_particleParam.unknownac;
     if (start <= 0.0f) {
       start = 1.0f;
     }
     if (speed->unknown0c != 0) {
-      unknownd8[0] = &arg->unknown24c[speed->unknown0c];
+      m_particleParam.unknownc8[0] = &arg->unknown24c[speed->unknown0c];
     } else if (speed->unknown08 != 0) {
-      unknownd8[0] = &arg->unknown24c[speed->unknown08];
+      m_particleParam.unknownc8[0] = &arg->unknown24c[speed->unknown08];
     } else if (speed->unknown0a != 0) {
-      unknownd8[0] = &arg->unknown24c[speed->unknown0a];
+      m_particleParam.unknownc8[0] = &arg->unknown24c[speed->unknown0a];
     }
-    unknownac.x = 0.0f;
+    m_particleParam.unknown9c.x = 0.0f;
     while (start <= frame) {
-      unknownac.x += unknown009(this, emitter, speed, arg, keyFrame, frame, emitterFrame) * emitter->getEmitterScale();
+      m_particleParam.unknown9c.x += unknown009(this, emitter, speed, arg, keyFrame, frame, emitterFrame) * emitter->getEmitterScale();
       start += 1.0f;
     }
   } else {
-    unknownac.x = unknown009(this, emitter, speed, arg, keyFrame, frame, emitterFrame) * emitter->getEmitterScale();
+    m_particleParam.unknown9c.x = unknown009(this, emitter, speed, arg, keyFrame, frame, emitterFrame) * emitter->getEmitterScale();
   }
 }
 
@@ -577,18 +577,18 @@ void ParticleObj::move_type1_fit(int index, ParticleObj *particle, ParticleObj *
   }
   mm::Vec3 direction;
   if (index != 0 && table[index - 1] != nullptr) {
-    direction.x = particle->unknown10.x - table[index - 1]->unknown10.x;
-    direction.y = particle->unknown10.y - table[index - 1]->unknown10.y;
-    direction.z = particle->unknown10.z - table[index - 1]->unknown10.z;
+    direction.x = particle->m_particleParam.unknown00.x - table[index - 1]->m_particleParam.unknown00.x;
+    direction.y = particle->m_particleParam.unknown00.y - table[index - 1]->m_particleParam.unknown00.y;
+    direction.z = particle->m_particleParam.unknown00.z - table[index - 1]->m_particleParam.unknown00.z;
   } else if (table[index + 1] != nullptr) {
-    direction.x = table[index + 1]->unknown10.x - particle->unknown10.x;
-    direction.y = table[index + 1]->unknown10.y - particle->unknown10.y;
-    direction.z = table[index + 1]->unknown10.z - particle->unknown10.z;
+    direction.x = table[index + 1]->m_particleParam.unknown00.x - particle->m_particleParam.unknown00.x;
+    direction.y = table[index + 1]->m_particleParam.unknown00.y - particle->m_particleParam.unknown00.y;
+    direction.z = table[index + 1]->m_particleParam.unknown00.z - particle->m_particleParam.unknown00.z;
   } else {
     direction = mm::Vec3::zero;
   }
   if (direction.x != 0.0f || direction.y != 0.0f || direction.z != 0.0f) {
-    calc_fit(particle->unknown94.x, particle->unknown94.y, &direction);
+    calc_fit(particle->m_particleParam.unknown84.x, particle->m_particleParam.unknown84.y, &direction);
   }
 }
 
@@ -602,23 +602,23 @@ void ParticleObj::move_type1_fit(ParticleObj *first, ParticleObj *particle, Emit
   mm::Vec3 direction;
   ParticleObj *previous = particle->unknown08 == particle ? nullptr : static_cast<ParticleObj *>(particle->unknown08);
   if (previous != nullptr && previous != first) {
-    direction.x = particle->unknown10.x - previous->unknown10.x;
-    direction.y = particle->unknown10.y - previous->unknown10.y;
-    direction.z = particle->unknown10.z - previous->unknown10.z;
+    direction.x = particle->m_particleParam.unknown00.x - previous->m_particleParam.unknown00.x;
+    direction.y = particle->m_particleParam.unknown00.y - previous->m_particleParam.unknown00.y;
+    direction.z = particle->m_particleParam.unknown00.z - previous->m_particleParam.unknown00.z;
   } else {
     ParticleObj *next = static_cast<ParticleObj *>(particle->unknown00);
     if (next != particle && next != nullptr) {
-      direction.x = next->unknown10.x - particle->unknown10.x;
-      direction.y = next->unknown10.y - particle->unknown10.y;
-      direction.z = next->unknown10.z - particle->unknown10.z;
+      direction.x = next->m_particleParam.unknown00.x - particle->m_particleParam.unknown00.x;
+      direction.y = next->m_particleParam.unknown00.y - particle->m_particleParam.unknown00.y;
+      direction.z = next->m_particleParam.unknown00.z - particle->m_particleParam.unknown00.z;
     } else {
       direction = mm::Vec3::zero;
     }
   }
   if (direction.x != 0.0f || direction.y != 0.0f || direction.z != 0.0f) {
-    calc_fit(particle->unknown94.x, particle->unknown94.y, &direction);
-    result->x = particle->unknown94.x;
-    result->y = particle->unknown94.y;
+    calc_fit(particle->m_particleParam.unknown84.x, particle->m_particleParam.unknown84.y, &direction);
+    result->x = particle->m_particleParam.unknown84.x;
+    result->y = particle->m_particleParam.unknown84.y;
   }
 }
 
@@ -628,14 +628,14 @@ void ParticleObj::calcSpeed(EmitterObj *emitter, math::KeyFrameIP &keyFrame, f32
     return;
   }
   if (speed->unknown0c != 0) {
-    emitter->unknown98->get_kf(&keyFrame, speed->unknown0c, 2, frame, m_extParam->unknown214[0], &m_extParam->unknown190[0], &unknownd8[0], emitter->unknown2b8[0]);
-    unknownac.x = keyFrame.keyrand_get_ip1(&m_extParam->unknown190[0], emitter->unknown268) * emitter->getEmitterScale();
+    emitter->unknown98->get_kf(&keyFrame, speed->unknown0c, 2, frame, m_extParam->unknown214[0], &m_extParam->unknown190[0], &m_particleParam.unknownc8[0], emitter->unknown2b8[0]);
+    m_particleParam.unknown9c.x = keyFrame.keyrand_get_ip1(&m_extParam->unknown190[0], emitter->unknown268) * emitter->getEmitterScale();
   } else {
-    unknownac.x = unknownac.y * emitter->getEmitterScale();
+    m_particleParam.unknown9c.x = m_particleParam.unknown9c.y * emitter->getEmitterScale();
   }
 }
 
-void ParticleObj::calcTurb(mm::Vec3 &result, f32 frequency, f32 amplitude, int octaves) { TurbulenceN::turb3d(result, unknown10, frequency, amplitude, octaves); }
+void ParticleObj::calcTurb(mm::Vec3 &result, f32 frequency, f32 amplitude, int octaves) { TurbulenceN::turb3d(result, m_particleParam.unknown00, frequency, amplitude, octaves); }
 
 void ParticleObj::calcExternalColor(mm::Vec3 &color, EmitterObj *emitter, f32 &alpha, int isFirst, int isSecond) {
   if (emitter->unknown98->unknown109 != 0) {
@@ -667,12 +667,12 @@ bool ParticleObj::move_common_wait(int isMove, f32 speed) {
   if (isMove == 0) {
     return false;
   }
-  if (unknownc3 != 0) {
+  if (m_particleParam.unknownb3 != 0) {
     int step = 1;
     if (0 < static_cast<int>(speed)) {
       step = static_cast<int>(speed);
     }
-    unknownc3 -= step;
+    m_particleParam.unknownb3 -= step;
     return true;
   }
   return false;
@@ -682,16 +682,16 @@ bool ParticleObj::move_common_life(int isMove, f32 speed) {
   if (isMove == 0) {
     return false;
   }
-  if (unknownc0 == 0x7fff) {
+  if (m_particleParam.unknownb0 == 0x7fff) {
     return false;
   }
   s16 step = static_cast<s16>(speed);
   if (step < 1) {
     step = 1;
   }
-  unknownc0 -= step;
-  if (static_cast<s16>(unknownc0) < 1) {
-    unknownc0 = 0;
+  m_particleParam.unknownb0 -= step;
+  if (static_cast<s16>(m_particleParam.unknownb0) < 1) {
+    m_particleParam.unknownb0 = 0;
     return true;
   }
   return false;
@@ -709,7 +709,7 @@ bool EmitterObj::localUpdateParticleObjLgt(ParticleObj *&particle, IntrusiveList
     return true;
   }
   count++;
-  particle->unknownb8 += speed;
+  particle->m_particleParam.unknowna8 += speed;
   return false;
 }
 
@@ -725,14 +725,14 @@ bool EmitterObj::localUpdateParticleObjMdl(ParticleObj *&particle, IntrusiveList
     return true;
   }
   count++;
-  particle->unknownb8 += speed;
+  particle->m_particleParam.unknowna8 += speed;
   return false;
 }
 
 bool EmitterObj::localUpdateParticleObj(ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count) {
   particle = it.get();
   if (0.0001f < speed) {
-    particle->unknown20 = particle->unknown10;
+    particle->m_particleParam.unknown10 = particle->m_particleParam.unknown00;
   }
   if (particle->move_common_wait(isMove, speed)) {
     ++it;
@@ -744,7 +744,7 @@ bool EmitterObj::localUpdateParticleObj(ParticleObj *&particle, IntrusiveList<Pa
     return true;
   }
   count++;
-  particle->unknownb8 += speed;
+  particle->m_particleParam.unknowna8 += speed;
   return false;
 }
 
@@ -756,12 +756,12 @@ ParticleObj *EmitterObj::move_type1_sort(ParticleObj **table, EmitterObj *emitte
   for (IntrusiveList<ParticleObj>::iterator it = emitter->unknown40.begin(); it != emitter->unknown40.end(); ++it) {
     ParticleObj &particle = *it;
     if (table != nullptr) {
-      if (particle.unknownc0 > 100) {
+      if (particle.m_particleParam.unknownb0 > 100) {
         top = &particle;
       } else {
-        table[static_cast<s16>(particle.unknownc0) - 1] = &particle;
+        table[static_cast<s16>(particle.m_particleParam.unknownb0) - 1] = &particle;
       }
-    } else if (particle.unknownc0 > 100) {
+    } else if (particle.m_particleParam.unknownb0 > 100) {
       return &particle;
     }
   }
@@ -779,8 +779,8 @@ void ParticleObj::move_common_check_begin_end_sub(EmitterObj *emitter, int mode,
     end = emitter->unknown188;
     return;
   }
-  begin = static_cast<int>(unknownb8 * unknownbc);
-  end = static_cast<int>(static_cast<s16>(unknownc0) * unknownbc);
+  begin = static_cast<int>(m_particleParam.unknowna8 * m_particleParam.unknownac);
+  end = static_cast<int>(static_cast<s16>(m_particleParam.unknownb0) * m_particleParam.unknownac);
 }
 
 void ParticleObj::moveFlowMap(EmitterObj *emitter, int isMove) {
@@ -797,14 +797,14 @@ void ParticleObj::moveFlowMap(EmitterObj *emitter, int isMove) {
 }
 
 f32 ParticleObj::move_common_keyframe_life(EmitterObj *emitter) {
-  f32 life = unknownb8;
-  f32 frame = life * unknownbc;
-  if (unknownc0 == 0x7fff) {
+  f32 life = m_particleParam.unknowna8;
+  f32 frame = life * m_particleParam.unknownac;
+  if (m_particleParam.unknownb0 == 0x7fff) {
     if (emitter->unknown182 != 0 && emitter->unknown180 != 0) {
       frame = static_cast<int>((emitter->unknown182 | 0x10000) - emitter->unknown181);
     }
     if (32768.0f < life) {
-      unknownb8 = life - 16384.0f;
+      m_particleParam.unknowna8 = life - 16384.0f;
     }
   }
   return frame;

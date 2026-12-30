@@ -93,7 +93,7 @@ struct EmitterArg {
   u8 _099[0x09c - 0x099];
   f32 unknown9c; // Inferred role: bound extent; original member name unknown.
   f32 unknowna0; // Inferred role: bound extent; original member name unknown.
-  // Inferred role: two size keyframe offsets. The low half is drawn once at creation and kept in ParticleObj::unknown88; the high half, used when
+  // Inferred role: two size keyframe offsets. The low half is drawn once at creation and kept in ParticleParam::unknown78; the high half, used when
   // the low half is zero, is also evaluated again by ParticleObj::calcParSize; original member name unknown.
   u32 unknowna4;
   u16 unknowna8; // Inferred role: size keyframe offset of the particle channel; original member name unknown.
