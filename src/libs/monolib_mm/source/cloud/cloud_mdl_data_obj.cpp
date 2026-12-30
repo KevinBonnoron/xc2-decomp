@@ -33,7 +33,7 @@ struct unknown005 {
 };
 
 // create advances 0x10 bytes per vertex list and halves the index byte size for 16-bit indices.
-struct unknown006 {
+struct unknown007 {
   u32 unknown00; // Vertex offset.
   u32 unknown04; // Vertex byte size.
   u32 unknown08; // Index offset.
@@ -41,7 +41,7 @@ struct unknown006 {
 };
 
 static_assert(offsetof(unknown004, unknown1c) == 0x1c, "");
-static_assert(sizeof(unknown006) == 0x10, "");
+static_assert(sizeof(unknown007) == 0x10, "");
 
 } // namespace
 
@@ -56,7 +56,7 @@ void CloudMdlDataObj::create(const void *data) {
   const unknown001 *parts = reinterpret_cast<const unknown001 *>(unknown48 + header->unknown0c);
   unknown7c = header->unknown10;
   const unknown005 *buffers = reinterpret_cast<const unknown005 *>(unknown48 + header->unknown1c);
-  const unknown006 *lists = reinterpret_cast<const unknown006 *>(unknown48 + buffers->unknown00);
+  const unknown007 *lists = reinterpret_cast<const unknown007 *>(unknown48 + buffers->unknown00);
   unknown78 = buffers->unknown04;
 
   u32 listsSize = unknown78 * sizeof(unknown003);
