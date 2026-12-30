@@ -57,7 +57,7 @@ void HashManager::build(emitter::EmitterObj *emitter) {
     u32 hash = it->unknown264;
     if (hash != 0 && previousHash != hash && !it->unknown26c_4) {
       emitter::EmitterArg *arg = it->unknown98;
-      add_core(hash, reinterpret_cast<const char *>(arg->unknown24c));
+      add_core(hash, reinterpret_cast<const char *>(arg->unknown004()));
       previousHash = it->unknown264;
       if (arg != nullptr) {
         addDead(previousHash, arg->unknownfd);

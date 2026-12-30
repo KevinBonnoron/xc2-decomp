@@ -58,12 +58,17 @@ static_assert(sizeof(unknown008) == 0x38, "");
 
 struct EmitterArg {
   void get_kf(math::KeyFrameIP *ip, u16 offset, int num, f32 frame, s16 &loopFrame, math::EPkey *epkey, f32 **ppKey, f32 *pLoopTop);
+  void get_keyframe_loop_position(u16 offset, int index, f32 **ppKey);
+  // Inferred role: keyframe data, which follows the structure; original name unknown.
+  f32 *unknown004() { return reinterpret_cast<f32 *>(this + 1); }
   // Inferred role: keyframe data at an offset of the keyframe block, null for the offset 0; original name unknown.
   f32 *unknown003(u16 offset) {
+    // The base comes first: with it after the test, get_kf has 191 instructions against 128.
+    f32 *keys = unknown004();
     if (offset == 0) {
       return nullptr;
     }
-    return &unknown24c[offset];
+    return keys + offset;
   }
 
   u8 unknown00;  // Inferred role: emitter type; original member name unknown.
@@ -157,7 +162,6 @@ struct EmitterArg {
   math::Vec3r unknown22c; // Inferred role: second color in HSV with the random end; original member name unknown.
   f32 unknown244;         // Inferred role: second color scale base; original member name unknown.
   f32 unknown248;         // Inferred role: second color scale random range; original member name unknown.
-  f32 unknown24c[1];      // Inferred role: keyframe data; original member name unknown.
 };
 
 static_assert(offsetof(EmitterArg, unknown00) == 0x00, "");
@@ -211,7 +215,7 @@ static_assert(offsetof(EmitterArg, unknown124) == 0x124, "");
 static_assert(offsetof(EmitterArg, unknown12c) == 0x12c, "");
 static_assert(offsetof(EmitterArg, unknown138) == 0x138, "");
 static_assert(offsetof(EmitterArg, unknown152) == 0x152, "");
-static_assert(offsetof(EmitterArg, unknown24c) == 0x24c, "");
+static_assert(sizeof(EmitterArg) == 0x24c, "");
 static_assert(offsetof(EmitterArg, unknown1fc) == 0x1fc, "");
 static_assert(offsetof(EmitterArg, unknown200) == 0x200, "");
 static_assert(offsetof(EmitterArg, unknown208) == 0x208, "");

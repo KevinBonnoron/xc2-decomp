@@ -27,6 +27,37 @@ class RenderSet;
 
 namespace emitter {
 
+void EmitterArg::get_keyframe_loop_position(u16 offset, int index, f32 **ppKey) {
+  if (ppKey == nullptr) {
+    return;
+  }
+  *ppKey = nullptr;
+  f32 *keys = unknown003(offset);
+  if (keys == nullptr) {
+    return;
+  }
+  f32 t = -1.0f;
+  f32 *head = keys + 1;
+  f32 *key = head;
+  while (key[-1] >= 0.0f) {
+    f32 start = key[-1];
+    f32 next = key[index];
+    if (next < 0.0f) {
+      t = start + next;
+      if (t <= 0.0f) {
+        return;
+      }
+      key = head;
+    } else {
+      key = key + index + 1;
+      if (start <= t && t < next) {
+        *ppKey = key - index - 2;
+        return;
+      }
+    }
+  }
+}
+
 void EmitterArg::get_kf(math::KeyFrameIP *ip, u16 offset, int num, f32 frame, s16 &loopFrame, math::EPkey *epkey, f32 **ppKey, f32 *pLoopTop) {
   f32 *key = *ppKey;
   if (key == nullptr) {
@@ -226,10 +257,10 @@ void EmitterObj::calc_start2goal_axis(mm::Mat44 &outMtx, f32 &scale, EmitterObj 
     model = static_cast<const unknown021 *>(emitter->unknownc0->unknown00);
     if (isSecond) {
       const u16 offset = arg->unknown04;
-      name = ptlib::unknown002<char>(arg->unknown24c, offset);
+      name = ptlib::unknown002<char>(arg->unknown004(), offset);
     } else {
       const u16 offset = arg->unknown02;
-      name = ptlib::unknown002<char>(arg->unknown24c, offset);
+      name = ptlib::unknown002<char>(arg->unknown004(), offset);
     }
     break;
   case 10:

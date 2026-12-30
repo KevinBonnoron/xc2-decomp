@@ -1,5 +1,4 @@
 #include <math.h>
-#include <stddef.h>
 #include <string.h>
 
 #include "dr/dr_gpu_check_base.h"
@@ -64,55 +63,49 @@ void ParticleParam::setup_keyframe_position(EmitterObj *emitter) {
     return;
   }
   EmitterArg *arg = emitter->unknown98;
-  auto keyBase = [arg]() { return reinterpret_cast<f32 *>(reinterpret_cast<u8 *>(arg) + offsetof(EmitterArg, unknown24c)); };
   const unknown006 *speed = emitter->unknown1c0;
   if (speed != nullptr) {
     if (speed->unknown08 != 0) {
-      unknownc8[0] = keyBase() + speed->unknown08;
+      unknownc8[0] = arg->unknown004() + speed->unknown08;
     } else if (speed->unknown0a != 0) {
-      unknownc8[0] = keyBase() + speed->unknown0a;
+      unknownc8[0] = arg->unknown004() + speed->unknown0a;
     } else if (speed->unknown0c != 0) {
-      unknownc8[0] = keyBase() + speed->unknown0c;
+      unknownc8[0] = arg->unknown004() + speed->unknown0c;
     }
   }
 
-  // The game forms the key base in both arms (0x7100927d7c, 0x7100927e3c). Computing it before the test gives 92 instead of 93 instructions.
-  f32 *keys;
-  u32 offset = arg->unknowna4 & 0xffff;
-  if (offset != 0 || (offset = arg->unknowna4 >> 16) != 0) {
-    keys = keyBase();
-    unknownc8[1] = keys + offset;
-  } else {
-    keys = keyBase();
-    if (arg->unknowna8 != 0) {
-      unknownc8[1] = keys + arg->unknowna8;
-    }
+  const u32 sizes = arg->unknowna4;
+  u32 offset = sizes & 0xffff;
+  if (offset != 0 || (offset = sizes >> 16) != 0) {
+    unknownc8[1] = arg->unknown004() + offset;
+  } else if (arg->unknowna8 != 0) {
+    unknownc8[1] = arg->unknown004() + arg->unknowna8;
   }
 
-  auto get = [keys](u16 index) { return index != 0 ? keys + index : nullptr; };
-  unknownc8[2] = get(arg->unknownc6);
-  unknownc8[3] = get(arg->unknowne2);
-  unknownc8[4] = get(arg->unknown152);
+  unknownc8[2] = arg->unknown003(arg->unknownc6);
+  unknownc8[3] = arg->unknown003(arg->unknowne2);
+  unknownc8[4] = arg->unknown003(arg->unknown152);
   for (int i = 0; i < 2; i++) {
-    unknownc8[5 + i] = get(arg->unknown18c[i].unknown04);
+    unknownc8[5 + i] = arg->unknown003(arg->unknown18c[i].unknown04);
   }
   for (int i = 0; i < 2; i++) {
-    unknownc8[7 + i] = get(arg->unknown18c[i].unknown06);
+    unknownc8[7 + i] = arg->unknown003(arg->unknown18c[i].unknown06);
   }
 
-  if (static_cast<u16>(arg->unknown208) != 0) {
-    unknownc8[9] = keys + static_cast<u16>(arg->unknown208);
-  } else if ((arg->unknown208 >> 16) != 0) {
-    unknownc8[9] = keys + (arg->unknown208 >> 16);
+  const u32 colors = arg->unknown208;
+  if ((colors & 0xffff) != 0) {
+    unknownc8[9] = arg->unknown004() + (colors & 0xffff);
+  } else if ((colors >> 16) != 0) {
+    unknownc8[9] = arg->unknown004() + (colors >> 16);
   } else if (arg->unknown20c != 0) {
-    unknownc8[9] = keys + arg->unknown20c;
+    unknownc8[9] = arg->unknown004() + arg->unknown20c;
   }
   if (arg->unknown20e != 0) {
-    unknownc8[10] = keys + arg->unknown20e;
+    unknownc8[10] = arg->unknown004() + arg->unknown20e;
   } else if (arg->unknown210 != 0) {
-    unknownc8[10] = keys + arg->unknown210;
+    unknownc8[10] = arg->unknown004() + arg->unknown210;
   } else if (arg->unknown212 != 0) {
-    unknownc8[10] = keys + arg->unknown212;
+    unknownc8[10] = arg->unknown004() + arg->unknown212;
   }
 }
 
@@ -611,11 +604,11 @@ void ParticleObj::calcSpeedKeyframe(EmitterObj *emitter, math::KeyFrameIP &keyFr
       start = 1.0f;
     }
     if (speed->unknown0c != 0) {
-      m_particleParam.unknownc8[0] = &arg->unknown24c[speed->unknown0c];
+      m_particleParam.unknownc8[0] = arg->unknown004() + speed->unknown0c;
     } else if (speed->unknown08 != 0) {
-      m_particleParam.unknownc8[0] = &arg->unknown24c[speed->unknown08];
+      m_particleParam.unknownc8[0] = arg->unknown004() + speed->unknown08;
     } else if (speed->unknown0a != 0) {
-      m_particleParam.unknownc8[0] = &arg->unknown24c[speed->unknown0a];
+      m_particleParam.unknownc8[0] = arg->unknown004() + speed->unknown0a;
     }
     m_particleParam.unknown9c.x = 0.0f;
     while (start <= frame) {
