@@ -107,8 +107,8 @@ public:
                   // original member name unknown.
   f32 unknown4c4; // Inferred role: field of view of the screen to view position (gScreenToViewPos of DrPixlPostObjTSSAO::passTemporalFiltering, halved and passed to tanf at 0x71008c2eb0); original
                   // member name unknown.
-  f32 unknown4c8; // Inferred role: distance along the view direction (DrPixlPostObjMotionBlur2::calcBlurWork, 0x71008bcbe0, times the direction and 10); original member name unknown.
-  f32 unknown4cc; // Inferred role: velocity parameter of the sky base render (DrPixlSkyDome::baseRender, gVelocityParam x component); original member name unknown.
+  f32 unknown4c8; // Inferred role: near clip distance (begin passes it to Mat44::unknown022 and copies it to IDrDrawWorkInfo +0x53c); original member name unknown.
+  f32 unknown4cc; // Inferred role: far clip distance (begin passes it to Mat44::unknown022 and copies it to IDrDrawWorkInfo +0x540); original member name unknown.
   f32 unknown4d0; // Inferred role: pixl scale; original member name unknown.
   u8 _4d4[0x4e0 - 0x4d4];
   DrCalcClipWorkViewPlane m_drCalcClipWorkViewPlane; // Inferred role: view clip plane; original member name unknown.

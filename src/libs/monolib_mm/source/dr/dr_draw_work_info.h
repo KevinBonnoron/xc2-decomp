@@ -75,12 +75,13 @@ public:
   mm::Mat44 unknown4f0;        // Inferred role: shadow matrix of the fourth shadow cache; original member name unknown.
   f32 unknown530;              // Inferred role: third area parameter; original member name unknown.
   f32 unknown534;              // Inferred role: aspect, copied from DrCalcViewWork::unknown4c0 by DrCalcViewWork::begin (1.0.0: 0x71008ad8c8); original member name unknown.
-  f32 unknown538;              // Inferred role: fog start; original member name unknown.
-  f32 unknown53c;              // Inferred role: fog end; original member name unknown.
-  f32 unknown540;              // Inferred role: fog density; original member name unknown.
-  f32 unknown544;              // Inferred role: tone strength; original member name unknown.
-  f32 unknown548;              // Inferred role: border bloom sub scaled by the tone strength; original member name unknown.
-  bool unknown54c;             // Inferred role: motion blur 2; original member name unknown.
+  // DrCalcViewWork::begin and CloudCalcParams::apply (0x71007b6d60) use the same three values in Mat44::unknown022.
+  f32 unknown538;  // Inferred role: vertical field of view in radians; original member name unknown.
+  f32 unknown53c;  // Inferred role: near clip distance; original member name unknown.
+  f32 unknown540;  // Inferred role: far clip distance; original member name unknown.
+  f32 unknown544;  // Inferred role: tone strength; original member name unknown.
+  f32 unknown548;  // Inferred role: border bloom sub scaled by the tone strength; original member name unknown.
+  bool unknown54c; // Inferred role: motion blur 2; original member name unknown.
   u8 _54d[0x550 - 0x54d];
   u32 unknown550;  // Inferred role: screen width; original member name unknown.
   u32 unknown554;  // Inferred role: screen height; original member name unknown.
