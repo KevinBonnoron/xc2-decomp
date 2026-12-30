@@ -320,6 +320,7 @@ public:
   CamParam &getCamParam();
   int convert_key_by_material_index(int key, FxHeader *header) const;
   material::MaterialBase *parse_efb_tex(int key, u8 *data, void *owner, bool isResident);
+  const u8 *parse_efb_model(int key, u8 *data);
   void parse_efb_type0050(u8 *data);
   void parse_efb_type0051(u8 *data);
   int parse_efb_type0001(u8 *data);

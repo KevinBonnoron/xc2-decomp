@@ -7,6 +7,10 @@ namespace mm {
 struct Vec3;
 } // namespace mm
 
+namespace effect {
+class IEffectCallBack;
+} // namespace effect
+
 namespace ptlib {
 namespace renderer {
 
@@ -36,6 +40,11 @@ public:
   u32 unknown08;        // Inferred role: number of bind pack entries; original member name unknown.
   u32 unknown0c;        // Inferred role: bind count; original member name unknown.
 
+  SwtPackData(const u32 *data, u32 count) : unknown00(data) {
+    unknown0c = count;
+    unknown08 = data[0];
+  }
+
   // Inferred role: scans the group header data for the state name of type and returns its frame count, or zero.
   // pArrayName is the game's symbol; data[0] is the subentry count, entries start at data+3, each has its frame
   // count at entry[8] and stride 9 + frameSize * 2 words.
@@ -55,6 +64,18 @@ public:
   }
 
   SwtData getAddr(f32 &frame, u32 index, s16 type);
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // User: getFramePos (0x710093c358, 68 instructions), which zeroes the returned SwtData when no name is found (0x710093c400). Returns getAddr of the
+  // first entry whose name contains name; the 0x80-byte names start at word 1.
+  SwtData findByName(f32 &frame, const char *name, s16 type) {
+    for (u32 i = 0; i < unknown08; i++) {
+      if (strstr(reinterpret_cast<const char *>(unknown00 + 1) + i * 0x80, name) != nullptr) {
+        return getAddr(frame, i, type);
+      }
+    }
+    return SwtData();
+  }
 };
 
 static_assert(offsetof(SwtPackData, unknown00) == 0x00, "");
@@ -63,6 +84,8 @@ static_assert(offsetof(SwtPackData, unknown0c) == 0x0c, "");
 static_assert(sizeof(SwtPackData) == 0x10, "");
 
 bool getSwtPos(const u32 *data, f32 frame, mm::Vec3 &position, bool &isFound);
+bool calcFrame(const SwtData &data, f32 frame, mm::Vec3 &first, mm::Vec3 &second, s16 type);
+bool getFramePos(mm::Vec3 &first, mm::Vec3 &second, f32 frame, effect::IEffectCallBack *callback, s16 type);
 
 } // namespace renderer
 } // namespace ptlib

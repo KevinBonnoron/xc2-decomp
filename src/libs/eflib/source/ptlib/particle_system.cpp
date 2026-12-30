@@ -51,10 +51,22 @@ struct unknown007 {
 
   // Inferred role: entry of an index, null when out of range; original name unknown.
   unknown006 *entries() { return reinterpret_cast<unknown006 *>(&unknown00 + 1); }
+  const unknown006 *entries() const { return reinterpret_cast<const unknown006 *>(&unknown00 + 1); }
 
   const unknown006 *get(u32 index) const {
     if (index < unknown00) {
-      return &unknown04[index];
+      // &unknown04[index] lets clang drop the null test of the entry in parse_efb_model.
+      return entries() + index;
+    }
+    return nullptr;
+  }
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // User: ParticleManager::parse_efb_model (0x71009353f8, 48 instructions). Returns the data of an entry, null when the index is out of range or there is no data.
+  const u8 *getData(u32 index) const {
+    const unknown006 *entry = get(index);
+    if (entry != nullptr) {
+      return unknown002<u8>(this, entry->unknown0c);
     }
     return nullptr;
   }
@@ -231,6 +243,30 @@ material::MaterialBase *ParticleManager::parse_efb_tex(int key, u8 *data, void *
   }
   const unknown006 *entry = table->get(key);
   return renderManager->tex_loadmem(entry->unknown00, unknown002<void>(table, entry->unknown0c), entry->unknown08, entry->unknown04, data, isResident, owner);
+}
+
+// Takes a small key as an index into the table of the pack first, then searches the table in unknown160 (set by parse_efb_type0051) for the key.
+const u8 *ParticleManager::parse_efb_model(int key, u8 *data) {
+  if (key < 0x10000000) {
+    unknown007 *table = unknown002<unknown007>(data, reinterpret_cast<const unknown001 *>(data)->unknown10);
+    if (table != nullptr && key < static_cast<int>(table->unknown00)) {
+      const u8 *model = table->getData(key);
+      if (model != nullptr) {
+        return model;
+      }
+    }
+  }
+  const unknown007 *table = reinterpret_cast<const unknown007 *>(unknown160);
+  if (table != nullptr) {
+    u32 count = table->unknown00;
+    for (u32 i = 0; i < count; i++) {
+      const unknown006 *entry = table->get(i);
+      if (entry->unknown00 == key) {
+        return unknown002<u8>(table, entry->unknown0c);
+      }
+    }
+  }
+  return nullptr;
 }
 
 void ParticleManager::parse_efb_type0051(u8 *data) { unknown160 = unknown002<u8>(data, reinterpret_cast<const unknown001 *>(data)->unknown10); }

@@ -42,7 +42,7 @@ public:
   virtual ~EffectCasterSend();
   virtual ml::DrMdlObj *getMdl();
   virtual const char *getStateName();
-  virtual MtxAndName *getBindData(u32 &count);
+  virtual void *getBindData(u32 &count);
   virtual f32 getMdlFrame();
   virtual f32 getMdlScl();
   virtual bool getMdlMat(mm::Mat44 &matrix);

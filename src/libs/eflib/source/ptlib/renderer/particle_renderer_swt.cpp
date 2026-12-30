@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "eflib/effect_callback.h"
 #include "mm_math/mm_vec3.h"
 
 namespace ptlib {
@@ -29,6 +30,20 @@ bool getSwtPos(const u32 *data, f32 frame, mm::Vec3 &position, bool &isFound) {
   position.y = y / 1000.0f;
   position.z = z / 1000.0f;
   return true;
+}
+
+// Finds the bind data of the callback's current state and calculates both positions of a frame from it.
+bool getFramePos(mm::Vec3 &first, mm::Vec3 &second, f32 frame, effect::IEffectCallBack *callback, s16 type) {
+  u32 count;
+  const u32 *data = static_cast<const u32 *>(callback->getBindData(count));
+  if (data != nullptr) {
+    SwtPackData pack(data, count);
+    SwtData swtData = pack.findByName(frame, callback->getStateName() + 2, type);
+    if (swtData.unknown00 != nullptr) {
+      return calcFrame(swtData, frame, first, second, type);
+    }
+  }
+  return false;
 }
 
 // Inferred pack layout: unknown00 points to a word array whose first word is the entry count, followed by
