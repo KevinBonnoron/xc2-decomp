@@ -38,13 +38,17 @@ struct DrDrawWorkInfoEF {
   u8 _008[0x018 - 0x008];
   grlib::CGLibRenderTarget *unknown018; // Inferred role: downsampled depth target; original member name unknown.
   grlib::CGLibRenderTarget *unknown020; // Inferred role: original depth target; original member name unknown.
-  u8 _028[0x040 - 0x028];
+  u8 _028[0x030 - 0x028];
+  // SystemManager::testRender (0x71009183d0) reads the textures at +0x70 of both targets, but uses +0x50 directly.
+  grlib::CGLibRenderTarget *unknown030; // Inferred role: debug render target; original member name unknown.
+  grlib::CGLibRenderTarget *unknown038; // Inferred role: debug render target; original member name unknown.
   grlib::CGLibRenderTarget *unknown040; // Inferred role: second color target; original member name unknown.
-  u8 _048[0x058 - 0x048];
-  grlib::CGLibRenderTarget *unknown058; // Inferred role: third color target; original member name unknown.
-  grlib::CGLibRenderTarget *unknown060; // Inferred role: reduce target; original member name unknown.
-  grlib::CGLibRenderTarget *unknown068; // Inferred role: sub target; original member name unknown.
-  grlib::CGLibRenderTarget *unknown070; // Inferred role: bloom target; original member name unknown.
+  u8 _048[0x050 - 0x048];
+  const grlib::CGLibTextureBuffer *unknown050; // Inferred role: debug texture; original member name unknown.
+  grlib::CGLibRenderTarget *unknown058;        // Inferred role: third color target; original member name unknown.
+  grlib::CGLibRenderTarget *unknown060;        // Inferred role: reduce target; original member name unknown.
+  grlib::CGLibRenderTarget *unknown068;        // Inferred role: sub target; original member name unknown.
+  grlib::CGLibRenderTarget *unknown070;        // Inferred role: bloom target; original member name unknown.
   u8 _078[0x090 - 0x078];
   grlib::CGLibTextureBuffer *unknown090; // Inferred role: shadow texture 1; original member name unknown.
   grlib::CGLibTextureBuffer *unknown098; // Inferred role: shadow texture 2; original member name unknown.
@@ -85,7 +89,10 @@ static_assert(offsetof(DrDrawWorkInfoEF, unknown110) == 0x110, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown190) == 0x190, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown018) == 0x018, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown020) == 0x020, "");
+static_assert(offsetof(DrDrawWorkInfoEF, unknown030) == 0x030, "");
+static_assert(offsetof(DrDrawWorkInfoEF, unknown038) == 0x038, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown040) == 0x040, "");
+static_assert(offsetof(DrDrawWorkInfoEF, unknown050) == 0x050, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown058) == 0x058, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown060) == 0x060, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown068) == 0x068, "");

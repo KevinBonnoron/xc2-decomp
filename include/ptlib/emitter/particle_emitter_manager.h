@@ -10,6 +10,10 @@
 
 namespace ptlib {
 
+namespace material {
+class MaterialTexture;
+} // namespace material
+
 struct CamParam;
 struct FxHeader;
 namespace math {
@@ -68,8 +72,9 @@ public:
 
   // Inferred role: per-parity update work, allocated by init_sub; original type and member names unknown.
   struct unknown007 {
-    u8 _0000[0x4000];
-    u64 unknown4000;                                    // Inferred role: draw count; original member name unknown.
+    // SystemManager::testRender (0x71009183d0) walks 8-byte entries up to the count at +0x4000 and passes the 2D textures to RenderScreenDebug.
+    // getNum (draw count) and testRender both match with FixedVector's size at +0x4000.
+    mm::mtl::FixedVector<material::MaterialTexture *, 2048> _0000;
     mm::mtl::FixedVector<unknown009, 2001> unknown4008; // Inferred role: emitter table; original member name unknown.
     u8 _13a30[0xea7b0 - 0x13a30];
     u64 unknownea7b0; // Inferred role: particle count; original member name unknown.
@@ -172,7 +177,7 @@ static_assert(offsetof(EmitterManager::KizunaWork, unknown168) == 0x168, "");
 static_assert(offsetof(EmitterManager::KizunaWork, unknown16c) == 0x16c, "");
 static_assert(sizeof(EmitterManager::KizunaWork) == 0x170, "");
 static_assert(sizeof(EmitterManager::unknown009) == 0x20, "");
-static_assert(offsetof(EmitterManager::unknown007, unknown4000) == 0x4000, "");
+static_assert(offsetof(EmitterManager::unknown007, _0000) == 0, "");
 static_assert(offsetof(EmitterManager::unknown007, unknown4008) == 0x4008, "");
 static_assert(offsetof(EmitterManager::unknown007, unknownea7b0) == 0xea7b0, "");
 static_assert(sizeof(EmitterManager::unknown007) == 0xea7c8, "");

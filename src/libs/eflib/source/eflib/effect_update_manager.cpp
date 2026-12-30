@@ -1,10 +1,15 @@
 #include <math.h>
 #include <new>
+#include <stddef.h>
 #include <string.h>
 
 #include "eflib/effect_send_param.h"
 #include "eflib/effect_system_manager.h"
 #include "framework/effect/effect_caster.h"
+#include "grlib/cglib_color_ctl.h"
+#include "grlib/cglib_depth_ctl.h"
+#include "grlib/cglib_polygon.h"
+#include "grlib/cglib_render_target.h"
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
@@ -12,6 +17,7 @@
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mtl/alloc_handle.h"
@@ -19,13 +25,20 @@
 #include "ptlib/emitter/particle_emitter_manager.h"
 #include "ptlib/emitter/particle_emitter_param.h"
 #include "ptlib/forcefield/particle_force_field.h"
+#include "ptlib/material/particle_material_manager.h"
 #include "ptlib/particle_hash.h"
 #include "ptlib/particle_heap_allocater.h"
 #include "ptlib/particle_system.h"
+#include "ptlib/renderer/particle_renderer_back_buffer.h"
 #include "ptlib/renderer/particle_renderer_eff_state.h"
+#include "ptlib/renderer/particle_renderer_manager.h"
+#include "ptlib/renderer/particle_renderer_obj.h"
 #include "ptlib/renderer/screen_render_manager.h"
 #include "types.h"
 
+namespace grlib {
+class CGLibTextureBuffer;
+} // namespace grlib
 namespace effect {
 
 class IEffectCallBack;
@@ -51,6 +64,84 @@ bool SystemManager::isValid() {
     }
   }
   return false;
+}
+
+void SystemManager::testRender(const ptlib::DrDrawWorkInfoEF *info) {
+  if (!ptlib::screen::ScreenRenderManager::isValid()) {
+    ptlib::screen::ScreenRenderManager::init();
+    return;
+  }
+  if (!isValid()) {
+    return;
+  }
+  ptlib::emitter::EmitterManager *manager = ptlib::emitter::EmitterManager::get();
+  ptlib::emitter::EmitterManager::unknown007 *work = manager->unknown1778[manager->unknown1790];
+  if (work == nullptr) {
+    return;
+  }
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+  grlib::CGLibPolygon::setCullingOff();
+  grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_UNKNOWN_7);
+  ptlib::screen::ScreenRenderManager *screen = ptlib::screen::ScreenRenderManager::getPtr();
+  if (getPtr()->unknown7824a) {
+    if (ptlib::material::MaterialManager::get()->getMaterialByIdx(1) == nullptr) {
+      ptlib::material::MaterialManager::get()->getMaterialByIdx(0);
+    }
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+    u32 index = 0;
+    for (auto it = work->_0000.begin(); it != work->_0000.end(); index++, it++) {
+      mm::Mat44 rect;
+      mm::Col4 color(1.0f, 1.0f, 1.0f, 1.0f);
+      mm::Vec3 position(0.1f, 0.1f, 0.1f);
+      rect = mm::Mat44::identity;
+      rect.rows[0][0] = (index % 32) * 36.0f + 10.0f;
+      rect.rows[0][1] = 684.0f - (index / 32) * 36.0f;
+      rect.rows[0][2] = 32.0f;
+      rect.rows[0][3] = 32.0f;
+      ptlib::material::MaterialTexture *texture = *it;
+      if (!texture->unknown3d) {
+        screen->RenderScreenDebug(info, rect, position, color, texture, false, mm::Vec4(0.0f, 0.0f, 1.0f, 1.0f));
+      }
+    }
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+  }
+  if (getPtr()->unknown7824b) {
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_3, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+    mm::mtl::FixedVector<const grlib::CGLibTextureBuffer *, 24> textures;
+    auto addTarget = [&](const auto &target) {
+      if (target != nullptr)
+        textures.push_back(target->unknown70);
+    };
+    auto addTexture = [&](const auto &texture) {
+      if (texture != nullptr)
+        textures.push_back(texture);
+    };
+    addTarget(info->unknown000);
+    addTarget(info->unknown030);
+    addTexture(info->unknown050);
+    addTarget(info->unknown018);
+    addTarget(info->unknown038);
+    addTarget(info->unknown040);
+    addTexture(info->unknown090);
+    addTexture(info->unknown098);
+    addTexture(info->unknown0a0);
+    addTarget(info->unknown058);
+    textures.push_back(ptlib::renderer::RenderManager::get()->getRenderGrObj()->getBackBuffer()->unknown18->unknown70);
+    addTarget(info->unknown060);
+    addTarget(info->unknown068);
+    for (u32 i = 0; i < textures.size(); i++) {
+      mm::Mat44 rect;
+      mm::Col4 color(1.0f, 1.0f, 1.0f, 1.0f);
+      mm::Vec3 position(0.1f, 0.1f, 0.1f);
+      rect = mm::Mat44::identity;
+      rect.rows[0][0] = (i % 6) * 200.0f + 10.0f;
+      rect.rows[0][1] = (i / 6) * 200.0f + 10.0f;
+      rect.rows[0][2] = 200.0f;
+      rect.rows[0][3] = 200.0f;
+      screen->RenderScreen(info, rect, position, color, textures[i], false, mm::Vec4(0.0f, 0.0f, 1.0f, 1.0f));
+    }
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+  }
 }
 
 SystemManager::SystemManager()
@@ -260,7 +351,7 @@ void SystemManager::getNum(u32 &emitterNum, u32 &particleNum, u32 &drawNum) {
   ptlib::emitter::EmitterManager::unknown007 *work = manager->unknown1778[~manager->unknown1790 & 1];
   emitterNum = work->unknown4008.size();
   particleNum = work->unknownea7b0;
-  drawNum = work->unknown4000;
+  drawNum = work->_0000.size();
 }
 
 void SystemManager::getNumDetail(u32 &emitterNum, u32 &particleNum, u32 &drawNum, u32 &workNum) {
@@ -461,6 +552,146 @@ void SystemManager::es_conv_param(ptlib::emitter::EmitterParam *param, const Sen
   memcpy(&param->unknown90, &src->unknown9c, sizeof(u32));
   param->unknown68 = src->unknown98;
   param->unknown94 = src->unknowna8;
+}
+
+void SystemManager::es_command_core() {
+  if (unknown7824f != 0) {
+    return;
+  }
+  CommandList *commands = getCommandPtr(unknown7824c == 0);
+  ptlib::ParticleManager *manager = ptlib::ParticleManager::getPtr();
+  manager->update_pause();
+  manager->emitter_set_speed(0, getGlobalSpeed());
+
+  for (size_t i = 0; i < commands->size(); i++) {
+    EsCommand &command = (*commands)[i];
+    if (command.unknown00 == 22) {
+      es_pack_free_(command.unknown08);
+    }
+  }
+  for (size_t i = 0; i < commands->size(); i++) {
+    EsCommand &command = (*commands)[i];
+    switch (command.unknown00) {
+    case 21: {
+      void *data = reinterpret_cast<void *>(command.unknown08);
+      es_pack_regist(static_cast<const char *>(data) + offsetof(ptlib::FxHeader, unknown14), data, command.unknown10);
+      break;
+    }
+    case 20: {
+      void *data = reinterpret_cast<void *>(command.unknown08);
+      es_regist(static_cast<const char *>(data) + offsetof(ptlib::FxHeader, unknown14), data, command.unknown10);
+      break;
+    }
+    }
+  }
+  for (size_t i = 0; i < commands->size(); i++) {
+    EsCommand &command = (*commands)[i];
+    // Some commands leave +0x08 uninitialized. Copy its representation and only interpret it for commands that set it.
+    u64 data;
+    memcpy(&data, &command.unknown08, sizeof(data));
+    switch (command.unknown00) {
+    case 1:
+      manager->set_pause(command.unknown10 != 0);
+      break;
+    case 2:
+      manager->emitter_set_create(reinterpret_cast<ptlib::FxHeader *>(data), nullptr, command.unknown10, command.unknownd0.unknown00);
+      break;
+    case 3:
+    case 5: {
+      ptlib::FxHeader *header = reinterpret_cast<ptlib::FxHeader *>(data);
+      ptlib::emitter::EmitterParam param;
+      es_conv_param(&param, &command.unknown20);
+      manager->emitter_set_create(header, &param, command.unknown10, command.unknownd0.unknown00);
+      break;
+    }
+    case 4:
+      // The assertion records its line number.
+#line 1283
+      MM_ASSERT(0);
+      break;
+    case 9: {
+      ptlib::FxHeader *header = reinterpret_cast<ptlib::FxHeader *>(data);
+      u32 handle = command.unknown10;
+      ptlib::emitter::EmitterParam param;
+      es_conv_param(&param, &command.unknown20);
+      if (handle == 0xffffffff) {
+        ptlib::efWng("エフェクト班以外がこのログをみたらバグです");
+      } else if (header != nullptr) {
+        manager->emitter_set_param(header, &param);
+      } else {
+        manager->emitter_set_param(command.unknown10, &param);
+      }
+      break;
+    }
+    case 10: {
+      ptlib::emitter::EmitterParam param;
+      es_conv_param(&param, &command.unknown20);
+      manager->emitter_set_param(command.unknown10, &param);
+      break;
+    }
+    case 11: {
+      ptlib::emitter::EmitterParam param;
+      es_conv_param(&param, &command.unknown20);
+      manager->emitter_set_casparam(command.unknown10, command.unknownd0_2.unknown00, &param);
+      break;
+    }
+    case 12: {
+      const EsCommand::unknown004 &payload = command.unknownd0_3;
+      const char *name = nullptr;
+      if (payload.unknown08) {
+        name = payload.unknown10;
+      }
+      manager->emitter_set_casname(command.unknown10, payload.unknown00, name, payload.unknown09, payload.unknown0c, static_cast<s16>(payload.unknown0a));
+      break;
+    }
+    case 13:
+      manager->emitter_set_alpha(command.unknown10, command.unknown20.unknown40.a);
+      break;
+    case 14:
+      manager->emitter_set_viewnum(command.unknown10, command.unknown20.unknowna3);
+      break;
+    case 15:
+      manager->emitter_set_nowait(command.unknown10, command.unknown20.unknowna4);
+      break;
+    case 16:
+      manager->emitter_set_disp(command.unknown10, command.unknownd0_4);
+      break;
+    case 17:
+      manager->emitter_set_speed(command.unknown10, command.unknown20.unknown80);
+      break;
+    case 18:
+      manager->emitter_set_category(command.unknown10, command.unknown20.unknown9c);
+      break;
+    case 19: {
+      ptlib::FxHeader *header = reinterpret_cast<ptlib::FxHeader *>(data);
+      if (header != nullptr) {
+        manager->emitter_set_fadeout(header, command.unknownd0_2.unknown08);
+      } else if (command.unknown10 != 0) {
+        manager->emitter_set_fadeout(command.unknown10, command.unknownd0_2.unknown08);
+      } else {
+        manager->emitter_set_fadeout(const_cast<void *>(command.unknownd0_2.unknown00), command.unknownd0_2.unknown08);
+      }
+      break;
+    }
+    }
+  }
+  for (size_t i = 0; i < commands->size(); i++) {
+    EsCommand &command = (*commands)[i];
+    switch (command.unknown00) {
+    case 6: {
+      ptlib::emitter::EmitterParam param;
+      es_conv_param(&param, &command.unknown20);
+      manager->emitter_set_param_pos_only(command.unknown10, &param);
+      break;
+    }
+    case 7: {
+      ptlib::emitter::EmitterParam param;
+      es_conv_param(&param, &command.unknown20);
+      manager->emitter_set_param_pos_only2(command.unknown10, &param);
+      break;
+    }
+    }
+  }
 }
 
 void SystemManager::es_pause(bool isPause) {
