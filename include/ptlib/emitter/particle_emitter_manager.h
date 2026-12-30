@@ -123,6 +123,8 @@ public:
   void emitter_pack_free(u64 pack);
   EmitterObj *emitter_alloc01(FxHeader *header, EmitterGroup *group, u32 key, ParticleObj *parent, int index, bool option, EmitterParam *param, f32 scale, int flags);
   void emitter_set_free(FxHeader *header, int frame);
+  void emitter_set_free_arg(FxHeader *header);
+  void emitter_set_unlink(FxHeader *header);
   void emitter_set_fadeout(u32 handle, int frame);
   void emitter_set_fadeout(FxHeader *header, int frame);
   void emitter_set_fadeout(void *owner, int frame);
