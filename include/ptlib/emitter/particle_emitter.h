@@ -79,16 +79,23 @@ struct EmitterArg {
   u16 unknown90; // Inferred role: life random range; original member name unknown.
   u8 _092[0x094 - 0x092];
   u8 unknown94; // Inferred role: draw parameter; original member name unknown.
-  u8 _095[0x09c - 0x095];
+  u8 _095[0x098 - 0x095];
+  u8 unknown98; // Inferred role: scale mode. 1 keeps the three random components, 2 uses x for y, 3 uses y for z, 4 uses x for z and any other value gives 1; original member name unknown.
+  u8 _099[0x09c - 0x099];
   f32 unknown9c; // Inferred role: bound extent; original member name unknown.
   f32 unknowna0; // Inferred role: bound extent; original member name unknown.
-  // Inferred role: low half selects the size random range, high half is the size keyframe offset; original member name unknown.
+  // Inferred role: two size keyframe offsets. The low half is drawn once at creation and kept in ParticleObj::unknown88; the high half, used when
+  // the low half is zero, is also evaluated again by ParticleObj::calcParSize; original member name unknown.
   u32 unknowna4;
   u16 unknowna8; // Inferred role: size keyframe offset of the particle channel; original member name unknown.
-  u8 _0aa[0x0c4 - 0x0aa];
-  u8 unknownc4;  // Inferred role: fit mode flags, bit 3 set for the fitting modes; original member name unknown.
-  u8 unknownc5;  // Inferred role: rotation mode, 0 for a set rotation, 1 to add it, 2 to add it with a random sign; original member name unknown.
-  u16 unknownc6; // Inferred role: rotation keyframe offset; original member name unknown.
+  u8 _0aa[0x0ac - 0x0aa];
+  mm::Vec3NA unknownac; // Inferred role: scale multiplier of the particle, multiplied by the keyframe random vector; original member name unknown.
+  f32 unknownb8;        // Inferred role: scale random base, the x scale is drawn between 1 and this; original member name unknown.
+  f32 unknownbc;        // Inferred role: scale random base, the y scale is drawn between 1 and this; original member name unknown.
+  f32 unknownc0;        // Inferred role: scale random base, the z scale is drawn between 1 and this; original member name unknown.
+  u8 unknownc4;         // Inferred role: fit mode flags, bit 3 set for the fitting modes; original member name unknown.
+  u8 unknownc5;         // Inferred role: rotation mode, 0 for a set rotation, 1 to add it, 2 to add it with a random sign; original member name unknown.
+  u16 unknownc6;        // Inferred role: rotation keyframe offset; original member name unknown.
   u8 _0c8[0x0e0 - 0x0c8];
   u8 unknowne0; // Inferred role: draw parameter; original member name unknown.
   u8 _0e1[0x0e2 - 0x0e1];
@@ -144,6 +151,10 @@ static_assert(offsetof(EmitterArg, unknown10) == 0x10, "");
 static_assert(offsetof(EmitterArg, unknown14) == 0x14, "");
 static_assert(offsetof(EmitterArg, unknown44) == 0x44, "");
 static_assert(offsetof(EmitterArg, unknown01) == 0x01, "");
+static_assert(offsetof(EmitterArg, unknown98) == 0x98, "");
+static_assert(offsetof(EmitterArg, unknownac) == 0xac, "");
+static_assert(offsetof(EmitterArg, unknownb8) == 0xb8, "");
+static_assert(offsetof(EmitterArg, unknownc4) == 0xc4, "");
 static_assert(offsetof(EmitterArg, unknown144) == 0x144, "");
 static_assert(offsetof(EmitterArg, unknown18c) == 0x18c, "");
 static_assert(offsetof(EmitterArg, unknown76) == 0x76, "");
@@ -152,7 +163,6 @@ static_assert(offsetof(EmitterArg, unknown9c) == 0x9c, "");
 static_assert(offsetof(EmitterArg, unknowna0) == 0xa0, "");
 static_assert(offsetof(EmitterArg, unknowna4) == 0xa4, "");
 static_assert(offsetof(EmitterArg, unknowna8) == 0xa8, "");
-static_assert(offsetof(EmitterArg, unknownc4) == 0xc4, "");
 static_assert(offsetof(EmitterArg, unknownc6) == 0xc6, "");
 static_assert(offsetof(EmitterArg, unknown90) == 0x90, "");
 static_assert(offsetof(EmitterArg, unknown94) == 0x94, "");
