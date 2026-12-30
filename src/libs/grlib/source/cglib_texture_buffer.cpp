@@ -194,6 +194,23 @@ void CGLibTexture::create1DColorTextureBuff(CGLibColorBuffer &colorBuffer, CGLib
   unknown020(colorBuffer, texture, width, 1, 0, 0, format, NVN_TEXTURE_TARGET_1D);
 }
 
+// 0x71007a18d8: the first reduction is tested separately; the unrolled comparisons end at 0x20000 with a count of 16 or 17.
+u32 CGLibTexture::getMipMapCnt(u32 width, u32 height, u32 depth) {
+  if (!((width >> 1) | (height >> 1) | (depth >> 1))) {
+    return 0;
+  }
+  u32 count = 1;
+  for (; count < 17; count++) {
+    if ((width | height | depth) < 4) {
+      break;
+    }
+    width >>= 1;
+    height >>= 1;
+    depth >>= 1;
+  }
+  return count;
+}
+
 void CGLibTexture::createTextureArrayBuff(CGLibTextureBuffer &texture, u32 width, u32 height, u32 slice, u32 mipmap, GrlSurfaceFormat format, u32 offset) {
   texture.release();
   u32 size;
