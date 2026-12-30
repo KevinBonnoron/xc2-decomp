@@ -30,6 +30,7 @@
 #include "ptlib/material/particle_material_manager.h"
 #include "ptlib/math/particle_keyframe_ip.h"
 #include "ptlib/particle_math.h"
+#include "ptlib/particle_noise.h"
 #include "ptlib/particle_system.h"
 #include "ptlib/renderer/particle_renderer_eff_state.h"
 #include "ptlib/renderer/particle_renderer_manager.h"
@@ -560,6 +561,22 @@ void EmitterManager::emitter_pack_free(u64 pack) {
       }
     } while (count > 0);
   }
+}
+
+// Returns the number of updated emitters: the game loads that size into x0 after the last call and keeps it until the return (0x71009250dc). Both callers in the repo ignore it.
+size_t EmitterManager::emitter_update(u32 category, f32 speed, bool isSkipDraw) {
+  mm::mtl::FixedVector<EmitterObj *, 2001> updateEmitters;
+  mm::mtl::FixedVector<EmitterObj *, 2001> freeEmitters;
+  emitter_update_sub(ParticleManager::get()->getCamParam(), freeEmitters, category, isSkipDraw, speed, updateEmitters, false);
+  for (EmitterObj **it = freeEmitters.begin(); it != freeEmitters.end(); ++it) {
+    emitter_free_core(*it);
+  }
+  for (EmitterObj **it = updateEmitters.begin(); it != updateEmitters.end(); ++it) {
+    (*it)->update(speed);
+  }
+  updateFeedback(updateEmitters, speed);
+  TurbulenceN::updateTime(speed);
+  return updateEmitters.size();
 }
 
 void EmitterManager::emitter_update_sub(CamParam &camParam, mm::mtl::FixedVector<EmitterObj *, 2001> &freeEmitters, u32 handle, bool isNoWait, f32 speed,
