@@ -152,7 +152,10 @@ _MPFWorkAutoInf *DrMdoMpfMan::getTempResMem(int count, int param18, int param14,
       current->unknown20 = 0.0f;
       return current;
     }
-    if (unknownf0 == nullptr || static_cast<u32>(unknownf0->unknown1c) > static_cast<u32>(current->unknown1c)) {
+    // Combining these tests with || changes both inlined searches in ChagPoliCalcLayer (416 instead of 422 instructions).
+    if (unknownf0 == nullptr) {
+      unknownf0 = current;
+    } else if (static_cast<u32>(unknownf0->unknown1c) > static_cast<u32>(current->unknown1c)) {
       unknownf0 = current;
     }
     current = current->unknown28;

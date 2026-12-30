@@ -1072,4 +1072,131 @@ bool DrMdoCtlMpfAuto::calcHlvColiChk(const MdsMpfAutoHlvPoli *poli) {
   return unknown519(colors[0], alphas[0], weight0, colors[1], alphas[1], weight1);
 }
 
+// 1.0.0: 0x71007fe1c0 (422 instructions).
+bool DrMdoCtlMpfAuto::ChagPoliCalcLayer(mm::Vec3 *prePos, int index, int level, f32 range, const mm::Vec3 &viewPos, int layer) {
+  auto gridCoord = [](f32 value) { return static_cast<int>(value + 15000.0f); };
+  int gridX = gridCoord(viewPos.x);
+  int gridZ = gridCoord(viewPos.z);
+  int previousX = gridCoord(prePos->x);
+  int previousZ = gridCoord(prePos->z);
+  prePos->x = viewPos.x;
+  prePos->z = viewPos.z;
+  unknown6c = (unknown6c & ~0x40e) | 0x400;
+  int size;
+  if (layer == 2) {
+    unknown6c |= 4;
+    size = 20;
+  } else if (layer == 1) {
+    unknown6c |= 2;
+    size = 10;
+  } else {
+    range = 50.0f;
+    size = 5;
+  }
+  int cellX = gridX / size;
+  f32 cellSize = size;
+  unknownfc = cellSize;
+  int cellZ = gridZ / size;
+  if (cellX * size == previousX / size * size && cellZ * size == previousZ / size * size) {
+    SeqListCount();
+    return true;
+  }
+
+  m_drMdoMpfMan->getTempCalcTbl(unknown108, 5);
+  unknown6c |= 0x20;
+  int radius = static_cast<int>(range / cellSize);
+  int total = level * level;
+  int width = radius * 2 + 1;
+  int originX = cellX * size - 15000;
+  int originZ = cellZ * size - 15000;
+  f32 half = unknownfc * 0.5f;
+  f32 centerX = originX + half;
+  f32 centerZ = originZ + half;
+  unknownac = range;
+  m_drMdoMpfMan->beginBitTbl((width * width / 32 + 1) * sizeof(u32));
+  u32 *bits = m_drMdoMpfMan->unknown3d00;
+  for (_MPFWorkAutoInf *work = unknown158[index]; work != nullptr; work = work->unknown28) {
+    mm::Vec3 difference(work->unknown04 - centerX, 0.0f, work->unknown0c - centerZ);
+    if (__builtin_fabsf(difference.x) <= range && __builtin_fabsf(difference.z) <= range) {
+      work->unknown02 &= ~1;
+      int bit = (radius - cellX + static_cast<u16>(work->unknown14)) * width + (radius - cellZ + static_cast<u16>(work->unknown16));
+      bits[bit >> 5] |= 1u << (bit & 0x1f);
+    } else if (unknown6c & 0x80) {
+      work->unknown02 |= 0x100;
+    }
+  }
+  if ((unknown6c & 0x40) != 0 || unknown68 == 0) {
+    SeqListCount();
+    return false;
+  }
+
+  auto addWork = [this, range]() {
+    _MPFWorkAutoInf *work = m_drMdoMpfMan->getTempResMem(0, unknowna8, unknown98, unknown9c, unknowna0, unknowna4);
+    if (work == nullptr) {
+      return false;
+    }
+    work->unknown10 = range;
+    getMemWork(work);
+    return true;
+  };
+  int stockNum = 0;
+  for (int i = 0; i < width; i++) {
+    f32 x = (centerX - radius * cellSize) + i * cellSize;
+    f32 minX = x - half;
+    for (int j = 0; j < width; j++) {
+      int bit = i * width + j;
+      f32 z = (centerZ - radius * cellSize) + j * cellSize;
+      f32 minZ = z - half;
+      f32 dx = __builtin_fabsf(x - centerX);
+      f32 dz = __builtin_fabsf(z - centerZ);
+      if ((bits[bit >> 5] & (1u << (bit & 0x1f))) != 0 || dx > range || dz > range) {
+        continue;
+      }
+      unknown98 = cellX - radius + i;
+      unknown9c = cellZ - radius + j;
+      unknowna0 = x;
+      unknowna4 = z;
+      unknowna8 = 0;
+      if (!gridChkColiRange(half + x, minX, half + z, minZ)) {
+        if (!addWork()) {
+          prePos->x = -10000.0f;
+          prePos->z = -10000.0f;
+          SeqListCount();
+          return false;
+        }
+        continue;
+      }
+
+      unknown100 = 0;
+      unknown104 = 1;
+      unknown144[0] = 0;
+      f32 step = unknownfc / static_cast<f32>(level);
+      for (int k = 0; k < total; k++) {
+        unknownd0.unknown00.x = (minX + step * (k % level)) - step * mtRandf1();
+        unknownd0.unknown00.z = (minZ + step * (k / level)) - step * mtRandf1();
+        unknownd0.unknown1c = 0;
+        if (gridInstColiCalc()) {
+          break;
+        }
+      }
+      if (unknown100 != 0) {
+        for (int k = 0; k < unknown104; k++) {
+          if (unknown144[k] != 0 && setHeMemWork(k)) {
+            break;
+          }
+        }
+      } else {
+        addWork();
+      }
+      if (stockNum++ >= 25 && unknown78 == 0) {
+        prePos->x = -10000.0f;
+        prePos->z = -10000.0f;
+        return false;
+      }
+    }
+  }
+  SeqListCount();
+  return false;
+}
+
 } // namespace ml
