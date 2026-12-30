@@ -16,6 +16,7 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "mtl/alloc_handle.h"
 
 namespace layer {
@@ -389,6 +390,27 @@ void LayerObjUtil::calcLayerScaleMatrix(LayerResMatrix &result, const LayerBaseP
   result.unknown00 = 0.0f;
   result.unknown0c = base.unknown10;
   result.unknown04 = 0.0f;
+}
+
+void LayerObjUtil::calcMatrixToZBuffPos(f32 &depth, f32 &param, const mm::Mat44 &matrix) {
+  const LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+  mm::Mat44 result;
+  result.unknown009(matrix, shader->unknown3e0);
+  mm::Vec3 position = result.unknown004();
+  depth = position.unknown007();
+  const f32(*projection)[4] = shader->unknown420.rows;
+  f32 w = position.x * projection[0][3] + position.y * projection[1][3] + position.z * projection[2][3] + projection[3][3];
+  if (fabsf(w) <= 0.0001f) {
+    param = 2.0f;
+  } else {
+    mm::Vec4 column;
+    column.w = projection[3][2];
+    column.z = projection[2][2];
+    column.y = projection[1][2];
+    column.x = projection[0][2];
+    f32 z = position.x * column.x + position.y * column.y + position.z * column.z + column.w;
+    param = z / w;
+  }
 }
 
 void LayerObjUtil::createWorldMatrixUniform(grlib::CGLibDblUniformBlock *&uniform, const mm::Mat44 &matrix, f32 depth) {

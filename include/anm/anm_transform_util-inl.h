@@ -4,9 +4,22 @@
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "types.h"
 
 namespace anm {
+
+// Inferred role: rotate a translation, preserving its fourth component; original name unknown.
+static inline void unknown015(mm::Vec4 &out, const mm::Vec4 &v, const mm::Quat &q) {
+  f32 tx = q.y * v.z - q.z * v.y + q.w * v.x;
+  f32 ty = q.z * v.x - v.z * q.x + v.y * q.w;
+  f32 tz = v.y * q.x - q.y * v.x + v.z * q.w;
+  f32 tw = -v.x * q.x - q.y * v.y - v.z * q.z;
+  out.x = -(q.z * ty) + q.y * tz - q.x * tw + q.w * tx;
+  out.y = -(q.x * tz) + q.z * tx - q.y * tw + q.w * ty;
+  out.z = -(q.y * tx) + q.x * ty - q.z * tw + q.w * tz;
+  out.w = v.w;
+}
 
 // The branch for opposite directions stands in calcShortestRotationLimit and skd::limitCone too (ruling 8): a helper for the axis gives 273 instructions with the operands of
 // four multiplications swapped, taking or returning the axis; one which also applies the rotation gives 284.
