@@ -42,7 +42,7 @@ public:
   virtual ~EffectCasterSend();
   virtual ml::DrMdlObj *getMdl();
   virtual const char *getStateName();
-  virtual void *getBindData(u32 &count);
+  virtual void *getBindData(u32 &size);
   virtual f32 getMdlFrame();
   virtual f32 getMdlScl();
   virtual bool getMdlMat(mm::Mat44 &matrix);
@@ -95,8 +95,8 @@ public:
   mm::mtl::IntrusivePtr<ReferenceFrame> unknown08; // Inferred role: root frame; original member name unknown.
   EffectPoint *unknown10;                          // Inferred role: point; original member name unknown.
   ml::ScnObjModelDrSys *unknown18;                 // Inferred role: model; original member name unknown.
-  EffectCasterSend::MtxAndName *unknown20;         // Inferred role: bind datas; original member name unknown.
-  u32 unknown28;                                   // Inferred role: bind data count; original member name unknown.
+  void *unknown20;                                 // Inferred role: bind pack, the raw data of the weapon effect resource; original member name unknown.
+  u32 unknown28;                                   // Inferred role: size of the bind pack in bytes; original member name unknown.
   mm::mtl::IAllocator *unknown30;                  // Inferred role: allocator; original member name unknown.
   u32 unknown38;                                   // Inferred role: point count; original member name unknown.
   u32 unknown3c;                                   // Inferred role: layer; original member name unknown.

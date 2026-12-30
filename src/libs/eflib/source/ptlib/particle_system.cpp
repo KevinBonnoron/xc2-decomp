@@ -63,6 +63,7 @@ struct unknown007 {
 
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
   // User: ParticleManager::parse_efb_model (0x71009353f8, 48 instructions). Returns the data of an entry, null when the index is out of range or there is no data.
+  // With the tests of the entry and then the data written out there, the end of the test is csel/cbnz instead of ccmp/b.ne (48 instructions, 2 lines differ).
   const u8 *getData(u32 index) const {
     const unknown006 *entry = get(index);
     if (entry != nullptr) {

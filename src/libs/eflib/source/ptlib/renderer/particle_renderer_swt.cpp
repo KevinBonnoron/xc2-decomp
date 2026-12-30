@@ -34,10 +34,10 @@ bool getSwtPos(const u32 *data, f32 frame, mm::Vec3 &position, bool &isFound) {
 
 // Finds the bind data of the callback's current state and calculates both positions of a frame from it.
 bool getFramePos(mm::Vec3 &first, mm::Vec3 &second, f32 frame, effect::IEffectCallBack *callback, s16 type) {
-  u32 count;
-  const u32 *data = static_cast<const u32 *>(callback->getBindData(count));
+  u32 size;
+  const u32 *data = static_cast<const u32 *>(callback->getBindData(size));
   if (data != nullptr) {
-    SwtPackData pack(data, count);
+    SwtPackData pack(data, size);
     SwtData swtData = pack.findByName(frame, callback->getStateName() + 2, type);
     if (swtData.unknown00 != nullptr) {
       return calcFrame(swtData, frame, first, second, type);

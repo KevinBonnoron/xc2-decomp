@@ -17,7 +17,7 @@ public:
   virtual ~IEffectCallBack() {}
   virtual ml::DrMdlObj *getMdl() = 0;
   virtual const char *getStateName() = 0;
-  virtual void *getBindData(u32 &count) = 0;
+  virtual void *getBindData(u32 &size) = 0;
 };
 
 } // namespace effect

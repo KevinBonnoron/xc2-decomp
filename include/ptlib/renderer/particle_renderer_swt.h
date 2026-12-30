@@ -31,17 +31,17 @@ static_assert(offsetof(SwtData, unknown08) == 0x08, "");
 static_assert(offsetof(SwtData, unknown0c) == 0x0c, "");
 static_assert(sizeof(SwtData) == 0x30, "");
 
-// Layout evidence: getFramePos stores the bind pack pointer at sp+0x38 (0x710093c3a8), bind count at
+// Layout evidence: getFramePos stores the bind pack pointer at sp+0x38 (0x710093c3a8), its size at
 // sp+0x44 (0x710093c3ac), entry count at sp+0x40 (0x710093c3b4), then passes sp+0x38 to getAddr
 // (0x710093c430). Original member names unknown.
 class SwtPackData {
 public:
   const u32 *unknown00; // Inferred role: bind pack data pointer; original member name unknown.
   u32 unknown08;        // Inferred role: number of bind pack entries; original member name unknown.
-  u32 unknown0c;        // Inferred role: bind count; original member name unknown.
+  u32 unknown0c;        // Inferred role: size of the bind pack in bytes; original member name unknown.
 
-  SwtPackData(const u32 *data, u32 count) : unknown00(data) {
-    unknown0c = count;
+  SwtPackData(const u32 *data, u32 size) : unknown00(data) {
+    unknown0c = size;
     unknown08 = data[0];
   }
 
@@ -68,6 +68,7 @@ public:
   // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
   // User: getFramePos (0x710093c358, 68 instructions), which zeroes the returned SwtData when no name is found (0x710093c400). Returns getAddr of the
   // first entry whose name contains name; the 0x80-byte names start at word 1.
+  // With the loop written out in getFramePos and a direct return from it, the two zero stores for a missing name are gone (67 instructions).
   SwtData findByName(f32 &frame, const char *name, s16 type) {
     for (u32 i = 0; i < unknown08; i++) {
       if (strstr(reinterpret_cast<const char *>(unknown00 + 1) + i * 0x80, name) != nullptr) {
