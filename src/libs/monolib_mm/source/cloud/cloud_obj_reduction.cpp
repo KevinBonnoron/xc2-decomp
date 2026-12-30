@@ -27,9 +27,6 @@
 namespace cloud {
 
 namespace {
-// Inferred role: clear mask covering every target; original name unknown.
-const GrlClaerMask unknown001 = static_cast<GrlClaerMask>(0xf);
-
 // Inferred role: uniform block of the upscale shader; evidence: renderUpScale (0x71007bab20) writes
 // the eight floats as this layout through getBuff(), matching the typed uniform layouts of ScreenRenderManager.
 struct unknown003 {
@@ -156,7 +153,7 @@ void CloudObjReduction::alphaFastRender() {
     return;
   }
   if (plane || mdl) {
-    unknown70.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), unknown001);
+    unknown70.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), GRL_CLAER_MASK_UNKNOWN_15);
   }
   CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
   params->beginTile(CLD_TILE_TYPE_UNKNOWN_0);
@@ -341,14 +338,14 @@ bool CloudObjReduction::counterRender(bool renderPlane, bool renderMdl) {
   return planeCounter;
 }
 
-void CloudObjReduction::skyBufferClear() { unknownf90.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), unknown001); }
+void CloudObjReduction::skyBufferClear() { unknownf90.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), GRL_CLAER_MASK_UNKNOWN_15); }
 
-void CloudObjReduction::mdlBufferClear() { unknown1358.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), unknown001); }
+void CloudObjReduction::mdlBufferClear() { unknown1358.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), GRL_CLAER_MASK_UNKNOWN_15); }
 
 void CloudObjReduction::planeBufferClear() {
-  unknown438.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), unknown001);
-  unknown800.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), unknown001);
-  unknownbc8.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), unknown001);
+  unknown438.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), GRL_CLAER_MASK_UNKNOWN_15);
+  unknown800.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), GRL_CLAER_MASK_UNKNOWN_15);
+  unknownbc8.clearTexture(mm::Col4(0.0f, 0.0f, 0.0f, 0.0f), GRL_CLAER_MASK_UNKNOWN_15);
 }
 
 } // namespace cloud

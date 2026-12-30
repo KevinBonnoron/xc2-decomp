@@ -17,6 +17,7 @@
 #include "grlib/cglib_polygon.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
+#include "mm_math/mm_col4.h"
 
 namespace grlib {
 class CGLibTextureBuffer;
@@ -237,6 +238,85 @@ void CloudObjPlane::renderDepth(u32 index) {
   }
   grlib::CGLibCtlShader::setMemoryBarrierBit(4);
 }
+
+// Inferred role: horizontal and vertical plane blur passes (0x71007be12c, 0x71007be3d8); original name unknown.
+template <bool Box> static void unknown008(CloudObjPlane &plane, u32 index) {
+  CloudMan *man = CloudMan::get();
+  CloudObjMan *objMan = man->unknown50;
+  if (!objMan->unknown38->unknown1a0) {
+    return;
+  }
+  CloudShaderMan *shaderMan = man->unknown48;
+  CloudVertexMan *vertexMan = man->unknown38;
+  CloudObjReduction *reduction = objMan->unknown40;
+  if (Box) {
+    reduction->unknown800.clearTexture(mm::Col4(1.0f, 1.0f, 1.0f, 1.0f), GRL_CLAER_MASK_UNKNOWN_15);
+  }
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
+  if (Box) {
+    grlib::CGLibPolygon::setCullingOff();
+    vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_8);
+  }
+  if (objMan->unknown67) {
+    const f32 rotation = plane.unknown21c;
+    const bool rotated = index == 0 && rotation != 0.0f;
+    if (rotated != Box) {
+      grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_UNKNOWN_7);
+    } else {
+      grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
+    }
+    if (!Box) {
+      grlib::CGLibPolygon::setCullingOff();
+      vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_3);
+    }
+  } else {
+    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
+    if (!Box) {
+      grlib::CGLibPolygon::setCullingOff();
+      vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_1);
+    }
+  }
+  grlib::CGLibRenderTarget &temp = reduction->unknown800;
+  grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_12, 1, 1, 1);
+  u32 mdl = shader->unknown005()->getUniformBlockOfs("U_MDL");
+  u32 post = shader->unknown005()->getUniformBlockOfs("U_POST");
+  u32 count = shader->unknown005()->getUniformBlockOfs("U_COUNT");
+  u32 tex = shader->unknown005()->getTextureLocation("tex");
+  plane.unknown20[index].setUniformBlock(mdl);
+  if (index == 0) {
+    if (objMan->unknown67) {
+      objMan->unknown40->unknown2ae8.setUniformBlock(count);
+    } else {
+      objMan->unknown40->unknown2b00.setUniformBlock(count);
+    }
+  } else {
+    objMan->unknown40->unknown2b18.setUniformBlock(count);
+  }
+  grlib::CGLibRenderTarget &target = Box ? reduction->unknown438 : reduction->unknown70;
+  auto draw = [=](CloudUniform &uniform, grlib::CGLibRenderTarget &output, grlib::CGLibRenderTarget &input) {
+    uniform.setUniformBlock(post);
+    if (objMan->unknown67) {
+      output.setRenderTarget();
+    } else {
+      output.setRenderTarget(*reduction->unknown1ae8.unknown120);
+    }
+    shaderMan->setTexture(tex, *input.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_2);
+    if (Box) {
+      vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_8);
+    } else if (objMan->unknown67) {
+      vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_3);
+    } else {
+      vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_1);
+    }
+    grlib::CGLibCtlShader::setMemoryBarrierBit(Box ? 0x14 : 4);
+  };
+  draw(plane.unknown100, temp, target);
+  draw(plane.unknown138, target, temp);
+}
+
+void CloudObjPlane::renderBlur(u32 index) { unknown008<false>(*this, index); }
+
+void CloudObjPlane::renderBoxBlur(u32 index) { unknown008<true>(*this, index); }
 
 void CloudObjPlane::renderFog(u32 index) {
   CloudMan *man = CloudMan::get();

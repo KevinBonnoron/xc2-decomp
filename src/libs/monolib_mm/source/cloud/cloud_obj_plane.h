@@ -26,6 +26,7 @@ public:
   void renderDepth(u32 index);
   void renderLastPoli(u32 index);
   void renderBlur(u32 index);
+  void renderBoxBlur(u32 index);
   void renderFog(u32 index);
 
   static f32 FLOW_CYCLE;

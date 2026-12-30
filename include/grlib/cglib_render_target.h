@@ -10,7 +10,9 @@ namespace mm {
 struct Col4;
 } // namespace mm
 
-enum GrlClaerMask {};
+enum GrlClaerMask {
+  GRL_CLAER_MASK_UNKNOWN_15 = 15, // Inferred role: clear all colour channels (renderBoxBlur, 0x71007be3d8); original name unknown.
+};
 
 namespace grlib {
 class CGLibDepthBuffer;

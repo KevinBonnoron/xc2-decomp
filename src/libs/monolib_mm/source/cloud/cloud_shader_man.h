@@ -22,6 +22,7 @@ enum CloudShaderType {
   CLOUD_SHADER_TYPE_UNKNOWN_9 = 9,   // Inferred role: shader type 9; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_10 = 10, // Inferred role: shader type 10; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_11 = 11, // Inferred role: shader type 11; original enumerator name unknown.
+  CLOUD_SHADER_TYPE_UNKNOWN_12 = 12, // Inferred role: plane blur shader; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_13 = 13, // Inferred role: shader type 13; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_14 = 14, // Inferred role: shader type 14; original enumerator name unknown.
   CLOUD_SHADER_TYPE_UNKNOWN_15 = 15, // Inferred role: shader type 15; original enumerator name unknown.
