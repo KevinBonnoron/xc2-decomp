@@ -81,19 +81,17 @@ public:
   mm::Mat44 unknown90;                  // Inferred role: view matrix without translation; original member name unknown.
   mm::Mat44 unknownd0;                  // Inferred role: sky projection; original member name unknown.
   mm::Mat44 unknown110;                 // Inferred role: inverse projection for fog; original member name unknown.
-  f32 unknown150[4];                    // Inferred role: position copied by createSkyUniform (0x71007bf61c) as four floats; original member name unknown.
-  mm::Vec3 unknown160;                  // Inferred role: view direction copied from IDrDrawWorkInfo +0xc0; original member name unknown.
-  f32 unknown170;                       // Inferred role: cloud density; original member name unknown.
+  // calcSamplingPos (0x71007b7884) reads x, y and z at 0x150 and 0x160 and snaps all three components at 0x180.
+  mm::Vec3 unknown150; // Inferred role: camera position; original member name unknown.
+  mm::Vec3 unknown160; // Inferred role: view direction copied from IDrDrawWorkInfo +0xc0; original member name unknown.
+  f32 unknown170;      // Inferred role: cloud density; original member name unknown.
   u8 _174[0x180 - 0x174];
-  f32 unknown180; // Inferred role: original member name unknown.
-  u8 _184[0x188 - 0x184];
-  f32 unknown188; // Inferred role: original member name unknown.
-  u8 _18c[0x190 - 0x18c];
-  f32 unknown190;  // Inferred role: original member name unknown.
-  f32 unknown194;  // Inferred role: height; original member name unknown.
-  f32 unknown198;  // Inferred role: original member name unknown.
-  u32 unknown19c;  // Inferred role: cld num; original member name unknown.
-  bool unknown1a0; // Inferred role: original member name unknown.
+  mm::Vec3 unknown180; // Inferred role: flow sampling position; original member name unknown.
+  f32 unknown190;      // Inferred role: original member name unknown.
+  f32 unknown194;      // Inferred role: height; original member name unknown.
+  f32 unknown198;      // Inferred role: original member name unknown.
+  u32 unknown19c;      // Inferred role: cld num; original member name unknown.
+  bool unknown1a0;     // Inferred role: original member name unknown.
   u8 _1a1[0x1a4 - 0x1a1];
   f32 unknown1a4; // Inferred role: horizontal blur offset scale; original member name unknown.
   f32 unknown1a8; // Inferred role: vertical blur offset scale; original member name unknown.
@@ -183,7 +181,6 @@ static_assert(offsetof(CloudCalcParams, unknown150) == 0x150, "");
 static_assert(offsetof(CloudCalcParams, unknown160) == 0x160, "");
 static_assert(offsetof(CloudCalcParams, unknown170) == 0x170, "");
 static_assert(offsetof(CloudCalcParams, unknown180) == 0x180, "");
-static_assert(offsetof(CloudCalcParams, unknown188) == 0x188, "");
 static_assert(offsetof(CloudCalcParams, unknown194) == 0x194, "");
 static_assert(offsetof(CloudCalcParams, unknown19c) == 0x19c, "");
 static_assert(offsetof(CloudCalcParams, unknown1a4) == 0x1a4, "");

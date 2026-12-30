@@ -21,9 +21,9 @@ void CloudCalcParams::apply(const ml::IDrDrawWorkInfo *workInfo) {
   unknown00 = workInfo;
   unknown10 = workInfo->unknownd0;
   unknown50 = workInfo->unknown110;
-  unknown150[0] = workInfo->unknownb0.x;
-  unknown150[1] = workInfo->unknownb0.y;
-  unknown150[2] = workInfo->unknownb0.z;
+  unknown150.x = workInfo->unknownb0.x;
+  unknown150.y = workInfo->unknownb0.y;
+  unknown150.z = workInfo->unknownb0.z;
   unknown160 = workInfo->unknownc0;
   unknown90 = unknown50;
   unknown90.rows[3][0] = 0.0f;
@@ -53,7 +53,7 @@ void CloudCalcParams::apply(const ml::IDrDrawWorkInfo *workInfo) {
   unknownd0.unknown022(unknown3c8, unknown3c4, unknown3cc, unknown3d0);
   unknown110.unknown014(unknownd0);
   CloudObjMan *objMan = CloudMan::get()->unknown50;
-  objMan->unknown67 = unknown150[1] <= unknown194 + unknown3cc + 0.2f;
+  objMan->unknown67 = unknown150.y <= unknown194 + unknown3cc + 0.2f;
   unknown498 = ml::DevPerf::getOperationMode() == 0;
 }
 
