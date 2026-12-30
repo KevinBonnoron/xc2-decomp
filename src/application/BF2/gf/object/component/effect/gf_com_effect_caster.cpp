@@ -83,7 +83,7 @@ namespace gf {
 static void unknown004(fw::EffectCasterBase *caster, GfAssetResource *resource) {
   void *data = resource->getAssetData();
   u32 size = resource->getAssetSize();
-  caster->unknown20 = static_cast<fw::EffectCasterSend::MtxAndName *>(data);
+  caster->unknown20 = data;
   caster->unknown28 = size;
 }
 

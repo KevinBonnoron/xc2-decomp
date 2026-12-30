@@ -11,10 +11,6 @@
 #include "scn/scn_obj_model_dr_sys.h"
 #include "types.h"
 
-namespace ml {
-class DrMdlObj;
-} // namespace ml
-
 namespace mm {
 namespace mtl {
 class IAllocator;
@@ -79,14 +75,14 @@ EffectCasterSend::EffectCasterSend(mm::mtl::IAllocator *allocator)
 
 EffectCasterSend::~EffectCasterSend() {}
 
-EffectCasterSend::MtxAndName *EffectCasterSend::getBindData(u32 &count) {
+void *EffectCasterSend::getBindData(u32 &size) {
   if (m_caster == nullptr) {
     return nullptr;
   }
 
-  MtxAndName *datas = m_caster->unknown20;
-  count = m_caster->unknown28;
-  return datas;
+  void *data = m_caster->unknown20;
+  size = m_caster->unknown28;
+  return data;
 }
 
 f32 EffectCasterSend::getMdlFrame() { return m_mdlFrame[effect::SystemManager::getPtr()->unknown7824d == 0]; }
