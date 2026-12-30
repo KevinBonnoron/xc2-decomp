@@ -1,12 +1,15 @@
 #include "battle/talk_manager_battle.h"
 
 #include <algorithm>
+#include <stdlib.h>
 #include <string.h>
 
 #include "battle/battle_global.h"
 #include "battle/blade_change_manager.h"
+#include "battle/chain_attack_manager.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_parameter_battle.h"
+#include "battle/sp_attack_manager.h"
 #include "battle/utility_battle.h"
 #include "bdat.h"
 #include "fw/fw_update_info.h"
@@ -23,6 +26,7 @@
 #include "gf/object/gf_obj_handle.h"
 #include "ml/rand.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/intrusive_ptr.h"
 
 namespace btl {
 
@@ -36,6 +40,8 @@ static bool isSpeakerSlot(int slot) { return slot == 0; }
 
 static const int s_bdatDefs[TalkManager::VOICE_TYPE_COUNT] = {-1, gf::BDAT_VO_BATTLE_DRIVER, gf::BDAT_VO_BATTLE_BLADE, gf::BDAT_VO_BATTLE_ENEMY, gf::BDAT_VO_WIN_SP};
 
+constexpr int VOICE_ID_UNKNOWN_M99 = -99;  // Inferred role: the voice is handled without being played; original name unknown.
+constexpr int CONDITION_UNKNOWN_13 = 13;   // Inferred role: a driver may use his solo voices; original name unknown.
 constexpr int VOICE_GROUP_UNKNOWN_75 = 75; // Inferred role: group of the victory voices of the enemies; original name unknown.
 
 TalkManager::TalkManager() : unknown12d8(), unknown13a8(), unknown14dc(), unknown1576(false), unknown1577(false), unknown1578(false), unknown1579(false) {}
@@ -104,7 +110,7 @@ bool TalkManager::IsPlayingEnemyWinVoice() const {
 
 TalkManager::unknown004 TalkManager::GetBdatData(int type, u32 id, BDAT_DATA_TYPE dataType) const {
   if (type < VOICE_TYPE_DRIVER || type > VOICE_TYPE_WIN_SP) {
-    unknown004 data = {{0}, true};
+    unknown004 data;
     return data;
   }
 
@@ -506,6 +512,192 @@ void TalkManager::RegisterNextVoice(const CHR_VOICE_DATA &data) {
       registered->unknown14[i] = data.unknown14[i];
     }
   }
+}
+
+bool TalkManager::RegisterTalk(int id, int voice, int type, int lot, int param5, int param6, bool isDecide) {
+  if (!BattleGlobal::get()->IsEnableBattle() && !GetBdatData(type, voice, BDAT_DATA_TYPE_FLAG_DEAD).unknown006()) {
+    return false;
+  }
+
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(id);
+  if (character == nullptr) {
+    return false;
+  }
+  if (character->IsPlayer() && character->IsBlade() && gf::GfDataBlade::isDummyBlade(character->unknowncc8)) {
+    return false;
+  }
+
+  if (type < 0) {
+    if (character->IsBlade()) {
+      type = VOICE_TYPE_BLADE;
+    } else if (character->IsPlayer()) {
+      type = VOICE_TYPE_DRIVER;
+    } else {
+      type = VOICE_TYPE_ENEMY;
+    }
+  }
+
+  if (isDecide) {
+    voice = DecideVoiceBdatID(id, voice, type, param5, param6);
+    if (voice < 0) {
+      return voice == VOICE_ID_UNKNOWN_M99;
+    }
+  }
+
+  if (character->IsDead(0) && !GetBdatData(type, voice, BDAT_DATA_TYPE_FLAG_DEAD).unknown006()) {
+    return false;
+  }
+
+  int priority = unknown005(type, voice, BDAT_DATA_TYPE_PRIORITY);
+  bool isNoOverwrite = GetBdatData(type, voice, BDAT_DATA_TYPE_FLAG_NO_OVERWRITE).unknown006();
+  if (!CheckPriority(id, priority, isNoOverwrite)) {
+    return false;
+  }
+
+  int group = unknown005(type, voice, BDAT_DATA_TYPE_GROUP);
+  bool isGroup = group != 0;
+  if (isGroup && unknown13a8[group] > 0.0f) {
+    return false;
+  }
+
+  for (const CHR_INTERVAL_DATA &data : unknown898) {
+    if (data.unknown04 == voice && data.unknown06 == id) {
+      return false;
+    }
+  }
+
+  bool isDirecting = BattleGlobal::get()->unknown5af0.unknown5b00.get() != nullptr || SpAttackManager::get()->unknown08.get() != nullptr;
+  if (isDirecting && GetBdatData(type, voice, BDAT_DATA_TYPE_FLAG_NO_DIR).unknown006()) {
+    return false;
+  }
+
+  bool isChain = ChainAttackManager::get()->IsProc(true);
+  if (isChain && GetBdatData(type, voice, BDAT_DATA_TYPE_FLAG_NO_CHAIN).unknown006()) {
+    return false;
+  }
+
+  // Selecting &lot directly reverses the earlier comparisons; assigning an index folds the second sign test at 0x710008ad68.
+  const int candidate = lot;
+  const int *selected = type != VOICE_TYPE_ENEMY && lot >= 0 && GetBdatData(type, voice, BDAT_DATA_TYPE_FLAG_LOT_NUM).unknown006() ? &candidate : nullptr;
+  int index = selected ? *selected : -1;
+  if (index < 0) {
+    u8 soloMode = 0;
+    if (type == VOICE_TYPE_DRIVER && Utility::IsSatisfyCondition(CONDITION_UNKNOWN_13)) {
+      unknown004 data = GetBdatData(type, voice, BDAT_DATA_TYPE_SOLO_MODE);
+      if (data.unknown08) {
+        return false;
+      }
+      soloMode = data.unknown00.valueU32;
+    }
+
+    if (soloMode == 1) {
+      index = 0;
+    } else if (soloMode == 2) {
+      return false;
+    } else {
+      int count = 0;
+      for (int i = 0; i < 4; i++) {
+        unknown004 data = GetBdatData(type, voice, static_cast<BDAT_DATA_TYPE>(BDAT_DATA_TYPE_VOICE_0 + i));
+        const char *entry = data.unknown009();
+        if (entry == nullptr) {
+          break;
+        }
+        if (entry[0] == '\0') {
+          break;
+        }
+        count++;
+      }
+      if (count <= 0) {
+        return false;
+      }
+      index = count == 1 ? 0 : ml::mtRand(count);
+    }
+  }
+
+  index = index < 0 ? 0 : index;
+  mm::mtl::FixStr<16> name;
+  unknown004 voiceData = GetBdatData(type, voice, static_cast<BDAT_DATA_TYPE>(BDAT_DATA_TYPE_VOICE_0 + index));
+  const char *voiceName = voiceData.unknown009();
+
+  bool isCommon = false;
+  gf::GAME_VOICE_HANDLE *handle;
+  u32 length = strlen(voiceName);
+  if (length >= 8) {
+    name = voiceName;
+    int number = atoi(name.c_str());
+    if (number >= 10000000 && number <= 10999999) {
+      isCommon = true;
+    }
+  } else {
+    switch (length) {
+    case 6:
+      name.format("%s%s", character->unknownc58.c_str(), voiceName);
+      break;
+    case 2:
+      name.format("%s%s%04d", character->unknownc58.c_str(), voiceName, param6 - 1000);
+      break;
+    case 4:
+      name.format("%s%s%02d", character->unknownc58.c_str(), voiceName, param6);
+      break;
+    default:
+      return false;
+    }
+  }
+
+  gf::CV_PRIO voicePriority = group == 10 ? gf::CV_PRIO_UNKNOWN_4 : gf::CV_PRIO_UNKNOWN_2;
+  if (isCommon) {
+    handle = gf::GfGameVoice::playVoice(6, 2001, name.c_str(), voicePriority);
+  } else {
+    if (character->unknown118 == gf::unknown020) {
+      return false;
+    }
+    handle = gf::GfGameVoice::playVoice(character->unknown118, name.c_str(), voicePriority);
+  }
+  if (handle == nullptr) {
+    return false;
+  }
+
+  CHR_VOICE_DATA data;
+  data.unknown00 = character->unknown118;
+  data.unknown08 = handle;
+  data.unknown10_0 = type;
+  data.unknown10_3 = voice;
+  data.unknown11_5 = id;
+  data.unknown12_4 = priority;
+  data.unknown13_4 = index;
+  unknown004 deadData = GetBdatData(type, voice, BDAT_DATA_TYPE_FLAG_DEAD);
+  data.unknown13_6 = deadData.unknown00.valueU8 && !deadData.unknown08;
+  data.unknown13_7 = isCommon;
+  memset(data.unknown14, CHARACTER_COUNT, sizeof(data.unknown14));
+  CHR_VOICE_DATA *registered = unknown003(id);
+  if (registered != nullptr) {
+    *registered = data;
+  } else {
+    unknown08.push_back(data);
+  }
+
+  if (isGroup) {
+    u32 rest = static_cast<u8>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_VO_GROUP), "Interval", group, 1));
+    unknown13a8[group] = rest;
+    if (rest != 0) {
+      unknown1579 = true;
+    }
+  }
+
+  int interval = GetBdatData(type, voice, BDAT_DATA_TYPE_INTERVAL).unknown00.valueU32;
+  if (interval != 0) {
+    bool hasRoom = unknown898.size() < 200;
+    if (!hasRoom) {
+      unknown898.pop_front();
+    }
+    CHR_INTERVAL_DATA data;
+    data.unknown00 = interval;
+    data.unknown04 = voice;
+    data.unknown06 = id;
+    unknown898.push_back(data);
+  }
+
+  return true;
 }
 
 int TalkManager::GetBdatDef(int type) const {

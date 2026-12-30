@@ -112,7 +112,16 @@ public:
   // Inferred role: a value read from a voice table; original type name unknown.
   struct unknown004 {
     Bdat::uVal unknown00; // Inferred role: value; original member name unknown.
-    bool unknown08;       // Inferred role: not read; original member name unknown.
+    u8 unknown08;         // Inferred role: there is no table for the voice type; original member name unknown.
+
+    unknown004() : unknown00(), unknown08(true) {}
+    unknown004(Bdat::uVal val, bool error) : unknown00(val), unknown08(error) {}
+
+    // Inferred role: the string of the column, nullptr without a table; original name unknown.
+    const char *unknown009() const { return unknown08 ? nullptr : unknown00.valueString; }
+
+    // Inferred role: the column was read and its flag is set; original name unknown.
+    bool unknown006() const { return !unknown08 && unknown00.valueU8; }
   };
 
   // Inferred role: a waiting talk; original type name unknown.
@@ -124,7 +133,8 @@ public:
 
   struct CHR_INTERVAL_DATA {
     f32 unknown00; // Inferred role: rest time; original member name unknown.
-    u32 unknown04; // Role and original member name unknown.
+    u16 unknown04; // Inferred role: voice id; original member name unknown.
+    u8 unknown06;  // Inferred role: character id; original member name unknown.
   };
 
   TalkManager();
@@ -190,7 +200,8 @@ public:
 
   void RegisterNextVoice(const CHR_VOICE_DATA &data);
   bool RegisterSpecialWin();
-  bool RegisterTalk(int id, int voice, int type, int lot, int, int, bool);
+  int DecideVoiceBdatID(int id, int voice, int type, int param5, int param6);
+  bool RegisterTalk(int id, int voice, int type, int lot, int param5, int param6, bool isDecide);
   bool IsBladeChangeCondition(int condition, int bdatId, BattleCharacter *character) const;
 
   mm::mtl::FixedVector<CHR_VOICE_DATA, CHARACTER_COUNT> unknown08; // Inferred role: registered voices; original member name unknown.
@@ -205,6 +216,9 @@ public:
   bool unknown1579;                                                // Inferred role: a voice group rest time runs; original member name unknown.
 };
 
+static_assert(offsetof(TalkManager::CHR_INTERVAL_DATA, unknown04) == 0x04, "");
+static_assert(offsetof(TalkManager::CHR_INTERVAL_DATA, unknown06) == 0x06, "");
+static_assert(sizeof(TalkManager::CHR_INTERVAL_DATA) == 0x08, "");
 static_assert(offsetof(TalkManager::CHR_VOICE_DATA, unknown08) == 0x8, "");
 static_assert(offsetof(TalkManager::CHR_VOICE_DATA, unknown14) == 0x14, "");
 static_assert(sizeof(TalkManager::CHR_VOICE_DATA) == 0x18, "");
