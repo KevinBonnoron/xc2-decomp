@@ -56,7 +56,8 @@ struct EmitterArg {
   }
 
   u8 unknown00; // Inferred role: emitter type; original member name unknown.
-  u8 _001[0x008 - 0x001];
+  u8 unknown01; // Inferred role: material load state, emitter_set_free_arg changes 1 to 2; original member name unknown.
+  u8 _002[0x008 - 0x002];
   u8 unknown08; // Inferred role: ignores the force fields; original member name unknown.
   u8 unknown09; // Inferred role: follows the fit direction of the parent particle; original member name unknown.
   u8 _00a[0x014 - 0x00a];
@@ -86,7 +87,8 @@ struct EmitterArg {
   u8 _0e4[0x0fc - 0x0e4];
   u8 unknownfc; // Inferred role: blend mode; original member name unknown.
   u8 unknownfd; // Inferred role: fadeout mode; original member name unknown.
-  u8 _0fe[0x100 - 0x0fe];
+  u8 unknownfe; // Inferred role: fadeout value; original member name unknown.
+  u8 _0ff;
   int unknown100; // Inferred role: draw type; original member name unknown.
   u8 unknown104;  // Inferred role: shader mode, selects draw parameters in RenderGrObj::draw_common_uparam; original member name unknown.
   u8 _105[0x106 - 0x105];
@@ -103,7 +105,10 @@ struct EmitterArg {
   f32 unknown130; // Inferred role: draw parameter weighted by the resolution scale; original member name unknown.
   f32 unknown134; // Inferred role: draw parameter of the shader modes 4 and 5; original member name unknown.
   f32 unknown138; // Inferred role: draw parameter; original member name unknown.
-  u8 _13c[0x18c - 0x13c];
+  u8 _13c[0x144 - 0x13c];
+  // Inferred role: low byte enables the material keys, high half is their offset in the keyframe data; original member name unknown.
+  u32 unknown144;
+  u8 _148[0x18c - 0x148];
   unknown008 unknown18c[2]; // Inferred role: animation parameters of the second and third uv layers; original member name unknown.
   u8 unknown1fc;            // Inferred role: second color enabled; original member name unknown.
   u8 _1fd[0x200 - 0x1fd];
@@ -122,6 +127,8 @@ static_assert(offsetof(EmitterArg, unknown08) == 0x08, "");
 static_assert(offsetof(EmitterArg, unknown09) == 0x09, "");
 static_assert(offsetof(EmitterArg, unknown14) == 0x14, "");
 static_assert(offsetof(EmitterArg, unknown44) == 0x44, "");
+static_assert(offsetof(EmitterArg, unknown01) == 0x01, "");
+static_assert(offsetof(EmitterArg, unknown144) == 0x144, "");
 static_assert(offsetof(EmitterArg, unknown18c) == 0x18c, "");
 static_assert(offsetof(EmitterArg, unknown8c) == 0x8c, "");
 static_assert(offsetof(EmitterArg, unknown9c) == 0x9c, "");
@@ -140,6 +147,7 @@ static_assert(offsetof(EmitterArg, unknown11c) == 0x11c, "");
 static_assert(offsetof(EmitterArg, unknown120) == 0x120, "");
 static_assert(offsetof(EmitterArg, unknown128) == 0x128, "");
 static_assert(offsetof(EmitterArg, unknownfd) == 0xfd, "");
+static_assert(offsetof(EmitterArg, unknownfe) == 0xfe, "");
 static_assert(offsetof(EmitterArg, unknown100) == 0x100, "");
 static_assert(offsetof(EmitterArg, unknown109) == 0x109, "");
 static_assert(offsetof(EmitterArg, unknown104) == 0x104, "");
@@ -349,7 +357,8 @@ public:
   u8 unknown26f; // Inferred role: draw mode selected by RenderManager::setEmitterDraw; original member name unknown.
   u8 _270[0x274 - 0x270];
   u8 unknown274; // Inferred role: prio idx; original member name unknown.
-  u8 _275[0x27a - 0x275];
+  u8 _275[0x278 - 0x275];
+  u16 unknown278; // Inferred role: set to 1 when the fadeout kills the emitter's particles; original member name unknown.
   u16 unknown27a; // Inferred role: compute particle offset; original member name unknown.
   u16 unknown27c; // Inferred role: compute particle count; original member name unknown.
   u16 unknown27e; // Inferred role: compute block offset; original member name unknown.
@@ -393,6 +402,7 @@ static_assert(offsetof(EmitterObj, unknown268) == 0x268, "");
 static_assert(offsetof(EmitterObj, unknown26e) == 0x26e, "");
 static_assert(offsetof(EmitterObj, unknown26f) == 0x26f, "");
 static_assert(offsetof(EmitterObj, unknown274) == 0x274, "");
+static_assert(offsetof(EmitterObj, unknown278) == 0x278, "");
 static_assert(offsetof(EmitterObj, unknown27a) == 0x27a, "");
 static_assert(offsetof(EmitterObj, unknown27c) == 0x27c, "");
 static_assert(offsetof(EmitterObj, unknown27e) == 0x27e, "");
