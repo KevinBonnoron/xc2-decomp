@@ -316,9 +316,10 @@ public:
   static void createBaseCharacter(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size);
   static void createBasePoli(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size);
   static void createSubBaseCharacter(void *data, IDColiBaseType &type, const mm::Mat44 &matrix, const mm::Vec3 &size, bool isSub);
-  static void (*const s_CallPrimSet[5])(void *, IDColiBaseType &, const mm::Mat44 &, const mm::Vec3 &);
-  static void (*const s_CallAaBb[5])(mm::Vec3 &, mm::Vec3 &, const void *);
-  static void (*const s_CallBasePos[5])(mm::Vec3 &, mm::Vec3 &, bool &, f32 &, f32 &, const void *);
+  // Each table spans 0x40 bytes at 0x71011b72f0, 0x71011b7330 and 0x71011b7370. Const entries in s_CallPrimSet merge the x/y stores at +0x210 in IDColiObjCharCheck's constructor.
+  static void (*s_CallPrimSet[8])(void *, IDColiBaseType &, const mm::Mat44 &, const mm::Vec3 &);
+  static void (*const s_CallAaBb[8])(mm::Vec3 &, mm::Vec3 &, const void *);
+  static void (*const s_CallBasePos[8])(mm::Vec3 &, mm::Vec3 &, bool &, f32 &, f32 &, const void *);
 };
 
 // Inferred helper: scale of a matrix, length of the sum of its first three rows; original name unknown.

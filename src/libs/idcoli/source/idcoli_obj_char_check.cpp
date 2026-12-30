@@ -15,6 +15,8 @@ IDColiObjChar::IDColiObjChar(IDColiTreeTop *tree) : IDColiObjData(tree) {
   IDColiPrimitive::s_CallPrimSet[unknownc0](prim, unknownc4, m_matrix, m_size);
 }
 
+IDColiObjCharCheck::IDColiObjCharCheck(IDColiTreeTop *tree) : IDColiObjChar(tree) {}
+
 // Inferred helper: runs the test of the table on the primitives of a check list of the binary, merging the hits into isHit; original name unknown.
 static bool unknown063(const IDColiObjCharCheck *object, const unknown004 *table, IDColiResult &result, const IDColiInput &input, const u8 *binary, const unknown061 &check, bool isHit) {
   const u16 *list = reinterpret_cast<const u16 *>(binary + check.unknown00);
