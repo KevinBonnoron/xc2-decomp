@@ -3,6 +3,7 @@
 
 #include "dr/dr_calc_clip_man.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "types.h"
 
 namespace ml {
@@ -19,15 +20,16 @@ public:
   };
 
   // Inferred role: clip plane data; original type name unknown.
+  // update passes the record address to clipTest(const mm::Vec3 &, float) and loads the radius at +0xc (0x71008a4df0..0x71008a4df4).
   struct unknown006 {
-    f32 unknown00[3]; // Inferred role: center; original member name unknown.
-    f32 unknown0c;    // Inferred role: bounding radius; original member name unknown.
-    f32 unknown10[3]; // Inferred role: plane normal; original member name unknown.
-    f32 unknown1c;    // Inferred role: plane distance; original member name unknown.
-    f32 unknown20[3]; // Inferred role: first axis; original member name unknown.
-    f32 unknown2c;    // Inferred role: first half extent; original member name unknown.
-    f32 unknown30[3]; // Inferred role: second axis; original member name unknown.
-    f32 unknown3c;    // Inferred role: second half extent; original member name unknown.
+    alignas(16) mm::Vec3NA unknown00; // Inferred role: center; original member name unknown.
+    f32 unknown0c;                    // Inferred role: bounding radius; original member name unknown.
+    f32 unknown10[3];                 // Inferred role: plane normal; original member name unknown.
+    f32 unknown1c;                    // Inferred role: plane distance; original member name unknown.
+    f32 unknown20[3];                 // Inferred role: first axis; original member name unknown.
+    f32 unknown2c;                    // Inferred role: first half extent; original member name unknown.
+    f32 unknown30[3];                 // Inferred role: second axis; original member name unknown.
+    f32 unknown3c;                    // Inferred role: second half extent; original member name unknown.
   };
 
   // Inferred role: clip plane parameters; original type name unknown.
@@ -66,6 +68,7 @@ public:
   u32 unknown40;               // Inferred role: state flags; original member name unknown.
 };
 
+static_assert(offsetof(DrCalcCpPlaneObj::unknown006, unknown0c) == 0x0c, "");
 static_assert(offsetof(DrCalcCpPlaneObj::unknown006, unknown10) == 0x10, "");
 static_assert(offsetof(DrCalcCpPlaneObj::unknown006, unknown20) == 0x20, "");
 static_assert(offsetof(DrCalcCpPlaneObj::unknown006, unknown30) == 0x30, "");
