@@ -34,7 +34,7 @@ public:
   static u32 getPlayerPadId();
   void checkEmergencyEscape();
   void updateInterruptPadOnForDebug();
-  static const fw::PadData *getPadPlayer();
+  static const fw::PadData &getPadPlayer();
   static bool isEventPause();
   static void setInterruptPadOnForDebug(DWPAD pad);
   void eventInGameEventPause();

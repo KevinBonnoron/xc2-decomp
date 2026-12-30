@@ -112,6 +112,9 @@ public:
   void addObj(DrLightObjGlobalIBL *obj, int viewNum);
   void removeObj(DrLightObjGlobalIBL *obj, int viewNum);
 
+  static const size_t s_UBElemnentSize[3];
+  static void (DrShdLgtGlobalIBL::*const s_FuncUpdateUBTable[3])(u8 *work, int viewNum);
+
   DrMan *m_drMan;          // Inferred role: dr man; original member name unknown.
   unknown001 unknown10[4]; // Inferred role: per view data; original member name unknown.
 };

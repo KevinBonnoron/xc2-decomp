@@ -1,6 +1,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "dr/dr_gpu_check_base.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
@@ -168,6 +169,177 @@ void ParticleObj::move01_common_posVec(EmitterObj *emitter, int isFit) {
   unknown10.y += speed * offset.y;
   unknown10.z += speed * offset.z;
   calcIsFit(isFit, emitter, offset);
+}
+
+// Inferred role: updates a particle and its keyframes, UV included, and returns true when the particle is waiting or removed; original name unknown.
+// Users: EmitterObj::update_col (0x7100921ef0), EmitterObj::move01_type0 (0x71009228f4) and EmitterObj::move01_type12 (0x71009235c0).
+static inline bool unknown015(EmitterObj *emitter, ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count) {
+  if (emitter->localUpdateParticleObj(particle, it, speed, isMove, count)) {
+    return true;
+  }
+  particle->move01_common_keyframe(emitter, speed, 0);
+  particle->move01_common_keyframe_uv23(emitter, 0, speed);
+  return false;
+}
+
+void EmitterObj::update_col(f32 speed, int isMove) {
+  int count = 0;
+  for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    ParticleObj *particle;
+    if (unknown015(this, particle, it, speed, isMove, count)) {
+      continue;
+    }
+    if (unknown280 > 1.0f) {
+      particle->move01_common_posVec(this, 1);
+    }
+    ++it;
+  }
+}
+
+int EmitterObj::move01_type_model(f32 speed, int isMove) {
+  EmitterArg *arg = unknown98;
+  move_common_cas_update(arg);
+  move01_common_posVec_emitter();
+  mm::Vec3 start;
+  mm::Vec3 end;
+  move_field_begin(arg, start, end);
+  int count = 0;
+  for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    ParticleObj *particle;
+    if (localUpdateParticleObjMdl(particle, it, speed, isMove, count)) {
+      continue;
+    }
+    particle->move01_common_keyframe(this, speed, 0);
+    particle->move01_common_posVec(this, 1);
+    particle->move_field_clip(this, start, end);
+    ParticleManager::get()->update_model(particle, this, arg);
+    ++it;
+  }
+  return count;
+}
+
+int EmitterObj::move01_type5(f32 speed, int isMove) {
+  move_common_cas_update(unknown98);
+  move01_common_posVec_emitter();
+  int count = 0;
+  for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    ParticleObj *particle;
+    if (localUpdateParticleObjLgt(particle, it, speed, isMove, count)) {
+      continue;
+    }
+    particle->move01_common_keyframe(this, speed, 0);
+    particle->move01_common_posVec(this, 0);
+    ParticleManager::get()->update_plight(particle, this);
+    ++it;
+  }
+  return count;
+}
+
+int EmitterObj::move01_type12(f32 speed, int isMove) {
+  int count = 0;
+  for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    ParticleObj *particle;
+    if (unknown015(this, particle, it, speed, isMove, count)) {
+      continue;
+    }
+    ++it;
+  }
+  return count;
+}
+
+int EmitterObj::move01_type0(f32 speed, int isMove) {
+  EmitterArg *arg = unknown98;
+  move_common_cas_update(arg);
+  if (getParentParticleState() == 1) {
+    if (!unknown80->getExtParam().getEmParent()->isRenderCheck()) {
+      return -1;
+    }
+  } else if (m_pGpuCheck != nullptr) {
+    mm::Vec3 position = unknownc0->unknown10.unknown004();
+    if (unknown98 != nullptr) {
+      position.x = unknown98->unknown14.x + position.x;
+      position.y = unknown98->unknown14.y + position.y;
+      position.z = unknown98->unknown14.z + position.z;
+    }
+    m_pGpuCheck->setWorldPos(position, unknown318);
+    if (!isRenderCheck()) {
+      return -1;
+    }
+  }
+  if (m_param.unknown94 < unknown98->unknown76) {
+    return 0;
+  }
+  move01_common_posVec_emitter();
+  mm::Vec3 start;
+  mm::Vec3 end;
+  move_field_begin(arg, start, end);
+  int count = 0;
+  for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    ParticleObj *particle;
+    if (unknown015(this, particle, it, speed, isMove, count)) {
+      continue;
+    }
+    particle->move01_common_posVec(this, 1);
+    particle->move_field_clip(this, start, end);
+    particle->moveFlowMap(this, isMove);
+    ++it;
+  }
+  return count;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: EmitterObj::move01_type9 (0x7100922f3c), which does not match with the search written in place.
+static inline ParticleObj *findLongLifeParticle(IntrusiveList<ParticleObj> &list) {
+  for (IntrusiveList<ParticleObj>::iterator it = list.begin(); it != list.end(); ++it) {
+    ParticleObj &particle = *it;
+    if (particle.unknownc0 > 100) {
+      return &particle;
+    }
+  }
+  return nullptr;
+}
+
+int EmitterObj::move01_type9(f32 speed, int isMove) {
+  ParticleObj *first = findLongLifeParticle(unknown40);
+  if (first != nullptr) {
+    first->move01_common_keyframe_uv23(this, 1, speed);
+  }
+  move01_common_posVec_emitter();
+  ParticleObj *prev = nullptr;
+  ParticleObj *prev2 = nullptr;
+  ParticleObj *particle;
+  for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    particle = &*it;
+    if (particle->move_common_wait(isMove, speed)) {
+      ++it;
+      continue;
+    }
+    if (particle != first) {
+      if (particle->move_common_life(isMove, speed)) {
+        ++it;
+        remove_particle_free_tbl(particle);
+        continue;
+      }
+      particle->unknownb8 += speed;
+      particle->m_extParam->unknown110 = prev;
+      if (particle->m_extParam->unknown108_u8 == 0) {
+        if (prev2 != nullptr) {
+          prev2->m_extParam->unknown120 = particle;
+        }
+        if (prev != nullptr) {
+          prev->m_extParam->unknown118 = particle;
+        }
+        particle->move01_common_keyframe(this, speed, 1);
+        particle->move01_common_posVec(this, 0);
+        particle->move01_common_keyframe_uv23(this, 0, speed);
+        particle->moveFlowMap(this, isMove);
+        prev2 = prev;
+        prev = particle;
+      }
+    }
+    ++it;
+  }
+  return 0;
 }
 
 void ParticleObj::emitter_create_local_common_grav_wind(EmitterObj *emitter) {
@@ -513,7 +685,7 @@ bool ParticleObj::move_common_life(int isMove, f32 speed) {
   if (unknownc0 == 0x7fff) {
     return false;
   }
-  int step = static_cast<int>(speed);
+  s16 step = static_cast<s16>(speed);
   if (step < 1) {
     step = 1;
   }

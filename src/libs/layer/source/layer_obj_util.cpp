@@ -16,6 +16,7 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "mtl/alloc_handle.h"
 
 namespace layer {
@@ -28,6 +29,55 @@ void LayerObjUtil::releaseWorldMatrixUniform(grlib::CGLibDblUniformBlock *&unifo
   if (uniform != nullptr) {
     delete uniform;
     uniform = nullptr;
+  }
+}
+
+void LayerObjUtil::calcDispInfo(LayerResDispInfo &disp, const LayerResMatrix &matrix, const LayerResRenderInfo &info) {
+  f32 right = 0.0f;
+  f32 bottom = 0.0f;
+  f32 left = 0.0f;
+  f32 top = 0.0f;
+  if (info.m_pixelX + info.m_pixelWidth > 0) {
+    right = 1.0f;
+    left = info.m_pixelX;
+  }
+  if (info.m_pixelY + info.m_pixelHeight > 0) {
+    bottom = 1.0f;
+    top = info.m_pixelY;
+  }
+
+  f32 coords[2][4];
+  f32 scale[2];
+  auto project = [](f32(&values)[4], f32 right, f32 bottom, f32 left, f32 top) {
+    values[0] = right + bottom;
+    values[1] = left + top;
+    values[2] = left + bottom;
+    values[3] = right + top;
+  };
+  project(coords[0], right * matrix.unknown08, bottom * matrix.unknown14, left * matrix.unknown08, top * matrix.unknown14);
+  project(coords[1], right * matrix.unknown10, bottom * matrix.unknown0c, left * matrix.unknown10, top * matrix.unknown0c);
+
+  LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+  scale[0] = shader->unknown564 * 0.5f;
+  scale[1] = shader->unknown568 * -0.5f;
+
+  for (s32 axis = 0; axis < 2; axis++) {
+    f32 &max = axis == 0 ? disp.unknown00 : disp.unknown04;
+    f32 &min = axis == 0 ? disp.unknown08.x : disp.unknown08.y;
+    const f32 &offset = axis == 0 ? matrix.unknown00 : matrix.unknown04;
+    auto expand = [&](f32 value) {
+      f32 pos = (value + offset) * scale[axis];
+      if (max < pos) {
+        max = pos;
+      }
+      if (min > pos) {
+        min = pos;
+      }
+    };
+    expand(coords[axis][0]);
+    expand(coords[axis][1]);
+    expand(coords[axis][2]);
+    expand(coords[axis][3]);
   }
 }
 
@@ -389,6 +439,27 @@ void LayerObjUtil::calcLayerScaleMatrix(LayerResMatrix &result, const LayerBaseP
   result.unknown00 = 0.0f;
   result.unknown0c = base.unknown10;
   result.unknown04 = 0.0f;
+}
+
+void LayerObjUtil::calcMatrixToZBuffPos(f32 &depth, f32 &param, const mm::Mat44 &matrix) {
+  const LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+  mm::Mat44 result;
+  result.unknown009(matrix, shader->unknown3e0);
+  mm::Vec3 position = result.unknown004();
+  depth = position.unknown007();
+  const f32(*projection)[4] = shader->unknown420.rows;
+  f32 w = position.x * projection[0][3] + position.y * projection[1][3] + position.z * projection[2][3] + projection[3][3];
+  if (fabsf(w) <= 0.0001f) {
+    param = 2.0f;
+  } else {
+    mm::Vec4 column;
+    column.w = projection[3][2];
+    column.z = projection[2][2];
+    column.y = projection[1][2];
+    column.x = projection[0][2];
+    f32 z = position.x * column.x + position.y * column.y + position.z * column.z + column.w;
+    param = z / w;
+  }
 }
 
 void LayerObjUtil::createWorldMatrixUniform(grlib::CGLibDblUniformBlock *&uniform, const mm::Mat44 &matrix, f32 depth) {

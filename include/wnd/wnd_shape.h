@@ -13,6 +13,29 @@ class AABB {
 public:
   AABB() : unknown00(mm::Vec3::zero), unknown10(mm::Vec3::zero) {}
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence
+  // only the match proves; rename if a sibling build gives a symbol.
+  // Octree::getBitFlag (0x7100988fd8): direct comparisons give 114 instructions instead of 117, a free function 118.
+  // The game tests the lower bound on x and y only.
+  bool contains(const mm::Vec3 &position, f32 margin) const {
+    if (position.x - unknown00.x < margin) {
+      return false;
+    }
+    if (position.y - unknown00.y < margin) {
+      return false;
+    }
+    if (position.x - unknown10.x > margin) {
+      return false;
+    }
+    if (position.y - unknown10.y > margin) {
+      return false;
+    }
+    if (position.z - unknown10.z > margin) {
+      return false;
+    }
+    return true;
+  }
+
   mm::Vec3 unknown00; // Inferred role: minimum; original member name unknown.
   mm::Vec3 unknown10; // Inferred role: maximum; original member name unknown.
 };

@@ -5,14 +5,13 @@
 
 // Memory allocator of the SDK. The class and function names come from the imports of the game
 // (_ZN2nn3mem17StandardAllocatorC1Ev, _ZN2nn3mem17StandardAllocator8AllocateEmm, _ZN2nn3mem17StandardAllocator4FreeEPv);
-// the size, mIsInitialized and
-// the destructor are the ones of open-ead nnheaders include/nn/mem.h (https://github.com/open-ead/nnheaders). The other
-// members are unknown.
+// the size, mIsInitialized and the destructor are the ones of open-ead nnheaders include/nn/mem.h (https://github.com/open-ead/nnheaders).
+// Its CentralHeap storage requires alignment 8. The game places the allocator at 0x7101bd9e68 and the heap range at 0x7101bd9eb0.
 
 namespace nn {
 namespace mem {
 
-class StandardAllocator {
+class alignas(8) StandardAllocator {
 public:
   StandardAllocator();
 
@@ -24,6 +23,9 @@ public:
 
   void Initialize(void *address, size_t size);
   void Finalize();
+  // Names and signatures from nnheaders, imported as _ZN2nn3mem17StandardAllocator10ReallocateEPvm and _ZNK2nn3mem17StandardAllocator9GetSizeOfEPKv.
+  void *Reallocate(void *address, size_t newSize);
+  size_t GetSizeOf(const void *address) const;
   void *Allocate(size_t size);
   void *Allocate(size_t size, size_t alignment);
   void Free(void *address);

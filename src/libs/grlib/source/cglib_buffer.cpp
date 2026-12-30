@@ -224,13 +224,32 @@ void CGLibBuffFixAlloc::setupFixTbl(mtl::ALLOC_HANDLE tableHandle, mtl::ALLOC_HA
   m_buffer = static_cast<u8 *>(mtl::MemManager::allocate(bufferHandle, bufferSize, alignment, false, "no name", 0));
 }
 
+u32 CGLibBuffFixAlloc::allocID() {
+  if (unknown08[unknown18 >> 6] & (1ul << (static_cast<u64>(unknown18) & 0x3f))) {
+    u32 first = unknown24;
+    for (; unknown24 < unknown20; unknown24++) {
+      if (unknown08[unknown24] != ~0ul) {
+        return allocSub();
+      }
+    }
+    for (unknown24 = 0; unknown24 < first; unknown24++) {
+      if (unknown08[unknown24] != ~0ul) {
+        return allocSub();
+      }
+    }
+  } else {
+    return createBuff();
+  }
+  return -1;
+}
+
 void CGLibBuffFixAlloc::freeID(u32 id) {
   unknown08[id >> 6] &= ~(1ul << (static_cast<u64>(id) & 0x3f));
   unknown14--;
 }
 
 u32 CGLibBuffFixAlloc::createBuff() {
-  unknown08[unknown18 >> 6] |= 1ul << (unknown18 & 0x3f);
+  unknown08[unknown18 >> 6] |= 1ul << (static_cast<u64>(unknown18) & 0x3f);
   int id = unknown18;
   if (id + 1 < unknown1c) {
     unknown18 = id + 1;
@@ -240,6 +259,42 @@ u32 CGLibBuffFixAlloc::createBuff() {
   unknown24 = unknown18 >> 6;
   unknown14++;
   return id;
+}
+
+u32 CGLibBuffFixAlloc::allocSub() {
+  const u8 *bytes = reinterpret_cast<const u8 *>(&unknown08[unknown24]);
+  u32 word;
+  memcpy(&word, bytes, sizeof(word));
+  u32 highWord = word == 0xffffffff;
+  u32 bit = highWord * 32;
+  bytes += highWord * 4;
+
+  u16 half;
+  memcpy(&half, bytes, sizeof(half));
+  u32 highHalf = half == 0xffff;
+  if (highHalf) {
+    bit += 16;
+  }
+  bytes += highHalf * 2;
+
+  bool highByte = *bytes == 0xff;
+  if (highByte) {
+    bit += 8;
+  }
+  const u8 *byte = bytes + highByte;
+  if ((*byte & 15) == 15) {
+    bit += 4;
+  }
+
+  u32 base = unknown24 * 64 + bit;
+  for (u32 i = 0; i < 4; i++) {
+    u32 id = base + i;
+    if (!(unknown08[id >> 6] & (1ul << (static_cast<u64>(id) & 0x3f)))) {
+      unknown18 = id;
+      return createBuff();
+    }
+  }
+  return -1;
 }
 
 CGLibBuffResSamObj::CGLibBuffResSamObj() : unknown00(nullptr), unknown08(nullptr) {
@@ -315,12 +370,20 @@ int CGLibBuffSamplerTbl::setup(void *buffer, u32 num) {
   release();
   u32 size = num * sizeof(CGLibBuffResSamObj);
   CGLibBuffResSamObj *objs = static_cast<CGLibBuffResSamObj *>(buffer);
-  for (u32 i = 0; i < num; i++) {
-    CGLibBuffResSamObj *obj = new (&objs[i]) CGLibBuffResSamObj();
+  for (u32 i = 0; i < num;) {
+    CGLibBuffResSamObj *obj = new (&objs[i++]) CGLibBuffResSamObj();
     unknown810.unknown001(obj);
   }
   unknown08 = 0;
   unknown0c = num;
+  return size;
+}
+
+int CGLibBuffSamplerTbl::setup(mtl::ALLOC_HANDLE handle, u32 num) {
+  u32 size = num * sizeof(CGLibBuffResSamObj);
+  void *buffer = mtl::MemManager::allocate(handle, size, 16, false, "no name", 0);
+  setup(buffer, num);
+  unknown00 = buffer;
   return size;
 }
 

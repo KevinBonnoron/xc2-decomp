@@ -2,16 +2,16 @@
   {
     "name": "gf",
     "code": {
-      "total": 4279336,
-      "matching": 4254348,
+      "total": 4279340,
+      "matching": 4254376,
       "non_matching": 0
     }
   },
   {
     "name": "monolib_mm",
     "code": {
-      "total": 1738736,
-      "matching": 1639684,
+      "total": 1738248,
+      "matching": 1644004,
       "non_matching": 0
     }
   },
@@ -35,7 +35,7 @@
     "name": "battle",
     "code": {
       "total": 577708,
-      "matching": 513428,
+      "matching": 513804,
       "non_matching": 0
     }
   },
@@ -43,7 +43,7 @@
     "name": "framework",
     "code": {
       "total": 491144,
-      "matching": 465560,
+      "matching": 465804,
       "non_matching": 0
     }
   },
@@ -51,14 +51,14 @@
     "name": "anmlib",
     "code": {
       "total": 195096,
-      "matching": 168984,
+      "matching": 176020,
       "non_matching": 0
     }
   },
   {
     "name": "ui",
     "code": {
-      "total": 202704,
+      "total": 202700,
       "matching": 150512,
       "non_matching": 0
     }
@@ -67,7 +67,15 @@
     "name": "grlib",
     "code": {
       "total": 141956,
-      "matching": 124344,
+      "matching": 139028,
+      "non_matching": 0
+    }
+  },
+  {
+    "name": "layer",
+    "code": {
+      "total": 127420,
+      "matching": 125500,
       "non_matching": 0
     }
   },
@@ -80,18 +88,10 @@
     }
   },
   {
-    "name": "layer",
-    "code": {
-      "total": 127420,
-      "matching": 119772,
-      "non_matching": 0
-    }
-  },
-  {
     "name": "ssd",
     "code": {
       "total": 104804,
-      "matching": 103044,
+      "matching": 103772,
       "non_matching": 0
     }
   },
@@ -99,7 +99,7 @@
     "name": "eflib",
     "code": {
       "total": 175688,
-      "matching": 85584,
+      "matching": 93284,
       "non_matching": 0
     }
   },
@@ -115,7 +115,7 @@
     "name": "skdlib",
     "code": {
       "total": 56220,
-      "matching": 55520,
+      "matching": 56220,
       "non_matching": 0
     }
   },
@@ -144,18 +144,18 @@
     }
   },
   {
-    "name": "aiLib",
+    "name": "wndlib",
     "code": {
-      "total": 18436,
-      "matching": 18436,
+      "total": 19760,
+      "matching": 19760,
       "non_matching": 0
     }
   },
   {
-    "name": "wndlib",
+    "name": "aiLib",
     "code": {
-      "total": 19760,
-      "matching": 17648,
+      "total": 18436,
+      "matching": 18436,
       "non_matching": 0
     }
   },
@@ -200,6 +200,14 @@
     }
   },
   {
+    "name": "csvb",
+    "code": {
+      "total": 4044,
+      "matching": 4044,
+      "non_matching": 0
+    }
+  },
+  {
     "name": "dir",
     "code": {
       "total": 3372,
@@ -208,25 +216,17 @@
     }
   },
   {
-    "name": "csvb",
-    "code": {
-      "total": 4044,
-      "matching": 3240,
-      "non_matching": 0
-    }
-  },
-  {
     "name": "boot",
     "code": {
-      "total": 2668,
-      "matching": 2668,
+      "total": 2784,
+      "matching": 2784,
       "non_matching": 0
     }
   },
   {
     "name": "nn_gfx",
     "code": {
-      "total": 2228,
+      "total": 2052,
       "matching": 2052,
       "non_matching": 0
     }
@@ -240,9 +240,25 @@
     }
   },
   {
+    "name": "nn_runtime",
+    "code": {
+      "total": 664,
+      "matching": 664,
+      "non_matching": 0
+    }
+  },
+  {
+    "name": "nw",
+    "code": {
+      "total": 40,
+      "matching": 40,
+      "non_matching": 0
+    }
+  },
+  {
     "name": "Not started",
     "code": {
-      "total": 496,
+      "total": 340,
       "matching": 0,
       "non_matching": 0
     }

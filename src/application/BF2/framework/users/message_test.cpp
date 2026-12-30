@@ -46,7 +46,7 @@ Updatable2::~Updatable2() { ; }
 const mm::mtl::RTTI *Updatable2::getRTTI() const { return &m_rtti; }
 
 void Updatable2::update(const fw::UpdateInfo &info) {
-  u32 trigger = fw::PadManager::getControlPadData(0)->unknown04;
+  u32 trigger = fw::PadManager::getControlPadData(0).unknown04;
   fw::MessageObject *target = unknownf8.get();
   if ((trigger & 0x4) != 0) {
     MsgDamage message(2);

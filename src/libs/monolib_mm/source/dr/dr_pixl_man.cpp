@@ -728,18 +728,16 @@ void DrPixlMan::setToneStr(f32 toneStr, f32 unknown1, f32 unknown2) {
   unknown7f0->unknown19c = tone;
 }
 
-// Inferred role: the pixel object types with a single buffer (the complement of isDblPixlObj, which the game tests with the other bit mask); original name unknown.
-static inline bool unknown940(int type) { return (0x58dffULL >> type) & 1; }
-
-// Inferred role: creates a render target of the pixl objs; original name unknown. A reference: the game loads the dr man again after operator new.
-static inline DrPixlRenderTarget *unknown941(DrMan *const &drMan) { return new (drMan->unknown0c) DrPixlRenderTarget(drMan); }
+// Inferred role: skips the second slot of a single-buffer pixel object; original name unknown.
+static inline bool unknown940(u32 slot) { return (slot & 1) && ((0x58dffULL >> (slot / 2)) & 1); }
 
 void DrPixlMan::createColorBuffer() {
   m_drMan->unknown120[m_drMan->unknown1c98]->restartReduction(3);
   unknown7f0->unknown1d8 = unknown001_4;
   for (int i = 0; i < 19; i++) {
-    unknown7f0->unknown00[i][0] = unknown941(m_drMan);
-    unknown7f0->unknown00[i][1] = !unknown940(i) ? unknown941(m_drMan) : nullptr;
+    for (int j = 0; j < 2; j++) {
+      unknown7f0->unknown00[i][j] = !unknown940(i * 2 + j) ? new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan) : nullptr;
+    }
   }
   unknown7f0->m_backFaceDepthTexture = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
   unknown7f0->unknown150 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
@@ -776,6 +774,67 @@ void DrPixlMan::createColorBuffer() {
   unknown7f0->m_drPixlPostMan->resetColorBuff();
   unknown7f0->m_drPixlDeferred->resetColorBuff();
   m_drMan->unknown120[m_drMan->unknown1c98]->unknownfe4 = 0;
+}
+
+void DrPixlMan::addViewInfo(int index, int width, int height, bool unknown1, bool unknown2) {
+  unknown7f0 = &unknown10[index];
+  setToneStr(1.0f, 1.0f, 0.0f);
+  unknown10[index].unknown1d8 = 1;
+  if (unknown1) {
+    unknown10[index].unknown1d8 = 3;
+  }
+  f32 colorWidth;
+  f32 colorHeight;
+  if (!unknown2) {
+    unknown10[index].unknown1c8 = colorWidth = width;
+    unknown10[index].unknown1cc = colorHeight = height;
+    DrPixlRenderTarget *mainTarget = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+    unknown10[index].unknown1d0 = mainTarget;
+    mainTarget->setTextureInfo(colorWidth, colorHeight, DrAPCache::TEXTYPE_RGBA_8, false, 0);
+  } else {
+    unknown10[index].unknown1d8 |= 8;
+    unknown10[index].unknown1c8 = colorWidth = width;
+    unknown10[index].unknown1cc = colorHeight = height;
+  }
+  // The target allocations repeat createColorBuffer. A shared helper taking the view by reference gives
+  // 238/449 instructions here and 234/459 there. Testing the type instead of the slot hoists the mask shift (451/449).
+  for (int i = 0; i < 19; i++) {
+    for (int j = 0; j < 2; j++) {
+      unknown10[index].unknown00[i][j] = !unknown940(i * 2 + j) ? new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan) : nullptr;
+    }
+  }
+  unknown10[index].m_backFaceDepthTexture = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown10[index].unknown150 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown10[index].unknown158 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown10[index].unknown160 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown10[index].unknown168 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  for (int i = 0; i < 2; i++) {
+    unknown10[index].unknown1a0[i] = new (m_drMan->unknown0c) grlib::CGLibDepthTarget();
+  }
+  unknown10[index].unknown1b0 = new (m_drMan->unknown0c) grlib::CGLibDepthTarget();
+  unknown10[index].unknown1b8 = new (m_drMan->unknown0c) grlib::CGLibDepthTarget();
+  unknown10[index].unknown1c0 = new (m_drMan->unknown0c) grlib::CGLibDepthTarget();
+  unknown10[index].unknown1e0 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  unknown10[index].unknown1e8 = new (m_drMan->unknown0c) DrPixlRenderTarget(m_drMan);
+  DrPixlRenderCubeMapArrayMipMap *cubeMap = new (m_drMan->unknown0c) DrPixlRenderCubeMapArrayMipMap(m_drMan);
+  unknown10[index].unknown1f0 = cubeMap;
+  cubeMap->setTextureInfo(64.0f, 64.0f, 0x20, DrPixlFormat::s_LgtLinkPremTextureArray, true, (DrPixlMemMan::get()->unknown010 + DrMan::getIns()->unknown1c98)->unknown0dc);
+  calcColorBuffer(&unknown10[index], colorWidth, colorHeight, 0.0f, 0.0f);
+  unknown10[index].unknown1d8 |= unknown001_32;
+  unknown10[index].unknown130 = unknown7f0->unknown00[1][0];
+  unknown10[index].m_drPixlShadowMan = new (m_drMan->unknown0c) DrPixlShadowMan(m_drMan, this);
+  unknown10[index].m_drPixlPostMan = new (m_drMan->unknown0c) DrPixlPostMan(m_drMan, this, 0);
+  unknown10[index].m_drPixlDeferred = new (m_drMan->unknown0c) DrPixlDeferred(m_drMan, this);
+  unknown7f0 = unknown10;
+  DrPixlPostParm *postParm = m_drMan->unknown120[index];
+  postParm->m_reduction = false;
+  postParm->m_toneMapOn = true;
+  postParm->unknown1ca = false;
+  postParm->setDOF(false);
+  postParm->m_godRay = false;
+  postParm->m_bloomOn = true;
+  postParm->m_charDirShadow = true;
+  postParm->unknown103c = false;
 }
 
 grlib::CGLibDepthTarget *DrPixlMan::getSeparateTransDepthObj() {

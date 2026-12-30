@@ -6,9 +6,13 @@
 #include "mm_math/mm_mat33.h"
 #include "mm_math/mm_mat34.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "ptlib/emitter/particle_emitter.h"
+#include "ptlib/emitter/particle_emitter_ext.h"
 #include "ptlib/emitter/particle_emitter_param.h"
+#include "ptlib/emitter/particle_emitter_particle.h"
 #include "ptlib/math/particle_keyframe_ip.h"
 #include "ptlib/particle_math.h"
 #include "ptlib/particle_system.h"
@@ -76,6 +80,30 @@ void EmitterArg::get_kf(math::KeyFrameIP *ip, u16 offset, int num, f32 frame, s1
   }
   ip->unknown08 = next + 1;
   ip->unknown10 = (t - *key) / (*next - *key);
+}
+
+void EmitterObj::calc_follow_pos(mm::Vec3 &result, const EmitterObj *, const ParticleObj *particle, int type, CamParam *camParam) {
+  result = particle->unknown10;
+  if (particle->m_extParam == nullptr || particle->m_extParam->m_emParent == nullptr || particle->m_extParam->m_emParent->unknown98 == nullptr) {
+    return;
+  }
+  EmitterArg *arg = particle->m_extParam->m_emParent->unknown98;
+  if (type == 2) {
+    calc_par2(result, particle, arg, camParam);
+  }
+  if (arg->unknown08 == 0) {
+    return;
+  }
+  if (arg->unknown09 != 0) {
+    mm::Mat44 rotation;
+    rotation = particle->m_extParam->m_emParent->unknownc0->unknown10;
+    mm::unknown029(result, rotation, result);
+  } else if (particle->unknown60.w != 1.0f) {
+    mm::Mat44 rotation;
+    mm::quatToMatrix(rotation, particle->unknown60);
+    mm::unknown029(result, rotation, result);
+  }
+  result += particle->m_extParam->m_emParent->unknownc0->unknown10.unknown004();
 }
 
 f32 EmitterObj::check_ground(const mm::Vec3 &pos, f32 depth, f32 *rotate) {

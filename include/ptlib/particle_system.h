@@ -128,7 +128,9 @@ inline const EmitterGroup *unknown011(const EmitterGroup *group) {
 } // namespace emitter
 
 struct FxHeader {
-  u8 _00[0x09 - 0x00];
+  u8 _00[0x04 - 0x00];
+  u32 unknown04; // Inferred role: emitter_set_free_arg frees material keys only from 0x10000 up; original member name unknown.
+  u8 _08[0x09 - 0x08];
   u8 unknown09; // Inferred role: loop; original member name unknown.
   u8 unknown0a; // Inferred role: cam axis; original member name unknown.
   u8 _0b[0x14 - 0x0b];
@@ -138,6 +140,7 @@ struct FxHeader {
   emitter::EmitterGroup unknown50[1]; // Inferred role: emitter group table; original member name unknown.
 };
 
+static_assert(offsetof(FxHeader, unknown04) == 0x04, "");
 static_assert(offsetof(FxHeader, unknown09) == 0x09, "");
 static_assert(offsetof(FxHeader, unknown14) == 0x14, "");
 static_assert(offsetof(FxHeader, unknown48) == 0x48, "");

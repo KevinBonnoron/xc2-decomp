@@ -100,7 +100,7 @@ void GfGamePad::update(const fw::UpdateInfo &) {
   pad->unknown11 = false;
   pad->changePadInputMode();
   pad->m_padRelay.update();
-  pad->m_padData = *fw::PadManager::getControlPadData(0);
+  pad->m_padData = fw::PadManager::getControlPadData(0);
   pad->checkEmergencyEscape();
   pad->updateInterruptPadOnForDebug();
   // The game keeps the address of the pad data in a register of its own across the call of isEnableBattouWithHoodHomura
@@ -143,10 +143,10 @@ void GfGamePad::updateInterruptPadOnForDebug() {
   unknown98.clear();
 }
 
-const fw::PadData *GfGamePad::getPadPlayer() {
+const fw::PadData &GfGamePad::getPadPlayer() {
   GfGamePad *pad = get();
   if (pad != nullptr) {
-    return &pad->m_padData;
+    return pad->m_padData;
   }
 
   return fw::PadManager::getControlPadData(0);

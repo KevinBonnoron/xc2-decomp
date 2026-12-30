@@ -6,6 +6,10 @@
 #include "grlib/cglib_sampler_param.h"
 #include "types.h"
 
+namespace mtl {
+class ALLOC_HANDLE;
+} // namespace mtl
+
 namespace grlib {
 
 // Layout evidence: constructor 0x71007b083c, create 0x71007b08d0 (params copied to 0x10, sampler param at 0x28, ref
@@ -43,6 +47,7 @@ public:
   void release();
   void releaseObj(CGLibLinkList<CGLibBuffResSamObj> &list);
   int setup(void *buffer, u32 num);
+  int setup(mtl::ALLOC_HANDLE handle, u32 num);
   CGLibBuffResSamObj *allocSampler(const CGLibWkrSamplerParams &params);
   void freeSampler(CGLibBuffResSamObj *&sampler);
   void freeDelaySampler(CGLibBuffResSamObj *sampler);

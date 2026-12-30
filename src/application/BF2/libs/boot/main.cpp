@@ -27,6 +27,13 @@ namespace _main {
 extern mm::mtl::FixStr<256> g_AutorunApp;
 extern ml::ProcDesktop::DESKTOP_ICON_DEF s_aIconDef[];
 
+const char *getRevison() {
+  static mm::mtl::FixStr<128> revision;
+  // __DATE__ and __TIME__ of the original build.
+  revision.format("%s %s", "Oct  3 2017", "18:52:23");
+  return revision.c_str();
+}
+
 } // namespace _main
 
 void AdjustLaunchDlgCpp() {}
@@ -72,10 +79,7 @@ extern "C" void nninitStartup() {
 }
 
 extern "C" void nnMain() {
-  static mm::mtl::FixStr<128> revision;
-  // __DATE__ and __TIME__ of the original build.
-  revision.format("%s %s", "Oct  3 2017", "18:52:23");
-  ml::ProcDesktop::setBuildRevision(revision.c_str());
+  ml::ProcDesktop::setBuildRevision(_main::getRevison());
   ml::MlMem::initialize();
   ml::Device::InitParam initParam;
   initParam.unknown00 = 1;

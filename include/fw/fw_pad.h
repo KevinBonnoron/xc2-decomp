@@ -221,7 +221,8 @@ public:
   static const PadData *getPadData(int padNo);
   static void setControlPadNo(int index, int padNo);
   static void setDebugPadNo(int index, int padNo);
-  static const PadData *getControlPadData(int index);
+  // Even without a manager the game returns m_nullPad (0x71001940bc). PadRelay::checkAction loads all seven masks before the key loop at 0x71001955d8.
+  static const PadData &getControlPadData(int index);
   static const PadData *getDebugPadData(int index);
   static void playVibration(const ml::PadVibrationInfo &info);
   static const char *getPadFilterName(int padNo);

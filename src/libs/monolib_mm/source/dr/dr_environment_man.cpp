@@ -2,9 +2,9 @@
 #include "dr/dr_res_bit_tbl.h"
 #include "mtl/mem_release.h"
 
+#include <cstring>
 #include <math.h>
 #include <new>
-#include <string.h>
 
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_calc_clip_work_view_plane.h"
@@ -39,6 +39,7 @@
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
@@ -677,6 +678,32 @@ void DrEnvironmentObjLgt::changeMemCall(const void *data) {
   }
 }
 
+void DrEnvironmentObjLgt::setupLocalIBL(DrEnvironmentLgtList *list, DrLightObjLocalIBL *light, const LgtObjData *data, const LgtPosData *pos) {
+  const unknown014 *ibl = reinterpret_cast<const unknown014 *>(reinterpret_cast<const u8 *>(m_lgtFileHeader) + data->unknown00);
+  DrLocalIBLSetting setting;
+  setting.unknown00 = mm::Vec3(ibl->unknown00[0], ibl->unknown00[1], ibl->unknown00[2]);
+  setting.unknown10 = ibl->unknownd4;
+  setting.unknown14 = ibl->unknownd8;
+  const mm::Vec3NA size(ibl->unknown0c[0], ibl->unknown0c[1], ibl->unknown0c[2]);
+  std::memcpy(&setting.unknowna0, &size, sizeof(size));
+  mm::Mat44 matrix;
+  matrix = pos->unknown00;
+  mm::Mat44 scale;
+  scale.unknown010(mm::unknown036(setting.unknowna0));
+  setting.unknown20.unknown002(scale, matrix);
+  setting.unknownc0 = ibl->unknownd5;
+  setting.unknownb0 = mm::Vec3(ibl->unknown18[0], ibl->unknown18[1], ibl->unknown18[2]);
+  std::memcpy(&setting.unknown60, ibl->unknown24, sizeof(setting.unknown60));
+  setting.unknownc4 = ibl->unknownd0;
+  setting.unknownc8[0] = ibl->unknown64;
+  setting.unknownc8[1] = ibl->unknown88;
+  setting.unknownc8[2] = ibl->unknownac;
+  setting.unknowne0 = getTexture(ibl->unknownd6);
+  setting.unknowne8 = this;
+  light->setup(setting);
+  list->m_lightObj = light;
+}
+
 void DrEnvironmentObjLgt::setupBox(DrEnvironmentLgtList *list, DrLightObjSpt *light, const LgtObjData *data, const LgtPosData *pos) {}
 
 void DrEnvironmentObjLgt::setupCapsule(DrEnvironmentLgtList *list, DrLightObjSpt *light, const LgtObjData *data, const LgtPosData *pos) {}
@@ -769,7 +796,7 @@ void DrEnvironmentObjLgt::setupCalcMatrix() {
 
 void DrEnvironmentObjLgt::updatePosLgt() {
   u32 size = (unknown1fc / 32 + 1) * sizeof(u32);
-  memset(unknown188, 0, unknown990<32>(size));
+  std::memset(unknown188, 0, unknown990<32>(size));
   unknown007();
   if (m_drResWrkClipList != nullptr) {
     m_drResWrkClipList->update(m_drMan->m_drCalcMan->m_drCalcClipMan);

@@ -424,9 +424,9 @@ void PadManager::setDebugPadNo(int index, int padNo) {
   }
 }
 
-const PadData *PadManager::getControlPadData(int index) {
+const PadData &PadManager::getControlPadData(int index) {
   PadManager *manager = get();
-  return manager == nullptr ? &m_nullPad : &manager->unknown2b40[index];
+  return manager == nullptr ? m_nullPad : manager->unknown2b40[index];
 }
 
 const PadData *PadManager::getDebugPadData(int index) {
@@ -496,7 +496,7 @@ void PadManager::debugDraw(int x, int y) {
     int left = x + 40;
     int right = x + 72;
     int top = y + i * 72;
-    const PadData *pad = getControlPadData(i);
+    const PadData *pad = &getControlPadData(i);
     debug::drawFontColor(mm::Col4::white);
     u32 hold = pad->unknown00;
     if ((hold & 0x3000) == 0x3000) {
@@ -516,42 +516,28 @@ void PadManager::debugDraw(int x, int y) {
     } else if ((pad->unknown00 & 0x4000) != 0) {
       debug::drawFont(cross, top + 16, "|");
     }
-    if ((pad->unknown00 & 0x100) != 0) {
-      debug::drawFont(x, top, "SEL");
+    auto drawButton = [pad, top](u32 mask, int base, int dx, int dy, const char *label) {
+      if ((pad->unknown00 & mask) != 0) {
+        debug::drawFont(base + dx, top + dy, label);
+      }
+    };
+    drawButton(0x100, x, 0, 0, "SEL");
+    const struct {
+      u32 unknown00;            // Inferred role: direction mask; original name unknown.
+      int unknown04, unknown08; // Inferred role: label offsets; original names unknown.
+      const char *unknown10;    // Inferred role: label; original name unknown.
+    } directions[] = {{0x4, 16, 8, "R"}, {0x1, 0, 8, "L"}, {0x8, 8, 0, "U"}, {0x2, 8, 16, "D"}};
+    for (const auto &button : directions) {
+      drawButton(button.unknown00, left, button.unknown04, button.unknown08, button.unknown10);
     }
-    if ((pad->unknown00 & 0x4) != 0) {
-      debug::drawFont(left + 16, top + 8, "R");
-    }
-    if ((pad->unknown00 & 0x1) != 0) {
-      debug::drawFont(left, top + 8, "L");
-    }
-    if ((pad->unknown00 & 0x8) != 0) {
-      debug::drawFont(left + 8, top, "U");
-    }
-    if ((pad->unknown00 & 0x2) != 0) {
-      debug::drawFont(left + 8, top + 16, "D");
-    }
-    if ((pad->unknown00 & 0x200) != 0) {
-      debug::drawFont(left, top, "STA");
-    }
-    if ((pad->unknown00 & 0x20) != 0) {
-      debug::drawFont(right, top, "R1");
-    }
-    if ((pad->unknown00 & 0x80) != 0) {
-      debug::drawFont(right + 16, top, "R2");
-    }
-    if ((pad->unknown00 & 0x800) != 0) {
-      debug::drawFont(right + 32, top, "R3");
-    }
-    if ((pad->unknown00 & 0x10) != 0) {
-      debug::drawFont(right, top + 16, "L1");
-    }
-    if ((pad->unknown00 & 0x40) != 0) {
-      debug::drawFont(right + 16, top + 16, "L2");
-    }
-    if ((pad->unknown00 & 0x400) != 0) {
-      debug::drawFont(right + 32, top + 16, "L3");
-    }
+    drawButton(0x200, left, 0, 0, "STA");
+    auto drawRow = [&](int dy, int shift, const char *first, const char *second, const char *third) {
+      drawButton(0x10 << shift, right, 0, dy, first);
+      drawButton(0x40 << shift, right, 16, dy, second);
+      drawButton(0x400 << shift, right, 32, dy, third);
+    };
+    drawRow(0, 1, "R1", "R2", "R3");
+    drawRow(16, 0, "L1", "L2", "L3");
     mm::Pnt<s32> start(x + 18, top + 64);
     mm::Pnt<s32> end;
     end.x = static_cast<int>(pad->unknown1c * 25.0f) + start.x;

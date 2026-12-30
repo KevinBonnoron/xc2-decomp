@@ -1070,9 +1070,9 @@ static const u8 unknown050[16] = {1, 1, 4, 4, 2, 8, 2, 8, 3, 9, 6, 12, 3, 9, 6, 
 // tan(22.5 degrees), and the table gives the bits of the octant (two bits for a diagonal).
 void minigame::update_pad() {
   u32 prev = unknown10;
-  u32 hold = static_cast<u16>(gf::GfGamePad::getPadPlayer()->unknown00);
-  f32 x = gf::GfGamePad::getPadPlayer()->unknown1c;
-  f32 y = gf::GfGamePad::getPadPlayer()->unknown20;
+  u32 hold = static_cast<u16>(gf::GfGamePad::getPadPlayer().unknown00);
+  f32 x = gf::GfGamePad::getPadPlayer().unknown1c;
+  f32 y = gf::GfGamePad::getPadPlayer().unknown20;
   if (fabsf(x * x + y * y) > fw::PadManager::ANALOG_TRIGGER_THRESHOLD) {
     f32 ax = fabsf(x);
     f32 ay = fabsf(y);
