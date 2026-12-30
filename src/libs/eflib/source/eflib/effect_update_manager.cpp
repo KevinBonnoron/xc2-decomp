@@ -350,7 +350,7 @@ void SystemManager::getNum(u32 &emitterNum, u32 &particleNum, u32 &drawNum) {
   ptlib::emitter::EmitterManager *manager = ptlib::emitter::EmitterManager::get();
   ptlib::emitter::EmitterManager::unknown007 *work = manager->unknown1778[~manager->unknown1790 & 1];
   emitterNum = work->unknown4008.size();
-  particleNum = work->unknownea7b0;
+  particleNum = work->unknown13a30.size();
   drawNum = work->_0000.size();
 }
 

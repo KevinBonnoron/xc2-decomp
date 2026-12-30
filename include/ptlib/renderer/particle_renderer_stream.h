@@ -34,6 +34,8 @@ enum STREAM_SIZE_TYPE {
 // Layout evidence: init 0x710093f210, initFetchVertex 0x710093f394, lockStream 0x710093f49c.
 class StreamObj {
 public:
+  ~StreamObj() { releaseSub(); }
+
   void init(STREAM_SIZE_TYPE sizeType, u32 count, FxVertexType vertexType);
   void initSub();
   void initVertex();
@@ -56,8 +58,11 @@ public:
   u32 unknown48;                    // Inferred role: instance buffer offset; original member name unknown.
   FxVertexType unknown4c;           // Inferred role: vertex type; original member name unknown.
   bool unknown50;                   // Inferred role: valid; original member name unknown.
+  // init_sub (0x71009242c8) allocates 2001 entries of 0x70 bytes, and term steps by 0x70 (0x7100924aa8).
+  u8 _51[0x70 - 0x51];
 };
 
+static_assert(sizeof(StreamObj) == 0x70, "");
 static_assert(offsetof(StreamObj, unknown08) == 0x08, "");
 static_assert(offsetof(StreamObj, unknown10) == 0x10, "");
 static_assert(offsetof(StreamObj, unknown18) == 0x18, "");
