@@ -49,6 +49,25 @@ struct alignas(16) Mat34 {
     rows[2][3] = 0.0f;
   }
 
+  // Inferred helper: rotation about Z without translation, the 3x3 part of Mat44::unknown017; original name unknown.
+  // Evidence: ptlib::emitter::ParticleObj::move_field_clip (0x7100929e0c) with the angle 0.
+  void unknown004(f32 rotZ) {
+    f32 sinZ = sinf(rotZ);
+    f32 cosZ = cosf(rotZ);
+    rows[0][0] = cosZ;
+    rows[0][1] = sinZ;
+    rows[0][2] = 0.0f;
+    rows[0][3] = 0.0f;
+    rows[1][0] = -sinZ;
+    rows[1][2] = 0.0f;
+    rows[1][3] = 0.0f;
+    rows[2][0] = 0.0f;
+    rows[2][1] = 0.0f;
+    rows[1][1] = cosZ;
+    rows[2][2] = 1.0f;
+    rows[2][3] = 0.0f;
+  }
+
   // Inferred helper: affine product of two matrices, the last column being a's rotation of b's translation plus a's translation; original name unknown.
   Mat34 operator*(const Mat34 &b) const {
     Mat34 result;

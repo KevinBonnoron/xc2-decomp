@@ -1124,11 +1124,11 @@ void EmitterManager::emitter_set_free_arg(FxHeader *header) {
     if (arg->unknown01 == 1) {
       arg->unknown01 = 2;
     }
-    if ((arg->unknown144 & 0xff) == 0) {
+    if (arg->unknown144 == 0) {
       continue;
     }
     // Entries 1 to 3 are material keys, -1 for none.
-    const s64 *keys = reinterpret_cast<const s64 *>(arg->unknown003(arg->unknown144 >> 16));
+    const s64 *keys = reinterpret_cast<const s64 *>(arg->unknown003(arg->unknown146));
     for (int i = 1; i < 4; i++) {
       if ((arg->unknown00 & 0xfe) != 4 && header->unknown04 >= 0x10000 && keys[i] != -1) {
         int key = ParticleManager::get()->convert_key_by_material_index(keys[i], header);
