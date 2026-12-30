@@ -69,6 +69,13 @@ struct alignas(16) Mat44 {
     return *this;
   }
 
+  // Inferred role: any element is not a valid float, as Vec3::isError; name from the assertion text "!outMtx.isError()".
+  __attribute__((always_inline)) bool isError() const {
+    return !isValidFloat(unknown00[0]) || !isValidFloat(unknown00[1]) || !isValidFloat(unknown00[2]) || !isValidFloat(unknown00[3]) || !isValidFloat(unknown00[4]) || !isValidFloat(unknown00[5]) ||
+           !isValidFloat(unknown00[6]) || !isValidFloat(unknown00[7]) || !isValidFloat(unknown00[8]) || !isValidFloat(unknown00[9]) || !isValidFloat(unknown00[10]) || !isValidFloat(unknown00[11]) ||
+           !isValidFloat(unknown00[12]) || !isValidFloat(unknown00[13]) || !isValidFloat(unknown00[14]) || !isValidFloat(unknown00[15]);
+  }
+
   void setRotXYZ(const Vec3 &rot) {
     f32 sinX = sinf(rot.x);
     f32 cosX = cosf(rot.x);

@@ -4,6 +4,8 @@
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat33.h"
+#include "mm_math/mm_mat34.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
 #include "ptlib/emitter/particle_emitter.h"
 #include "ptlib/emitter/particle_emitter_param.h"
@@ -104,6 +106,100 @@ void EmitterObj::check_ground_col(EmitterObj *emitter, const mm::Vec3 &pos, int 
   mm::Col4 color;
   if (ParticleManager::getPtr()->testLineGroundColor(color, pos, end)) {
     emitter->m_param.unknown40 = color;
+  }
+}
+
+// Inferred role: transform and scale of the point an emitter moves from (isSecond false) or to; symbol-named. The jump table (0x7100f84ae8) sends the modes 0 to 5, 7 and 9 to the code of
+// the default, and the mode 0x263 takes its node name from the keyframe block. outMtx is the name of the assertion text at line 883.
+void EmitterObj::calc_start2goal_axis(mm::Mat44 &outMtx, f32 &scale, EmitterObj *emitter, u16 mode, u32 unknown, bool isSecond) {
+  EmitterArg *arg = emitter->unknown98;
+  CamParam &camParam = ParticleManager::get()->getCamParam();
+  outMtx = mm::Mat44::identity;
+  scale = 1.0f;
+  const unknown021 *model = nullptr;
+  const char *name = nullptr;
+  switch (mode) {
+  case 8: {
+    const f32 sin = camParam.unknownc0.rows[2][0];
+    const f32 cos = camParam.unknownc0.rows[0][0];
+    outMtx.rows[0][0] = cos;
+    outMtx.rows[0][2] = sin;
+    outMtx.rows[2][0] = -sin;
+    outMtx.rows[2][2] = cos;
+    f32 offset = 0.0f;
+    if (arg != nullptr) {
+      offset = (arg->unknown10c + arg->unknown118) * -0.5f;
+    }
+    outMtx.rows[3][0] = offset * camParam.unknown40.rows[2][0] + camParam.unknown40.rows[3][0];
+    outMtx.rows[3][2] = offset * camParam.unknown40.rows[2][2] + camParam.unknown40.rows[3][2];
+    mm::Vec3 position;
+    position.x = outMtx.rows[3][0];
+    position.y = camParam.unknown40.rows[3][1];
+    position.z = outMtx.rows[3][2];
+    outMtx.rows[3][1] = check_ground(position, 0.0f, nullptr);
+    break;
+  }
+  // The same code as the default: with these labels the jump table covers the modes 0 to 11, and the game's table sends them there.
+  case 0:
+  case 1:
+  case 2:
+  case 3:
+  case 4:
+  case 5:
+    model = static_cast<const unknown021 *>(emitter->unknownc0->unknown00);
+    name = emitter->unknownc0->unknown70;
+    break;
+  default:
+    model = static_cast<const unknown021 *>(emitter->unknownc0->unknown00);
+    name = emitter->unknownc0->unknown70;
+    break;
+  case 0x263:
+    model = static_cast<const unknown021 *>(emitter->unknownc0->unknown00);
+    if (isSecond) {
+      const u16 offset = arg->unknown04;
+      name = ptlib::unknown002<char>(arg->unknown24c, offset);
+    } else {
+      const u16 offset = arg->unknown02;
+      name = ptlib::unknown002<char>(arg->unknown24c, offset);
+    }
+    break;
+  case 10:
+    outMtx = camParam.unknown40;
+    break;
+  case 11: {
+    outMtx = camParam.unknown40;
+    const f32 sin = camParam.unknownc0.rows[2][0];
+    outMtx.rows[2][1] = 0.0f;
+    outMtx.rows[2][0] = -sin;
+    outMtx.rows[2][2] = camParam.unknownc0.rows[0][0];
+    break;
+  }
+  case 6:
+    break;
+  }
+  if (model != nullptr) {
+    scale = emitter->m_param.unknown6c;
+    if (name != nullptr && strlen(name) >= 2) {
+      model->unknown009(outMtx, name);
+    } else {
+      memcpy(&outMtx, &emitter->m_param.unknown00, sizeof(outMtx));
+      scale = emitter->m_param.unknown6c;
+    }
+    f32 modelScale = 1.0f;
+    if (arg != nullptr && arg->unknown0a != 0) {
+      modelScale = model->unknown007() * scale;
+    }
+    scale = modelScale;
+#line 883 "ptlib/emitter/particle_emitter.cpp"
+    MM_ASSERT(!outMtx.isError());
+    return;
+  }
+  if (name != nullptr) {
+    memcpy(&outMtx, &emitter->m_param.unknown00, sizeof(outMtx));
+    scale = emitter->m_param.unknown6c;
+  }
+  if (outMtx.isError()) {
+    outMtx = mm::Mat44::identity;
   }
 }
 
