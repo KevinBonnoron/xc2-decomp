@@ -315,7 +315,6 @@ void GfComBehaviorMob::setup() {
 
   {
     GfGameDepopMeter::CreateInfo depopInfo;
-    depopInfo.unknown08 = true;
     depopInfo.m_GF_OBJ_HANDLE = static_cast<GfObj *>(unknown08)->unknownf8;
     m_gameDepopMeter.create(depopInfo);
   }

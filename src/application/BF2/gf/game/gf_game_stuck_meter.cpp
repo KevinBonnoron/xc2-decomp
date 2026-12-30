@@ -14,26 +14,33 @@
 
 namespace gf {
 
-GfGameDepopMeter::GfGameDepopMeter(const CreateInfo *info) : m_GF_OBJ_HANDLE(unknown020), unknown18(true), unknown20(true), unknown30(mm::Vec3::zero), unknown40(false) {
+GfGameDepopMeter::GfGameDepopMeter(const CreateInfo *info) : unknown20(true), unknown30(mm::Vec3::zero), unknown40(false) {
   if (info != nullptr) {
     create(*info);
   }
 }
 
+void GfGameDepopMeter::create(const CreateInfo &info) {
+  dispose();
+  m_createInfo = info;
+  GfObjAcc acc(m_createInfo.m_GF_OBJ_HANDLE);
+  unknown30 = acc.getWorldTransform().unknown00;
+  GfGameDepopMeterManager::addDepopMeter(this);
+}
+
 void GfGameDepopMeter::dispose() {
-  if (m_GF_OBJ_HANDLE != unknown020) {
+  if (m_createInfo.m_GF_OBJ_HANDLE != unknown020) {
     GfGameDepopMeterManager::removeDepopMeter(this);
   }
-  m_GF_OBJ_HANDLE = unknown020;
   unknown40 = false;
-  unknown18 = true;
+  m_createInfo = CreateInfo();
 }
 
 void GfGameDepopMeter::update(f32 deltaTime) {
-  if (m_GF_OBJ_HANDLE == unknown020 || !unknown20) {
+  if (m_createInfo.m_GF_OBJ_HANDLE == unknown020 || !unknown20) {
     return;
   }
-  GfObjAcc acc(m_GF_OBJ_HANDLE);
+  GfObjAcc acc(m_createInfo.m_GF_OBJ_HANDLE);
   if (!acc.isValid()) {
     return;
   }
@@ -47,8 +54,8 @@ void GfGameDepopMeter::update(f32 deltaTime) {
   result.clear();
   fw::ColiCheck::testLineChara(result, unknown30, position, config);
   unknown40 = result.isHit;
-  if (unknown40 && unknown18) {
-    SCOM_DESTROY_GAME_OBJ::create(m_GF_OBJ_HANDLE, 1.0f, 0);
+  if (unknown40 && m_createInfo.unknown08) {
+    SCOM_DESTROY_GAME_OBJ::create(m_createInfo.m_GF_OBJ_HANDLE, 1.0f, 0);
     dispose();
   }
   unknown30 = position;
