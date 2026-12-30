@@ -59,6 +59,14 @@ bool CompareByPriority(const DrLightObjGlobalIBL *a, const DrLightObjGlobalIBL *
 
 } // namespace _dr_shd_lgt_glb_ibl
 
+const size_t DrShdLgtGlobalIBL::s_UBElemnentSize[3] = {0x1800, 0x800, 0x200};
+
+void (DrShdLgtGlobalIBL::*const DrShdLgtGlobalIBL::s_FuncUpdateUBTable[3])(u8 *work, int viewNum) = {
+    &DrShdLgtGlobalIBL::updateUB_ShMatrixList,
+    &DrShdLgtGlobalIBL::updateUB_ToProxySpace,
+    &DrShdLgtGlobalIBL::updateUB_IBLPos_WS,
+};
+
 DrShdLgtGlobalIBL::DrShdLgtGlobalIBL(DrMan *drMan) : m_drMan(drMan) {
   for (unknown001 &view : unknown10) {
     view.unknown00.setAllocator(&drMan->unknown38);
@@ -289,6 +297,16 @@ void DrShdLgtGlobalIBL::updateView(int viewNum) {
 }
 
 void DrShdLgtGlobalIBL::updateUniformBlock(int viewNum) { updateUniformBlockImpl(viewNum); }
+
+void DrShdLgtGlobalIBL::updateUniformBlockImpl(int viewNum) {
+  unknown001 &view = unknown10[viewNum];
+  u8 *work = static_cast<u8 *>(view.unknown2048->getBuff());
+  for (int i = 0; i < 3; i++) {
+    (this->*s_FuncUpdateUBTable[i])(work, viewNum);
+    work += s_UBElemnentSize[i];
+  }
+  view.unknown2048->updateData();
+}
 
 // The slot loops of render (0x7100895178) and renderGlobalIBL (0x71008954d8) are written with the exit test `i != 32`: the game steps one byte-offset induction
 // variable (`add x8, x8, #24; cmp x8, #768; b.ne`, 0x7100895230 in render) and `i < 32` gives one instruction more in both (a `mul` of the index by 0x18 instead
