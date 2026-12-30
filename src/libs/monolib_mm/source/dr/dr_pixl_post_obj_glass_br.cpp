@@ -18,9 +18,13 @@
 #include "grlib/cglib_shader.h"
 #include "grlib/cglib_state.h"
 #include "grlib/cglib_uni_base_utility.h"
+#include "grlib/shd_util.h"
 #include "ml/rand.h"
+#include "mm/mm_std_base.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -36,6 +40,93 @@ DrPixlPostObjGlassBr::DrPixlPostObjGlassBr(DrMan *drMan, DrPixlMan *pixlMan, DrP
   unknown508 = FLAG_UNKNOWN_0 | FLAG_UNKNOWN_1;
   unknown4e8 = 0;
   unknown50c = 0;
+}
+
+void DrPixlPostObjGlassBr::update() {
+  if (unknown508 & FLAG_UNKNOWN_2) {
+    unknown508 |= FLAG_UNKNOWN_3;
+    return;
+  }
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  if (unknown508 & FLAG_UNKNOWN_0) {
+    setup();
+  }
+  unknown50c += m_drMan->m_glbSpd;
+  if (unknown50c >= postParm->unknown4d4) {
+    unknown50c = 0.0f;
+    posInt();
+  }
+
+  f32 speed = postParm->unknown4f8;
+  f32 rate = 1.0f;
+  if (unknown50c <= postParm->unknown508) {
+    rate = postParm->unknown50c;
+    speed *= rate;
+  } else if (unknown50c <= postParm->unknown508 + postParm->unknown510) {
+    rate = 0.0f;
+    speed = 0.0f;
+  }
+  for (s32 i = 0; i < unknown500; i++) {
+    unknown001 &shard = unknown4f8[i];
+    shard.unknown00 += shard.unknown10 * speed;
+    unknown4f8[i].unknown30 += rate * (unknown4f8[i].unknown34 * postParm->unknown4fc);
+  }
+
+  f32 *buff = static_cast<f32 *>(m_cGLibDblUniformBlock.getBuff());
+  buff[0] = 0.0f;
+  buff[1] = 0.0f;
+  buff[2] = unknown504;
+  buff[3] = 0.0f;
+  buff[4] = postParm->unknown4dc;
+  buff[5] = postParm->unknown4e0;
+  buff[6] = postParm->unknown4d8 * 0.2f;
+  buff[7] = 0.0f;
+
+  // At 0x71008bb130 the x and y squares precede the z load. Vec3::unknown006 loads all three first and reverses the y and z products.
+  auto component = [postParm](int index) {
+    MM_ASSERT(index >= 0 && index < 3);
+    return index == 0 ? postParm->unknown4e4 : index == 1 ? postParm->unknown4e8 : postParm->unknown4ec;
+  };
+  f32 values[3] = {component(0)};
+  const f32 x = values[0];
+  f32 sum = x * x;
+  for (int i = 1; i < 3; i++) {
+    values[i] = component(i);
+    sum += values[i] * values[i];
+  }
+  mm::Vec3 direction;
+  f32 length = sqrtf(sum);
+  if (length <= 0.000001f) {
+    direction = mm::Vec3::zero;
+  } else {
+    f32 scale = 1.0f / length;
+    direction.x = x * scale;
+    direction.y = values[1] * scale;
+    direction.z = values[2] * scale;
+  }
+  buff[8] = direction.x;
+  buff[9] = direction.y;
+  buff[10] = direction.z;
+  buff[11] = 0.0f;
+  grlib::ShdMat44TransposeMat44(buff + 12, unknown4a0);
+
+  f32 *matrices = buff + 28;
+  mm::Mat44 world;
+  mm::Mat44 offset = mm::Mat44::identity;
+  const f32 *offsets = static_cast<const f32 *>(unknown4f0->unknown002(unknown4f0->unknown08));
+  for (s32 i = 0; i < unknown500; i++, offsets += 2) {
+    f32 angle = unknown4f8[i].unknown30;
+    mm::Quat quat = mm::unknown025(unknown4f8[i].unknown20, angle);
+    mm::unknown001(world, quat);
+    world.setTrans(mm::Vec3(unknown4f8[i].unknown00));
+    offset.rows[3][0] = -offsets[0];
+    offset.rows[3][1] = -offsets[1];
+    offset.rows[3][2] = 0.0f;
+    world = offset * world;
+    grlib::ShdMat44TransposeMat34(matrices, world);
+    matrices += 12;
+  }
+  m_cGLibDblUniformBlock.updateData();
 }
 
 void DrPixlPostObjGlassBr::setup() {

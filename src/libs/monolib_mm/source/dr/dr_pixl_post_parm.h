@@ -517,13 +517,15 @@ public:
   mm::Col3 unknown4c0; // Inferred role: value of the system ini key rim_color; original member name unknown.
   f32 unknown4cc;      // Inferred role: value of the system ini key rim_intensity; original member name unknown.
   bool m_glassBr;      // Inferred role: glass br; named after the game accessor ml::ScnRenderDrSysParmAcc::isGlassBr.
-  u8 _04d1[0x04d8 - 0x04d1];
-  f32 unknown4d8;           // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
-  f32 unknown4dc;           // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
-  f32 unknown4e0;           // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
-  f32 unknown4e4;           // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
-  f32 unknown4e8;           // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
-  f32 unknown4ec;           // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
+  u8 _04d1[0x04d4 - 0x04d1];
+  f32 unknown4d4; // Inferred role: elapsed time before DrPixlPostObjGlassBr::update resets the shards (0x71008baf8c); original member name unknown.
+  f32 unknown4d8; // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
+  f32 unknown4dc; // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
+  f32 unknown4e0; // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
+  // At 0x71008bb130 the three components are normalized for uniform offset 0x20. A float array or Vec3NA gives 31 instructions in setGlassBrk instead of 29.
+  f32 unknown4e4;           // Inferred role: glass lighting direction x; original member name unknown.
+  f32 unknown4e8;           // Inferred role: glass lighting direction y; original member name unknown.
+  f32 unknown4ec;           // Inferred role: glass lighting direction z; original member name unknown.
   f32 unknown4f0;           // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
   f32 unknown4f4;           // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
   f32 unknown4f8;           // Inferred role: glass break parameter set by setGlassBrk; original member name unknown.
@@ -813,6 +815,10 @@ static_assert(offsetof(DrPixlPostParm, m_specularStr) == 0x0470, "");
 static_assert(offsetof(DrPixlPostParm, m_gBuffDebug) == 0x0488, "");
 static_assert(offsetof(DrPixlPostParm, unknown489) == 0x0489, "");
 static_assert(offsetof(DrPixlPostParm, m_glassBr) == 0x04d0, "");
+static_assert(offsetof(DrPixlPostParm, unknown4d4) == 0x04d4, "");
+static_assert(offsetof(DrPixlPostParm, unknown4e4) == 0x04e4, "");
+static_assert(offsetof(DrPixlPostParm, unknown4e8) == 0x04e8, "");
+static_assert(offsetof(DrPixlPostParm, unknown4ec) == 0x04ec, "");
 static_assert(offsetof(DrPixlPostParm, unknown514) == 0x0514, "");
 static_assert(offsetof(DrPixlPostParm, unknownf54) == 0x0f54, "");
 static_assert(offsetof(DrPixlPostParm, unknownf58) == 0x0f58, "");
