@@ -50,12 +50,12 @@ void CloudMdlParts::setMdl(CloudMdlDataObj *mdlData, u32 index) {
 }
 
 void CloudMdlParts::bindVertex() {
-  CloudMdlDataObj::unknown002 *entry = unknown68->unknown58 + unknown68->unknown50[unknown70].unknownb4;
+  const CloudMdlDataObj::unknown002 *entry = unknown68->unknown58 + unknown68->unknown50[unknown70].unknownb4;
   grlib::CGLibCtlVertex::setVertex(unknown68->unknown68[entry->unknown00].unknown00);
 }
 
 void CloudMdlParts::render() {
-  CloudMdlDataObj::unknown002 *entry = unknown68->unknown58 + unknown68->unknown50[unknown70].unknownb4;
+  const CloudMdlDataObj::unknown002 *entry = unknown68->unknown58 + unknown68->unknown50[unknown70].unknownb4;
   unknown68->unknown68[entry->unknown00].unknown28.drawIndex(entry->unknown02, entry->unknown04 * 2);
 }
 

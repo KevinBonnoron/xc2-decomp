@@ -11,6 +11,7 @@
 #include "cloud/cloud_vertex_man.h"
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_ctl_shader.h"
+#include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_dec_shader.h"
 #include "grlib/cglib_depth_ctl.h"
 #include "grlib/cglib_pixl_counter.h"
@@ -136,6 +137,33 @@ void CloudObjSky::renderDetailPoli() {
   shaderMan->setTexture(texNoise, *textureMan->unknown00[2], CLOUD_SAMPLER_TYPE_UNKNOWN_0);
   unknown90.setUniformBlock(uniform);
   vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_2);
+}
+
+void CloudObjSky::renderSkyPoli() {
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
+  grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
+  params->setSkyReductionTarget();
+  grlib::CGLibPolygon::setCullingOff();
+  CloudMan *man = CloudMan::get();
+  CloudVertexMan *vertexMan = man->unknown38;
+  CloudShaderMan *shaderMan = man->unknown48;
+  CloudTextureMan *textureMan = man->unknown40;
+  vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_5);
+  grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_6, params->unknown35c, 2, 1);
+  u32 col, mdl, fog, count;
+  CloudShaderMan::unknown002(shader, col, mdl, fog, count);
+  u32 noiseTex = shader->unknown005()->getTextureLocation("noisetex");
+  u32 texNoise = shader->unknown005()->getTextureLocation("texNoise");
+  u32 detail = shader->unknown005()->getTextureLocation("detail");
+  shaderMan->setTexture(noiseTex, *textureMan->unknown00[1], CLOUD_SAMPLER_TYPE_UNKNOWN_0);
+  shaderMan->setTexture(texNoise, *textureMan->unknown00[2], CLOUD_SAMPLER_TYPE_UNKNOWN_0);
+  shaderMan->setTexture(detail, *m_cGLibRenderTarget.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_2);
+  unknown20.setUniformBlock(mdl);
+  unknown58.setUniformBlock(col);
+  params->unknown460.setUniformBlock(fog);
+  CloudMan::get()->unknown50->unknown40->unknown2ae8.setUniformBlock(count);
+  vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_5);
 }
 
 void CloudObjSky::renderLastPoli() {

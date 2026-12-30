@@ -119,13 +119,13 @@ void CloudUniform::createPartCalcUniform(u32 a, u32 b) {
   buff[0x2d] = gridHeight;
   buff[0x2e] = 1.0f / (gridWidth + gridWidth);
   buff[0x2f] = 1.0f / (gridHeight + gridHeight);
-  buff[0x30] = params->unknown1b8[0].r;
-  buff[0x31] = params->unknown1b8[0].g;
-  buff[0x32] = params->unknown1b8[0].b;
+  buff[0x30] = params->unknown1b8.m_planeCol[0].r;
+  buff[0x31] = params->unknown1b8.m_planeCol[0].g;
+  buff[0x32] = params->unknown1b8.m_planeCol[0].b;
   buff[0x33] = 1.0f;
-  buff[0x34] = params->unknown1b8[1].r;
-  buff[0x35] = params->unknown1b8[1].g;
-  buff[0x36] = params->unknown1b8[1].b;
+  buff[0x34] = params->unknown1b8.m_planeCol[1].r;
+  buff[0x35] = params->unknown1b8.m_planeCol[1].g;
+  buff[0x36] = params->unknown1b8.m_planeCol[1].b;
   buff[0x37] = 1.0f;
 }
 

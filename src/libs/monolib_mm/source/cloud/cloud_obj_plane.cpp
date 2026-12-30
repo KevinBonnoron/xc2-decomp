@@ -5,6 +5,7 @@
 #include "cloud/cloud_obj_man.h"
 #include "cloud/cloud_obj_reduction.h"
 #include "cloud/cloud_shader_man.h"
+#include "cloud/cloud_texture_man.h"
 #include "cloud/cloud_vertex_man.h"
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_ctl_shader.h"
@@ -16,6 +17,10 @@
 #include "grlib/cglib_polygon.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
+
+namespace grlib {
+class CGLibTextureBuffer;
+} // namespace grlib
 
 namespace cloud {
 
@@ -68,18 +73,169 @@ void CloudObjPlane::update() {
   updateUniform();
 }
 
+// Inferred role: order of the visible sides in both plane passes; original name unknown.
+static int unknown004(bool first, bool second, u32 (&index)[2]) {
+  int count = 1;
+  if (!first) {
+    if (!second) {
+      index[0] = 1;
+      index[1] = 0;
+      count = 2;
+    } else {
+      index[0] = 0;
+      index[1] = 1;
+    }
+  } else {
+    index[0] = 1;
+    index[1] = 0;
+  }
+  return count;
+}
+
 void CloudObjPlane::alphaRender() {
   CloudObjMan *objMan = CloudMan::get()->unknown50;
-  if (!objMan->unknown59) {
-    return;
-  }
-  if (objMan->unknown5b) {
-    return;
-  }
-  if (objMan->unknown68 && objMan->unknown69) {
+  if (!objMan->unknown59 || objMan->unknown5b || (objMan->unknown68 && objMan->unknown69)) {
     return;
   }
   renderPlaneDef();
+}
+
+void CloudObjPlane::alphaRenderSec() {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  if (!objMan->unknown59 || objMan->unknown5b || (objMan->unknown68 && objMan->unknown69)) {
+    return;
+  }
+  u32 index[2];
+  int count = unknown004(objMan->unknown68, objMan->unknown69, index);
+  for (int i = 0; i < count; i++) {
+    renderLastPoli(index[i]);
+  }
+}
+
+void CloudObjPlane::renderPlanePoli(u32 index) {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  CloudCalcParams *params = objMan->unknown38;
+  params->beginTile(CLD_TILE_TYPE_UNKNOWN_1);
+  CloudShaderMan *shaderMan = CloudMan::get()->unknown48;
+  CloudVertexMan *vertexMan = CloudMan::get()->unknown38;
+  CloudTextureMan *textureMan = CloudMan::get()->unknown40;
+  CloudObjReduction *reduction = objMan->unknown40;
+  const CloudCalcParams::unknown002 &plane = index == 0 ? params->unknown1b8 : params->unknown254;
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
+  bool side = (objMan->unknown67 && index == 0) || (unknown244 && index == 1);
+  if (side) {
+    bool depth = unknown21c != 0.0f && index == 0;
+    params->setPlnReductionTarget(depth);
+    if (depth) {
+      grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
+    } else {
+      grlib::CGLibDepthCtl::setDepthControl(0, 0, GRL_COMPARE_UNKNOWN_7);
+    }
+    grlib::CGLibPolygon::setCullingOff();
+    vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_3);
+  } else {
+    params->setPlnReductionTarget(true);
+    grlib::CGLibDepthCtl::setDepthControl(1, 0, GRL_COMPARE_UNKNOWN_3);
+    vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
+    grlib::CGLibPolygon::setCullingOff();
+  }
+  u32 mode = !objMan->unknown69 && index == 0 ? 2 : 1;
+  u32 variant = 1;
+  if (index == 0) {
+    if (plane.unknown78[0] >= 0.1f) {
+      variant = 2;
+    }
+  } else {
+    variant = 3;
+  }
+  grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_0, plane.unknown98, variant, mode);
+  u32 col, mdl, fog, count;
+  CloudShaderMan::unknown002(shader, col, mdl, fog, count);
+  // TEX_ plus the uppercased shader names in lookup order (0x71007bdc48), splitting camel case.
+  enum { TEX_T3D, TEX_NOISETEX, TEX_TEX_NOISE, TEX_Z_BUF_TEX, TEX_DEF_TAR_TEX, TEX_SHW_TEX, TEX_MASK_TEX, TEX_DEF_TAR_ZTEX, TEX_COUNT };
+  const char *names[TEX_COUNT] = {"t3d", "noisetex", "texNoise", "zBufTex", "defTarTex", "shwTex", "maskTex", "defTarZtex"};
+  u32 locations[TEX_COUNT];
+  for (int i = 0; i < TEX_COUNT; i++) {
+    locations[i] = shader->unknown005()->getTextureLocation(names[i]);
+  }
+  shaderMan->setTexture(locations[TEX_T3D], *textureMan->unknown00[0], CLOUD_SAMPLER_TYPE_UNKNOWN_0);
+  shaderMan->setTexture(locations[TEX_NOISETEX], *textureMan->unknown00[1], CLOUD_SAMPLER_TYPE_UNKNOWN_0);
+  shaderMan->setTexture(locations[TEX_TEX_NOISE], *textureMan->unknown00[2], CLOUD_SAMPLER_TYPE_UNKNOWN_0);
+  shaderMan->setTexture(locations[TEX_Z_BUF_TEX], *reduction->unknown1ae8.unknown128, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
+  shaderMan->setTexture(locations[TEX_DEF_TAR_TEX], *reduction->unknown70.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
+  shaderMan->setTexture(locations[TEX_MASK_TEX], *reduction->unknownbc8.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
+  shaderMan->setTexture(locations[TEX_DEF_TAR_ZTEX], *reduction->unknown438.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_1);
+  shaderMan->setTexture(locations[TEX_SHW_TEX], *static_cast<grlib::CGLibTextureBuffer *>(params->getShadowTex(2)), CLOUD_SAMPLER_TYPE_UNKNOWN_5);
+  unknown20[index].setUniformBlock(mdl);
+  unknown90[index].setUniformBlock(col);
+  params->unknown460.setUniformBlock(fog);
+  if (index == 0) {
+    if (side) {
+      objMan->unknown40->unknown2ae8.setUniformBlock(count);
+    } else {
+      objMan->unknown40->unknown2b00.setUniformBlock(count);
+    }
+  } else {
+    if (side) {
+      objMan->unknown40->unknown2ae8.setUniformBlock(count);
+    } else {
+      objMan->unknown40->unknown2b18.setUniformBlock(count);
+    }
+  }
+  if (side) {
+    vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_3);
+  } else {
+    vertexMan->renderIndexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
+  }
+  grlib::CGLibCtlShader::setMemoryBarrierBit(4);
+  params->endTile(CLD_TILE_TYPE_UNKNOWN_1);
+}
+
+void CloudObjPlane::renderDepth(u32 index) {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  if (index == 0 && objMan->unknown67) {
+    return;
+  }
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
+  CloudShaderMan *shaderMan = CloudMan::get()->unknown48;
+  CloudVertexMan *vertexMan = CloudMan::get()->unknown38;
+  grlib::CGLibDepthCtl::setDepthControl(1, 1, GRL_COMPARE_UNKNOWN_3);
+  if ((objMan->unknown67 && index == 0) || (unknown244 && index == 1)) {
+    grlib::CGLibPolygon::setCullingOff();
+    vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_3);
+  } else {
+    grlib::CGLibPolygon::setCullingOff();
+    vertexMan->bindVertexList(CLOUD_VERTEX_TYPE_UNKNOWN_0);
+  }
+  CloudObjReduction *reduction = CloudMan::get()->unknown50->unknown40;
+  grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_14, 1, 1, 1);
+  u32 mdl, col, count;
+  CloudShaderMan::unknown003(shader, mdl, col, count);
+  u32 zmdl = shader->unknown005()->getTextureLocation("zmdl");
+  shaderMan->setTexture(zmdl, *reduction->unknown438.unknown70, CLOUD_SAMPLER_TYPE_UNKNOWN_3);
+  unknown20[index].setUniformBlock(mdl);
+  unknown90[index].setUniformBlock(col);
+  auto draw = [&](grlib::CGLibPixlCounter &counter, CloudVertexType type) {
+    counter.setUniformBlock(count);
+    CloudMan::get()->unknown50->unknown40->unknown22e8.setRenderTarget();
+    vertexMan->renderIndexList(type);
+    if (index != 0) {
+      CloudMan::get()->unknown50->unknown40->unknown1ae8.setRenderTarget();
+      vertexMan->renderIndexList(type);
+    }
+  };
+  if (index == 0) {
+    if (objMan->unknown67) {
+      draw(objMan->unknown40->unknown2ae8, CLOUD_VERTEX_TYPE_UNKNOWN_3);
+    } else {
+      draw(objMan->unknown40->unknown2b00, CLOUD_VERTEX_TYPE_UNKNOWN_0);
+    }
+  } else if (unknown244 && index == 1) {
+    draw(objMan->unknown40->unknown2ae8, CLOUD_VERTEX_TYPE_UNKNOWN_3);
+  } else {
+    draw(objMan->unknown40->unknown2b18, CLOUD_VERTEX_TYPE_UNKNOWN_0);
+  }
+  grlib::CGLibCtlShader::setMemoryBarrierBit(4);
 }
 
 void CloudObjPlane::renderFog(u32 index) {
@@ -178,20 +334,7 @@ void CloudObjPlane::renderPlaneDef() {
   CloudMan::get()->unknown50->unknown40->planeBufferClear();
   CloudObjMan *objMan = CloudMan::get()->unknown50;
   u32 index[2];
-  int count = 1;
-  if (!objMan->unknown68) {
-    if (!objMan->unknown69) {
-      index[0] = 1;
-      index[1] = 0;
-      count = 2;
-    } else {
-      index[0] = 0;
-      index[1] = 1;
-    }
-  } else {
-    index[0] = 1;
-    index[1] = 0;
-  }
+  int count = unknown004(objMan->unknown68, objMan->unknown69, index);
   for (int i = 0; i < count; i++) {
     u32 side = index[i];
     renderPlanePoli(side);

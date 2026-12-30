@@ -197,9 +197,8 @@ void CloudObjMdl::renderLastPoli() {
   CloudObjReduction *reduction = objMan->unknown40;
   grlib::CGLibRenderTarget *target = objMan->unknown67 ? &reduction->unknown1358 : &reduction->unknown1720;
   grlib::CGLibDecShader *shader = shaderMan->setShader(CLOUD_SHADER_TYPE_UNKNOWN_10, 1, 2, 1);
-  u32 mdlOfs = shader->unknown005()->getUniformBlockOfs("U_MDL");
-  u32 colOfs = shader->unknown005()->getUniformBlockOfs("U_COL");
-  u32 countOfs = shader->unknown005()->getUniformBlockOfs("U_COUNT");
+  u32 mdlOfs, colOfs, countOfs;
+  CloudShaderMan::unknown003(shader, mdlOfs, colOfs, countOfs);
   u32 baseLoc = shader->unknown005()->getTextureLocation("base");
   u32 dwnDepLoc = shader->unknown005()->getTextureLocation("dwnDep");
   u32 orgDepLoc = shader->unknown005()->getTextureLocation("orgDep");

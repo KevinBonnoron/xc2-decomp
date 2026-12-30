@@ -18,7 +18,11 @@ class IDrDrawWorkInfo;
 
 namespace cloud {
 
-enum CldTileType { CLD_TILE_TYPE_UNKNOWN_2 = 2 };
+enum CldTileType {
+  CLD_TILE_TYPE_UNKNOWN_0 = 0, // Inferred role: reduction pass (alphaFastRender); original enumerator name unknown.
+  CLD_TILE_TYPE_UNKNOWN_1 = 1, // Inferred role: plane pass; original enumerator name unknown.
+  CLD_TILE_TYPE_UNKNOWN_2 = 2,
+};
 
 class CloudCalcParams {
 public:
@@ -33,6 +37,24 @@ public:
 
   static_assert(offsetof(unknown001, unknown08) == 0x08, "");
   static_assert(sizeof(unknown001) == 0x0c, "");
+
+  // Inferred plane parameters; original type and member names unknown. renderPlanePoli (0x71007bdc48)
+  // selects +0x1b8 or +0x254, tests +0x78 and reads the shader variant at +0x98.
+  struct unknown002 {
+    mm::Col3 m_planeCol[2]; // CloudMan::getPlaneCol reads the first plane's pair.
+    f32 unknown18;
+    f32 unknown1c;
+    f32 unknown20;
+    f32 unknown24;
+    f32 unknown28[20]; // Blended by DrEnvColiParameter::updateCloudParams.
+    f32 unknown78[8];  // Copied for version 0x1001.
+    u32 unknown98;
+  };
+
+  static_assert(offsetof(unknown002, unknown28) == 0x28, "");
+  static_assert(offsetof(unknown002, unknown78) == 0x78, "");
+  static_assert(offsetof(unknown002, unknown98) == 0x98, "");
+  static_assert(sizeof(unknown002) == 0x9c, "");
 
   CloudCalcParams();
   ~CloudCalcParams();
@@ -75,57 +97,44 @@ public:
   f32 unknown1a4; // Inferred role: horizontal blur offset scale; original member name unknown.
   f32 unknown1a8; // Inferred role: vertical blur offset scale; original member name unknown.
   u8 _1ac[0x1b8 - 0x1ac];
-  mm::Col3 unknown1b8[2]; // Inferred role: plane cols; original member name unknown.
-  f32 unknown1d0;         // Inferred role: cloud color blended by updateCloudParams; original member name unknown.
-  f32 unknown1d4;         // Inferred role: cloud color blended by updateCloudParams; original member name unknown.
-  f32 unknown1d8;         // Inferred role: cloud color copied by updateCloudParams (version 0x1001); original member name unknown.
-  f32 unknown1dc;         // Inferred role: cloud color blended by updateCloudParams; original member name unknown.
-  f32 unknown1e0[20];     // Inferred role: cloud colors blended by updateCloudParams; original member name unknown.
-  f32 unknown230[8];      // Inferred role: cloud colors copied by updateCloudParams (version 0x1001); original member name unknown.
-  u8 _250[0x254 - 0x250];
-  f32 unknown254[6];  // Inferred role: cloud colors blended by updateCloudParams; original member name unknown.
-  f32 unknown26c;     // Inferred role: cloud color blended by updateCloudParams; original member name unknown.
-  f32 unknown270;     // Inferred role: cloud color blended by updateCloudParams; original member name unknown.
-  f32 unknown274;     // Inferred role: cloud color copied by updateCloudParams; original member name unknown.
-  f32 unknown278;     // Inferred role: cloud color blended by updateCloudParams; original member name unknown.
-  f32 unknown27c[20]; // Inferred role: cloud colors blended by updateCloudParams; original member name unknown.
-  u8 _2cc[0x2f0 - 0x2cc];
-  f32 unknown2f0[3]; // Inferred role: cloud colors blended by updateCloudParams; original member name unknown.
-  f32 unknown2fc;    // Inferred role: sky color; original member name unknown.
-  f32 unknown300;    // Inferred role: sky color; original member name unknown.
-  f32 unknown304;    // Inferred role: sky color; original member name unknown.
-  f32 unknown308;    // Inferred role: sky color; original member name unknown.
-  f32 unknown30c;    // Inferred role: sky color; original member name unknown.
-  f32 unknown310;    // Inferred role: sky color; original member name unknown.
-  f32 unknown314;    // Inferred role: sky color copied by updateCloudParams (version 0x1001); original member name unknown.
-  f32 unknown318;    // Inferred role: sky height; original member name unknown.
-  f32 unknown31c;    // Inferred role: sky height range; original member name unknown.
-  f32 unknown320;    // Inferred role: sky color blended by updateCloudParams; original member name unknown.
-  f32 unknown324;    // Inferred role: sky color blended by updateCloudParams; original member name unknown.
-  f32 unknown328;    // Inferred role: sky color blended by updateCloudParams; original member name unknown.
-  f32 unknown32c;    // Inferred role: detail uniform color; original member name unknown.
-  f32 unknown330;    // Inferred role: detail uniform color; original member name unknown.
-  f32 unknown334;    // Inferred role: detail uniform color; original member name unknown.
-  f32 unknown338;    // Inferred role: sky parameter blended by updateCloudParams; original member name unknown.
-  f32 unknown33c;    // Inferred role: sky parameter blended by updateCloudParams; original member name unknown.
-  f32 unknown340;    // Inferred role: sky scale; original member name unknown.
-  f32 unknown344;    // Inferred role: sky scale; original member name unknown.
-  f32 unknown348;    // Inferred role: sky parameter; original member name unknown.
-  f32 unknown34c;    // Inferred role: sky parameter; original member name unknown.
-  f32 unknown350;    // Inferred role: sky parameter blended by updateCloudParams; original member name unknown.
-  f32 unknown354;    // Inferred role: sky parameter blended by updateCloudParams; original member name unknown.
-  s32 unknown358;    // Inferred role: detail render target size, copied to CloudObjSky::unknown4b8; original member name unknown.
-  u8 _35c[0x360 - 0x35c];
-  f32 unknown360; // Inferred role: model color; original member name unknown.
-  f32 unknown364; // Inferred role: model color; original member name unknown.
-  f32 unknown368; // Inferred role: model color; original member name unknown.
-  f32 unknown36c; // Inferred role: model color; original member name unknown.
-  f32 unknown370; // Inferred role: model color; original member name unknown.
-  f32 unknown374; // Inferred role: model color; original member name unknown.
-  f32 unknown378; // Inferred role: model color blended by updateCloudParams; original member name unknown.
-  f32 unknown37c; // Inferred role: model color blended by updateCloudParams; original member name unknown.
-  f32 unknown380; // Inferred role: original member name unknown.
-  f32 unknown384; // Inferred role: original member name unknown.
+  unknown002 unknown1b8; // Inferred role: first plane; original member name unknown.
+  unknown002 unknown254; // Inferred role: second plane; original member name unknown.
+  f32 unknown2f0[3];     // Inferred role: cloud colors blended by updateCloudParams; original member name unknown.
+  f32 unknown2fc;        // Inferred role: sky color; original member name unknown.
+  f32 unknown300;        // Inferred role: sky color; original member name unknown.
+  f32 unknown304;        // Inferred role: sky color; original member name unknown.
+  f32 unknown308;        // Inferred role: sky color; original member name unknown.
+  f32 unknown30c;        // Inferred role: sky color; original member name unknown.
+  f32 unknown310;        // Inferred role: sky color; original member name unknown.
+  f32 unknown314;        // Inferred role: sky color copied by updateCloudParams (version 0x1001); original member name unknown.
+  f32 unknown318;        // Inferred role: sky height; original member name unknown.
+  f32 unknown31c;        // Inferred role: sky height range; original member name unknown.
+  f32 unknown320;        // Inferred role: sky color blended by updateCloudParams; original member name unknown.
+  f32 unknown324;        // Inferred role: sky color blended by updateCloudParams; original member name unknown.
+  f32 unknown328;        // Inferred role: sky color blended by updateCloudParams; original member name unknown.
+  f32 unknown32c;        // Inferred role: detail uniform color; original member name unknown.
+  f32 unknown330;        // Inferred role: detail uniform color; original member name unknown.
+  f32 unknown334;        // Inferred role: detail uniform color; original member name unknown.
+  f32 unknown338;        // Inferred role: sky parameter blended by updateCloudParams; original member name unknown.
+  f32 unknown33c;        // Inferred role: sky parameter blended by updateCloudParams; original member name unknown.
+  f32 unknown340;        // Inferred role: sky scale; original member name unknown.
+  f32 unknown344;        // Inferred role: sky scale; original member name unknown.
+  f32 unknown348;        // Inferred role: sky parameter; original member name unknown.
+  f32 unknown34c;        // Inferred role: sky parameter; original member name unknown.
+  f32 unknown350;        // Inferred role: sky parameter blended by updateCloudParams; original member name unknown.
+  f32 unknown354;        // Inferred role: sky parameter blended by updateCloudParams; original member name unknown.
+  s32 unknown358;        // Inferred role: detail render target size, copied to CloudObjSky::unknown4b8; original member name unknown.
+  u32 unknown35c;        // Inferred role: sky shader variant passed to setShader by renderSkyPoli; original member name unknown.
+  f32 unknown360;        // Inferred role: model color; original member name unknown.
+  f32 unknown364;        // Inferred role: model color; original member name unknown.
+  f32 unknown368;        // Inferred role: model color; original member name unknown.
+  f32 unknown36c;        // Inferred role: model color; original member name unknown.
+  f32 unknown370;        // Inferred role: model color; original member name unknown.
+  f32 unknown374;        // Inferred role: model color; original member name unknown.
+  f32 unknown378;        // Inferred role: model color blended by updateCloudParams; original member name unknown.
+  f32 unknown37c;        // Inferred role: model color blended by updateCloudParams; original member name unknown.
+  f32 unknown380;        // Inferred role: original member name unknown.
+  f32 unknown384;        // Inferred role: original member name unknown.
   u8 _388[0x3b0 - 0x388];
   f32 unknown3b0; // Inferred role: particle uniform fourth component; original member name unknown.
   u32 unknown3b4; // Inferred role: reduction width; original member name unknown.
@@ -178,18 +187,7 @@ static_assert(offsetof(CloudCalcParams, unknown19c) == 0x19c, "");
 static_assert(offsetof(CloudCalcParams, unknown1a4) == 0x1a4, "");
 static_assert(offsetof(CloudCalcParams, unknown1a8) == 0x1a8, "");
 static_assert(offsetof(CloudCalcParams, unknown1b8) == 0x1b8, "");
-static_assert(offsetof(CloudCalcParams, unknown1d0) == 0x1d0, "");
-static_assert(offsetof(CloudCalcParams, unknown1d4) == 0x1d4, "");
-static_assert(offsetof(CloudCalcParams, unknown1d8) == 0x1d8, "");
-static_assert(offsetof(CloudCalcParams, unknown1dc) == 0x1dc, "");
-static_assert(offsetof(CloudCalcParams, unknown1e0) == 0x1e0, "");
-static_assert(offsetof(CloudCalcParams, unknown230) == 0x230, "");
 static_assert(offsetof(CloudCalcParams, unknown254) == 0x254, "");
-static_assert(offsetof(CloudCalcParams, unknown26c) == 0x26c, "");
-static_assert(offsetof(CloudCalcParams, unknown270) == 0x270, "");
-static_assert(offsetof(CloudCalcParams, unknown274) == 0x274, "");
-static_assert(offsetof(CloudCalcParams, unknown278) == 0x278, "");
-static_assert(offsetof(CloudCalcParams, unknown27c) == 0x27c, "");
 static_assert(offsetof(CloudCalcParams, unknown2f0) == 0x2f0, "");
 static_assert(offsetof(CloudCalcParams, unknown314) == 0x314, "");
 static_assert(offsetof(CloudCalcParams, unknown320) == 0x320, "");
@@ -198,6 +196,7 @@ static_assert(offsetof(CloudCalcParams, unknown328) == 0x328, "");
 static_assert(offsetof(CloudCalcParams, unknown338) == 0x338, "");
 static_assert(offsetof(CloudCalcParams, unknown33c) == 0x33c, "");
 static_assert(offsetof(CloudCalcParams, unknown358) == 0x358, "");
+static_assert(offsetof(CloudCalcParams, unknown35c) == 0x35c, "");
 static_assert(offsetof(CloudCalcParams, unknown350) == 0x350, "");
 static_assert(offsetof(CloudCalcParams, unknown354) == 0x354, "");
 static_assert(offsetof(CloudCalcParams, unknown378) == 0x378, "");
