@@ -373,18 +373,43 @@ static_assert(offsetof(unknown702, unknown20) == 0x20, "");
 static_assert(offsetof(unknown702, unknown18) == 0x18, "");
 static_assert(sizeof(unknown702) == 0x28, "");
 
+// DrMdoMat::checkCallBackParam (0x7100816cd0) reads and writes four halfwords and tests the first word of MdsMatDispCCData.
 struct _MdoWrkDispCallTemp {
-  u8 _00[0x08];
+  // Inferred role: update a cached display flag and report a change; original name unknown.
+  bool unknown001(int bit, bool isSet, bool isActive) {
+    if (isSet) {
+      if (isActive) {
+        return false;
+      }
+      unknown00 &= ~bit;
+    } else {
+      if (!isActive) {
+        return false;
+      }
+      unknown00 |= bit;
+    }
+    return true;
+  }
+
+  u16 unknown00; // Inferred role: cached display flags; original member name unknown.
+  u16 unknown02; // Inferred role: cached temporal shadow buffer width; original member name unknown.
+  u16 unknown04; // Inferred role: cached temporal shadow buffer height; original member name unknown.
+  u16 unknown06; // Inferred role: cached render check value; original member name unknown.
 };
 
+static_assert(offsetof(_MdoWrkDispCallTemp, unknown00) == 0x00, "");
+static_assert(offsetof(_MdoWrkDispCallTemp, unknown02) == 0x02, "");
+static_assert(offsetof(_MdoWrkDispCallTemp, unknown04) == 0x04, "");
+static_assert(offsetof(_MdoWrkDispCallTemp, unknown06) == 0x06, "");
 static_assert(sizeof(_MdoWrkDispCallTemp) == 0x08, "");
 
 struct MdsMatDispCCData {
-  u8 _00[0x04 - 0x00];
+  u32 unknown00; // Inferred role: display callback condition mask; original member name unknown.
   u16 unknown04; // Inferred role: seam material bit index; original member name unknown.
   u8 _06[0x0c - 0x06];
 };
 
+static_assert(offsetof(MdsMatDispCCData, unknown00) == 0x00, "");
 static_assert(offsetof(MdsMatDispCCData, unknown04) == 0x04, "");
 
 static_assert(sizeof(MdsMatDispCCData) == 0x0c, "");

@@ -86,6 +86,8 @@ public:
   void calcTurb(mm::Vec3 &result, f32 frequency, f32 amplitude, int octaves);
   void calcExternalColor(mm::Vec3 &color, EmitterObj *emitter, f32 &alpha, int isFirst, int isSecond);
   void move01_common_keyframe(EmitterObj *emitter, f32 speed, int isMove);
+  void move_field_clip(EmitterObj *emitter, mm::Vec3 &start, mm::Vec3 &end);
+  void move01_common_keyframe_uv23(EmitterObj *emitter, int isMove, f32 speed);
   void move_common_keyframe_uv23(vec2f *uv0, vec2f *uv1, f32 *rotation, EmitterObj *emitter, int index, f32 frame);
   void move_common_keyframe_uv1_full(EmitterObj *emitter, f32 frame, f32 speed);
   void calcMatColor(f32 frame, math::KeyFrameIP &keyFrame, EmitterObj *emitter, f32 emitterFrame, bool isCreate);

@@ -36,11 +36,10 @@ class GfMenuCallContext;
 
 // Evidence: the vtable 0x7101193ed8 (D1 aliased to ui::UIPadRead::~UIPadRead at 0x71003c5c68, D0 at 0x71003c5c6c, uiGetControlPad at
 // 0x71003c5bfc), stored by GfMenuManager::initialize (0x71003c0a5c) into the 8-byte object it allocates and keeps at GfMenuManager+0x40f0; the
-// constructor 0x71003c0874 only clears that pointer. uiGetControlPad is not defined yet: the game's `bl` + `ret` (no tail call of
-// GfGamePad::getPadPlayer) has no source form that keeps ui::UIUtil::getPadData matching (see the blockers record).
+// constructor 0x71003c0874 only clears that pointer.
 class GfMenuMnagerPadRead : public ui::UIPadRead {
 public:
-  const fw::PadData *uiGetControlPad() const override;
+  const fw::PadData &uiGetControlPad() const override;
 };
 
 // Bases from the game's vtable 0x7101193ba0: PtrSingleton at 0x00, IGfEvent at 0x08, IQuestEvent at 0x10, ui::UIGameListener at 0x18 and

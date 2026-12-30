@@ -68,8 +68,8 @@ public:
   static bool GetCsvbInfo(stCsvbInfo &info, const void *data, u32 size, bool endianSwap);
   static CCsvbData::unknown001 *CreateCsvbRows(mtl::ALLOC_HANDLE handle, const stCsvbRowInfo *rows, u16 count, bool endianSwap);
   static CCsvbData::unknown001 *CreateCsvbRows(mm::mtl::IAllocator *allocator, const stCsvbRowInfo *rows, u16 count, bool endianSwap);
-  static void *CreateCsvbData(mtl::ALLOC_HANDLE handle, const stCsvbDataInfo *info, u16 count, const u8 *data, const char *strings, bool endianSwap);
-  static void *CreateCsvbData(mm::mtl::IAllocator *allocator, const stCsvbDataInfo *info, u16 count, const u8 *data, const char *strings, bool endianSwap);
+  static CCsvbData::unknown002 *CreateCsvbData(mtl::ALLOC_HANDLE handle, const stCsvbDataInfo *info, u16 count, const u8 *data, const char *strings, bool endianSwap);
+  static CCsvbData::unknown002 *CreateCsvbData(mm::mtl::IAllocator *allocator, const stCsvbDataInfo *info, u16 count, const u8 *data, const char *strings, bool endianSwap);
 };
 
 } // namespace csvb

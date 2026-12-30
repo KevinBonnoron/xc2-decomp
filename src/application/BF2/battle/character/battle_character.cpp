@@ -3926,7 +3926,7 @@ void BattleCharacter::LeverReduceProc() {
   if (unknown107c == ACTION_ID_UNKNOWN_0E) {
     const FIGHT_COMBO_DATA *combo = GetCharacterParameterConst(true)->GetFightComboDataConst();
     if ((combo->unknown00 | 1) == 3) {
-      const fw::PadData *pad = fw::PadManager::getControlPadData(0);
+      const fw::PadData *pad = &fw::PadManager::getControlPadData(0);
       f32 x = pad->unknown1c;
       f32 z = pad->unknown20;
       u32 trigger = pad->unknown04;
@@ -3941,18 +3941,15 @@ void BattleCharacter::LeverReduceProc() {
       if (trigger == 0) {
         return;
       }
-      if ((trigger & 8) != 0) {
-        BattleGlobal::get()->InputLeverGachaButton(static_cast<BattleGlobal::LEVER_GACHA_DATA::BUTTON>(0));
-      }
-      if ((trigger & 2) != 0) {
-        BattleGlobal::get()->InputLeverGachaButton(static_cast<BattleGlobal::LEVER_GACHA_DATA::BUTTON>(2));
-      }
-      if ((trigger & 1) != 0) {
-        BattleGlobal::get()->InputLeverGachaButton(static_cast<BattleGlobal::LEVER_GACHA_DATA::BUTTON>(3));
-      }
-      if ((trigger & 4) != 0) {
-        BattleGlobal::get()->InputLeverGachaButton(static_cast<BattleGlobal::LEVER_GACHA_DATA::BUTTON>(1));
-      }
+      auto press = [trigger](u32 mask, int button) {
+        if ((trigger & mask) != 0) {
+          BattleGlobal::get()->InputLeverGachaButton(static_cast<BattleGlobal::LEVER_GACHA_DATA::BUTTON>(button));
+        }
+      };
+      press(8, 0);
+      press(2, 2);
+      press(1, 3);
+      press(4, 1);
       return;
     }
   }

@@ -7,6 +7,7 @@
 #include "framework/wind/wind_factory.h"
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixed_queue.h"
 #include "mm_mtl/rtti.h"
 #include "types.h"
@@ -23,6 +24,16 @@ namespace wnd {
 static bool unknown005(const AABB &a, const AABB &b, f32 margin) {
   return a.unknown00.x - b.unknown10.x < margin && a.unknown10.x - b.unknown00.x > -margin && a.unknown00.y - b.unknown10.y < margin && a.unknown10.y - b.unknown00.y > -margin &&
          a.unknown00.z - b.unknown10.z < margin && a.unknown10.z - b.unknown00.z > -margin;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: whether one of the boxes lies inside the other, widened by 0.001; the one with the smaller minimum x is taken as the outer box. Single user:
+// BroadPhazeOctree::flushWindObject (0x7100987008 to 0x71009870a8). With the tests written there, on two pointers (2 forms), the code differs with the same 140 instructions.
+static bool isBoxInsideOther(const AABB &a, const AABB &b) {
+  const AABB &outer = a.unknown00.x < b.unknown00.x ? a : b;
+  const AABB &inner = a.unknown00.x < b.unknown00.x ? b : a;
+  return inner.unknown00.x - outer.unknown00.x > -0.001f && inner.unknown10.x - outer.unknown10.x < 0.001f && inner.unknown00.y - outer.unknown00.y > -0.001f &&
+         inner.unknown10.y - outer.unknown10.y < 0.001f && inner.unknown00.z - outer.unknown00.z > -0.001f && inner.unknown10.z - outer.unknown10.z < 0.001f;
 }
 
 BroadPhazeOctree::BroadPhazeOctree(const ResWind &res, mm::mtl::IAllocator *allocator) : unknowne0(allocator) {
@@ -76,6 +87,46 @@ void BroadPhazeOctree::destroyProxy(WindObject &wind) {
   MM_ASSERT(pProxy);
   pProxy->~Proxy();
   unknownf0.unknowna000.push_back(pProxy);
+}
+
+AreaBlock *BroadPhazeOctree::flushWindObject(WindObject &wind) {
+  Proxy *pProxy = static_cast<Proxy *>(wind.m_pProxy);
+#line 92
+  MM_ASSERT(pProxy);
+  if (!isBoxInsideOther(pProxy->unknown20, unknown40.unknown60)) {
+    return nullptr;
+  }
+  u32 level = unknown10.unknown20;
+  u64 flag = unknown10.getBitFlag(wind.unknown30.unknown00);
+  pProxy->unknown40.unknown00 = flag;
+  pProxy->unknown40.unknown08 = level;
+  AreaBlock *area = &unknown40;
+  for (u32 i = 1; i < level; i++) {
+    u32 index = (flag >> (4 * (i - 1))) & 7;
+    if (area->unknown18[index] == nullptr) {
+      mm::Vec3 half = (area->unknown60.unknown10 - area->unknown60.unknown00) * 0.5f;
+      // The octant of the box chosen by bits 0 to 2 of index. The packed vector gives the game's copy of the minimum:
+      // x and y in integer registers, z in a floating point one (0x710098710c); with mm::Vec3 it is 132 instructions.
+      mm::Vec3NA minimum = area->unknown60.unknown00;
+      if (index & 1) {
+        minimum.x += half.x;
+      }
+      if (index & 2) {
+        minimum.y += half.y;
+      }
+      if (index & 4) {
+        minimum.z += half.z;
+      }
+      AABB aabb;
+      aabb.unknown00 = minimum;
+      aabb.unknown10 = aabb.unknown00 + half;
+      AreaBlock *child = area->createChild(index, unknowna110);
+      child->unknown5c = i;
+      child->unknown60 = aabb;
+    }
+    area = area->unknown18[index];
+  }
+  return area;
 }
 
 bool BroadPhazeOctree::addWindObject(WindObject &wind) {

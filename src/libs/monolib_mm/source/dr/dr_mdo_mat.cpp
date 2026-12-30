@@ -15,6 +15,7 @@
 #include "dr/dr_mdo_shd_set.h"
 #include "dr/dr_mdo_texture_man.h"
 #include "dr/dr_mdo_vertex_man.h"
+#include "dr/dr_pixl_deferred.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_parm.h"
@@ -896,6 +897,74 @@ void DrMdoMat::updateMatCallBack(const u32 *flags) {
       }
     }
   }
+}
+
+bool DrMdoMat::checkCallBackParam(_MdoWrkDispCallTemp *temp, const MdsMatDispCCData *data) {
+  bool isChanged = false;
+  if (data->unknown00 & 0x8f) {
+    if (data->unknown00 & 0x80) {
+      bool isSet = (temp->unknown00 & 0x80) != 0;
+      if (temp->unknown001(0x80, isSet, (m_drMan->unknown440[0].unknown38 & 8) != 0)) {
+        isChanged = true;
+      }
+    } else {
+      for (int i = 0; i < 4; i++) {
+        int bit = 1 << i;
+        if (data->unknown00 & bit) {
+          bool isSet = (temp->unknown00 & bit) != 0;
+          if (temp->unknown001(bit, isSet, m_drMan->unknown059(i + 1))) {
+            isChanged = true;
+          }
+          break;
+        }
+      }
+    }
+  }
+  if (data->unknown00 & 0xf00) {
+    for (int i = 0; i < 4; i++) {
+      int bit = 0x100 << i;
+      if (data->unknown00 & bit) {
+        bool isSet = (temp->unknown00 & bit) != 0;
+        if (temp->unknown001(bit, isSet, DrPixlMan::get()->unknown808[i] != nullptr)) {
+          isChanged = true;
+        }
+        break;
+      }
+    }
+  }
+  if (data->unknown00 & 0x10) {
+    bool isSet = (temp->unknown00 & 0x10) != 0;
+    if (temp->unknown001(0x10, isSet, DrPixlMan::get()->isRefractionMap())) {
+      isChanged = true;
+    }
+    u16 check = m_drMan->unknown120[m_drMan->unknown1c98]->unknownfc8;
+    if (temp->unknown06 != check) {
+      temp->unknown06 = check;
+      isChanged = true;
+    }
+    DrPixlDeferred *deferred = DrPixlMan::get()->unknown7f0->m_drPixlDeferred;
+    if (temp->unknown02 != deferred->unknown38 || temp->unknown04 != deferred->unknown3a) {
+      temp->unknown02 = deferred->unknown38;
+      temp->unknown04 = deferred->unknown3a;
+      isChanged = true;
+    }
+  } else if (data->unknown00 & 0x20) {
+    u16 check = m_drMan->unknown120[m_drMan->unknown1c98]->unknownfc8;
+    DrPixlDeferred *deferred = DrPixlMan::get()->unknown7f0->m_drPixlDeferred;
+    if (temp->unknown02 != deferred->unknown38 || temp->unknown04 != deferred->unknown3a || temp->unknown06 != check) {
+      temp->unknown06 = check;
+      temp->unknown02 = deferred->unknown38;
+      temp->unknown04 = deferred->unknown3a;
+      isChanged = true;
+    }
+  } else if (data->unknown00 & 0x40) {
+    u16 check = m_drMan->unknown120[m_drMan->unknown1c98]->unknownfc8;
+    if (temp->unknown06 != check) {
+      temp->unknown06 = check;
+      isChanged = true;
+    }
+  }
+  return isChanged;
 }
 
 void DrMdoMat::updateDispCall() {

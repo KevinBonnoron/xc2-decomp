@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "dr/dr_draw_work_info.h"
 #include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_ctl_texture.h"
@@ -9,9 +10,11 @@
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_dec_shader.h"
 #include "grlib/cglib_depth_ctl.h"
+#include "grlib/cglib_polygon.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_state.h"
 #include "grlib/cglib_texture.h"
+#include "layer/layer_acc_manager.h"
 #include "layer/layer_handle_allocator.h"
 #include "layer/layer_manager.h"
 #include "layer/layer_obj_top_mask_obj.h"
@@ -20,6 +23,7 @@
 #include "layer/layer_texture_obj.h"
 #include "layer/layer_vertex_obj.h"
 #include "ml/dev_file_th.h"
+#include "mm_math/mm_math.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -100,6 +104,59 @@ const unknown008 unknown013[4] = {
 const u8 unknown014[5] = {0, 1, 2, 3, 0};
 
 } // namespace
+
+LayerShdManager::LayerShdManager(LayerManager *manager)
+    : unknown08(nullptr), unknown10(nullptr), unknown18(0), m_layerManager(manager), m_layerVertexMan(nullptr), m_layerTextureMan(nullptr), unknown48(nullptr), unknown68(false), unknown350(nullptr),
+      unknown358(nullptr), _4e0() {
+  // The byte store at 0x710090f818 separates the 16-byte clear from the shader index. Initializing the index in the list merges them into an 18-byte clear.
+  _4e0[8] = 0xff;
+  unknown4f0 = 0;
+  unknown500 = unknown502 = unknown504 = unknown506 = unknown508 = unknown50a = 0;
+  unknown4fe = 0xff;
+  unknown4f2 = 1;
+  unknown4f4 = 1;
+  unknown4f6 = 1;
+  unknown4f8 = 1;
+  unknown4fa = 1;
+  unknown4fc = 1;
+
+  m_layerViewPort.unknown00 = m_layerViewPort.unknown04 = 0.0f;
+  unknown528 = false;
+  unknown529 = false;
+  unknown52a = false;
+  m_layerViewPort.unknown08 = 1.0f;
+  m_layerViewPort.unknown0c = 1.0f;
+  unknown550 = 1280.0f;
+  unknown360 = nullptr;
+  m_layerObjTopMaskObj = nullptr;
+  unknown58 = nullptr;
+  unknown55c = 1.0f;
+  unknown560 = 1.0f;
+  unknown558 = 1.0f;
+  unknown564 = 1.0f;
+  unknown554 = 720.0f;
+  unknown568 = 1.0f;
+  m_screenWidth = 1.0f;
+  m_screenHeight = 1.0f;
+  m_screenDivWidth = 1.0f;
+  m_screenDivHeight = 1.0f;
+  unknown56c = 1.0f;
+  unknown570 = 1.0f;
+  m_screenRatioHeight = 1.0f;
+  m_screenCalcPosWidth = 1.0f;
+  m_screenCalcPosHeight = 1.0f;
+  m_screenCalcSclWidth = 1.0f;
+  m_screenCalcSclHeight = 1.0f;
+  m_gamma = 2.2f;
+  unknown3e0 = mm::Mat44::identity;
+  unknown420 = mm::Mat44::identity;
+  unknown460 = mm::Mat44::identity;
+  unknown4a0 = mm::Mat44::identity;
+  unknown28 = nullptr;
+  unknown30 = nullptr;
+  m_layerVertexMan = new (m_layerManager->unknown28) LayerVertexMan(m_layerManager);
+  m_layerTextureMan = new (m_layerManager->unknown28) LayerTextureMan(m_layerManager);
+}
 
 grlib::CGLibDecShader *LayerShdManager::setupShader() { return (this->*s_CallSelect[unknown4f0])(); }
 
@@ -562,6 +619,74 @@ void LayerShdManager::resetViewPort() {
     m_layerViewPort.unknown0c = unknown554;
     grlib::CGLibState::setViewport(grlib::LibMainStateViewPort(0.0f, 0.0f, unknown550 * unknown55c, unknown554 * unknown560, 0.0f, 1.0f));
   }
+}
+
+void LayerShdManager::beginShader(const ml::IDrDrawWorkInfo *info) {
+  unknown4fe = 0xff;
+  memset(_4e0, 0, sizeof(_4e0));
+  _4e0[8] = 0xff;
+  unknown4f0 = 0;
+  unknown500 = unknown502 = unknown504 = unknown506 = unknown508 = unknown50a = 0;
+  unknown4f2 = 1;
+  unknown4f4 = 1;
+  unknown4f6 = 1;
+  unknown4f8 = 1;
+  unknown4fa = 1;
+  unknown4fc = 1;
+
+  m_screenWidth = info->unknown550;
+  m_screenHeight = info->unknown554;
+  m_screenDivWidth = 1.0f / m_screenWidth;
+  m_screenDivHeight = 1.0f / m_screenHeight;
+  m_screenRatioHeight = m_screenHeight / m_screenWidth;
+  m_layerViewPort.unknown00 = 0.0f;
+  m_layerViewPort.unknown04 = 0.0f;
+  m_layerViewPort.unknown08 = 1.0f;
+  m_layerViewPort.unknown0c = m_screenRatioHeight;
+  unknown528 = true;
+  unknown529 = false;
+  unknown52a = false;
+  unknown360 = nullptr;
+  m_layerObjTopMaskObj = nullptr;
+  unknown58 = nullptr;
+
+  const LayerManager *manager = LayerManager::get();
+  if (manager->m_coordinate != LAYER_COORDINATE_PIXEL) {
+    m_screenCalcSclWidth = manager->unknown90;
+    m_screenCalcSclHeight = manager->m_screenSclHeight;
+    m_screenCalcPosWidth = manager->m_screenPosWidth;
+    m_screenCalcPosHeight = manager->m_screenPosHeight;
+  } else {
+    m_screenCalcSclWidth = m_screenDivWidth * manager->unknown90;
+    m_screenCalcSclHeight = m_screenDivWidth * manager->m_screenSclHeight;
+    m_screenCalcPosWidth = m_screenDivWidth * manager->m_screenPosWidth;
+    m_screenCalcPosHeight = m_screenDivWidth * manager->m_screenPosHeight;
+  }
+
+  unknown55c = m_screenWidth / unknown550;
+  unknown560 = m_screenHeight / unknown554;
+  unknown558 = mm::min(unknown55c, unknown560);
+  f32 aspect = m_screenWidth / m_screenHeight;
+  f32 scaleY = aspect * -2.0f;
+  unknown564 = 2.0f * unknown558;
+  unknown568 = scaleY * unknown558;
+  unknown56c = m_screenDivWidth;
+  unknown570 = 1.0f / aspect * m_screenDivHeight;
+
+  unknown3e0 = info->unknown110;
+  unknown420 = info->unknown150;
+  unknown460.unknown009(unknown3e0, unknown420);
+  unknown4a0.unknown022(info->unknown538, m_screenWidth / m_screenHeight, 0.1f, 10000.0f);
+  unknown4a0.unknown009(unknown3e0, unknown4a0);
+
+  unknown52c = 0;
+  unknown358 = nullptr;
+  unknown350 = nullptr;
+  grlib::CGLibPolygon::setCullingOff();
+  grlib::CGLibDepthCtl::setDepthControl(false, false, GRL_COMPARE_UNKNOWN_1);
+  setupBlendDef();
+  grlib::CGLibColorCtl::setColorBufferOn();
+  resetViewPort();
 }
 
 void LayerShdManager::endShader(const ml::IDrDrawWorkInfo *info) {

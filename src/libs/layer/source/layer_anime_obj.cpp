@@ -9,11 +9,12 @@
 
 namespace layer {
 
-LayerAnimeObj::LayerAnimeObj(int count) : m_layerAnimeInfo(nullptr), unknown18(0), unknown1c(0), unknown28(0), unknown30(0) {
+LayerAnimeObj::LayerAnimeObj(int count) : unknown10{}, unknown28(0), unknown30(0) {
   m_ALLOC_HANDLE = LayerManager::get()->unknown28;
-  m_layerAnimeInfo = static_cast<LayerAnimeInfo *>(mtl::MemManager::allocate(m_ALLOC_HANDLE, static_cast<size_t>(static_cast<u32>(count)) * sizeof(LayerAnimeInfo), 0x10, false, "no name", 0));
-  unknown18 = 0;
-  unknown1c = count;
+  unknown10.m_layerAnimeInfo =
+      static_cast<LayerAnimeInfo *>(mtl::MemManager::allocate(m_ALLOC_HANDLE, static_cast<size_t>(static_cast<u32>(count)) * sizeof(LayerAnimeInfo), 0x10, false, "no name", 0));
+  unknown10.unknown08 = 0;
+  unknown10.unknown0c = count;
   unknown08[0] = 0;
   unknown08[1] = 0;
   unknown00 = 0.0f;
@@ -22,13 +23,13 @@ LayerAnimeObj::LayerAnimeObj(int count) : m_layerAnimeInfo(nullptr), unknown18(0
 }
 
 LayerAnimeObj::~LayerAnimeObj() {
-  unknown18 = 0;
-  if (m_ALLOC_HANDLE.isValid() && m_layerAnimeInfo != nullptr) {
-    mtl::MemManager::deallocate(m_layerAnimeInfo, 0, false);
-    m_layerAnimeInfo = nullptr;
+  unknown10.unknown08 = 0;
+  if (m_ALLOC_HANDLE.isValid() && unknown10.m_layerAnimeInfo != nullptr) {
+    mtl::MemManager::deallocate(unknown10.m_layerAnimeInfo, 0, false);
+    unknown10.m_layerAnimeInfo = nullptr;
   }
-  unknown1c = 0;
-  m_layerAnimeInfo = nullptr;
+  unknown10.unknown0c = 0;
+  unknown10.m_layerAnimeInfo = nullptr;
   m_ALLOC_HANDLE = mtl::ALLOC_HANDLE();
 }
 
@@ -61,11 +62,68 @@ void LayerAnimeObj::setSelectNumber(bool selectNumber) {
 }
 
 void LayerAnimeObj::setSelectIdx(u32 idx) {
-  if (idx < static_cast<u32>(unknown18)) {
+  if (idx < static_cast<u32>(unknown10.unknown08)) {
     unknown08[LayerManager::s_nStkIdx] = idx + 1;
   } else {
-    unknown08[LayerManager::s_nStkIdx] = unknown18;
+    unknown08[LayerManager::s_nStkIdx] = unknown10.unknown08;
   }
+}
+
+bool LayerAnimeObj::update(LayerResParmInfo &parm, f32 frame) {
+  if ((unknown06 & 0x8000) != 0) {
+    return true;
+  }
+  if ((unknown06 & 4) != 0) {
+    int select = unknown08[LayerManager::s_nDebIdx];
+    if (select != 0) {
+      u16 index = select - 1;
+      if (unknown04 != index) {
+        unknown04 = index;
+        unknown00 = 0.0f;
+        unknown06 &= ~8;
+      }
+      unknown08[LayerManager::s_nDebIdx] = 0;
+    }
+  }
+  if (frame == 0.0f || (unknown06 & 8) != 0) {
+    return false;
+  }
+
+  f32 time = unknown00 + frame;
+  for (int i = 0; i < unknown10.unknown08; i++) {
+    const LayerAnimeInfo &info = unknown10.m_layerAnimeInfo[unknown04];
+    if (!(info.unknown04 < time)) {
+      break;
+    }
+    calcParm(parm, info, 1.0f);
+    if ((unknown06 & 4) != 0) {
+      unknown00 = info.unknown04;
+      unknown06 |= 8;
+      return false;
+    }
+    time -= info.unknown04;
+    u16 current = unknown04;
+    if (++unknown04 >= unknown10.unknown08) {
+      if ((unknown06 & 1) == 0) {
+        unknown04 = current;
+        unknown00 = info.unknown04;
+        return true;
+      }
+      unknown04 = 0;
+    }
+  }
+
+  const LayerAnimeInfo &info = unknown10.m_layerAnimeInfo[unknown04];
+  unknown00 = time;
+  f32 rate;
+  if ((unknown06 & 2) == 0) {
+    f32 rest = (info.unknown04 - time) / frame;
+    rate = rest <= 0.0f ? 1.0f : 1.0f / rest;
+  } else {
+    rate = info.unknown04 <= 0.0f ? 1.0f : time / info.unknown04;
+  }
+  calcParm(parm, info, rate);
+  return false;
 }
 
 void LayerAnimeObj::calcParm(LayerResParmInfo &parm, const LayerAnimeInfo &info, f32 rate) {

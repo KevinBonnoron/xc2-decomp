@@ -27,6 +27,7 @@
 #include "ptlib/emitter/particle_emitter_particle.h"
 #include "ptlib/emitter/particle_emitter_set_node.h"
 #include "ptlib/forcefield/particle_force_field.h"
+#include "ptlib/material/particle_material_manager.h"
 #include "ptlib/math/particle_keyframe_ip.h"
 #include "ptlib/particle_math.h"
 #include "ptlib/particle_system.h"
@@ -726,10 +727,169 @@ void EmitterManager::move() {
   }
 }
 
+// Changes load state 1 of the emitter arguments in the group table to 2 and frees their textures; an argument shared by several groups is handled once.
+void EmitterManager::emitter_set_free_arg(FxHeader *header) {
+  EmitterGroup *group = header->unknown50;
+  for (EmitterArg *arg = ptlib::unknown002<EmitterArg>(group, group->unknown0c); arg != nullptr; group++, arg = ptlib::unknown002<EmitterArg>(group, group->unknown0c)) {
+    bool isDone = false;
+    for (EmitterGroup *previous = ptlib::unknown002<EmitterGroup>(header, offsetof(FxHeader, unknown50)); previous < group; previous++) {
+      if (ptlib::unknown002<EmitterArg>(previous, previous->unknown0c) == arg) {
+        isDone = true;
+        break;
+      }
+    }
+    if (isDone) {
+      continue;
+    }
+    if (arg->unknown01 == 1) {
+      arg->unknown01 = 2;
+    }
+    if ((arg->unknown144 & 0xff) == 0) {
+      continue;
+    }
+    // Entries 1 to 3 are material keys, -1 for none.
+    const s64 *keys = reinterpret_cast<const s64 *>(arg->unknown003(arg->unknown144 >> 16));
+    for (int i = 1; i < 4; i++) {
+      if ((arg->unknown00 & 0xfe) != 4 && header->unknown04 >= 0x10000 && keys[i] != -1) {
+        int key = ParticleManager::get()->convert_key_by_material_index(keys[i], header);
+        renderer::RenderManager::getPtr()->tex_freemem(key, reinterpret_cast<void *>(header->unknown48));
+      }
+    }
+  }
+}
+
+void EmitterManager::emitter_set_free(FxHeader *header, int frame) {
+  if (header == nullptr) {
+    return;
+  }
+  if (unknown17f0.begin() == unknown17f0.end()) {
+    return;
+  }
+  IntrusiveList<EmitterObj>::iterator it = unknown17a8.begin();
+  while (it != unknown17a8.end()) {
+    if (it->unknown58 == header) {
+      EmitterObj *freed = emitter_free_core(it.get());
+      it = unknown17a8.find(freed);
+    } else {
+      ++it;
+    }
+  }
+  if (frame != 0 || header->unknown48 == 0) {
+    emitter_set_free_arg(header);
+    emitter_set_unlink(header);
+  }
+}
+
+// Frees every emitter, emitter set and the materials; a pack is freed as a whole.
+void EmitterManager::emitter_set_free_all_sub(bool isForce) {
+  while (unknown17a8.begin() != unknown17a8.end()) {
+    emitter_free_core(unknown17a8.begin().get());
+  }
+  while (true) {
+    IntrusiveList<EmitterSetNode>::iterator it = unknown17f0.begin();
+    if (unknown17f0.end() == it) {
+      break;
+    }
+    FxHeader *header = it->unknown18;
+    u64 pack = header->unknown48;
+    if (pack == 0) {
+      emitter_set_free(header, 1);
+    } else {
+      emitter_pack_free(pack);
+    }
+  }
+  IntrusiveList<EmitterObj> list; // Never used; the game constructs it (0x71009276c8).
+  for (IntrusiveList<EmitterObj>::iterator it = unknown17c0.begin(); it != unknown17c0.end(); ++it) {
+    if (it->unknown60 != nullptr) {
+      it->unknown60->release();
+    }
+    it->releaseParticleAll();
+  }
+  material::MaterialManager::get()->allClear(isForce);
+}
+
 void EmitterManager::emitter_set_speed(u32 handle, f32 speed) {
   for (IntrusiveList<EmitterObj>::iterator it = unknown17a8.begin(); it != unknown17a8.end(); ++it) {
     if (handle == 0 || it->unknown264 == handle) {
       it->m_param.speed = speed;
+    }
+  }
+}
+
+namespace {
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Inferred role: applies the frame count of a fadeout to an emitter, 0 stops its particles and 2 or more starts the fadeout; false for 1, when the emitter is to be freed. Single user:
+// unknown014. With the tests written there, in 5 orders, emitter_set_fadeout(u32, int) (0x7100927938) keeps its 70 instructions, but 17 to 43 lines differ.
+inline bool startFadeout(EmitterObj *emitter, int frame, u8 value) {
+  if (frame == 0) {
+    emitter->unknown278 = 1;
+    emitter->emitter_dead(value);
+    return true;
+  }
+  if (frame < 2) {
+    return false;
+  }
+  emitter->unknown180 = 2;
+  if (emitter->unknown182 == 0) {
+    emitter->unknown181 = frame;
+    emitter->unknown182 = frame;
+  }
+  return true;
+}
+
+// Original name unknown. Fadeout of one emitter; users: emitter_set_fadeout (0x7100927938, 0x7100927a50, 0x7100927b68).
+// The mode of the argument (unknownfd) picks the frame count: 1 frees, 2 stops at once, above 2 gives mode - 1, 0 keeps the caller's.
+inline void unknown014(EmitterObj *emitter, int frame) {
+  if (frame >= 0) {
+    EmitterArg *arg = emitter->unknown98;
+    if (arg != nullptr && arg->unknown00 <= 0x3f) {
+      u8 mode = arg->unknownfd;
+      u8 value = arg->unknownfe;
+      switch (mode) {
+      case 0:
+        break;
+      case 1:
+        frame = 1;
+        break;
+      case 2:
+        frame = 0;
+        break;
+      default:
+        frame = mode - 1;
+        break;
+      }
+      if (startFadeout(emitter, frame, value)) {
+        return;
+      }
+    }
+  }
+  emitter->emitter_free();
+}
+
+} // namespace
+
+void EmitterManager::emitter_set_fadeout(u32 handle, int frame) {
+  for (IntrusiveList<EmitterObj>::iterator it = unknown17a8.begin(); it != unknown17a8.end(); ++it) {
+    if (it->unknown264 == handle) {
+      unknown014(it.get(), frame);
+    }
+  }
+}
+
+void EmitterManager::emitter_set_fadeout(FxHeader *header, int frame) {
+  for (IntrusiveList<EmitterObj>::iterator it = unknown17a8.begin(); it != unknown17a8.end(); ++it) {
+    if (it->unknown58 == header) {
+      unknown014(it.get(), frame);
+    }
+  }
+}
+
+void EmitterManager::emitter_set_fadeout(void *owner, int frame) {
+  for (IntrusiveList<EmitterObj>::iterator it = unknown17a8.begin(); it != unknown17a8.end(); ++it) {
+    if (it->unknownc0->unknown00 == owner) {
+      emitter_set_fadeout(it->unknown264, frame);
+      unknown014(it.get(), frame);
     }
   }
 }

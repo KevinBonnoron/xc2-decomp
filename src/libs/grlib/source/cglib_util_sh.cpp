@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_dbl.h"
 
 namespace grlib {
 
@@ -37,6 +38,42 @@ void CGLibUtilSH::TexelCoordToVect(mm::Vec3 &vector, int face, f32 u, f32 v, int
     vector.y = scale * vector.y;
     vector.z = scale * vector.z;
   }
+}
+
+f32 CGLibUtilSH::TexelCoordSolidAngle(int face, f32 u, f32 v, int size) {
+  mm::Vec3 corners[4];
+  TexelCoordToVect(corners[0], face, u - 0.5f, v - 0.5f, size);
+  TexelCoordToVect(corners[1], face, u - 0.5f, v + 0.5f, size);
+  TexelCoordToVect(corners[2], face, u + 0.5f, v - 0.5f, size);
+  TexelCoordToVect(corners[3], face, u + 0.5f, v + 0.5f, size);
+
+  mm::Vec3d points[4];
+  // Ruling 8: the corner normalization loop gives 454/459 instructions, a shared output-reference helper 429/459.
+  const f64 scale0 = 1.0 / corners[0].unknown007();
+  points[0].x = corners[0].x * scale0;
+  points[0].y = corners[0].y * scale0;
+  points[0].z = corners[0].z * scale0;
+
+  const f64 scale1 = 1.0 / corners[1].unknown007();
+  points[1].x = corners[1].x * scale1;
+  points[1].y = corners[1].y * scale1;
+  points[1].z = corners[1].z * scale1;
+
+  const f64 scale2 = 1.0 / corners[2].unknown007();
+  points[2].x = corners[2].x * scale2;
+  points[2].y = corners[2].y * scale2;
+  points[2].z = corners[2].z * scale2;
+
+  const f64 scale3 = 1.0 / corners[3].unknown007();
+  points[3].x = corners[3].x * scale3;
+  points[3].y = corners[3].y * scale3;
+  points[3].z = corners[3].z * scale3;
+
+  auto area = [](const mm::Vec3d &ab, const mm::Vec3d &ac) {
+    const mm::Vec3d normal = mm::Vec3d::unknown002(ab, ac);
+    return sqrt(normal.unknown005(normal)) * 0.5;
+  };
+  return area(points[1] - points[0], points[2] - points[0]) + area(points[2] - points[1], points[3] - points[1]);
 }
 
 } // namespace grlib

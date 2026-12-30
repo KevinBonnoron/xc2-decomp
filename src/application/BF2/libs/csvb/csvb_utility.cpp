@@ -8,6 +8,8 @@
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
+#include <string.h>
+
 namespace csvb {
 
 void CCsvbUtility::EndianSwap4(void *value) {
@@ -109,6 +111,89 @@ CCsvbData::unknown001 *CCsvbUtility::CreateCsvbRows(mm::mtl::IAllocator *allocat
     offset += result[i].m_columCount;
   }
   return result;
+}
+
+// Inferred role: read a four-byte cell from the unaligned value stream; original name unknown.
+// The first three bytes are combined before reading the fourth at 0x710098c260 and 0x710098c3e8.
+static inline u32 unknown001(const u8 *data, u32 pos, bool endianSwap) {
+  u32 b0 = data[pos];
+  u32 b1 = data[pos + 1];
+  u32 b2 = data[pos + 2];
+  u32 value = b0 | b1 << 8 | b2 << 16;
+  u32 b3 = data[pos + 3];
+  value |= b3 << 24;
+  if (endianSwap) {
+    u32 swapped = value;
+    CCsvbUtility::EndianSwap4(&swapped);
+    return swapped;
+  }
+  return value;
+}
+
+// Inferred role: expand the type table and packed values into cells for either allocator; original name unknown.
+template <class Alloc> static inline CCsvbData::unknown002 *unknown002(Alloc alloc, const stCsvbDataInfo *info, u16 count, const u8 *data, const char *strings, bool endianSwap) {
+  if (count == 0) {
+    return nullptr;
+  }
+  CCsvbData::unknown002 *cells = static_cast<CCsvbData::unknown002 *>(alloc(count * sizeof(CCsvbData::unknown002)));
+  u32 pos = 0;
+  for (int i = 0; i < count; i++, ++info) {
+    u16 raw = info->unknown00;
+    u16 hi = raw >> 8;
+    u16 first = endianSwap ? hi : raw;
+    u16 second = endianSwap ? raw : hi;
+    u32 type = (first & 0xff) | second << 8;
+    switch (static_cast<u16>(type)) {
+    case 0xfffc:
+      cells[i].m_type = 0;
+      cells[i].unknown08.unknown00 = static_cast<s8>(data[pos]);
+      pos++;
+      break;
+    case 0xfffd: {
+      cells[i].m_type = 0;
+      s16 value = data[pos] | data[pos + 1] << 8;
+      pos += 2;
+      if (endianSwap) {
+        CCsvbUtility::EndianSwap2(&value);
+      }
+      cells[i].unknown08.unknown00 = value;
+      break;
+    }
+    case 0xfffe: {
+      cells[i].m_type = 0;
+      cells[i].unknown08.unknown00 = unknown001(data, pos, endianSwap);
+      pos += 4;
+      break;
+    }
+    case 0xffff: {
+      cells[i].m_type = 1;
+      u32 bits = unknown001(data, pos, endianSwap);
+      f32 value;
+      memcpy(&value, &bits, sizeof(value));
+      cells[i].unknown08.unknown00_1 = value;
+      pos += 4;
+      break;
+    }
+    default:
+      if ((type & 0xffff) == 0xfffb) {
+        cells[i].m_type = 2;
+        cells[i].unknown08.unknown00 = 0;
+      } else {
+        cells[i].m_type = 3;
+        cells[i].unknown08.unknown00_2 = strings + (type & 0xffff);
+      }
+      break;
+    }
+  }
+  return cells;
+}
+
+CCsvbData::unknown002 *CCsvbUtility::CreateCsvbData(mtl::ALLOC_HANDLE handle, const stCsvbDataInfo *info, u16 count, const u8 *data, const char *strings, bool endianSwap) {
+  return unknown002([handle](size_t size) { return mtl::MemManager::allocate(handle, size, 4, false, "no name", 0); }, info, count, data, strings, endianSwap);
+}
+
+CCsvbData::unknown002 *CCsvbUtility::CreateCsvbData(mm::mtl::IAllocator *allocator, const stCsvbDataInfo *info, u16 count, const u8 *data, const char *strings, bool endianSwap) {
+  return unknown002([allocator](size_t size) { return allocator->allocate(size, 8); }, info, count, data, strings, endianSwap);
 }
 
 } // namespace csvb

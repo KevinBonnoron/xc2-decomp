@@ -53,7 +53,7 @@ void GfGamePlayerPicker::update(const fw::UpdateInfo &info) {
 }
 
 void GfGamePlayerPicker::updateImpl(const fw::UpdateInfo &) {
-  const fw::PadData *padData = fw::PadManager::getControlPadData(0);
+  const fw::PadData *padData = &fw::PadManager::getControlPadData(0);
   u32 hold = padData->unknown00;
   u32 trigger = padData->unknown04;
   bool isToggle = (trigger & PICK_UNKNOWN_2) != 0;
@@ -174,7 +174,7 @@ void GfGamePlayerPicker::calcWorldDir(GfComTransform *transform) {
 }
 
 void GfGamePlayerPicker::movePlayer(GfComTransform *transform) {
-  const fw::PadData *padData = fw::PadManager::getControlPadData(0);
+  const fw::PadData *padData = &fw::PadManager::getControlPadData(0);
   f32 stickX = padData->unknown1c;
   f32 stickY = padData->unknown20;
   u32 hold = padData->unknown00;

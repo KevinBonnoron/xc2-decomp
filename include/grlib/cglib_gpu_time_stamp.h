@@ -12,7 +12,7 @@ public:
   CGLibGpuTimeStamp();
   ~CGLibGpuTimeStamp();
   void release();
-  static void reset();
+  void reset();
   void begin();
   void end();
 

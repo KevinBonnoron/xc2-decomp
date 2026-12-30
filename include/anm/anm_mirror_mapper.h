@@ -24,7 +24,6 @@ public:
   ~MirrorMapper() override;
   void canonicalize(f32 tolerance, mm::Quat *quat);
   void setBonePairTable(s16 *pBonePairTable);
-  // Declared only: the constructor tail-calls it (0x710095a5ac); body not reconstructed yet.
   void calcBoneInvariants(const mm::Quat &quat, f32 tolerance);
   void mirrorExtractMotion(const QsTransform &source, QsTransform *destination) const;
   void mirrorPose(const Binding &source, const Binding &destination, const QsTransform *pSource, QsTransform *pDestination) const;

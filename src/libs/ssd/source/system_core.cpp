@@ -4,6 +4,7 @@
 #include "nn/os.h"
 #include "ssd/ssd_allocator.h"
 #include "ssd/ssd_array.h"
+#include "ssd/ssd_array_impl.h" // IWYU pragma: keep
 #include "ssd/ssd_behavior.h"
 #include "ssd/ssd_behavior_impl.h" // IWYU pragma: keep
 #include "ssd/ssd_command_manager.h"
@@ -572,6 +573,31 @@ bool SystemCore::IsActiveEffect(u8 bus) {
     return true;
   }
   return m_effectBusInfo[bus].unknown01;
+}
+
+void SystemCore::StreamThreadImpl() {
+  Array<StreamController *> controllers;
+  controllers.SetArraySize(8);
+  while (!unknown730.unknown02) {
+    unknown730.Sleep(0.1f);
+    int count = 0;
+    for (StreamController *stream = unknown950.unknown002(); stream != unknown950.unknown003(); stream = List<StreamController>::unknown004(stream)) {
+      stream->Execution();
+      if (!stream->unknownec) {
+        if (controllers.unknown0c <= count) {
+          controllers.SetArraySize(controllers.unknown0c + 16);
+        }
+        controllers.unknown10[count] = stream;
+        count++;
+      }
+    }
+    unknown708.Lock();
+    for (int i = 0; i < count; i++) {
+      unknown950.unknown001(controllers.unknown10[i]);
+      controllers.unknown10[i]->unknowned = true;
+    }
+    unknown708.Unlock();
+  }
 }
 
 Result SystemCore::SetCategory(const SoundCategory &category) {

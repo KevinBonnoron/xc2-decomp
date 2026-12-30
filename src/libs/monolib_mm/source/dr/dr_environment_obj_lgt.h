@@ -149,6 +149,22 @@ public:
     u32 unknown04; // Inferred role: offset of the unknown008 entries; original member name unknown.
   };
 
+  // Inferred local IBL record at LgtObjData::unknown00; original name unknown. setupLocalIBL (0x71007e15dc) copies 0x40 bytes at 0x24 and passes the three arrays at 0x64, 0x88 and 0xac to setup.
+  struct unknown014 {
+    f32 unknown00[3];    // Inferred role: setting vector; original member name unknown.
+    f32 unknown0c[3];    // Inferred role: influence size; original member name unknown.
+    f32 unknown18[3];    // Inferred role: projection size; original member name unknown.
+    f32 unknown24[4][4]; // Inferred role: projection matrix; original member name unknown.
+    f32 unknown64[9];    // Inferred role: red SH coefficients; original member name unknown.
+    f32 unknown88[9];    // Inferred role: green SH coefficients; original member name unknown.
+    f32 unknownac[9];    // Inferred role: blue SH coefficients; original member name unknown.
+    u32 unknownd0;       // Inferred role: projection flags; original member name unknown.
+    u8 unknownd4;        // Inferred role: influence shape; original member name unknown.
+    u8 unknownd5;        // Inferred role: projection shape; original member name unknown.
+    u16 unknownd6;       // Inferred role: cube map texture index; original member name unknown.
+    u32 unknownd8;       // Inferred role: setting value; original member name unknown.
+  };
+
   // Inferred role: tells whether the DrMan global table hides the light of index id (0 is never hidden); original name unknown.
   bool unknown006(u32 id) const { return id != 0 && m_drMan->isGblIdx(id); }
 
@@ -282,6 +298,10 @@ static_assert(sizeof(DrEnvironmentObjLgt::unknown001) == 0x08, "");
 static_assert(offsetof(DrEnvironmentObjLgt::unknown010, unknown28) == 0x28, "");
 static_assert(offsetof(DrEnvironmentObjLgt::unknown011, unknown0c) == 0x0c, "");
 static_assert(offsetof(DrEnvironmentObjLgt::unknown012, unknown04) == 0x04, "");
+static_assert(offsetof(DrEnvironmentObjLgt::unknown014, unknown24) == 0x24, "");
+static_assert(offsetof(DrEnvironmentObjLgt::unknown014, unknown64) == 0x64, "");
+static_assert(offsetof(DrEnvironmentObjLgt::unknown014, unknownd6) == 0xd6, "");
+static_assert(offsetof(DrEnvironmentObjLgt::unknown014, unknownd8) == 0xd8, "");
 static_assert(sizeof(DrEnvironmentObjLgt::unknown008) == 0x14, "");
 static_assert(offsetof(DrEnvironmentObjLgt::unknown008, unknown08) == 0x08, "");
 static_assert(offsetof(DrEnvironmentObjLgt, unknown150) == 0x150, "");

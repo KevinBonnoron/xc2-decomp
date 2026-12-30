@@ -365,7 +365,7 @@ bool TitleStateDebugSaveContinue::updateCheck(TitleMain *main) {
 
 bool TitleStateDebugSaveContinue::updateButton(TitleMain *main) {
   unknown16c++;
-  const fw::PadData *pad = fw::PadManager::getControlPadData(0);
+  const fw::PadData *pad = &fw::PadManager::getControlPadData(0);
   if ((pad->unknown04 & PAD_BUTTON_UNKNOWN_1) != 0 && unknown16c >= 6) {
     reqState(1);
     return true;
