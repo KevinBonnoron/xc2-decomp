@@ -27,6 +27,7 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_mount.h"
 #include "gf/game/gf_game_party.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/object/gf_menu_obj_chain_attack.h"
 #include "gf/object/component/animation/gf_com_asm.h"
@@ -77,6 +78,13 @@ void ChainAttackManager::Start(gf::GF_OBJ_HANDLE *handle) {
   for (int i = 0; i < 3; i++) {
     unknown19e1[i] = 0;
   }
+}
+
+void ChainAttackManager::Create() {
+  // __LINE__ must be 90 as in the original file: it is an argument of operator new.
+#line 90
+  ChainAttackManager *manager = new (gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ChainAttackManager();
+  manager->Initialize();
 }
 
 void ChainAttackManager::Destroy() {
