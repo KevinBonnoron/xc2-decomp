@@ -169,6 +169,75 @@ void ParticleObj::move01_common_posVec(EmitterObj *emitter, int isFit) {
   calcIsFit(isFit, emitter, offset);
 }
 
+void EmitterObj::update_col(f32 speed, int isMove) {
+  int count = 0;
+  for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    ParticleObj *particle;
+    if (localUpdateParticleObj(particle, it, speed, isMove, count)) {
+      continue;
+    }
+    particle->move01_common_keyframe(this, speed, 0);
+    particle->move01_common_keyframe_uv23(this, 0, speed);
+    if (unknown280 > 1.0f) {
+      particle->move01_common_posVec(this, 1);
+    }
+    ++it;
+  }
+}
+
+int EmitterObj::move01_type_model(f32 speed, int isMove) {
+  EmitterArg *arg = unknown98;
+  move_common_cas_update(arg);
+  move01_common_posVec_emitter();
+  mm::Vec3 start;
+  mm::Vec3 end;
+  move_field_begin(arg, start, end);
+  int count = 0;
+  for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    ParticleObj *particle;
+    if (localUpdateParticleObjMdl(particle, it, speed, isMove, count)) {
+      continue;
+    }
+    particle->move01_common_keyframe(this, speed, 0);
+    particle->move01_common_posVec(this, 1);
+    particle->move_field_clip(this, start, end);
+    ParticleManager::get()->update_model(particle, this, arg);
+    ++it;
+  }
+  return count;
+}
+
+int EmitterObj::move01_type5(f32 speed, int isMove) {
+  move_common_cas_update(unknown98);
+  move01_common_posVec_emitter();
+  int count = 0;
+  for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    ParticleObj *particle;
+    if (localUpdateParticleObjLgt(particle, it, speed, isMove, count)) {
+      continue;
+    }
+    particle->move01_common_keyframe(this, speed, 0);
+    particle->move01_common_posVec(this, 0);
+    ParticleManager::get()->update_plight(particle, this);
+    ++it;
+  }
+  return count;
+}
+
+int EmitterObj::move01_type12(f32 speed, int isMove) {
+  int count = 0;
+  for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    ParticleObj *particle;
+    if (localUpdateParticleObj(particle, it, speed, isMove, count)) {
+      continue;
+    }
+    particle->move01_common_keyframe(this, speed, 0);
+    particle->move01_common_keyframe_uv23(this, 0, speed);
+    ++it;
+  }
+  return count;
+}
+
 void ParticleObj::emitter_create_local_common_grav_wind(EmitterObj *emitter) {
   unknown004 *gravity = emitter->unknown1c8;
   if (gravity != nullptr) {
@@ -512,7 +581,7 @@ bool ParticleObj::move_common_life(int isMove, f32 speed) {
   if (unknownc0 == 0x7fff) {
     return false;
   }
-  int step = static_cast<int>(speed);
+  s16 step = static_cast<s16>(speed);
   if (step < 1) {
     step = 1;
   }

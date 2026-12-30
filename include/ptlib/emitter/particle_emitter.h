@@ -289,6 +289,10 @@ public:
   bool localUpdateParticleObj(ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count);
   bool localUpdateParticleObjLgt(ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count);
   bool localUpdateParticleObjMdl(ParticleObj *&particle, IntrusiveList<ParticleObj>::iterator &it, f32 speed, int isMove, int &count);
+  void move_common_cas_update(EmitterArg *arg);
+  void move01_common_posVec_emitter();
+  void move_field_begin(EmitterArg *arg, mm::Vec3 &start, mm::Vec3 &end);
+  void update_col(f32 speed, int isMove);
   int move_func(f32 speed, int isMove);
   int move01_type0(f32 speed, int isMove);
   int move01_type1(f32 speed, int isMove);
