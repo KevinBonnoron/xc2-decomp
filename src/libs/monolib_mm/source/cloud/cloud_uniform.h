@@ -25,6 +25,7 @@ struct CloudWrkParticles {
 enum CloudUniformType {
   CLOUD_UNIFORM_TYPE_UNKNOWN_0 = 0,   // Inferred role: block type 0; original enumerator name unknown.
   CLOUD_UNIFORM_TYPE_UNKNOWN_1 = 1,   // Inferred role: block type 1; original enumerator name unknown.
+  CLOUD_UNIFORM_TYPE_UNKNOWN_2 = 2,   // Inferred role: CloudCalcParams loads s_nUniformBlockSize + 8; original enumerator name unknown.
   CLOUD_UNIFORM_TYPE_UNKNOWN_6 = 6,   // Inferred role: block type 6; original enumerator name unknown.
   CLOUD_UNIFORM_TYPE_UNKNOWN_7 = 7,   // Inferred role: block type 7; original enumerator name unknown.
   CLOUD_UNIFORM_TYPE_UNKNOWN_8 = 8,   // Inferred role: block type 8; original enumerator name unknown.
