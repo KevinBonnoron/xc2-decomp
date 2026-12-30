@@ -35,6 +35,8 @@ public:
   bool isFading(PRIO prio) const { return m_fadeUpdater[prio].isFading(); }
   void clear();
   void update();
+  // Inferred role: select the channel for a fade-out; original name unknown.
+  FadeUpdater &unknown001(PRIO prio) { return m_fadeUpdater[prio]; }
   void fadeout(int frame, PRIO prio, const mm::Col4 *color);
   void fadein(int frame);
   void fadeoutEventSkip(int frame);

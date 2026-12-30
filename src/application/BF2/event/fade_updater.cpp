@@ -24,14 +24,10 @@ void FadeUpdater::update() {
 void FadeUpdater::setup(int channel) { unknown00 = channel; }
 
 void FadeUpdater::reserve(bool isFadeOut, int frame, const mm::Col4 *color) {
-  unknown04 = true;
-  unknown05 = isFadeOut;
-  this->unknown08 = frame;
   if (color != nullptr) {
-    unknown0c = true;
-    unknown10 = *color;
+    unknown002(isFadeOut, frame, *color);
   } else {
-    unknown0c = false;
+    unknown001(isFadeOut, frame);
   }
 }
 

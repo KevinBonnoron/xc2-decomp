@@ -1,5 +1,6 @@
 #include "event/fade_manager.h"
 
+#include "event/fade_updater.h"
 #include "event/frame_manager.h"
 #include "event/skip_manager.h"
 #include "event/ui_manager.h"
@@ -26,6 +27,23 @@ void FadeManager::playEventSkip(bool isFadeOut, int frame) {
     mm::mtl::Singleton<FadeCtrl>::getPtr()->fadeinEventSkip(fadeFrame);
   }
   mm::mtl::Singleton<UIManager>::getPtr()->setPadDisable(isFadeOut);
+}
+
+void FadeManager::play(bool isFadeOut, u32 frame, FadeCtrl::PRIO prio, const mm::Col4 *color) {
+  if (unknown10 & FLAG_UNKNOWN_0) {
+    return;
+  }
+  int fadeFrame = mm::mtl::Singleton<SkipManager>::getPtr()->isSkip() ? 0 : frame;
+  if (isFadeOut) {
+    // A single nullable fadeout call merges the two FadeCtrl guards at 0x71000e03a0 and 0x71000e044c.
+    if (color != nullptr) {
+      mm::mtl::Singleton<FadeCtrl>::getPtr()->unknown001(prio).unknown002(true, fadeFrame, *color);
+    } else {
+      mm::mtl::Singleton<FadeCtrl>::getPtr()->unknown001(prio).unknown001(true, fadeFrame);
+    }
+  } else {
+    mm::mtl::Singleton<FadeCtrl>::getPtr()->fadein(fadeFrame);
+  }
 }
 
 void FadeManager::clear() {

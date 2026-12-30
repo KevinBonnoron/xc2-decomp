@@ -29,23 +29,23 @@ void FadeCtrl::update() {
   }
 }
 
-void FadeCtrl::fadeout(int frame, PRIO prio, const mm::Col4 *color) { m_fadeUpdater[prio].reserve(true, frame, color); }
+void FadeCtrl::fadeout(int frame, PRIO prio, const mm::Col4 *color) { unknown001(prio).reserve(true, frame, color); }
 
 void FadeCtrl::fadein(int frame) {
-  m_fadeUpdater[PRIO_LOW].reserve(false, frame, nullptr);
-  m_fadeUpdater[PRIO_MIDDLE].reserve(false, frame, nullptr);
+  m_fadeUpdater[PRIO_LOW].unknown001(false, frame);
+  m_fadeUpdater[PRIO_MIDDLE].unknown001(false, frame);
   if (!(unknown68 & FLAG_UNKNOWN_0)) {
-    m_fadeUpdater[PRIO_UNKNOWN_2].reserve(false, frame, nullptr);
+    m_fadeUpdater[PRIO_UNKNOWN_2].unknown001(false, frame);
   }
 }
 
 void FadeCtrl::fadeoutEventSkip(int frame) {
-  m_fadeUpdater[PRIO_UNKNOWN_2].reserve(true, frame, &s_eventSkipFadeColor);
+  m_fadeUpdater[PRIO_UNKNOWN_2].unknown002(true, frame, s_eventSkipFadeColor);
   unknown68 |= FLAG_UNKNOWN_0;
 }
 
 void FadeCtrl::fadeinEventSkip(int frame) {
-  m_fadeUpdater[PRIO_UNKNOWN_2].reserve(false, frame, &s_eventSkipFadeColor);
+  m_fadeUpdater[PRIO_UNKNOWN_2].unknown002(false, frame, s_eventSkipFadeColor);
   unknown68 &= ~FLAG_UNKNOWN_0;
 }
 
