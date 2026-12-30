@@ -1,17 +1,22 @@
 #pragma once
-#include <stddef.h>
-
 #include "mm/mm_std_base.h"
 #include "types.h"
 
 namespace wnd {
 
-// Array of pointers with the assertions of the original wnd_array-inl.h. Only the const accessor is evidenced.
+// WindManager::buildWorld (0x71001af4a4) asserts at 217/218 on the local array and 231/232 on the
+// const resource. Its area index is widened only after the bounds check (0x71001af668).
 template <typename T> class Array {
 public:
-  // __LINE__ must be 231 and 232 as in the original header: they are the line arguments of the asserts.
+#line 216
+  T &operator[](u32 index) {
+    MM_ASSERT(m_pElements);
+    MM_ASSERT(index < m_size);
+    return m_pElements[index];
+  }
+
 #line 230
-  const T &operator[](size_t index) const {
+  const T &operator[](u32 index) const {
     MM_ASSERT(m_pElements);
     MM_ASSERT(index < m_size);
     return m_pElements[index];

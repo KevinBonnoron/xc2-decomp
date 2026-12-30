@@ -59,6 +59,9 @@ static_assert(offsetof(LocalWindCreateInfo, unknown1c) == 0x1c, "");
 static_assert(sizeof(LocalWindCreateInfo) == 0x20, "");
 
 struct AreaWindCreateInfo : WindObjectCreateInfo {
+  // WindManager::buildWorld (0x71001af670) clears the base and resource pointer and sets +0x20 to 0.5f.
+  AreaWindCreateInfo() : WindObjectCreateInfo(), m_pResWind(nullptr), unknown20(0.5f) {}
+
   u32 unknown14;                     // Role and original member name unknown.
   const ResConpoundWind *m_pResWind; // Inferred role: wind resource, named by the assertion of AreaWind::AreaWind.
   f32 unknown20;                     // Role and original member name unknown.
