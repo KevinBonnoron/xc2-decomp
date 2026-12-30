@@ -825,14 +825,12 @@ u32 CGLibAccUtilTexture::getOfsPixelPos(u32 x, u32 y) const {
   return gobSize * gob + ((x % unknown68) / unknown5c + gobRow / unknown60 * unknown60) * unknown60 * unknown5c + x % unknown5c + y % unknown60 * unknown5c;
 }
 
-// Defined inline under its real name (decision 41): the game inlines this body into getF32, getInt, setF32 and setInt (x, y, z) and into the CGLibAcc3DTexture accessors. The standalone copy
-// (0x710079ca88) matches except the operand order of the gob row multiply, and stays a target.
-inline u32 CGLibAccUtilTexture::getOfsPixelPos(u32 x, u32 y, u32 z) const {
+u32 CGLibAccUtilTexture::getOfsPixelPos(u32 x, u32 y, u32 z) const {
   u32 gobX = x / unknown68;
   u32 gobY = y / unknown6c;
-  u32 blockRow = gobY & ~0xf;
+  u32 blockRow = gobY >> 4;
   u32 gobsPerRow = unknown4c / unknown68;
-  u32 gob = ((gobX & 1) | ((gobX >> 1) << 5) | ((gobY & 0xf) << 1)) + blockRow * gobsPerRow;
+  u32 gob = ((gobX & 1) | ((gobX >> 1) << 5) | ((gobY & 0xf) << 1)) + blockRow * gobsPerRow * 16;
   u32 gobSize = unknown68 * unknown6c;
   u32 gobRow = y % unknown6c;
   return gobSize * gob + ((x % unknown68) / unknown5c + gobRow / unknown60 * unknown60) * unknown60 * unknown5c + x % unknown5c + unknown58 * z + y % unknown60 * unknown5c;
