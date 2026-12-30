@@ -95,6 +95,7 @@ public:
   void checkAndSetupSalvagePoint();
   void calcTargetPosotion();
   void updateState(const fw::UpdateInfo &info);
+  void updateWire(const fw::UpdateInfo &info);
   void update(const fw::UpdateInfo &info);
   static GF_OBJ_HANDLE *getWireObject(GF_OBJ_HANDLE *handle);
 

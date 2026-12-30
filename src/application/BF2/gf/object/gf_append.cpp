@@ -3,7 +3,10 @@
 #include <string.h>
 
 #include "anm/anm_array-inl.h"
+#include "anm/anm_pose.h"
+#include "anm/anm_qs_transform.h"
 #include "anm/anm_skeleton.h"
+#include "anm/anm_transform_util.h"
 #include "fw/fw_model_object.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
@@ -18,6 +21,8 @@
 #include "gf/util/gf_util.h"
 #include "gmk/gmk_base.h"
 #include "gmk/gmk_manager.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "scn/scn_obj_acc.h"
@@ -203,6 +208,96 @@ void GfAppendWire::updateState(const fw::UpdateInfo &info) {
     }
     break;
   }
+}
+
+void GfAppendWire::updateWire(const fw::UpdateInfo &info) {
+  if (unknown34 == 0) {
+    return;
+  }
+
+  mm::Vec3 position(0.0f, 0.0f, 0.0f);
+  f32 length = 0.0f;
+  {
+    GfObjAcc ownerAcc(unknown08);
+    fw::Transform bone;
+    if (ownerAcc.getBoneTransform(bone, unknown16)) {
+      mm::Vec3 direction = unknown20 - bone.unknown00;
+      length = direction.unknown007();
+      if (unknown3c > 0.0f) {
+        length *= unknown38 / unknown3c;
+      }
+      direction.unknown001();
+      position = direction * length + bone.unknown00;
+    }
+  }
+
+  GF_OBJ_HANDLE *handle = unknown00;
+  s32 mount = unknown10;
+  mm::Mat44 matrix;
+  auto parentOf = [](const anm::Skeleton &skeleton, u16 index) { return skeleton.unknown60[index]; };
+  // At 0x71002fd8e8 the two arms have distinct transform slots. Sharing one gives 709 instructions instead of 724; flattening the lambda gives 734.
+  auto getMountMatrix = [&]() {
+    const anm::Skeleton *skeleton = GfObjUtil::getComModel(handle)->unknown28;
+    anm::Pose *pose = GfObjUtil::getComModel(handle)->unknown30;
+    if (skeleton != nullptr && pose != nullptr) {
+      GfObjAcc acc(handle);
+      const anm::QsTransform &local = skeleton->unknown80[mount];
+      const fw::Transform &world = acc.getWorldTransform();
+      u16 parent = parentOf(*skeleton, mount);
+      if (parent == anm::Skeleton::INVALID_BONE) {
+        fw::Transform transform;
+        fw::TransformUtil::mul(world, local, 1.0f, &transform);
+        transform.unknown001(matrix);
+      } else {
+        anm::QsTransform model;
+        anm::TransformUtil::mul(pose->getBoneModelSpace(parent), local, &model);
+        fw::Transform transform;
+        fw::TransformUtil::mul(world, model, 1.0f, &transform);
+        transform.unknown001(matrix);
+      }
+    }
+  };
+  getMountMatrix();
+
+  // Decision 62: null skeleton or pose (0x71002fda6c/74) skips both writes and enters the inverse at 0x71002fdc3c with the matrix unset.
+  // Initialising it to identity gives 770 instructions, zero gives 751.
+  matrix.unknown012();
+  auto getDirection = [](const mm::Mat44 &inverse, mm::Vec3 point) {
+    point = inverse.unknown023(point);
+    if (point.unknown003()) {
+      point = mm::Vec3::unitX;
+    }
+    // Reading z first preserves the operand order of the two additions in the normalisation at 0x71002fdf3c.
+    const f32 z = point.z;
+    return mm::Vec3(point.x, point.y, z);
+  };
+  mm::Vec3 direction = getDirection(matrix, position);
+
+  GfComModel *ownerModel = GfObjUtil::getComModel(unknown08);
+  if (ownerModel != nullptr) {
+    direction.unknown001();
+    mm::Quat rotation;
+    mm::unknown005(rotation, mm::Vec3::unitX, direction);
+    ml::ScnObjAccResNode nodes(ownerModel->unknown18->getInterface());
+    mm::Mat44 *start = nodes.getBoneMatPtr(unknown12);
+    if (start != nullptr) {
+      mm::Mat44 rotationMatrix;
+      mm::unknown001(rotationMatrix, rotation);
+      mm::Mat44 bone;
+      bone.unknown008(*start, rotationMatrix);
+      *start = bone;
+
+      mm::Mat44 *end = nodes.getBoneMatPtr(unknown14);
+      end->unknown007(mm::Vec3(length, 0.0f, 0.0f));
+      bone.unknown008(*end, rotationMatrix);
+      *end = bone;
+    }
+  }
+}
+
+void GfAppendWire::update(const fw::UpdateInfo &info) {
+  updateState(info);
+  updateWire(info);
 }
 
 GF_OBJ_HANDLE *GfAppendWire::getWireObject(GF_OBJ_HANDLE *handle) {
