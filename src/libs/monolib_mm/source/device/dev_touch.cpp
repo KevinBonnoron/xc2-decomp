@@ -63,6 +63,24 @@ void DevTouch::itMove(u32 index, f32 x, f32 y) {
   unknown1c0[i].unknown30.y = y;
 }
 
+void DevTouch::itDown(u32 index, f32 x, f32 y) {
+  int i = getContactIndex(index);
+  if (i < 0) {
+    return;
+  }
+
+  unknown1c0[i].initialize();
+  unknown1c0[i].unknown08.unknown04 = index;
+  unknown1c0[i].unknown20.x = x;
+  unknown1c0[i].unknown20.y = y;
+  unknown1c0[i].unknown30.x = x;
+  unknown1c0[i].unknown30.y = y;
+  long now;
+  if (DevClock::getClockNow(now)) {
+    unknown1c0[i].unknown00 = now;
+  }
+}
+
 bool DevTouch::getPos(u32 index, mm::Vec2 &position) {
   DevTouch *touch = get();
   position = touch->unknown1c0[index].unknown30;

@@ -35,9 +35,11 @@ template <> struct FixedVectorUnit<8> {
   };
 };
 template <> struct FixedVectorUnit<16> {
-  // Two 8-byte words: a byte array lets the compiler fold element member addresses differently from the game.
+  // Inferred storage, not a recovered type. A word at +0 keeps ContactInfo::position.x/y paired in ColiCheckCallback. A byte tail lets DevTouch::itDown form the id address at +12
+  // (0x7100718630: add x22, x21, #460) and keeps the -424 adjustment in the DevTouch and DevTouchNx thunks folded into member addresses.
   struct alignas(16) type {
-    unsigned long unknown00[2]; // Inferred role: storage words; original member name unknown.
+    unsigned long unknown00;
+    unsigned char unknown08[8];
   };
 };
 

@@ -120,9 +120,9 @@ Each entry gives the rule, the reason, its scope and its evidence: a commit of `
 
 ### 6. `FixedVectorUnit<16>` as `u16[8]`
 
-- **Rule.** The current unit stays; the three `DevTouch` functions (`getPos`, `getMove`, `itDown`) stay blocked.
-- **Why.** A halfword unit would make them match but it is not a superset of the current one: it breaks `fw::ColiCheckCallback::coli_callback` (a `float[4]` unit does the same and other units are worse). Nothing proves either unit.
-- **Scope.** An earlier assumption that the halfword unit matched a strict superset was wrong; the measurement overrides it.
+- **Rule.** Keep one storage unit for all 16-byte-aligned elements. A word of eight bytes followed by eight bytes of padding is accepted; `u16[8]` and a different unit per element type are not.
+- **Why.** With two eight-byte words `DevTouch::itDown` has 194 instructions against 195. It needs the address of the id at offset 12 (`add x22, x21, #460` at 0x7100718630). A halfword or four-word array gives it, but breaks `fw::ColiCheckCallback::coli_callback`: the paired store moves from x/y to y/z. Keeping the first eight-byte word and using two four-byte words for the rest breaks the adjustments by -424 in the `DevTouch` and `DevTouchNx` thunks.
+- **Scope.** With a byte array for the second half, `itDown` and its thunk match (195 and 2), both callbacks still match (87 and 118), and the full comparison loses no matches. This strict superset supports the representation, not the original spelling of the type.
 
 ### 7. `setupTreeList`: a local copy of a table entry
 
