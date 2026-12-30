@@ -1070,6 +1070,93 @@ bool GfComBehaviorEnemy::isStateCondMatch(enemy::STATE_ID stateId) const {
   }
 }
 
+enemy::STATE_ID GfComBehaviorEnemy::getNextFieldStateId() const {
+  auto draw = [](u8 *rates, int sum) {
+    if (sum == 0) {
+      sum = 100;
+      rates[0] = 100;
+    }
+    return static_cast<int>(ml::mtRandf1() * (sum - 1)) + 1;
+  };
+
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_ENACT_MOVE);
+  GfObjSetupEnemy *setup = mm::mtl::dynamicCast<GfObjSetupEnemy>(GfObjManager::getObjInfo(static_cast<GfObj *>(unknown08)->unknownf8)->unknown30);
+  int id = setup->unknowna8;
+  u8 idle = Bdat::getValCheck(bdat, "actIDL_Per", id, 1);
+  u8 move = Bdat::getValCheck(bdat, "actMove_Per", id, 1);
+  int idleRate = (move | idle) == 0 ? 100 : idle;
+  auto getRate = [bdat, id](const char *name) -> u8 { return Bdat::getValCheck(bdat, name, id, 1); };
+  if (static_cast<int>(ml::mtRandf1() * (idleRate + move - 1)) < idleRate) {
+    u8 rates[5] = {getRate("IDL_Per"), getRate("UIDL1_Per"), getRate("UIDL2_Per"), getRate("ExIDL1_Per"), getRate("ExIDL2_Per")};
+
+    auto filterIdleRates = [](u8 *rates, u32 stateId, u32 index, u32 attribute) {
+      switch (stateId) {
+      case enemy::STATE_ID_UNKNOWN_2:
+      case enemy::STATE_ID_UNKNOWN_3:
+        if ((attribute & 1) != 0) {
+          rates[index] = 0;
+        }
+        break;
+      case enemy::STATE_ID_UNKNOWN_4:
+      case enemy::STATE_ID_UNKNOWN_5:
+        if ((attribute & 2) != 0) {
+          rates[index] = 0;
+        }
+        break;
+      }
+    };
+    u32 stateId = getStateId();
+    u32 index = stateId - enemy::STATE_ID_UNKNOWN_1;
+    u32 attribute = Bdat::getValCheck(bdat, "actIDL_Atr", id, 1);
+    filterIdleRates(rates, stateId, index, attribute);
+
+    int sum = 0;
+    for (u32 i = 0; i < 5; i++) {
+      sum += rates[i];
+    }
+    int count = draw(rates, sum);
+    bool found = false;
+    u32 picked = 0;
+    for (u32 i = 0; i < 5; i++) {
+      if (count <= rates[i]) {
+        picked = i;
+        found = true;
+      } else {
+        count -= rates[i];
+      }
+      if (found) {
+        break;
+      }
+    }
+    return static_cast<enemy::STATE_ID>(enemy::STATE_ID_UNKNOWN_1 + picked);
+  }
+
+  auto pickWalk = [](const u8 *rates, const u8 *end, int count) {
+    for (const u8 *p = rates; p != end; ++p) {
+      if (count <= *p) {
+        return p == rates;
+      }
+      count -= *p;
+    }
+    return true;
+  };
+  u8 moves[2];
+  moves[0] = getRate("walk_Per");
+  int sum = moves[0];
+  moves[1] = getRate("run_Per");
+  sum += moves[1];
+  bool isWalk = pickWalk(moves, moves + 2, draw(moves, sum));
+  int begin = isWalk ? enemy::STATE_ID_UNKNOWN_8 : enemy::STATE_ID_UNKNOWN_10;
+  int end = isWalk ? enemy::STATE_ID_UNKNOWN_10 : enemy::STATE_ID_UNKNOWN_11 + 1;
+  for (int stateId = begin; stateId < end; stateId++) {
+    bool isMatch = isStateCondMatch(static_cast<enemy::STATE_ID>(stateId));
+    if (isMatch) {
+      return static_cast<enemy::STATE_ID>(stateId);
+    }
+  }
+  return enemy::STATE_ID_UNKNOWN_1;
+}
+
 void GfComBehaviorEnemy::updateField(const fw::UpdateInfo &info) {
   m_behaviorEnemyField.update(info.unknown04);
   GfObjAcc acc(static_cast<GfObj *>(unknown08)->unknownf8);
