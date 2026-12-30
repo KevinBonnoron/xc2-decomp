@@ -729,13 +729,7 @@ bool IDColiUtilColiResult::isPartsLineSphere(IDColiResult &result, const CLLineW
 // 0x71008da5d8 (396 instructions).
 bool IDColiUtilColiResult::isPartsLineBox(IDColiResult &result, const CLLineWork *line, const void *data, bool isBack, bool isIn) {
   const CLBoxWork *box = static_cast<const CLBoxWork *>(data);
-  if (line->unknown40.x < box->unknown90.x || line->unknown50.x > box->unknown80.x) {
-    return false;
-  }
-  if (line->unknown40.z < box->unknown90.z || line->unknown50.z > box->unknown80.z) {
-    return false;
-  }
-  if (line->unknown40.y < box->unknown90.y || line->unknown50.y > box->unknown80.y) {
+  if (line->unknown001(box->unknown90, box->unknown80)) {
     return false;
   }
 

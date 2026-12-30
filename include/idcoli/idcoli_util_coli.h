@@ -224,6 +224,17 @@ struct CLLineWork {
   mm::Vec3 unknown50; // Inferred role: min; original member name unknown.
   f32 unknown60;      // Inferred role: squared length; original member name unknown.
   f32 unknown64;      // Inferred role: length; original member name unknown.
+
+  // Inferred helper: disjoint bounds, tested in x, z, y order at 0x71008dcf30, 0x71008dcad8 and 0x71008da5d8; original name unknown.
+  bool unknown001(const mm::Vec3 &min, const mm::Vec3 &max) const {
+    if (unknown40.x < min.x || unknown50.x > max.x) {
+      return true;
+    }
+    if (unknown40.z < min.z || unknown50.z > max.z) {
+      return true;
+    }
+    return unknown40.y < min.y || unknown50.y > max.y;
+  }
 };
 
 static_assert(offsetof(CLLineWork, unknown60) == 0x60, "");

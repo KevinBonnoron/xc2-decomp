@@ -365,6 +365,86 @@ bool IDColiUtilColiSimple::isRayInCapsule(IDColiResult &result, const IDColiInpu
 
 bool IDColiUtilColiSimple::isRayPoli(IDColiResult &result, const IDColiInput &input, const void *data) { return false; }
 
+bool IDColiUtilColiSimple::isPartsLineCapsule(IDColiResult &result, const CLLineWork *line, const void *data, bool isIn) {
+  const CLCapsuleWork *capsule = static_cast<const CLCapsuleWork *>(data);
+  if (line->unknown001(capsule->unknown40, capsule->unknown30)) {
+    return false;
+  }
+
+  mm::Vec3 start;
+  mm::Vec3 direction;
+  if (isIn) {
+    start = line->unknown10;
+    direction = -line->unknown20;
+  } else {
+    start = line->unknown00;
+    direction = line->unknown20;
+  }
+  f32 axisDot = mm::Vec3(capsule->unknown20).unknown005(direction);
+  f32 lengthSq = capsule->unknown54;
+  f32 a = lengthSq * line->unknown60 - axisDot * axisDot;
+  if (fabsf(a) < 0.00001f) {
+    return false;
+  }
+
+  bool isValid;
+  bool isHit;
+  // Invalid intersections leave isHit unset. Initializing it or returning isValid && isHit gives 235 instructions instead of 232 at 0x71008dcf30.
+  auto solve = [&] {
+    auto checkCap = [&](const mm::Vec3 &delta) {
+      f32 projection = isIn ? delta.unknown005(-line->unknown30) : delta.unknown005(line->unknown30);
+      f32 gap = delta.unknown005(delta) - capsule->unknown50 * capsule->unknown50;
+      if (!(projection < 0.0f || gap < 0.0f)) {
+        isValid = false;
+        return;
+      }
+      f32 discriminant = projection * projection - gap;
+      if (!(discriminant > 0.0f)) {
+        isValid = false;
+        return;
+      }
+      f32 distance = -projection - sqrtf(discriminant);
+      if (distance < 0.0f || line->unknown64 < distance) {
+        isHit = false;
+      } else {
+        isHit = result.unknown001();
+      }
+      isValid = true;
+    };
+
+    mm::Vec3 delta = start - capsule->unknown00;
+    f32 deltaDot = delta.unknown005(capsule->unknown20);
+    f32 directionDot = direction.unknown005(delta);
+    f32 deltaSq = delta.unknown005(delta);
+    f32 c = lengthSq * (deltaSq - capsule->unknown50 * capsule->unknown50) - deltaDot * deltaDot;
+    f32 b = directionDot * capsule->unknown54 - axisDot * deltaDot;
+    f32 discriminant = b * b - a * c;
+    if (discriminant < 0.0f) {
+      isHit = false;
+      isValid = true;
+      return;
+    }
+
+    f32 rate = (-b - sqrtf(discriminant)) / a;
+    f32 along = deltaDot + axisDot * rate;
+    if (along < 0.0f) {
+      checkCap(delta);
+    } else if (along > lengthSq) {
+      checkCap(start - capsule->unknown10);
+    } else if (rate >= 0.0f && rate <= 1.0f) {
+      isHit = result.unknown001();
+      isValid = true;
+    } else {
+      isValid = false;
+    }
+  };
+  solve();
+  if (!isValid) {
+    return false;
+  }
+  return isHit;
+}
+
 bool IDColiUtilColiSimple::isPartsLineSphere(IDColiResult &result, const CLLineWork *line, const void *data) {
   const CLSphereWork *sphere = static_cast<const CLSphereWork *>(data);
   f32 x = line->unknown00.x - sphere->unknown00.x;
@@ -390,13 +470,7 @@ bool IDColiUtilColiSimple::isPartsLineSphere(IDColiResult &result, const CLLineW
 // 0x71008dcad8 (278 instructions). The two ends are built component by component: copies of the vectors give integer selects where the game has float ones.
 bool IDColiUtilColiSimple::isPartsLineBox(IDColiResult &result, const CLLineWork *line, const void *data, bool isIn) {
   const CLBoxWork *box = static_cast<const CLBoxWork *>(data);
-  if (line->unknown40.x < box->unknown90.x || line->unknown50.x > box->unknown80.x) {
-    return false;
-  }
-  if (line->unknown40.z < box->unknown90.z || line->unknown50.z > box->unknown80.z) {
-    return false;
-  }
-  if (line->unknown40.y < box->unknown90.y || line->unknown50.y > box->unknown80.y) {
+  if (line->unknown001(box->unknown90, box->unknown80)) {
     return false;
   }
 
