@@ -84,21 +84,23 @@ public:
       f32 unknown14;                    // Role unknown; original member name unknown.
     };
 
+    // es_remove_cas(void *) and es_set_param both store the pointer at +0xd0. An opaque pointer matches both
+    // command copies (0x710091c5a8 and 0x710091b2b4); IEffectCallBack * gives 105/102 and 96/97 instructions.
     // Inferred role: payload of the commands that take a callback and two integers; original type name unknown.
     struct unknown003 {
-      const IEffectCallBack *unknown00; // Inferred role: callback; original member name unknown.
-      int unknown08;                    // Role unknown; original member name unknown.
-      int unknown0c;                    // Inferred role: category; original member name unknown.
+      const void *unknown00; // Inferred role: callback; original member name unknown.
+      int unknown08;         // Role unknown; original member name unknown.
+      int unknown0c;         // Inferred role: category; original member name unknown.
     };
 
     // Inferred role: payload of es_set_param_cas by name; original type name unknown.
     struct unknown004 {
-      const IEffectCallBack *unknown00; // Inferred role: callback; original member name unknown.
-      bool unknown08;                   // Inferred role: has name; original member name unknown.
-      u8 unknown09;                     // Role unknown; original member name unknown.
-      u16 unknown0a;                    // Inferred role: category; original member name unknown.
-      f32 unknown0c;                    // Role unknown; original member name unknown.
-      char unknown10[16];               // Inferred role: name; original member name unknown.
+      const void *unknown00; // Inferred role: callback; original member name unknown.
+      bool unknown08;        // Inferred role: has name; original member name unknown.
+      u8 unknown09;          // Role unknown; original member name unknown.
+      u16 unknown0a;         // Inferred role: category; original member name unknown.
+      f32 unknown0c;         // Role unknown; original member name unknown.
+      char unknown10[16];    // Inferred role: name; original member name unknown.
     };
 
     EsCommand() : unknown20() {}

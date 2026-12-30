@@ -554,6 +554,17 @@ void SystemManager::es_set_param(void *data, const SendParam *param) {
   addCommand(command);
 }
 
+void SystemManager::es_set_param(u32 handle, const SendParam *param, const IEffectCallBack *callback, int unknown, int category) {
+  EsCommand command;
+  command.unknown00 = 10;
+  command.unknown10 = handle;
+  command.unknownd0_2.unknown00 = callback;
+  command.unknownd0_2.unknown08 = unknown;
+  command.unknownd0_2.unknown0c = category;
+  command.unknown20 = *param;
+  addCommand(command);
+}
+
 void SystemManager::es_set_alpha(u32 handle, f32 alpha) {
   EsCommand command;
   command.unknown00 = 13;
@@ -677,6 +688,18 @@ void SystemManager::es_fade_core(void *data, u32 handle, int frame) {
   command.unknownd0_2.unknown00 = nullptr;
   command.unknownd0_2.unknown08 = frame;
   addCommand(command);
+}
+
+void SystemManager::es_remove_cas(void *callback) {
+  if (callback != nullptr) {
+    EsCommand command;
+    command.unknown00 = 19;
+    command.unknown08 = 0;
+    command.unknown10 = 0;
+    command.unknownd0_2.unknown00 = callback;
+    command.unknownd0_2.unknown08 = -1;
+    addCommand(command);
+  }
 }
 
 int SystemManager::es_isalive(u32 handle) {
