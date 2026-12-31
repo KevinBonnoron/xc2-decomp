@@ -17,10 +17,15 @@ class UITimer;
 class UITimerManager : public mm::mtl::PtrSingleton<UITimerManager> {
 public:
   struct TimerInfo : public mm::mtl::IntrusiveListNode<TimerInfo> {
-    u32 unknown10;  // Inferred role: timer; original member name unknown.
-    u32 unknown14;  // Inferred role: object; original member name unknown.
-    u16 unknown18;  // Inferred role: id; original member name unknown.
-    u16 unknown1a;  // Inferred role: count; original member name unknown.
+    u32 unknown10; // Inferred role: timer; original member name unknown.
+    u32 unknown14; // Inferred role: object; original member name unknown.
+    union {
+      u32 unknown18_u32; // The 32-bit view of the id and the count, read as one word by UITimerManager::update.
+      struct {
+        u16 unknown18; // Inferred role: id; original member name unknown.
+        u16 unknown1a; // Inferred role: count; original member name unknown.
+      };
+    };
     bool unknown1c; // Inferred role: suspended; original member name unknown.
     bool unknown1d; // Inferred role: repeat; original member name unknown.
   };

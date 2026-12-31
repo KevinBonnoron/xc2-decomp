@@ -6,7 +6,9 @@
 #include "mm_mtl/rtti.h"
 #include "ui/object/ui_layout_object.h"
 #include "ui/object/ui_text_object.h"
+#include "ui/ui_displayinfo.h"
 #include "ui/ui_object_base.h"
+#include "ui/ui_transform.h"
 #include "ui/ui_util.h"
 
 namespace ui {
@@ -130,6 +132,46 @@ void UIObjectList::clear() {
       object->setParent(0);
       releaseObject(object);
     }
+  }
+}
+
+// isTerm() is written out in update: through isTerm() the game's single load of the flags becomes two byte loads.
+void UIObjectList::update() {
+  if (unknown08.size() == 0) {
+    return;
+  }
+
+  int count = 0;
+  bool changed = false;
+  for (mm::mtl::IntrusiveList<UIObject>::iterator it = unknown08.begin(); it != unknown08.end();) {
+    UIObject *object = it.get();
+    // The game spins in place on a null object: this continue does not advance it.
+    if (object == nullptr) {
+      continue;
+    }
+    if (!object->unknown98.test(UI_OBJECT_FLAG_TERM) || (object->unknownd8 == UI_OBJECT_TYPE_LAYOUT && !UIUtil::getLayoutObject(object->unknowne8)->isTermWithChild())) {
+      object->update();
+      object->updatePlugin();
+      if (object->unknown20.unknown24 || object->unknown50.unknown30) {
+        changed = true;
+      }
+    } else if (object->unknown98.test(UI_OBJECT_FLAG_DUPLICATE)) {
+      it = unknown08.erase(it);
+      UIUtil::releaseObject(object->unknowne8);
+      object->release();
+      changed = true;
+      continue;
+    } else {
+      count++;
+    }
+    ++it;
+  }
+
+  if (unknown08.size() == count) {
+    unknown20 = true;
+  }
+  if (!unknown21) {
+    unknown21 = changed;
   }
 }
 
