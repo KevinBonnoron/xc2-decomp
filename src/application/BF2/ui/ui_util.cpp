@@ -300,6 +300,34 @@ void UIUtil::mergeRect(const mm::Rect<s16> &first, const mm::Rect<s16> &second, 
   result.height = bottom - y;
 }
 
+bool UIUtil::adjustScreen(mm::Rect<s16> &rect) {
+  layer::LayerAccManager manager;
+  mm::Rect<s16> result;
+  result = rect;
+  mm::Rect<s16> area;
+  area.x = s_SafeMarginW;
+  area.width = static_cast<int>(manager.getScreenWidth()) - s_SafeMarginW * 2;
+  area.y = s_SafeMarginH;
+  area.height = static_cast<int>(manager.getScreenHeight()) - s_SafeMarginH * 2;
+  if (area.x <= rect.x && unknown002(area.x, area.width) > unknown002(rect.x, rect.width) && area.y <= rect.y && unknown002(area.y, area.height) > unknown002(rect.y, rect.height)) {
+    return false;
+  }
+  if (result.x < area.x) {
+    result.x = area.x;
+  }
+  if (result.y < area.y) {
+    result.y = area.y;
+  }
+  if (result.x + result.width > area.x + area.width) {
+    result.x = area.x + area.width - result.width;
+  }
+  if (result.y + result.height > area.y + area.height) {
+    result.y = area.y + area.height - result.height;
+  }
+  rect = result;
+  return true;
+}
+
 bool UIUtil::adjustRect(mm::Rect<s16> &rect, mm::Rect<s16> &area) {
   if (area.x > rect.x) {
     rect.x = area.x;

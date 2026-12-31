@@ -52,6 +52,7 @@ public:
   };
 
   void initialize();
+  void deserialize(const void *data, u32 size);
   void clear();
   u32 getMotionNum() const;
   u32 getParamType(const char *name) const;
