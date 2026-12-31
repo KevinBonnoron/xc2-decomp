@@ -135,7 +135,7 @@ void GfMenuObjOperationInfo::setupListSub(u32 list, InputObj &input, mm::mtl::Fi
   mm::mtl::FixedVector<ui::UIInputLayer::InputAction, 27> &actions = layer->unknown50.unknown00;
   ui::UIInputPad *pad = layer->castUIInputPad();
   ui::UIInputPointer *pointer = layer->castUIInputPointer();
-  u32 isSecond = pad != nullptr ? pad->unknown372 : pointer != nullptr ? pointer->unknown202 : 0;
+  u32 isSecond = pad != nullptr ? pad->unknown368.unknown0a : pointer != nullptr ? pointer->unknown202 : 0;
   for (ui::UIInputLayer::InputAction *it = actions.begin(); it != actions.end(); ++it) {
     ui::UIInputLayer::InputAction &action = *it;
     if (action.unknown0d) {
@@ -153,9 +153,9 @@ void GfMenuObjOperationInfo::setupListSub(u32 list, InputObj &input, mm::mtl::Fi
     }
   }
   if (pad != nullptr) {
-    u32 select = pad->unknown370;
+    u32 select = pad->unknown368.unknown08;
     if (select != 0) {
-      s16 icon = GfMenuObjUtil::getPadSelectIconNumber(pad->unknown36e);
+      s16 icon = GfMenuObjUtil::getPadSelectIconNumber(pad->unknown368.unknown06);
       ui::UIObjectAcc acc(input.unknown00);
       if (strcmp(acc.getName(), "LAY_parts_window") == 0) {
         unknown003(dups, count, static_cast<s16>(GfMenuObjUtil::getPadSelectIconNumber(6)), select, isSecond);

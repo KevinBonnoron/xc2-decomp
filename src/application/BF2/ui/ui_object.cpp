@@ -86,6 +86,66 @@ void UIObject::updatePlugin() {
   }
 }
 
+void UIObject::apply() {
+  if (unknownc8 != nullptr) {
+    // As a bool the test for the call is not computed again (the game has a cset before setDisp).
+    u8 disp = unknown50.unknown08;
+    if (unknownd8 == UI_OBJECT_TYPE_LAYOUT || !unknown98.test(UI_OBJECT_FLAG_STREAMING)) {
+      unknownd0.setDisp(disp);
+    } else {
+      unknownd0.setDisp(false);
+    }
+    if (unknown98.test(UI_OBJECT_FLAG_SUSPEND)) {
+      unknownd0.setMulCol(mm::Col4::zero);
+      return;
+    }
+    UIObjectParam::AdditionalParam param;
+    param.alpha = 1.0f;
+    for (auto it = unknownf0.begin(); it != unknownf0.end(); ++it) {
+      it->apply(param);
+    }
+    if (disp) {
+      applyTransform(param);
+    }
+    applyDisplayInfo(param);
+  }
+}
+
+// The game never reads param (x1 is not used in the body), so the parameter stays unused here.
+void UIObject::applyTransform(const UIObjectParam::AdditionalParam &param) {
+  layer::LayerBase *layer = unknownc8;
+  layer::LayerAccManager manager;
+  const mm::Pnt<s16> &pos = unknown20.getPos();
+  f32 posX = pos.x;
+  f32 posY = pos.y;
+  if (unknownd8 == UI_OBJECT_TYPE_TEXT && unknown50.unknown09 == 1) {
+    layer::LayerAccFontObj font(unknownc8);
+    if (static_cast<int>(font.getDisplayArea()) == 0) {
+      posX -= static_cast<f32>(static_cast<u32>(unknown50.unknown2c) >> 1);
+      posX += static_cast<f32>(static_cast<u32>(font.getPixelWidth()) >> 1);
+      posY += static_cast<f32>(static_cast<int>(font.getPixelHeight() >> 1) - (unknown50.unknown2e >> 1));
+    }
+  }
+  mm::Vec2 offset;
+  getTransformPosOffs(offset);
+  posX += offset.x;
+  posY += offset.y;
+  if (manager.getCoordinate() == layer::LAYER_COORDINATE_NORMALIZED) {
+    posX /= manager.getScreenWidth();
+    posY /= manager.getScreenWidth();
+  }
+  unknownd0.setPos(posX, posY);
+  f32 scaleX = unknown20.unknown10.x;
+  f32 scaleY = unknown20.unknown10.y;
+  if (manager.getCoordinate() == layer::LAYER_COORDINATE_NORMALIZED && layer->unknown18 == layer::LAYER_OBJ_TYPE_OBJ) {
+    f32 ratio = static_cast<f32>(unknownd0.getPixelWidth()) / manager.getScreenWidth();
+    scaleX *= ratio;
+    scaleY *= ratio;
+  }
+  unknownd0.setScale(scaleX, scaleY);
+  unknownd0.setRot(unknown98.test(UI_OBJECT_FLAG_IGNORE_ROT) ? 0.0f : unknown20.unknown20);
+}
+
 void UIObject::applyDisplayInfo(const UIObjectParam::AdditionalParam &param) {
   unknownd0.setCenterType(CENTER_TYPES[unknown50.unknown09]);
   unknownd0.setPriority(unknown50.unknown0c);

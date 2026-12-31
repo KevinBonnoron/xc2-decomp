@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "mm_mtl/fixed_vector.h"
 #include "types.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/input/ui_input_layer.h"
@@ -19,7 +20,19 @@ namespace ui {
 
 class UIInputPad : public UIInputLayer {
 public:
-  struct PadSetup;
+  // Copied whole from the setup by the constructor; original type name unknown.
+  struct unknown001 {
+    bool unknown00; // Inferred role: loop; original member name unknown.
+    u16 unknown02;  // Role and original member name unknown.
+    u8 _04[0x06 - 0x04];
+    u16 unknown06; // Inferred role: select pad; original member name unknown.
+    u16 unknown08; // Inferred role: select action text; original member name unknown.
+    u16 unknown0a; // Inferred role: second pad layout; original member name unknown.
+  };
+
+  struct PadSetup : InputSetup {
+    unknown001 unknown188; // Role and original member name unknown.
+  };
 
   UIInputPad(u32 handle, u32 priority, const PadSetup &setup);
   static UIInputPad *create(u32 handle, u32 priority, const PadSetup &setup, mm::mtl::IAllocator *allocator);
@@ -36,15 +49,8 @@ public:
   int moveSelect(const fw::PadData &pad, u32 trigger, int index);
   int fixSelectNo(int index, bool up, bool wrap);
 
-  u8 unknown1e0[0x360 - 0x1e0]; // Inferred role: pad state; original member names unknown.
-  u64 unknown360;               // Role and original member name unknown.
-  bool unknown368;              // Inferred role: loop; original member name unknown.
-  u8 _369[0x36a - 0x369];
-  u16 unknown36a; // Role and original member name unknown.
-  u8 _36c[0x36e - 0x36c];
-  u16 unknown36e; // Inferred role: select pad; original member name unknown.
-  u16 unknown370; // Inferred role: select action text; original member name unknown.
-  u16 unknown372; // Inferred role: second pad layout; original member name unknown.
+  mm::mtl::FixedVector<InputAction, 27> unknown1e0; // Inferred role: actions; original member name unknown.
+  unknown001 unknown368;                            // Inferred role: pad settings; original member name unknown.
   u8 _374[0x378 - 0x374];
   u32 unknown378;  // Role and original member name unknown.
   u32 unknown37c;  // Role and original member name unknown.
@@ -62,12 +68,11 @@ public:
   EventData unknown3a8; // Inferred role: input event; original member name unknown.
 };
 
-static_assert(offsetof(UIInputPad, unknown360) == 0x360, "");
+static_assert(sizeof(UIInputPad::unknown001) == 0x0c, "");
+static_assert(offsetof(UIInputPad::unknown001, unknown06) == 0x06, "");
+static_assert(offsetof(UIInputPad::PadSetup, unknown188) == 0x188, "");
+static_assert(offsetof(UIInputPad, unknown1e0) == 0x1e0, "");
 static_assert(offsetof(UIInputPad, unknown368) == 0x368, "");
-static_assert(offsetof(UIInputPad, unknown36a) == 0x36a, "");
-static_assert(offsetof(UIInputPad, unknown36e) == 0x36e, "");
-static_assert(offsetof(UIInputPad, unknown370) == 0x370, "");
-static_assert(offsetof(UIInputPad, unknown372) == 0x372, "");
 static_assert(offsetof(UIInputPad, unknown378) == 0x378, "");
 static_assert(offsetof(UIInputPad, unknown37c) == 0x37c, "");
 static_assert(offsetof(UIInputPad, unknown390) == 0x390, "");
