@@ -34,12 +34,26 @@ constexpr u32 HANDLE_UNKNOWN_10 = 10;                // Inferred role: weapon ha
 struct GfPartyPosInfo {
   // Inferred role: position; original type name unknown.
   struct unknown004 {
-    unknown004() : unknown00(mm::Vec3::zero.x, mm::Vec3::zero.y, mm::Vec3::zero.z), unknown10(0.0f), unknown14(false) {}
+    unknown004() { clear(); }
+
+    void clear() {
+      unknown00 = mm::Vec3::zero;
+      unknown10 = 0.0f;
+      unknown14 = false;
+    }
 
     mm::Vec3 unknown00; // Inferred role: position; original member name unknown.
     f32 unknown10;      // Inferred role: rotation; original member name unknown.
     bool unknown14;     // Inferred role: valid; original member name unknown.
   };
+
+  // The second clear of each position is needed: without the loop (14 rows) or with an indexed one (13) SCOM_CREATE_PARTY_OBJ::create (0x71005c3928, 222 instructions)
+  // computes the address of the last rotation after its position stores.
+  GfPartyPosInfo() {
+    for (unknown004 &position : unknown00) {
+      position.clear();
+    }
+  }
 
   // Inferred: the game copies the positions with a written out operator, not the implicit one. In GfReqCommand::execMapjump (0x71005bdcac, 697 instructions) clang drops the zero stores of position 4
   // and keeps those of position 5 (0x71005be440); this depends on the number of steps up to the copy, and the implicit operator keeps both (699), as do the loop at the call (699) and a setter (699,

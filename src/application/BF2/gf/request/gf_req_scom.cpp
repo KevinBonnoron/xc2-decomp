@@ -2141,6 +2141,13 @@ GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::createPos(const GfPartyPosInfo &info, f32
   return GfReqSmallCom::addRequest(command);
 }
 
+GF_SCOM_HANDLE *SCOM_CREATE_PARTY_OBJ::create(const GfMapjumpInfo &info) {
+#line 853
+  SCOM_CREATE_PARTY_OBJ *command = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SCOM_CREATE_PARTY_OBJ(GfReqSmallCom::get()->allocate());
+  command->m_mapjumpInfo = info;
+  return GfReqSmallCom::addRequest(command);
+}
+
 bool SCOM_DESTROY_PARTY_OBJ::exec(const fw::UpdateInfo &) {
   if (!unknown1c) {
     unknown1c = true;
