@@ -32,6 +32,11 @@ UIObjectDockPlugin *UIObjectDockPlugin::create(u32 handle, s16 offsetX, s16 offs
 
 const mm::mtl::RTTI *UIObjectDockPlugin::getRTTI() const { return &m_rtti; }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: UIObjectDockPlugin::execute (0x71006e67ec, 206 instructions), which loads the width and the height separately. Tested in place on unknown30: 207 instructions as one condition,
+// nested or negated; 206 with one wrong branch target with the height first.
+static inline bool hasArea(const mm::Rect<s16> &rect) { return rect.width >= 1 && rect.height >= 1; }
+
 void UIObjectDockPlugin::execute(UIObjectAcc &acc) {
   if (!UIUtil::isValid(unknown1c)) {
     return;
@@ -108,11 +113,9 @@ void UIObjectDockPlugin::execute(UIObjectAcc &acc) {
       pos.y = unknown20.y + pos.y;
       break;
     }
-    // Read through a reference: the game loads the width and the height of the area separately.
-    mm::Rect<s16> &limit = unknown30;
-    if (limit.width >= 1 && limit.height >= 1) {
+    if (hasArea(unknown30)) {
       mm::Rect<s16> area(mm::Pnt<s16>(pos.x - width, pos.y - height), mm::Pnt<s16>(width * 2, height * 2));
-      if (UIUtil::adjustRect(area, limit)) {
+      if (UIUtil::adjustRect(area, unknown30)) {
         pos.x = area.x + width;
         pos.y = area.y + height;
       }
