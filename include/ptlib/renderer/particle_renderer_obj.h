@@ -148,6 +148,8 @@ public:
   void draw_common_atr_string(f32 *uniform, emitter::ParticleObj *particle, emitter::ParticleObj *top, f32 alpha, u32 drawType, DrawTailWork *work, f32 scaleX, f32 scaleY);
   void draw(emitter::EmitterManager &emitterManager, FxParam &fxParam, int viewIndex, int isBlur);
   void prioritySort(emitter::EmitterManager &emitterManager, int prioIdx, FxParam &fxParam, mm::mtl::FixedVector<sort::EmitterSort, EMITTER_SORT_MAX> &sorts);
+  void drawSortAndNormal(emitter::EmitterManager &emitterManager, int prioIdx, FxParam &fxParam, int drawMode);
+  void renderEmitters(const mm::mtl::FixedVector<sort::EmitterSort, EMITTER_SORT_MAX> &sorts, int drawMode);
 
   BackBuffer unknown00; // Inferred role: back buffers; original member name unknown.
   u8 _30[0x40 - 0x30];
