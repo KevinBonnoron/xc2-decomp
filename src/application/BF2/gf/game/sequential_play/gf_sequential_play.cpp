@@ -358,22 +358,31 @@ bool GfSequentialPlay::isExistState(GfPlayCom *command, GF_STATE state) const {
   return false;
 }
 
+// Inferred role: find the first queued event whose ID matches; original name unknown.
+// addCommand excludes null entries. The candidate can be null for a different command type.
+template <typename List, typename Predicate> static GfPlayComEvent *unknown001(const List &commands, Predicate matches) {
+  for (GfPlayCom *command : commands) {
+    GfPlayCom *candidate = command->unknown0c == PCOMTYPE_UNKNOWN_9 ? command : nullptr;
+    GfPlayComEvent *evt = candidate != nullptr ? mm::mtl::dynamicCast<GfPlayComEvent>(candidate) : nullptr;
+    if (evt != nullptr && matches(evt->unknown18)) {
+      return evt;
+    }
+  }
+  return nullptr;
+}
+
+bool GfSequentialPlay::isExistEvent(u32 event) const {
+  auto matches = [event](u32 id) { return id == event; };
+  return unknown001(unknown1850, matches) != nullptr || unknown001(unknown08, matches) != nullptr;
+}
+
 int GfSequentialPlay::getRequestEvent() const {
-  for (GfPlayCom *command : unknown1850) {
-    if (command != nullptr && command->unknown0c == PCOMTYPE_UNKNOWN_9) {
-      if (command->getRTTI()->isKindOf(&GfPlayComEvent::m_rtti) && static_cast<GfPlayComEvent *>(command)->unknown18 != 0) {
-        return static_cast<GfPlayComEvent *>(command)->unknown18;
-      }
-    }
+  auto hasId = [](u32 id) { return id != 0; };
+  GfPlayComEvent *evt = unknown001(unknown1850, hasId);
+  if (evt == nullptr) {
+    evt = unknown001(unknown08, hasId);
   }
-  for (GfPlayCom *command : unknown08) {
-    if (command != nullptr && command->unknown0c == PCOMTYPE_UNKNOWN_9) {
-      if (command->getRTTI()->isKindOf(&GfPlayComEvent::m_rtti) && static_cast<GfPlayComEvent *>(command)->unknown18 != 0) {
-        return static_cast<GfPlayComEvent *>(command)->unknown18;
-      }
-    }
-  }
-  return 0;
+  return evt != nullptr ? evt->unknown18 : 0;
 }
 
 const char *GfSequentialPlay::getFuncName() {
