@@ -85,9 +85,14 @@ struct EmitterArg {
   mm::Vec3NA unknown14; // Inferred role: bound start point; original member name unknown.
   u8 _020[0x044 - 0x020];
   mm::Vec3NA unknown44; // Inferred role: bound end point; original member name unknown.
-  u8 _050[0x076 - 0x050];
-  u8 unknown76; // Inferred role: threshold of m_param.unknown94 below which EmitterObj::move01_type0 returns early (ldrb +0x76 at 0x7100922a1c); original member name unknown.
-  u8 _077[0x08c - 0x077];
+  u8 _050[0x070 - 0x050];
+  f32 unknown70; // Inferred role: half size of the camera range box of the particle creation; original member name unknown.
+  u16 unknown74; // Inferred role: keyframe offset of the creation ranges; original member name unknown.
+  u8 unknown76;  // Inferred role: threshold of m_param.unknown94 below which EmitterObj::move01_type0 returns early (ldrb +0x76 at 0x7100922a1c); original member name unknown.
+  u8 _077[0x078 - 0x077];
+  u32 unknown78; // Inferred role: base and random range of the created count as two u16 (base in the low half); original member name unknown.
+  u32 unknown7c; // Inferred role: base and random range of the creation interval as two u16 (base in the low half); original member name unknown.
+  u8 _080[0x08c - 0x080];
   u16 unknown8c; // Inferred role: life base; original member name unknown.
   u16 unknown8e; // Inferred role: life; original member name unknown.
   u16 unknown90; // Inferred role: life random range; original member name unknown.
@@ -143,7 +148,9 @@ struct EmitterArg {
   u8 _145;
   u16 unknown146;   // Inferred role: offset of the four texture keys (`lsr #16` of the same load); original member name unknown.
   u8 unknown148[4]; // Inferred role: bytes copied to each particle; original member name unknown.
-  u8 _14c[0x152 - 0x14c];
+  u8 _14c[0x150 - 0x14c];
+  u8 unknown150; // Inferred role: non-zero selects the accumulating, speed-scaled form of the first uv keys in ParticleObj::move_common_keyframe_uv1_full (0x710092a990); original member name unknown.
+  u8 _151;
   u16 unknown152;           // Inferred role: key offset for channel 4 (setup_keyframe_position, ldrh at 0x7100927db0); original member name unknown.
   math::Vec3r unknown154;   // Inferred role: first draw parameters of the draw types 4 and 28 with their random range; original member name unknown.
   math::Vec3r unknown16c;   // Inferred role: the same for the second three; original member name unknown.
@@ -216,6 +223,7 @@ static_assert(offsetof(EmitterArg, unknown108) == 0x108, "");
 static_assert(offsetof(EmitterArg, unknown124) == 0x124, "");
 static_assert(offsetof(EmitterArg, unknown12c) == 0x12c, "");
 static_assert(offsetof(EmitterArg, unknown138) == 0x138, "");
+static_assert(offsetof(EmitterArg, unknown150) == 0x150, "");
 static_assert(offsetof(EmitterArg, unknown152) == 0x152, "");
 static_assert(sizeof(EmitterArg) == 0x24c, "");
 static_assert(offsetof(EmitterArg, unknown1fc) == 0x1fc, "");
@@ -228,6 +236,10 @@ static_assert(offsetof(EmitterArg, unknown212) == 0x212, "");
 static_assert(offsetof(EmitterArg, unknown214) == 0x214, "");
 static_assert(offsetof(EmitterArg, unknown22c) == 0x22c, "");
 static_assert(offsetof(EmitterArg, unknown244) == 0x244, "");
+static_assert(offsetof(EmitterArg, unknown70) == 0x70, "");
+static_assert(offsetof(EmitterArg, unknown74) == 0x74, "");
+static_assert(offsetof(EmitterArg, unknown78) == 0x78, "");
+static_assert(offsetof(EmitterArg, unknown7c) == 0x7c, "");
 
 // Inferred role: shared data of an emitter; original name unknown.
 struct unknown002 {
@@ -363,6 +375,7 @@ public:
   static bool tryInverseMat33(const mm::Mat33 &matrix, mm::Mat33 &result);
   void emitter_set_param_sub_pos_only2(EmitterParam *param);
   void emitter_alloc01_set_move(FxHeader *header, EmitterArg *arg);
+  void emitter_create_local_check(int &count, f32 frame, int param);
   int getParentParticleState() const;
   static f32 check_ground(const mm::Vec3 &pos, f32 depth, f32 *rotate);
   static void check_ground_col(EmitterObj *emitter, const mm::Vec3 &pos, int index);
@@ -419,8 +432,9 @@ public:
   u8 unknown180;        // Inferred role: fadeout state; original member name unknown.
   u8 unknown181;        // Inferred role: fadeout count; original member name unknown.
   u8 unknown182;        // Inferred role: fadeout frame; original member name unknown.
-  u8 _183[0x188 - 0x183];
-  u32 unknown188; // Inferred role: dead value; original member name unknown.
+  u8 _183[0x184 - 0x183];
+  f32 unknown184; // Inferred role: time left before the next particle creation; original member name unknown.
+  int unknown188; // Inferred role: dead value, signed in the comparisons of emitter_create_local_check; original member name unknown.
   f32 unknown18c; // Inferred role: frame; original member name unknown.
   f32 unknown190; // Inferred role: size x of the field box; original member name unknown.
   f32 unknown194; // Inferred role: size y of the field box; original member name unknown.
@@ -468,7 +482,9 @@ public:
   u16 unknown27c; // Inferred role: compute particle count; original member name unknown.
   u16 unknown27e; // Inferred role: compute block offset; original member name unknown.
   f32 unknown280; // Inferred role: keyframe start time span, used when above 1.0; original member name unknown.
-  u8 _284[0x2b8 - 0x284];
+  u8 _284[0x2a8 - 0x284];
+  f32 *unknown2a8; // Inferred role: keyframe loop pointer of the creation ranges, passed to EmitterArg::get_kf; original member name unknown.
+  u8 _2b0[0x2b8 - 0x2b0];
   f32 *unknown2b8[11]; // Inferred role: loop start key of each keyframe channel; original member name unknown.
   // Evidence: name from the assertion string "m_pGpuCheck == nullptr" in emitter_alloc01; vtable +0x10 (release) and +0x18 (isRender) called in emitter_free_core and isRenderCheck.
   ml::DrGpuCheckBase *m_pGpuCheck;
@@ -496,6 +512,7 @@ static_assert(offsetof(EmitterObj, unknown19c) == 0x19c, "");
 static_assert(offsetof(EmitterObj, unknown1a4) == 0x1a4, "");
 static_assert(offsetof(EmitterObj, unknown1b4) == 0x1b4, "");
 static_assert(offsetof(EmitterObj, unknown1c0) == 0x1c0, "");
+static_assert(offsetof(EmitterObj, unknown2a8) == 0x2a8, "");
 static_assert(offsetof(EmitterObj, unknown2b8) == 0x2b8, "");
 static_assert(offsetof(EmitterObj, unknown180) == 0x180, "");
 static_assert(offsetof(EmitterObj, unknown188) == 0x188, "");
@@ -505,6 +522,7 @@ static_assert(offsetof(EmitterObj, unknown1d0) == 0x1d0, "");
 static_assert(offsetof(EmitterObj, unknown1e0) == 0x1e0, "");
 static_assert(offsetof(EmitterObj, unknown1f0) == 0x1f0, "");
 static_assert(offsetof(EmitterObj, unknown1f8) == 0x1f8, "");
+static_assert(offsetof(EmitterObj, unknown184) == 0x184, "");
 static_assert(offsetof(EmitterObj, unknown220) == 0x220, "");
 static_assert(offsetof(EmitterObj, unknown250) == 0x250, "");
 static_assert(offsetof(EmitterObj, unknown260) == 0x260, "");

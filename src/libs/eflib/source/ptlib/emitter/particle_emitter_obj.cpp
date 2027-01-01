@@ -12,9 +12,11 @@
 #include "mm_math/mm_vec3_na.h"
 #include "ptlib/emitter/particle_emitter.h"
 #include "ptlib/emitter/particle_emitter_ext.h"
+#include "ptlib/emitter/particle_emitter_manager.h"
 #include "ptlib/emitter/particle_emitter_param.h"
 #include "ptlib/emitter/particle_emitter_particle.h"
 #include "ptlib/math/particle_keyframe_ip.h"
+#include "ptlib/particle_intrusive_list.h"
 #include "ptlib/particle_math.h"
 #include "ptlib/particle_system.h"
 #include "ptlib/renderer/particle_renderer_stream.h"
@@ -440,6 +442,118 @@ void EmitterObj::emitter_alloc01_set_move(FxHeader *header, EmitterArg *arg) {
     m_move_type = MOVE_TYPE_UNKNOWN_1;
     break;
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Blends one of the four creation ranges between the start and end keys.
+// User: EmitterObj::emitter_create_local_check (0x71009208fc). The four blends written in place do not match (operand order and load order differ), and with
+// the rate copied to a local and passed by value the operands of a multiplication swap.
+static inline f32 lerpCreation(f32 start, f32 end, const f32 &rate) { return end * rate + start * (1.0f - rate); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Counts the dead value of an emitter down by at least 1, but not from 0x7fff. Returns false when it was already below 1.
+// User: EmitterObj::emitter_create_local_check (0x71009208fc). Written in place, or with only the subtraction in a helper, clang reads unknown18c before the
+// test of 0x7ffe (13 lines differ).
+static inline bool countDown(int &dead, f32 frame) {
+  if (dead < 1) {
+    return false;
+  }
+  if (dead <= 0x7ffe) {
+    int step = frame;
+    if (step < 1) {
+      step = 1;
+    }
+    dead -= step;
+    if (dead < 0) {
+      dead = 0;
+    }
+  }
+  return true;
+}
+
+void EmitterObj::emitter_create_local_check(int &count, f32 frame, int param) {
+  if (unknown182 != 0) {
+    if (unknown180 != 0) {
+      if (unknown180 == 2 && unknown181 == 0) {
+        unknown188 = 0;
+        for (IntrusiveList<ParticleObj>::iterator it = unknown40.begin(); it != unknown40.end(); ++it) {
+          if (it->m_particleParam.unknownb0 == 0x7fff) {
+            it->m_particleParam.unknownb0 = 0;
+          }
+        }
+        count = 0;
+        return;
+      }
+    } else if (unknown181 >= unknown182) {
+      unknown182 = 0;
+    }
+  }
+  if (!countDown(unknown188, frame)) {
+    return;
+  }
+  EmitterArg *arg = unknown98;
+  f32 ratio = 1.0f;
+  if (arg != nullptr && arg->unknownfe != 0 && unknown278 != 0) {
+    ratio = static_cast<f32>(unknown188) / arg->unknownfe;
+  }
+  unknown184 -= ratio;
+  if (!(unknown184 <= 0.0f && unknown98 != nullptr)) {
+    return;
+  }
+  f32 base;
+  f32 range;
+  f32 intervalBase;
+  f32 intervalRange;
+  if (unknown18c != 0.0f && arg->unknown74 != 0) {
+    math::KeyFrameIP keyFrame;
+    arg->get_kf(&keyFrame, arg->unknown74, 2, unknown18c, unknown250[2], nullptr, &unknown2a8, unknown2a8);
+    // Each key of this channel is four u16: base and random range of the count, then of the interval (as EmitterArg::unknown78 and unknown7c).
+    const u16 *start = reinterpret_cast<const u16 *>(keyFrame.unknown00);
+    const u16 *end = reinterpret_cast<const u16 *>(keyFrame.unknown08);
+    base = lerpCreation(start[0], end[0], keyFrame.unknown10);
+    range = lerpCreation(start[1], end[1], keyFrame.unknown10);
+    intervalBase = lerpCreation(start[2], end[2], keyFrame.unknown10);
+    intervalRange = lerpCreation(start[3], end[3], keyFrame.unknown10);
+  } else {
+    u32 counts = arg->unknown78;
+    u32 intervals = arg->unknown7c;
+    base = counts & 0xffff;
+    range = counts >> 16;
+    intervalBase = intervals & 0xffff;
+    intervalRange = intervals >> 16;
+  }
+  f32 interval;
+  if (m_param.unknown73 != 0) {
+    interval = m_param.unknown73;
+  } else {
+    interval = intervalBase + intervalRange * math::unknown001(unknown268);
+  }
+  unknown184 = interval;
+  f32 random = math::unknown008(unknown268);
+  int created = 0;
+  bool isOutside = false;
+  if (arg->unknown70 > 0.0f) {
+    mm::Vec3 position = unknownc0->unknown10.unknown004();
+    if (unknown80 != nullptr && unknown80->getExtParam().getEmParent() != nullptr && unknown88 == unknown80->unknown138) {
+      position += unknown80->m_particleParam.unknown00;
+    }
+    CamParam &camParam = ParticleManager::get()->getCamParam();
+    mm::Vec3 diff = position;
+    diff -= camParam.unknown40.unknown004();
+    if (arg->unknown70 < -diff.z || diff.z > arg->unknown70 || arg->unknown70 < -diff.x || diff.x > arg->unknown70 || arg->unknown70 < -diff.y || diff.y > arg->unknown70) {
+      unknown270[3] = 1;
+      isOutside = true;
+    } else {
+      unknown270[3] = 0;
+    }
+  }
+  if (!isOutside) {
+    created = ratio * (base + range * random);
+    if (created >= 1) {
+      EmitterManager::get()->emitter_create_local_core(this, created, frame, param);
+    }
+  }
+  count += created;
 }
 
 f32 EmitterObj::calc_fade() {
