@@ -141,7 +141,8 @@ struct FxHeader {
   u8 _08[0x09 - 0x08];
   u8 unknown09; // Inferred role: loop; original member name unknown.
   u8 unknown0a; // Inferred role: cam axis; original member name unknown.
-  u8 _0b[0x14 - 0x0b];
+  u8 unknown0b; // Inferred role: length of the name, compared with the length of the searched name by EmitterManager::emitter_set_search; original member name unknown.
+  u8 _0c[0x14 - 0x0c];
   char unknown14[0x20]; // Inferred role: name; original member name unknown.
   u8 _34[0x48 - 0x34];
   u64 unknown48;                      // Inferred role: pack; original member name unknown.
@@ -150,6 +151,7 @@ struct FxHeader {
 
 static_assert(offsetof(FxHeader, unknown04) == 0x04, "");
 static_assert(offsetof(FxHeader, unknown09) == 0x09, "");
+static_assert(offsetof(FxHeader, unknown0b) == 0x0b, "");
 static_assert(offsetof(FxHeader, unknown14) == 0x14, "");
 static_assert(offsetof(FxHeader, unknown48) == 0x48, "");
 static_assert(offsetof(FxHeader, unknown50) == 0x50, "");

@@ -81,6 +81,19 @@ inline void setFlipFlag(u8 &flags, u8 mode, u8 flag, u32 &seed) {
     break;
   }
 }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: EmitterManager::emitter_set_search (0x710092852c, 90 instructions). Returns the first emitter set of the pack type with the name, or null. Measured without it: one loop with
+// return 88, one loop with a result variable 90 with the result and length registers swapped, two loops written in place 89.
+inline FxHeader *searchSetOfType(IntrusiveList<EmitterSetNode> &sets, int type, const char *path, size_t len) {
+  for (IntrusiveList<EmitterSetNode>::iterator it = sets.begin(); it != sets.end(); ++it) {
+    FxHeader *header = it->unknown18;
+    if (header->unknown48 == type && header->unknown0b == len && strncmp(path, header->unknown14, len) == 0) {
+      return header;
+    }
+  }
+  return nullptr;
+}
 } // namespace
 
 int EmitterObj::getParentParticleState() const {
@@ -1206,6 +1219,20 @@ void EmitterManager::move() {
   }
 }
 
+// Moves every emitter set node of header from the set list to the free set list (the list at 0x1808).
+void EmitterManager::emitter_set_unlink(FxHeader *header) {
+  IntrusiveList<EmitterSetNode>::iterator it = unknown17f0.begin();
+  while (it != unknown17f0.end()) {
+    if (it->unknown18 != header) {
+      ++it;
+      continue;
+    }
+    IntrusiveList<EmitterSetNode>::iterator current = it;
+    it = unknown17f0.erase(it);
+    unknown1808.push_back(current.get());
+  }
+}
+
 // Changes load state 1 of the emitter arguments in the group table to 2 and frees their textures; an argument shared by several groups is handled once.
 void EmitterManager::emitter_set_free_arg(FxHeader *header) {
   EmitterGroup *group = header->unknown50;
@@ -1285,6 +1312,36 @@ void EmitterManager::emitter_set_free_all_sub(bool isForce) {
     it->releaseParticleAll();
   }
   material::MaterialManager::get()->allClear(isForce);
+}
+
+FxHeader *EmitterManager::emitter_set_search(int type, const char *name, void *owner, u32 category) {
+  if (owner != nullptr) {
+    for (IntrusiveList<EmitterSetNode>::iterator it = unknown17f0.begin(); it != unknown17f0.end(); ++it) {
+      FxHeader *header = it->unknown18;
+      if (header == owner) {
+        return header;
+      }
+    }
+  } else {
+    char path[0x100];
+    const char *source = name;
+    char *destination = path;
+    do {
+      *destination = *source == '\\' ? '/' : *source;
+      source++;
+    } while (*destination++ != '\0');
+    size_t len = destination - path - 1;
+    if (type != 0) {
+      return searchSetOfType(unknown17f0, type, path, len);
+    }
+    for (IntrusiveList<EmitterSetNode>::iterator it = unknown17f0.begin(); it != unknown17f0.end(); ++it) {
+      FxHeader *header = it->unknown18;
+      if (header->unknown0b == len && strncmp(path, header->unknown14, len) == 0) {
+        return header;
+      }
+    }
+  }
+  return nullptr;
 }
 
 void EmitterManager::emitter_set_speed(u32 handle, f32 speed) {

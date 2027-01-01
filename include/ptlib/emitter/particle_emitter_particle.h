@@ -5,7 +5,6 @@
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
-#include "ptlib/emitter/particle_emitter.h"
 #include "ptlib/particle_intrusive_list.h"
 #include "types.h"
 
@@ -19,6 +18,7 @@ class KeyFrameIP;
 
 namespace emitter {
 
+class EmitterObj;
 class ExtObj;
 
 // Evidence: EmitterManager::create_local01 calls ParticleParam::setup_keyframe_position with particle + 0x10 (0x71009286e4),
@@ -142,23 +142,7 @@ public:
   void move_common_keyframe_uv1_3dstep(EmitterObj *emitter, f32 frame, f32 speed);
   void calcMatColor(f32 frame, math::KeyFrameIP &keyFrame, EmitterObj *emitter, f32 emitterFrame, bool isCreate);
   void emitter_create_local_common_grav_wind(EmitterObj *emitter);
-  bool move_common_check_begin_end(EmitterObj *emitter, u16 begin, u16 end, int mode) {
-    f32 frame;
-    if (static_cast<u32>(mode) < 2) {
-      frame = emitter->unknown18c;
-    } else {
-      frame = m_particleParam.unknowna8 * m_particleParam.unknownac;
-    }
-    u32 current = static_cast<int>(frame);
-    if (current < begin) {
-      return false;
-    }
-    bool inRange = true;
-    if (end != 0 && current > end) {
-      inRange = false;
-    }
-    return inRange;
-  }
+  bool move_common_check_begin_end(EmitterObj *emitter, u16 begin, u16 end, int mode);
   void calc_fit(f32 &pitch, f32 &yaw, const mm::Vec3 *direction);
   void calcIsFit(int isFit, EmitterObj *emitter, mm::Vec3 &direction);
   void move_type1_fit(int index, ParticleObj *particle, ParticleObj **table, EmitterObj *emitter);
