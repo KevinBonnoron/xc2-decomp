@@ -2,20 +2,31 @@
 #include "mtl/mem_release.h"
 
 #include "dr/dr_ap_gx_type.h"
+#include "dr/dr_calc_man.h"
+#include "dr/dr_calc_view_work.h"
 #include "dr/dr_light_obj.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_shd_data_list.h"
+#include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_lgt_clustered.h"
 #include "dr/dr_shd_lgt_global_ibl.h"
 #include "dr/dr_shd_lgt_hybrid.h"
 #include "dr/dr_shd_lgt_obj.h"
+#include "dr/dr_shd_man.h"
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_shd_list.h"
+#include "grlib/cglib_uni_base_utility.h"
+#include "grlib/shd_util.h"
 #include "ml/file_res_th.h"
 #include "ml/scn.h"
 #include "ml/work_util.h"
+#include "mm_math/mm_col3.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec4.h"
 #include "mtl/alloc_handle.h"
 
 #include <math.h>
@@ -159,5 +170,65 @@ void DrShdLgtMan::renderDebugSpt(DrLightObjSpt *light) {
 }
 
 void DrShdLgtMan::renderDebugPnt(DrLightObjPnt *light) { renderDebug(RENDER_DEBUG_TYPE_UNKNOWN_0, light->m_pos, mm::Quat::identity, mm::Vec3::unit * light->unknownb4[0], light->unknown90); }
+
+// Inferred names; kept as an exception to the unknown-name rule (AGENTS.md): single-user helpers whose existence only the match proves; rename if a sibling build gives a symbol.
+// Scale and rotation matrices returned by value, like mm::Mat44::unknown036 for the translation. Their user is renderDebug (1.0.0: 0x710089d670, 422 instructions).
+// With two local matrices filled in renderDebug 94 registers differ, with a local rotation only 7, and `makeScale(scale) * makeRotation(rotation)` is 419 instructions.
+static inline mm::Mat44 makeScale(const mm::Vec3 &scale) {
+  mm::Mat44 result;
+  result.unknown010(scale);
+  return result;
+}
+
+static inline mm::Mat44 makeRotation(const mm::Quat &rotation) {
+  mm::Mat44 result;
+  mm::unknown001(result, rotation);
+  return result;
+}
+
+// Ruling 8: the opening of the uniform block repeats in the post passes; the utility has a destructor, so a helper cannot build it.
+void DrShdLgtMan::renderDebug(RENDER_DEBUG_TYPE type, const mm::Vec3 &position, const mm::Quat &rotation, const mm::Vec3 &scale, const mm::Col3 &color) {
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getDebugShdObj(15);
+  switch (type) {
+  case RENDER_DEBUG_TYPE_UNKNOWN_0:
+    shdList->bindShdSphereVertex();
+    break;
+  case RENDER_DEBUG_TYPE_UNKNOWN_1:
+    shdList->bindShdSpotVertex();
+    break;
+  }
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  mm::Mat44 translate = mm::Mat44::unknown036(position);
+  mm::Mat44 matrix;
+  matrix.unknown008(makeScale(scale), makeRotation(rotation));
+  matrix.unknown009(matrix, translate);
+  matrix.unknown009(matrix, m_drMan->m_drCalcMan->m_drCalcViewWork->unknown200);
+  grlib::ShdMat44SetMat44(reinterpret_cast<f32 *>(uniform.getBuff()), matrix);
+  f32 maxColor = color.r > color.g ? color.r : color.g;
+  maxColor = maxColor > color.b ? maxColor : color.b;
+  mm::Col3 normalized(color.r, color.g, color.b);
+  f32 w = 1.0f;
+  if (maxColor > 0.000001f) {
+    normalized.r /= maxColor;
+    normalized.g /= maxColor;
+    normalized.b /= maxColor;
+    w = 1.0f / m_drMan->m_drPixlMan->unknown7f0->unknown188;
+  }
+  mm::Vec4 param(mm::Vec3(normalized.r, normalized.g, normalized.b), w);
+  grlib::ShdVec4SetVec4(reinterpret_cast<f32 *>(uniform.getBuff() + 0x40), param);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  switch (type) {
+  case RENDER_DEBUG_TYPE_UNKNOWN_0:
+    shdList->renderSphere();
+    break;
+  case RENDER_DEBUG_TYPE_UNKNOWN_1:
+    shdList->renderSpotMdl();
+    break;
+  }
+}
 
 } // namespace ml
