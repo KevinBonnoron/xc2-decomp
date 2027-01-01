@@ -1,11 +1,13 @@
 #include "skt/command_manager.h"
 
 #include <new>
+#include <stdio.h>
 #include <string.h>
 
 #include "mm/mm_std_base.h"
 #include "mm_mtl/allocator.h"
 #include "mm_thread/mm_thread.h"
+#include "skt/skt.h"
 
 namespace skt {
 
@@ -46,6 +48,33 @@ void CommandManager::destroy() {
     } else {
       mm::MMStdBase::mmPrint("[skt] allocator not found!!\n");
     }
+  }
+}
+
+void print_each_char(const char *text) {
+  int index = 0;
+  while (text[index] != '\0') {
+    int next = index + 1;
+    u8 c = text[index];
+    if ((c & 0x80) != 0) {
+      u8 count = c < 0xc2 ? 0 : c < 0xe0 ? 1 : c < 0xf0 ? 2 : c < 0xf5 ? 3 : 0;
+      u8 trail = text[next];
+      // The second byte must not make an overlong form, a surrogate or a value above 0x10ffff.
+      if (count == 2) {
+        if ((c == 0xe0 && trail < 0xa0) || (c == 0xed && trail > 0x9f)) {
+          count = 0;
+        }
+      } else if (count == 3) {
+        if ((c == 0xf0 && trail < 0x90) || (c == 0xf4 && trail > 0x8f)) {
+          count = 0;
+        }
+      }
+      for (; count != 0 && (trail & 0xc0) == 0x80; count--) {
+        trail = text[++next];
+      }
+    }
+    printf("%.*s\n", next - index, text + index);
+    index = next;
   }
 }
 
