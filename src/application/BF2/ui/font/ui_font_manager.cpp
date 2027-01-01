@@ -2,12 +2,16 @@
 
 #include <string.h>
 
+#include "bdat.h"
 #include "framework/memory/allocator.h"
 #include "framework/memory/framework_memory.h"
+#include "framework/resource/common_resource.h"
 #include "layer/layer_acc_font_style.h"
+#include "layer/layer_acc_manager.h"
 #include "layer/layer_base.h"
 #include "layer/layer_tag.h"
 #include "mm_math/mm_col4.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/hash.h"
 #include "mm_mtl/reference_object.h"
 #include "ms/ms_wrapper.h"
@@ -40,6 +44,97 @@ UIFontManager::~UIFontManager() {
   mm::mtl::safeRelease(unknown08);
   mm::mtl::safeRelease(unknown98);
   mm::mtl::safeRelease(unknowna0);
+}
+
+void UIFontManager::update(const fw::UpdateInfo &info) {
+  if (unknown68 || unknown08 == nullptr || unknown08->isLoading()) {
+    return;
+  }
+  layer::LayerAccManager manager;
+  mm::mtl::FixStr<128> fileName;
+  u8 *bdat = Bdat::getFP(unknown08->unknown0c.c_str());
+  u8 *fontBdat = UIUtil::getBdatFP(UI_BDAT_RES_FONT);
+  u8 *fontStyleBdat = UIUtil::getBdatFP(UI_BDAT_RES_FONT_STYLE);
+  u8 *imageBdat = UIUtil::getBdatFP(UI_BDAT_RES_IMAGE);
+  for (int i = 0; i < Bdat::getIdCount(bdat); i++) {
+    const int id = Bdat::getIdTop(bdat) + i;
+    const u8 type = Bdat::getVal(bdat, "type", id).valueU8;
+    const u16 resource = Bdat::getVal(bdat, "resource", id).valueU16;
+    switch (type) {
+    case 6: {
+      const char *file = Bdat::getVal(imageBdat, "file", resource).valueString;
+      UIUtil::makeMenuImageFileName(fileName, file);
+      fw::CommonResource *common = unknown08->search(fileName.c_str());
+      if (common == nullptr) {
+        break;
+      }
+      const u8 imageType = Bdat::getVal(bdat, "image_type", id).valueU8;
+      if (imageType == 1) {
+        if (unknown98 == nullptr) {
+          unknown98 = manager.createFontColorMapObj(common->getAssetData());
+        }
+      } else if (imageType == 2) {
+        if (unknowna0 == nullptr) {
+          unknowna0 = manager.createFontIconObj(common->getAssetData());
+        }
+      }
+      break;
+    }
+    case 7:
+      break;
+    case 8: {
+      const char *file = Bdat::getVal(fontBdat, "file", resource).valueString;
+      UIUtil::makeMenuFontDataFileName(fileName, file);
+      fw::CommonResource *common = unknown08->search(fileName.c_str());
+      if (common == nullptr) {
+        break;
+      }
+      FontRes font;
+      font.unknown00 = resource;
+      font.unknown04 = mm::mtl::hashStrCrc(file);
+      font.unknown08 = manager.createFontResObj(common->getAssetData());
+      unknown10.push_back(font);
+      break;
+    }
+    case 9: {
+      const char *file = Bdat::getVal(fontStyleBdat, "file", resource).valueString;
+      UIUtil::makeMenuFontStyleFileName(fileName, file);
+      fw::CommonResource *common = unknown08->search(fileName.c_str());
+      if (common == nullptr) {
+        break;
+      }
+      m_fontStyle.unknown00 = resource;
+      m_fontStyle.unknown04 = 0;
+      m_fontStyle.unknown08 = manager.createFontStyleObj(common->getAssetData());
+      break;
+    }
+    case 10: {
+      // The game looks the project file up in the font style table, not in the project table.
+      const char *file = Bdat::getVal(fontStyleBdat, "file", resource).valueString;
+      UIUtil::makeMSProjFileName(fileName, file);
+      fw::CommonResource *common = unknown08->search(fileName.c_str());
+      if (common == nullptr) {
+        break;
+      }
+      importMSBP(common->getAssetData(), common->getAssetSize());
+      break;
+    }
+    }
+  }
+  u8 *faceBdat = UIUtil::getBdatFP(UI_BDAT_FACE_PATTERN_LIST);
+  if (faceBdat != nullptr) {
+    for (int j = 0; j < Bdat::getIdCount(faceBdat); j++) {
+      const int id = Bdat::getIdTop(faceBdat) + j;
+      const char *name = Bdat::getVal(faceBdat, "name", id).valueString;
+      if (name != nullptr && name[0] != '\0') {
+        FacePattern pattern;
+        pattern.unknown00 = mm::mtl::hashStrCrc(name);
+        pattern.unknown04 = Bdat::getVal(faceBdat, "image_no", id).valueU8;
+        unknown70.push_back(pattern);
+      }
+    }
+  }
+  unknown68 = true;
 }
 
 void UIFontManager::importMSBP(const void *data, u32 size) {
