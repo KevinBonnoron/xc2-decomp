@@ -82,6 +82,61 @@ MCURSOR WinViewFrame::getMove2MCursor(FMOVE move) const {
 
 MCURSOR WinViewFrame::getFrameSelect(const mm::Pnt<int> &pos) const { return getMove2MCursor(getFramePick(pos)); }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: WinViewFrame::getFramePick (0x71007699bc). Bit 0 tested directly, the two state loads are widened with the frame flags (407 instructions against 378); with
+// unknown851 for both bits the game's `tst #2` becomes `tst #3` (376); a helper taking the WinView gives 407.
+static inline bool isFullScreenState(const u32 &flags) { return (flags & 1) != 0; }
+
+// The 0x100 flag is tested in front of each check: with one enclosing `if` around the nine, the border width and pos.x are read once (345 instructions against 378).
+WinViewFrame::FMOVE WinViewFrame::getFramePick(const mm::Pnt<int> &pos) const {
+  mm::Rect<int> rect = m_info->getFrameAbsRect(true);
+  bool isFrame = (m_info->unknown3bc & 1) && !isFullScreenState(m_info->unknown3b8) && !(m_info->unknown3b8 & 2);
+  bool isTitle = (m_info->unknown3bc & 0x80) && !isFullScreenState(m_info->unknown3b8) && !(m_info->unknown3b8 & 2);
+  if (isFrame) {
+    if (isTitle && checkMFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_9;
+    }
+    if (!(m_info->unknown3bc & 0x100) && checkRTFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_0;
+    }
+    if (!(m_info->unknown3bc & 0x100) && checkLTFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_1;
+    }
+    if (!(m_info->unknown3bc & 0x100) && checkRBFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_2;
+    }
+    if (!(m_info->unknown3bc & 0x100) && checkLBFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_3;
+    }
+    if (!(m_info->unknown3bc & 0x100) && checkLFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_4;
+    }
+    if (!(m_info->unknown3bc & 0x100) && checkRFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_5;
+    }
+    if (!(m_info->unknown3bc & 0x100) && checkTFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_6;
+    }
+    if (!(m_info->unknown3bc & 0x100) && checkBFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_7;
+    }
+    if (!(m_info->unknown3bc & 0x100) && checkMFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_9;
+    }
+    if (checkSHFrame(pos)) {
+      return FMOVE_UNKNOWN_10;
+    }
+  } else {
+    if (isTitle && checkMFrame(rect, pos)) {
+      return FMOVE_UNKNOWN_9;
+    }
+    if (checkSHFrame(pos)) {
+      return FMOVE_UNKNOWN_10;
+    }
+  }
+  return checkSVFrame(pos) ? FMOVE_UNKNOWN_11 : FMOVE_UNKNOWN_8;
+}
+
 bool WinViewFrame::checkLTFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
   mm::Rect<int> corner(rect.x, rect.y, unknown60, 0x10);
   mm::Rect<int> edge(rect.x, rect.y, 0x10, unknown60);
