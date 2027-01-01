@@ -7,6 +7,7 @@
 
 namespace fw {
 class CommonResource;
+struct UpdateInfo;
 } // namespace fw
 
 namespace ui {
@@ -24,6 +25,7 @@ public:
 
   UIMotionLibrary();
   virtual ~UIMotionLibrary();
+  void update(const fw::UpdateInfo &info);
   UIMotionData *find(const char *name);
   bool add(const char *name);
   bool isLoading() const;

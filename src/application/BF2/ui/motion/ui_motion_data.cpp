@@ -9,6 +9,8 @@ UIMotionData::UIMotionData(mm::mtl::IAllocator *allocator) : unknown58(allocator
   unknown30.setAllocator(allocator);
 }
 
+UIMotionData::~UIMotionData() { clear(); }
+
 void UIMotionData::initialize() {}
 
 void UIMotionData::clear() {

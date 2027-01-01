@@ -4,6 +4,7 @@
 #include "framework/resource/common_resource.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/intrusive_list.h"
+#include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
 #include "ui/input/ui_input_layer.h"
@@ -97,6 +98,43 @@ int UIGroup::registObject(UIObject *object, const char *name, u16 layer, UIResou
   resource->addRef();
   unknown10.push_back(info);
   return info.unknown44;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: UIGroup::updateObject (0x71006ef28c). Counts down the release of a terminated root object, erases its element when the count ends, and returns the next position. With the body written out
+// in updateObject's loop (continue form) the increment and the reload of the buffer are not in one block: 111 instructions against 112.
+static UIGroup::RootObjInfo *updateRootObject(UIGroup &group, UIGroup::RootObjInfo *it) {
+  if (!it->unknown5a) {
+    return it + 1;
+  }
+  if (it->unknown5b) {
+    if (it->unknown58 != 0) {
+      if (--it->unknown58 == 0) {
+        mm::mtl::safeRelease(it->unknown50);
+        return group.unknown10.erase(it);
+      }
+    } else if (UIUtil::getLayoutObject(it->unknown44)->isTermWithChild()) {
+      group.unknown08->release(it->unknown00.c_str());
+      UIEventManager::EventInfo event;
+      event.unknown08.unknown00 = 6;
+      event.unknown00 = it->unknown44;
+      UIEventManager::get()->pushGameEvent(event);
+      it->unknown44 = 0;
+      it->unknown58 = 2;
+    }
+  }
+  return it + 1;
+}
+
+void UIGroup::updateObject(const fw::UpdateInfo &info) {
+  if (unknown08 == nullptr || (unknown60 & 1) != 0) {
+    return;
+  }
+
+  for (RootObjInfo *it = unknown10.begin(); it != unknown10.end();) {
+    it = updateRootObject(*this, it);
+  }
+  unknown08->update();
 }
 
 void UIGroup::applyObject() {
