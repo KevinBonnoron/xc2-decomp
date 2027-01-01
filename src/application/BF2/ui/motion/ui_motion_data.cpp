@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "mm_math/mm_math.h"
+
 namespace ui {
 
 UIMotionData::UIMotionData(mm::mtl::IAllocator *allocator) : unknown58(allocator) {
@@ -61,6 +63,57 @@ bool UIMotionData::getMotionParamDefault(u32 motion, MotionParam &param) const {
     return result && frame == 0;
   }
   return false;
+}
+
+bool UIMotionData::getMotionParamFrame(u32 motion, u32 frame, u32 &outFrame, MotionParam &param) const {
+  if (motion >= unknown08.size() || frame >= unknown08[motion].unknown00.size()) {
+    return false;
+  }
+  const mm::mtl::Vector<Parameter> &params = unknown08[motion].unknown00[frame];
+  param = MotionParam();
+  // A parameter without a known value kind keeps the value of the previous one.
+  Value value;
+  for (u32 i = 0; i < params.size(); i++) {
+    if (params[i].unknown02 == 0) {
+      value.unknown00 = params[i].unknown04;
+    } else if ((params[i].unknown02 & 1) != 0) {
+      if (static_cast<int>(params[i].unknown04) < static_cast<int>(unknown30.size())) {
+        value.unknown00_1 = unknown30[static_cast<int>(params[i].unknown04)];
+      }
+    } else if ((params[i].unknown02 & 2) != 0) {
+      value.unknown00 = params[i].unknown04;
+    }
+    switch (params[i].unknown00) {
+    case PARAM_ID_UNKNOWN_1:
+      outFrame = value.unknown00;
+      break;
+    case PARAM_ID_UNKNOWN_2:
+      param.unknown00 |= 1 << PARAM_TYPE_POS_X;
+      param.unknown04 = value.unknown00_2;
+      break;
+    case PARAM_ID_UNKNOWN_3:
+      param.unknown00 |= 1 << PARAM_TYPE_POS_Y;
+      param.unknown08 = value.unknown00_2;
+      break;
+    case PARAM_ID_UNKNOWN_4:
+      param.unknown00 |= 1 << PARAM_TYPE_SCALE_X;
+      param.unknown0c = value.unknown00_2;
+      break;
+    case PARAM_ID_UNKNOWN_5:
+      param.unknown00 |= 1 << PARAM_TYPE_SCALE_Y;
+      param.unknown10 = value.unknown00_2;
+      break;
+    case PARAM_ID_UNKNOWN_6:
+      param.unknown00 |= 1 << PARAM_TYPE_ROT;
+      param.unknown14 = value.unknown00_2 * mm::DEG_TO_RAD;
+      break;
+    case PARAM_ID_UNKNOWN_7:
+      param.unknown00 |= 1 << PARAM_TYPE_ALPHA;
+      param.unknown18 = value.unknown00_2 / 100.0f;
+      break;
+    }
+  }
+  return true;
 }
 
 const char *UIMotionData::getMotionName(u32 motion) const {

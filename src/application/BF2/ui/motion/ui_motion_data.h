@@ -23,6 +23,17 @@ public:
     PARAM_TYPE_ALPHA = 5,
   };
 
+  // Parameter ids in the motion data; original names unknown.
+  enum {
+    PARAM_ID_UNKNOWN_1 = 1, // Inferred role: frame number.
+    PARAM_ID_UNKNOWN_2 = 2, // Inferred role: x position.
+    PARAM_ID_UNKNOWN_3 = 3, // Inferred role: y position.
+    PARAM_ID_UNKNOWN_4 = 4, // Inferred role: x scale.
+    PARAM_ID_UNKNOWN_5 = 5, // Inferred role: y scale.
+    PARAM_ID_UNKNOWN_6 = 6, // Inferred role: rotation in degrees.
+    PARAM_ID_UNKNOWN_7 = 7, // Inferred role: alpha in percent.
+  };
+
   struct MotionParam {
     MotionParam() : unknown00(0), unknown04(0.0f), unknown08(0.0f), unknown0c(0.0f), unknown10(0.0f), unknown14(0.0f), unknown18(0.0f) {}
 
@@ -41,6 +52,13 @@ public:
     u16 unknown00; // Inferred role: parameter type; original member name unknown.
     u16 unknown02; // Inferred role: value kind flags; original member name unknown.
     u32 unknown04; // Inferred role: value or name index; original member name unknown.
+  };
+
+  // Inferred role: value of a parameter, a whole number, a string or a number with decimals; original member names unknown.
+  union Value {
+    u32 unknown00;           // Inferred role: number.
+    const char *unknown00_1; // Inferred role: string.
+    f32 unknown00_2;         // Inferred role: number with decimals.
   };
 
   UIMotionData(mm::mtl::IAllocator *allocator);
