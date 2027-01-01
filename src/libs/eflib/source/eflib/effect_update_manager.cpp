@@ -27,6 +27,7 @@
 #include "ptlib/material/particle_material_manager.h"
 #include "ptlib/particle_hash.h"
 #include "ptlib/particle_heap_allocater.h"
+#include "ptlib/particle_math.h"
 #include "ptlib/particle_system.h"
 #include "ptlib/renderer/particle_renderer_back_buffer.h"
 #include "ptlib/renderer/particle_renderer_eff_state.h"
@@ -294,28 +295,28 @@ void SystemManager::updateKizunaPos(int index, KizunaWork &work) {
   }
   ptlib::emitter::EmitterManager::KizunaWork &dest = manager->unknown00[manager->unknown1790][index];
   dest.unknown000 = work.unknown000;
-  dest.unknown154 = work.unknown154;
-  dest.unknown158 = work.unknown158;
-  dest.unknown15c = work.unknown15c;
-  dest.unknown160 = work.unknown160;
+  dest.unknown154.unknown00 = work.unknown154;
+  dest.unknown154.unknown04 = work.unknown158;
+  dest.unknown15c.unknown00 = work.unknown15c;
+  dest.unknown15c.unknown04 = work.unknown160;
   // The game adjusts each accumulated angle by 100 once when it is strictly outside [-100, 100], so +100 and -100
   // stay where they are.
-  f32 x = dest.unknown164 + work.unknown164;
+  f32 x = dest.unknown164.unknown00 + work.unknown164;
   if (x > 100.0f) {
     x -= 100.0f;
   }
   if (x < -100.0f) {
     x += 100.0f;
   }
-  dest.unknown164 = x;
-  f32 y = dest.unknown168 + work.unknown168;
+  dest.unknown164.unknown00 = x;
+  f32 y = dest.unknown164.unknown04 + work.unknown168;
   if (y > 100.0f) {
     y -= 100.0f;
   }
   if (y < -100.0f) {
     y += 100.0f;
   }
-  dest.unknown168 = y;
+  dest.unknown164.unknown04 = y;
   dest.unknown16c = work.unknown16c;
   // The original copies the single-byte flags in this order rather than by offset; the order is observable in the game's
   // store sequence.

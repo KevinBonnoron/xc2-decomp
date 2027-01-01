@@ -6,6 +6,12 @@
 namespace ptlib {
 
 struct IntrusiveListNode {
+  // The store order, previous node first, is the one of the particle loop of EmitterManager::init_sub (0x7100923e40).
+  IntrusiveListNode() {
+    unknown08 = this;
+    unknown00 = this;
+  }
+
   bool intoNode() const { return unknown00 != this; }
 
   IntrusiveListNode *unknown00; // Inferred role: next node; original member name unknown.
@@ -72,9 +78,10 @@ public:
 #line 246
     MM_ASSERT(!empty());
     MM_ASSERT(it != end());
-    T *next = static_cast<T *>(it.get()->unknown00);
+    iterator next = it;
+    ++next;
     erase(it.get());
-    return iterator(next);
+    return next;
   }
 
   iterator find(T *ptr) {
@@ -88,6 +95,17 @@ public:
     }
     return end();
   }
+
+  // Inferred role: erases the nodes from first to last, as mm::mtl::IntrusiveList::unknown001; original name unknown. Its loop written in clear gives 66 instructions against 67.
+  iterator unknown001(iterator first, iterator last) {
+    while (first != last) {
+      first = erase(first);
+    }
+    return last;
+  }
+
+  // Name from the game symbol IntrusiveList<EmitterSetNode>::clear (0x7100924df8).
+  void clear() { unknown001(begin(), end()); }
 
   void push_back(T *ptr) {
 #line 209

@@ -145,11 +145,7 @@ f32 EmitterObj::getEmitterScale() {
   return scale * m_param.unknown6c;
 }
 
-ParticleObj::ParticleObj() {
-  unknown00 = this;
-  unknown08 = this;
-  m_particleParam.unknown001();
-}
+ParticleObj::ParticleObj() { m_particleParam.unknown001(); }
 
 ParticleObj::~ParticleObj() {}
 
@@ -1086,7 +1082,7 @@ void ParticleObj::move_common_check_begin_end_sub(EmitterObj *emitter, int mode,
 
 void ParticleObj::moveFlowMap(EmitterObj *emitter, int isMove) {
   if (isMove != 0) {
-    f32 position = m_extParam->unknown22c + m_extParam->unknownfc;
+    f32 position = m_extParam->unknown22c + m_extParam->unknowne4.unknown18;
     while (1.0f < position) {
       position -= 1.0f;
     }

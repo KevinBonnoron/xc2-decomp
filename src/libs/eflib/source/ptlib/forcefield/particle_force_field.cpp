@@ -91,8 +91,8 @@ void FfManager::moveForce(emitter::ParticleObj *particle) {
   }
   particle->m_particleParam.unknown30 *= 0.95f;
   particle->m_particleParam.unknown40 *= 0.95f;
-  if (particle->getExtParam().unknownb2 != 0) {
-    particle->getExtParam().unknownb2--;
+  if (particle->getExtParam().unknownb0[2] != 0) {
+    particle->getExtParam().unknownb0[2]--;
   }
   for (unknown002 **it = unknown00.begin(); it != unknown00.end(); ++it) {
     unknown002 *force = *it;
@@ -157,8 +157,8 @@ void FfManager::moveForce(emitter::ParticleObj *particle) {
         mm::Vec3 velocity(particle->m_particleParam.unknown00.x - center.x, 0.0f, particle->m_particleParam.unknown00.z - center.z);
         particle->m_particleParam.unknown40 = mm::Vec3::zero;
         particle->m_particleParam.unknown30 = velocity * -0.5f;
-        particle->getExtParam().unknownb2 = 120;
-        particle->getExtParam().unknownb3 = 120;
+        particle->getExtParam().unknownb0[2] = 120;
+        particle->getExtParam().unknownb0[3] = 120;
       }
       break;
     }

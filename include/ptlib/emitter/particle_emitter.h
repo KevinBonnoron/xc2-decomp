@@ -271,19 +271,32 @@ static_assert(offsetof(EmitterArg, unknown7c) == 0x7c, "");
 
 // Inferred role: shared data of an emitter; original name unknown.
 struct unknown002 {
+  unknown002() {
+    unknown10 = mm::Mat44::identity;
+    unknown50 = mm::Quat::identity;
+    unknown60 = mm::Vec3::zero;
+    unknown70[0] = '\0';
+    unknown00 = nullptr;
+    unknown88 = 1.0f;
+    unknown8c = 0;
+  }
+
   const void *unknown00; // Inferred role: owner; original member name unknown.
   u8 _08[0x10 - 0x08];
-  mm::Mat44 unknown10; // Inferred role: transform of the emitter; original member name unknown.
-  mm::Quat unknown50;  // Inferred role: rotation of unknown10, written by EmitterObj::move_common_cas_update (stores at 0x50..0x5c); original member name unknown.
-  u8 _60[0x70 - 0x60];
+  mm::Mat44 unknown10;  // Inferred role: transform of the emitter; original member name unknown.
+  mm::Quat unknown50;   // Inferred role: rotation of unknown10, written by EmitterObj::move_common_cas_update (stores at 0x50..0x5c); original member name unknown.
+  mm::Vec3 unknown60;   // Inferred role: position, cleared by the constructor; original member name unknown.
   char unknown70[0x10]; // Inferred role: name; original member name unknown.
   u8 _80[0x88 - 0x80];
   f32 unknown88; // Inferred role: scale; original member name unknown.
-  u8 _8c[0x90 - 0x8c];
+  u8 unknown8c;  // Inferred role: cleared by the constructor; original member name unknown.
+  u8 _8d[0x90 - 0x8d];
 };
 
 static_assert(offsetof(unknown002, unknown10) == 0x10, "");
 static_assert(offsetof(unknown002, unknown50) == 0x50, "");
+static_assert(offsetof(unknown002, unknown60) == 0x60, "");
+static_assert(offsetof(unknown002, unknown8c) == 0x8c, "");
 static_assert(offsetof(unknown002, unknown70) == 0x70, "");
 static_assert(offsetof(unknown002, unknown88) == 0x88, "");
 static_assert(sizeof(unknown002) == 0x90, "");
@@ -394,6 +407,7 @@ enum unknown010 {
 
 class EmitterObj : public IntrusiveListNode {
 public:
+  EmitterObj() : m_pGpuCheck(nullptr) {}
   bool isRenderCheck() const;
   void releaseParticleAll();
   void remove_particle_free_tbl(ParticleObj *particle);
@@ -506,7 +520,8 @@ public:
   u8 unknown26f;    // Inferred role: draw mode selected by RenderManager::setEmitterDraw; original member name unknown.
   u8 unknown270[4]; // Inferred role: field state, mode at byte 0 and one-based color index at byte 2; original member name unknown.
   u8 unknown274;    // Inferred role: prio idx; original member name unknown.
-  u8 _275[0x278 - 0x275];
+  u8 _275[0x276 - 0x275];
+  u16 unknown276; // Inferred role: index in the emitter pool, written by init_sub; original member name unknown.
   u16 unknown278; // Inferred role: set to 1 when the fadeout kills the emitter's particles; original member name unknown.
   u16 unknown27a; // Inferred role: compute particle offset; original member name unknown.
   u16 unknown27c; // Inferred role: compute particle count; original member name unknown.
@@ -565,6 +580,7 @@ static_assert(offsetof(EmitterObj, unknown26f) == 0x26f, "");
 static_assert(offsetof(EmitterObj, unknown270) == 0x270, "");
 static_assert(offsetof(EmitterObj, unknown270[2]) == 0x272, "");
 static_assert(offsetof(EmitterObj, unknown274) == 0x274, "");
+static_assert(offsetof(EmitterObj, unknown276) == 0x276, "");
 static_assert(offsetof(EmitterObj, unknown278) == 0x278, "");
 static_assert(offsetof(EmitterObj, unknown27a) == 0x27a, "");
 static_assert(offsetof(EmitterObj, unknown27c) == 0x27c, "");

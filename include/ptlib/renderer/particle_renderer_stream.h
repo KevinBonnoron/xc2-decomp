@@ -105,6 +105,7 @@ enum STREAM_SIZE_TYPE {
 // Layout evidence: init 0x710093f210, initFetchVertex 0x710093f394, lockStream 0x710093f49c.
 class StreamObj {
 public:
+  StreamObj() : unknown00(nullptr), unknown08(nullptr), unknown10(nullptr), unknown44(), unknown50(false) {}
   ~StreamObj() { releaseSub(); }
 
   void init(STREAM_SIZE_TYPE sizeType, u32 count, FxVertexType vertexType);
