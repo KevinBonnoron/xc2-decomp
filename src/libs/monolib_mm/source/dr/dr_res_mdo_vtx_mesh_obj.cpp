@@ -1,6 +1,7 @@
 #include "dr/dr_res_mdo_vtx_mesh_obj.h"
 
 #include <math.h>
+#include <new>
 #include <string.h>
 
 #include "dr/dr_ap_cache.h"
@@ -80,38 +81,22 @@ static_assert(offsetof(unknown985, unknown120) == 0x120, "");
 static_assert(offsetof(unknown985, unknown12c) == 0x12c, "");
 static_assert(sizeof(unknown985) == 0x130, "");
 
-// The statement order is the one found to match: neither the order of the members nor the store order of the game (0x710087ab80) gives the
-// game's bytes. unknown84 is stored twice because the game's 64-bit zero store at 0x80 covers it before the 40000 store.
-DrResMdoVtxMeshObj::DrResMdoVtxMeshObj() {
-  unknown98 = 0.0f;
-  unknown94 = 0;
-  unknowne0.y = 1.0f;
-  unknowne0.z = 0.0f;
-  unknownf0.y = 1.0f;
-  unknown100 = 1.0f;
-  unknownf0.z = 0.0f;
-  unknown104 = 60.0f;
-  unknown110 = 30;
-  unknown8c = 0;
-  unknown88 = 0;
-  unknown80 = 0;
-  unknown84 = 0;
+// The split between the initialiser list and the body follows from the match: with the body in declaration order, only this one of the 2048
+// splits of 0x100..0x134 gives the game's bytes both here and in create (0x710087bc14), and unknown74 has to be set before unknown70.
+// unknown84 is stored twice because the game's 64-bit zero store at 0x80 covers it before the 40000 store.
+DrResMdoVtxMeshObj::DrResMdoVtxMeshObj()
+    : unknown80(0), unknown84(0), unknown88(0), unknown8c(0), unknown90(0), unknown94(0), unknown98(0.0f), unknowne0(0.0f, 1.0f, 0.0f), unknownf0(0.0f, 1.0f, 0.0f), unknown100(1.0f),
+      unknown104(60.0f), unknown110(30), unknown12c(1.0f) {
   unknown108 = 1.2f;
   unknown10c = -0.05f;
-  unknown114.r = 0.18f;
-  unknown90 = 0;
-  unknownf0.x = 0.0f;
-  unknown114.g = 0.12f;
-  unknown114.b = 0.09f;
-  unknown12c = 1.0f;
+  unknown114 = mm::Col3(0.18f, 0.12f, 0.09f);
   unknown120 = 0.998f;
   unknown124 = 0.3f;
-  unknown78 = nullptr;
   unknown128 = 0.6f;
-  unknowne0.x = 0.0f;
   unknown130 = 1.0f;
   unknown74 = 0;
   unknown70 = false;
+  unknown78 = nullptr;
   unknown84 = 40000;
 }
 
@@ -401,5 +386,10 @@ void DrResMdoVtxMeshObj::alpRender() {
 u32 DrResMdoVtxMeshObj::setup(const u8 *, u8 *) { return 0x140; }
 
 u32 DrResMdoVtxMeshObj::calcWorkSize(const u8 *) { return 0x140; }
+
+int DrResMdoVtxMeshObj::create(u8 *work, const u8 *resource) {
+  DrResMdoVtxMeshObj *obj = new (work) DrResMdoVtxMeshObj();
+  return obj->setup(resource, work + sizeof(DrResMdoVtxMeshObj));
+}
 
 } // namespace ml
