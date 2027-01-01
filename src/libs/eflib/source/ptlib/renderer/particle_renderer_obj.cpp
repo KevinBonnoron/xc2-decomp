@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "grlib/cglib_color_ctl.h"
+#include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_depth_ctl.h"
 #include "grlib/cglib_render_target.h"
 #include "mm/mm_std_base.h"
@@ -622,6 +623,118 @@ void RenderGrObj::prioritySort(emitter::EmitterManager &emitterManager, int prio
     }
   }
   std::stable_sort(sorts.begin(), sorts.end(), sort::Compare());
+}
+
+void RenderGrObj::drawSortAndNormal(emitter::EmitterManager &emitterManager, int prioIdx, FxParam &fxParam, int drawMode) {
+  mm::mtl::FixedVector<sort::EmitterSort, EMITTER_SORT_MAX> sorts;
+  const DrDrawWorkInfoEF *info = unknown258;
+  prioritySort(emitterManager, info->unknown560, fxParam, sorts);
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
+  int count = sorts.size();
+  if (count != 0) {
+    // Inferred role: marks the first emitter whose priority reaches 0x5b, which renderEmitters captures the screen for.
+    int previous = -1;
+    for (sort::EmitterSort &entry : sorts) {
+      if (previous <= 0x5a && entry.unknown01 >= 0x5b) {
+        entry.unknown08 = true;
+      }
+      previous = entry.unknown01;
+    }
+    renderEmitters(sorts, drawMode);
+  }
+  if (drawMode == 1) {
+    return;
+  }
+  unknown258->unknown000->setRenderTarget();
+  grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
+  screen::ScreenRenderManager *separateManager = screen::ScreenRenderManager::getPtr();
+  if (separateManager != nullptr) {
+    separateManager->RenderSeparate(info);
+  }
+  unknown258->unknown000->setRenderTarget();
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+  // Inferred role: centre and size of the radial copies, taken from the first particle of an emitter of type 0xd.
+  f32 size = ParticleManager::get()->unknown14c;
+  f32 x = 640.0f;
+  f32 y = 360.0f;
+  emitter::EmitterManager *manager = emitter::EmitterManager::getPtr();
+  for (IntrusiveList<emitter::EmitterObj>::iterator it = manager->getEmitterActiveList().begin(); it != manager->getEmitterActiveList().end() && it.get() != nullptr; ++it) {
+    if (it->unknown98 != nullptr && it->unknown98->unknown00 == 0xd && !it->unknown40.empty()) {
+      x = it->unknown40.begin()->m_particleParam.unknown00.x;
+      y = it->unknown40.begin()->m_particleParam.unknown00.y;
+      size = it->unknown40.begin()->m_particleParam.unknown60.x;
+    }
+  }
+  f32 radius = size * 0.5f;
+  if (radius <= 0.000001f || unknown258->unknown560 != 0) {
+    return;
+  }
+  screen::ScreenRenderManager *screenRenderManager = screen::ScreenRenderManager::getPtr();
+  if (screenRenderManager != nullptr) {
+    unknown00.unknown18->clearTexture(mm::Col4::black, GRL_CLAER_MASK_UNKNOWN_15);
+    grlib::CGLibColorCtl::setBlendOffControl(GRL_LOGIC_TYPE_UNKNOWN_3);
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+    grlib::CGLibCtlShader::setMemoryBarrierBit(4);
+    unknown00.unknown18->setRenderTarget();
+    {
+      mm::Mat44 rect;
+      mm::Col4 color(1.0f, 1.0f, 1.0f, 1.0f);
+      mm::Vec3 position(1.0f, 1.0f, 1.0f);
+      rect = mm::Mat44::identity;
+      rect.rows[0][0] = 0.0f;
+      rect.rows[0][1] = 0.0f;
+      rect.rows[0][2] = static_cast<f32>(unknown258->unknown550);
+      rect.rows[0][3] = static_cast<f32>(unknown258->unknown554);
+      screenRenderManager->RenderScreen(unknown258, rect, position, color, unknown258->unknown000->unknown70, false, mm::Vec4(0.0f, 0.0f, 1.0f, 1.0f));
+    }
+    grlib::CGLibCtlShader::setMemoryBarrierBit(4);
+    unknown258->unknown000->setRenderTarget();
+    {
+      mm::Mat44 rect;
+      mm::Col4 color(0.0f, 0.0f, 0.0f, 1.0f);
+      mm::Vec3 position(1.0f, 1.0f, 1.0f);
+      rect = mm::Mat44::identity;
+      rect.rows[0][0] = 0.0f;
+      rect.rows[0][1] = 0.0f;
+      rect.rows[0][2] = static_cast<f32>(unknown258->unknown550);
+      rect.rows[0][3] = static_cast<f32>(unknown258->unknown554);
+      screenRenderManager->RenderScreen(unknown258, rect, position, color, unknown00.unknown10->unknown70, false, mm::Vec4(0.0f, 0.0f, 1.0f, 1.0f));
+    }
+    grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
+    const f32 step = radius * 0.25f;
+    const f32 u = x / 1280.0f;
+    const f32 v = y / 720.0f;
+    for (u32 i = 0; i < 5; i++) {
+      mm::Mat44 rect;
+      mm::Col4 color(1.0f, 1.0f, 1.0f, 0.2f);
+      mm::Vec3 position(1.0f, 1.0f, 1.0f);
+      rect = mm::Mat44::identity;
+      const f32 offset = step * i;
+      const f32 dx = offset * 128.0f;
+      rect.rows[0][0] = 0.0f - dx;
+      const f32 dy = offset * 72.0f;
+      rect.rows[0][1] = 0.0f - dy;
+      rect.rows[0][2] = x + dx;
+      rect.rows[0][3] = y + dy;
+      screenRenderManager->RenderScreen(unknown258, rect, position, color, unknown00.unknown18->unknown70, false, mm::Vec4(0.0f, 0.0f, u, v));
+      rect.rows[0][0] = x;
+      rect.rows[0][1] = 0.0f - dy;
+      rect.rows[0][2] = dx + 1280.0f;
+      rect.rows[0][3] = y + dy;
+      screenRenderManager->RenderScreen(unknown258, rect, position, color, unknown00.unknown18->unknown70, false, mm::Vec4(u, 0.0f, 1.0f, v));
+      rect.rows[0][0] = 0.0f - dx;
+      rect.rows[0][1] = y;
+      rect.rows[0][2] = x + dx;
+      rect.rows[0][3] = dy + 720.0f;
+      screenRenderManager->RenderScreen(unknown258, rect, position, color, unknown00.unknown18->unknown70, false, mm::Vec4(0.0f, v, u, 1.0f));
+      rect.rows[0][0] = x;
+      rect.rows[0][1] = y;
+      rect.rows[0][2] = dx + 1280.0f;
+      rect.rows[0][3] = dy + 720.0f;
+      screenRenderManager->RenderScreen(unknown258, rect, position, color, unknown00.unknown18->unknown70, false, mm::Vec4(u, v, 1.0f, 1.0f));
+    }
+  }
+  grlib::CGLibColorCtl::setBlendControl(GRL_BLEND_FUNC_UNKNOWN_5, GRL_BLEND_FUNC_UNKNOWN_6, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
 }
 
 } // namespace renderer
