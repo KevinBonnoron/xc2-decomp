@@ -22,6 +22,27 @@ UIObjFactory::UIObjFactory() {
   unknown08.reserve(0x20);
 }
 
+UIObjFactory::~UIObjFactory() {
+  for (OrderInfo *it = unknown08.begin(); it != unknown08.end(); ++it) {
+    if (it->unknown18 != nullptr) {
+      delete it->unknown18;
+      it->unknown18 = nullptr;
+    }
+    mm::mtl::safeRelease(it->unknown20);
+  }
+  unknown08.destroy();
+
+  for (PreloadResource *it = unknown30.begin(); it != unknown30.end(); ++it) {
+    if (it->unknown00 != nullptr) {
+      delete it->unknown00;
+      it->unknown00 = nullptr;
+    }
+    mm::mtl::safeRelease(it->unknown08);
+  }
+  unknown30.clear();
+  UIUtil::termObjectMap();
+}
+
 void UIObjFactory::order(const OrderParam &param) {
   for (OrderInfo *it = unknown08.begin(); it != unknown08.end(); ++it) {
     if (it->unknown00 == param.unknown00 && strcmp(it->unknown10, param.unknown10) == 0) {
@@ -110,6 +131,60 @@ void UIObjFactory::releasePreloadResource(const char *name) {
       unknown30.erase(it);
       return;
     }
+  }
+}
+
+void UIObjFactory::update(const fw::UpdateInfo &) {
+  PreloadResource *resource = unknown30.begin();
+  while (resource != unknown30.end()) {
+    if (resource->unknown08 == nullptr) {
+      resource->unknown00->update();
+      if (resource->unknown00->isReady()) {
+        // __LINE__ must be 109 as in the original file: it is the line argument of operator new.
+#line 109
+        resource->unknown08 = new (UIUtil::getProgAllocator(), 16, __FILE__, __LINE__) UIResource(resource->unknown00->getName());
+        resource->unknown08->addRef();
+        resource->unknown08->load(resource->unknown00, UIUtil::getResourceAllocator());
+        continue;
+      }
+    }
+    ++resource;
+  }
+
+  for (OrderInfo *it = unknown08.begin(); it != unknown08.end(); ++it) {
+    if (it->unknown20 == nullptr) {
+      it->unknown18->update();
+      if (!it->unknown18->isValid()) {
+        unknown08.erase(it);
+        return;
+      }
+      if (it->unknown18->isReady()) {
+        // __LINE__ must be 167 as in the original file: it is the line argument of operator new.
+#line 167
+        it->unknown20 = new (UIUtil::getProgAllocator(), 16, __FILE__, __LINE__) UIResource(it->unknown10);
+        it->unknown20->addRef();
+        it->unknown20->load(it->unknown18, UIUtil::getResourceAllocator());
+      }
+      continue;
+    }
+    if (it->unknown20->isLoading()) {
+      continue;
+    }
+    if (it->unknown20->isValid()) {
+      createRootObject(*it);
+    }
+    if (it->unknown28) {
+      it->unknown18 = nullptr;
+      it->unknown20 = nullptr;
+    } else {
+      if (it->unknown18 != nullptr) {
+        delete it->unknown18;
+        it->unknown18 = nullptr;
+      }
+      mm::mtl::safeRelease(it->unknown20);
+    }
+    unknown08.erase(it);
+    return;
   }
 }
 

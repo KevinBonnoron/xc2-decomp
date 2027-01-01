@@ -30,7 +30,7 @@ public:
     s32 unknown38;         // Inferred role: rotation, "rot" column; original member name unknown.
     f32 unknown3c;         // Inferred role: x scale, "scale_x" column; original member name unknown.
     f32 unknown40;         // Inferred role: y scale, "scale_y" column; original member name unknown.
-    f32 unknown44;         // Inferred role: alpha, "alpha" column divided by 255; original member name unknown.
+    f32 unknown44;         // Inferred role: alpha, "alpha" column divided by 100; original member name unknown.
     u16 unknown48;         // Inferred role: priority, "priority" column; original member name unknown.
     u8 unknown4a;          // Inferred role: blend type, "blend_type" column; original member name unknown.
     bool unknown4b;        // "def_undisp" column; role and original member name unknown.

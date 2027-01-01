@@ -45,6 +45,7 @@ public:
   virtual void clearExt();
   virtual UIInputPointer *castUIInputPointer();
   virtual bool updateImpl();
+  bool setPointerPos(const mm::Pnt<s16> &pos, bool unknown001, bool unknown002);
 
   u16 unknown1e0; // Inferred role: pointer setup; original member name unknown.
   u8 unknown1e2;  // Inferred role: pointer setup; original member name unknown.

@@ -6,6 +6,10 @@
 #include "mm_mtl/vector.h"
 #include "types.h"
 
+namespace fw {
+struct UpdateInfo;
+} // namespace fw
+
 namespace ui {
 
 class UIBuildInfo;
@@ -53,6 +57,8 @@ public:
   void releasePreloadResource(const char *name);
   bool getPreloadResource(const char *name, PreloadResource &resource);
   bool isLoading() const;
+  void update(const fw::UpdateInfo &info);
+  void createRootObject(OrderInfo &info);
 
   mm::mtl::Vector<OrderInfo> unknown08;               // Inferred role: orders; original member name unknown.
   mm::mtl::FixedVector<PreloadResource, 8> unknown30; // Inferred role: preload resources; original member name unknown.
