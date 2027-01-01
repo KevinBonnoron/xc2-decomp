@@ -4,6 +4,7 @@
 
 #include "framework/lang_util.h"
 #include "framework/memory/framework_memory.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
 #include "ui/ctrl/ui_ctrl_curve.h"
@@ -167,5 +168,83 @@ void UIObjectNumberPlugin::refreshMoneySeparetor() { s_MoneySeparetor = UIUtil::
 const mm::mtl::RTTI *UIObjectNumberPlugin::getRTTI() const { return &m_rtti; }
 
 bool UIObjectNumberPlugin::isNeedUpdate(UIObjectAcc &acc) { return (unknown18 & 1) || unknownc0.ctrl != nullptr || acc.isDisp() != unknown1d || unknown58.ctrl != nullptr || m_followObjHandle != 0; }
+
+void UIObjectNumberPlugin::execute(UIObjectAcc &acc) {
+  // Inferred role: text buffer of the number; original name unknown.
+  static mm::mtl::FixStr<128> text;
+  if (unknownc0.ctrl != nullptr) {
+    unknown7c = static_cast<int>(unknown98.values[0]);
+    if (!unknown98.isBusy()) {
+      UICtrlManager::get()->delUpdater(unknownc0);
+      unknownc0.ctrl = nullptr;
+    }
+  }
+  int number = unknown7c;
+  if (unknown89) {
+    number = unknown84 - number;
+  }
+  if (acc.getExtType() != 0 && unknown88 != TYPE_EXT) {
+    unknown88 = TYPE_EXT;
+  }
+  switch (unknown88) {
+  case TYPE_TEXT:
+    text.format(unknown90, number);
+    acc.applyText(text.c_str());
+    break;
+  case TYPE_TEXT_STRING:
+    if (s_MoneySeparetor != '\0') {
+      // Inferred role: digits of the number with the grouping separators; original name unknown.
+      static char digits[32];
+      int count = 1;
+      int divisor = 1;
+      int next = 10;
+      while (number >= next) {
+        divisor = next;
+        next = divisor * 10;
+        ++count;
+      }
+      // Some languages do not group numbers of up to four digits.
+      bool separate = true;
+      if ((fw::LangUtil::getLangType() == 3 || fw::LangUtil::getLangType() == 4 || fw::LangUtil::getLangType() == 5 || fw::LangUtil::getLangType() == 11 || fw::LangUtil::getLangType() == 6) &&
+          count <= 4) {
+        separate = false;
+      }
+      int length = 0;
+      for (int i = 0; i < count; ++i) {
+        const int digit = number / divisor;
+        if (separate && i != 0 && (count - i) % 3 == 0) {
+          digits[length] = s_MoneySeparetor;
+          ++length;
+        }
+        digits[length] = '0' + digit;
+        ++length;
+        number %= divisor;
+        divisor /= 10;
+      }
+      digits[length] = '\0';
+      text.format(unknown90, digits);
+    } else {
+      text.format(unknown90, number);
+    }
+    acc.applyText(text.c_str());
+    break;
+  case TYPE_IMAGE:
+    if (acc.hasAnimation()) {
+      if (acc.isPlayingAnimation() && acc.isPlaybackControl()) {
+        const f32 rate = static_cast<f32>(number) / static_cast<f32>(unknown84 - unknown80);
+        acc.setAnimationPlaybackTime(acc.getAnimationPlaybackLength() * rate);
+      } else {
+        acc.startAnimationFromIndex(number, false);
+      }
+    } else {
+      acc.setImageIndex(number);
+    }
+    break;
+  case TYPE_EXT:
+    acc.setExtParam(static_cast<f32>(number) / static_cast<f32>(unknown84 - unknown80));
+    break;
+  }
+  UIObjectDispPlugin::execute(acc);
+}
 
 } // namespace ui
