@@ -100,7 +100,7 @@ void FfManager::moveForce(emitter::ParticleObj *particle) {
       continue;
     }
     emitter::EmitterObj *emitter = particle->getExtParam().getEmParent();
-    if (emitter != nullptr && emitter->unknown98 != nullptr && emitter->unknown98->unknown08) {
+    if (emitter != nullptr && emitter->unknown98 != nullptr && emitter->unknown98->unknown08.unknown00) {
       continue;
     }
     switch (force->unknown10.unknown00) {
@@ -129,7 +129,7 @@ void FfManager::moveForce(emitter::ParticleObj *particle) {
       continue;
     }
     emitter::EmitterObj *emitter = particle->getExtParam().getEmParent();
-    if (emitter != nullptr && emitter->unknown98 != nullptr && emitter->unknown98->unknown08) {
+    if (emitter != nullptr && emitter->unknown98 != nullptr && emitter->unknown98->unknown08.unknown00) {
       continue;
     }
     switch (force->unknown10.unknown00) {

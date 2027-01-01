@@ -56,9 +56,23 @@ static_assert(offsetof(unknown008, unknown08) == 0x08, "");
 static_assert(offsetof(unknown008, unknown28) == 0x28, "");
 static_assert(sizeof(unknown008) == 0x38, "");
 
+// Inferred role: flags of an emitter argument, copied as one value; original name unknown. Evidence: EmitterObj::calc_follow (0x710091d8c8) loads the four bytes with one 32 bit load and
+// extracts them, which the accessor EmitterArg::unknown005 returning the structure gives. Three separate members read one by one give three byte loads; bit fields give the word load but
+// calc_follow_pos then differs.
+struct unknown023 {
+  u8 unknown00; // Inferred role: ignores the force fields; original member name unknown.
+  u8 unknown01; // Inferred role: follows the fit direction of the parent particle; original member name unknown.
+  u8 unknown02; // Inferred role: multiplies the scale of the model into the emitter scale (ldrb +0xa at 0x710091eac8); original member name unknown.
+  u8 unknown03; // Inferred role: fourth byte of the word; original member name unknown.
+};
+
+static_assert(sizeof(unknown023) == 0x04, "");
+
 struct EmitterArg {
   void get_kf(math::KeyFrameIP *ip, u16 offset, int num, f32 frame, s16 &loopFrame, math::EPkey *epkey, f32 **ppKey, f32 *pLoopTop);
   void get_keyframe_loop_position(u16 offset, int index, f32 **ppKey);
+  // Inferred role: the four flags as one value; original name unknown.
+  unknown023 unknown005() const { return unknown08; }
   // Inferred role: keyframe data, which follows the structure; original name unknown.
   f32 *unknown004() { return reinterpret_cast<f32 *>(this + 1); }
   // Inferred role: keyframe data at an offset of the keyframe block, null for the offset 0; original name unknown.
@@ -76,10 +90,8 @@ struct EmitterArg {
   u16 unknown02; // Inferred role: keyframe block offset of the model node name used by the axis mode 0x263 (ldrh +0x2 at 0x710091ef7c); original member name unknown.
   u16 unknown04; // Inferred role: the same for the second name (ldrh +0x4 at 0x710091ea5c); original member name unknown.
   u8 _006[0x008 - 0x006];
-  u8 unknown08; // Inferred role: ignores the force fields; original member name unknown.
-  u8 unknown09; // Inferred role: follows the fit direction of the parent particle; original member name unknown.
-  u8 unknown0a; // Inferred role: multiplies the scale of the model into the emitter scale (ldrb +0xa at 0x710091eac8); original member name unknown.
-  u8 _00b[0x010 - 0x00b];
+  unknown023 unknown08; // Inferred role: flags, see unknown023; original member name unknown.
+  u8 _00c[0x010 - 0x00c];
   u16 unknown10; // Inferred role: axis mode passed to EmitterObj::calc_start2goal_axis (ldrh +0x10 at 0x710092a098); original member name unknown.
   u8 _012[0x014 - 0x012];
   mm::Vec3NA unknown14; // Inferred role: bound start point; original member name unknown.
@@ -173,11 +185,9 @@ struct EmitterArg {
 };
 
 static_assert(offsetof(EmitterArg, unknown00) == 0x00, "");
-static_assert(offsetof(EmitterArg, unknown08) == 0x08, "");
-static_assert(offsetof(EmitterArg, unknown09) == 0x09, "");
 static_assert(offsetof(EmitterArg, unknown02) == 0x02, "");
+static_assert(offsetof(EmitterArg, unknown08) == 0x08, "");
 static_assert(offsetof(EmitterArg, unknown04) == 0x04, "");
-static_assert(offsetof(EmitterArg, unknown0a) == 0x0a, "");
 static_assert(offsetof(EmitterArg, unknown10) == 0x10, "");
 static_assert(offsetof(EmitterArg, unknown14) == 0x14, "");
 static_assert(offsetof(EmitterArg, unknown44) == 0x44, "");
@@ -384,6 +394,7 @@ public:
   static void calc_start2goal01(EmitterObj *emitter, mm::Vec3 *start, mm::Vec3 *goal);
   static void calc_par2(mm::Vec3 &result, const ParticleObj *particle, EmitterArg *arg, CamParam *camParam);
   static void calc_follow_pos(mm::Vec3 &result, const EmitterObj *, const ParticleObj *particle, int type, CamParam *camParam);
+  static void calc_follow(mm::Mat44 *outMtx, EmitterObj *emitter, int unknown);
   f32 getEmitterScale();
   EmitterObj *emitter_free();
   void emitter_dead(u8 value);
@@ -415,7 +426,8 @@ public:
   IntrusiveList<ParticleObj> unknown40; // Inferred role: particles; original member name unknown.
   FxHeader *unknown58;                  // Inferred role: effect header; original member name unknown.
   renderer::StreamObj *unknown60;       // Inferred role: render stream; original member name unknown.
-  u8 _068[0x080 - 0x068];
+  u8 _068[0x070 - 0x068];
+  mm::Vec3NA unknown70;   // Inferred role: position of the followed parent particle, saved by calc_follow; original member name unknown.
   ParticleObj *unknown80; // Inferred role: parent particle; original member name unknown.
   int unknown88;          // Inferred role: parent particle id; original member name unknown.
   u8 _08c[0x090 - 0x08c];
@@ -496,6 +508,7 @@ static_assert(offsetof(EmitterObj, unknown10) == 0x10, "");
 static_assert(offsetof(EmitterObj, unknown40) == 0x40, "");
 static_assert(offsetof(EmitterObj, unknown58) == 0x58, "");
 static_assert(offsetof(EmitterObj, unknown60) == 0x60, "");
+static_assert(offsetof(EmitterObj, unknown70) == 0x70, "");
 static_assert(offsetof(EmitterObj, unknown80) == 0x80, "");
 static_assert(offsetof(EmitterObj, unknown88) == 0x88, "");
 static_assert(offsetof(EmitterObj, m_pGrp) == 0x90, "");

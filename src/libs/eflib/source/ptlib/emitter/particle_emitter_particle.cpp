@@ -760,8 +760,9 @@ void ParticleObj::calcNewton(EmitterObj *emitter, mm::Vec3 &result) {
 void ParticleObj::calcIsFit(int isFit, EmitterObj *emitter, mm::Vec3 &direction) {
   // The original reads the fit mode of the emitter argument even when the argument is null (original bug, reproduced).
   if (isFit != 0 && (emitter->unknown98 == nullptr || emitter->unknown98->unknown00 != 4) && (emitter->unknown98->unknownc4 == 8 || emitter->unknown98->unknownc4 == 9)) {
-    if (emitter->unknown98->unknown09 != 0 && emitter->unknown80 != nullptr && emitter->unknown80->getExtParam().getEmParent() != nullptr && emitter->unknown88 == emitter->unknown80->unknown138 &&
-        emitter->unknown80->getExtParam().getEmParent()->unknown98 != nullptr && (emitter->unknown80->getExtParam().getEmParent()->unknown98->unknownc4 & 8) != 0) {
+    if (emitter->unknown98->unknown08.unknown01 != 0 && emitter->unknown80 != nullptr && emitter->unknown80->getExtParam().getEmParent() != nullptr &&
+        emitter->unknown88 == emitter->unknown80->unknown138 && emitter->unknown80->getExtParam().getEmParent()->unknown98 != nullptr &&
+        (emitter->unknown80->getExtParam().getEmParent()->unknown98->unknownc4 & 8) != 0) {
       m_particleParam.unknown84.x = emitter->unknown80->m_particleParam.unknown84.x;
       m_particleParam.unknown84.y = emitter->unknown80->m_particleParam.unknown84.y;
     } else {
