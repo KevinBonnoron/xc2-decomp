@@ -175,8 +175,8 @@ public:
 
   // Evidence: name from the accessor getExtParam in the assertion string "et->getExtParam().getEmParent()" of particleAlloc.
   ExtObj *m_extParam;
-  int unknown138; // Inferred role: id; original member name unknown.
-  u8 _13c[0x13e - 0x13c];
+  int unknown138;   // Inferred role: id; original member name unknown.
+  u16 unknown13c;   // Inferred role: index in the particle pool, written by init_sub; original member name unknown.
   u8 unknown13e;    // Inferred role: model particle; original member name unknown.
   u8 unknown13f;    // Inferred role: reset by initUtilObj; original member name unknown.
   u8 unknown140[4]; // Inferred role: copied from EmitterArg::unknown148; original member name unknown.
@@ -191,6 +191,7 @@ public:
 static_assert(offsetof(ParticleObj, m_particleParam) == 0x10, "");
 static_assert(offsetof(ParticleObj, m_extParam) == 0x130, "");
 static_assert(offsetof(ParticleObj, unknown138) == 0x138, "");
+static_assert(offsetof(ParticleObj, unknown13c) == 0x13c, "");
 static_assert(offsetof(ParticleObj, unknown13e) == 0x13e, "");
 static_assert(offsetof(ParticleObj, unknown13f) == 0x13f, "");
 static_assert(offsetof(ParticleObj, unknown140) == 0x140, "");

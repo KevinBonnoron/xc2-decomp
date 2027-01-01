@@ -1,6 +1,7 @@
 #include "ptlib/emitter/particle_emitter_manager.h"
 
 #include <math.h>
+#include <new>
 #include <string.h>
 
 #include "dr/dr_gpu_check_base.h"
@@ -130,6 +131,104 @@ int EmitterObj::move_func(f32 speed, int isMove) {
   return 0;
 }
 
+void EmitterManager::clear() {
+  unknown1778.clear();
+  unknown1790 = 0;
+  m_pEmitterArray = nullptr;
+  unknown17a8.clear();
+  unknown17c0.clear();
+  unknown17f0.clear();
+  unknown1808.clear();
+  unknown1798 = nullptr;
+  unknown1770 = nullptr;
+  unknown1768 = nullptr;
+  unknown1760 = nullptr;
+  unknown1758 = nullptr;
+  unknown1750 = nullptr;
+}
+
+// Inferred macro name; macros leave no trace in the binary. Allocates a pool of the manager and clears it; the message is sent without a test of the pointer, as in the game.
+#define ALLOC_CLEARED_POOL(pool, type, count, name, message)                                                                                                                                           \
+  pool = static_cast<type *>(m_staticAllocObj->sysAlloc(sizeof(type) * (count), 0x10, nullptr, 0));                                                                                                    \
+  efAstMsg(name, message);                                                                                                                                                                             \
+  memset(pool, 0, sizeof(type) * (count))
+
+void EmitterManager::init_sub(StaticAllocObj *allocator) {
+  clear();
+  TurbulenceN::init();
+  m_staticAllocObj = allocator;
+  unknown1798 = static_cast<EmitterSetNode *>(m_staticAllocObj->sysAlloc(sizeof(EmitterSetNode) * 2000, 0x10, nullptr, 0));
+  for (u32 i = 0; i < 2000; i++) {
+    new (&unknown1798[i]) EmitterSetNode;
+    unknown1808.push_back(&unknown1798[i]);
+  }
+  unknown1730 = static_cast<unknown002 *>(m_staticAllocObj->sysAlloc(sizeof(unknown002) * 2000, 0x10, nullptr, 0));
+  for (u32 i = 0; i < 2000; i++) {
+    new (&unknown1730[i]) unknown002;
+  }
+  ALLOC_CLEARED_POOL(unknown1720, ExtObj, 10000, "m_pEmitterParticle", "emitter_particle ExtObj alloc failed");
+  for (u32 i = 0; i < 10000; i++) {
+    new (&unknown1720[i]) ExtObj;
+  }
+  ALLOC_CLEARED_POOL(m_pEmitterParticle, ParticleObj, 10000, "m_pEmitterParticle", "emitter_particle alloc failed");
+  for (u32 i = 0; i < 10000; i++) {
+    new (&m_pEmitterParticle[i]) ParticleObj;
+    // Measured: indexing the pool again here swaps two registers of the game's code.
+    ParticleObj *particle = &m_pEmitterParticle[i];
+    particle->m_extParam = &unknown1720[i];
+  }
+  ALLOC_CLEARED_POOL(m_pRenderStreamArray, renderer::StreamObj, 2001, "m_pRenderStreamArray", "emitter alloc failed");
+  for (u32 i = 0; i < 2001; i++) {
+    new (&m_pRenderStreamArray[i]) renderer::StreamObj;
+  }
+  ALLOC_CLEARED_POOL(m_pRenderStreamKizunaArray, renderer::StreamObjKizuna, 8, "m_pRenderStreamKizunaArray", "emitter alloc failed");
+  for (u32 i = 0; i < 8; i++) {
+    new (&m_pRenderStreamKizunaArray[i]) renderer::StreamObjKizuna;
+  }
+  ALLOC_CLEARED_POOL(m_pEmitterArray, EmitterObj, 2001, "m_pEmitterArray", "emitter alloc failed");
+  for (u32 i = 0; i < 2001; i++) {
+    EmitterObj *emitter = &m_pEmitterArray[i];
+    // The game clears the render stream before the construction; measured: without this store init_sub has 542 instructions against 545.
+    emitter->unknown60 = nullptr;
+    new (&m_pEmitterArray[i]) EmitterObj;
+    emitter->unknown276 = i;
+    emitter->unknown60 = &m_pRenderStreamArray[i];
+  }
+  for (u32 i = 0; i < 2000; i++) {
+    m_pEmitterArray[i].unknownc0 = &unknown1730[i];
+    addEmitterFree(&m_pEmitterArray[i]);
+  }
+  unknown1770 = &m_pEmitterArray[2000];
+  unknown17f0.clear();
+  for (u32 i = 0; i < 2; i++) {
+    unknown007 *work = static_cast<unknown007 *>(m_staticAllocObj->sysAlloc(sizeof(unknown007), 0x10, nullptr, 0));
+    new (work) unknown007;
+    unknown1778.push_back(work);
+  }
+  for (u32 i = 0; i < 10000; i++) {
+    m_pEmitterParticle[i].initUtilObj();
+    m_pEmitterParticle[i].unknown13c = i;
+    addFreeParticleBack(&m_pEmitterParticle[i]);
+  }
+}
+
+#undef ALLOC_CLEARED_POOL
+
+void EmitterManager::init() {
+// The assertion and StaticAllocObj::create record their line numbers.
+#line 44 "ptlib/emitter/particle_emitter_manager.cpp"
+  MM_ASSERT(!getPtr());
+#line 59
+  StaticAllocObj *allocator = StaticAllocObj::create(0xc9ca50, __FILE__, __LINE__);
+  getPtr() = static_cast<EmitterManager *>(allocator->sysAlloc(sizeof(EmitterManager), 0x10, nullptr, 0));
+  if (getPtr() != nullptr) {
+    new (getPtr()) EmitterManager;
+    getPtr()->init_sub(allocator);
+  }
+  forcefield::FfManager::init();
+  ComputeManager::init();
+}
+
 EmitterManager *EmitterManager::get() {
 #line 21 "ptlib/emitter/particle_emitter_manager.cpp"
   MM_ASSERT(getPtr());
@@ -160,22 +259,22 @@ void EmitterManager::term() {
     emitter.releaseParticleAll();
   }
   for (u32 i = 0; i < 10000; i++) {
-    if (getPtr()->m_particleObj[i].unknown13e != 0) {
-      ParticleManager::get()->deleteMdl(getPtr()->m_particleObj[i].m_extParam->unknown110);
-      getPtr()->m_particleObj[i].m_extParam->unknown110 = nullptr;
+    if (getPtr()->m_pEmitterParticle[i].unknown13e != 0) {
+      ParticleManager::get()->deleteMdl(getPtr()->m_pEmitterParticle[i].m_extParam->unknown110);
+      getPtr()->m_pEmitterParticle[i].m_extParam->unknown110 = nullptr;
     }
-    if (getPtr()->m_particleObj[i].unknown144 != 0) {
-      ParticleManager::get()->deleteLgt(getPtr()->m_particleObj[i].m_extParam->unknown110_u8, getPtr()->m_particleObj[i].m_extParam->unknown108);
+    if (getPtr()->m_pEmitterParticle[i].unknown144 != 0) {
+      ParticleManager::get()->deleteLgt(getPtr()->m_pEmitterParticle[i].m_extParam->unknown110_u8, getPtr()->m_pEmitterParticle[i].m_extParam->unknown108);
     }
   }
   for (u32 i = 0; i < 8; i++) {
-    getPtr()->m_streamObjKizuna[i].~StreamObjKizuna();
+    getPtr()->m_pRenderStreamKizunaArray[i].~StreamObjKizuna();
   }
   for (u32 i = 0; i < 2001; i++) {
-    getPtr()->m_streamObj[i].~StreamObj();
+    getPtr()->m_pRenderStreamArray[i].~StreamObj();
   }
   for (u32 i = 0; i < 2001; i++) {
-    EmitterObj *emitter = &getPtr()->unknown1748[i];
+    EmitterObj *emitter = &getPtr()->m_pEmitterArray[i];
     if (emitter->unknown60 != nullptr) {
       emitter->unknown60->release();
     }
@@ -496,10 +595,10 @@ void *EmitterManager::create_local01(EmitterObj *emitter, ParticleObj *particle,
   math::KeyFrameIP keyFrame;
   createSpd(emitter, arg, keyFrame, emitterFrame, particle, true);
   particle->emitter_create_local_common_grav_wind(emitter);
-  particle->getExtParam().unknownb0 = 0;
-  particle->getExtParam().unknownb2 = 0;
+  particle->getExtParam().unknownb0[0] = 0;
+  particle->getExtParam().unknownb0[2] = 0;
   particle->getExtParam().unknown50 = mm::Vec3::zero;
-  particle->getExtParam().unknownb1 = 0;
+  particle->getExtParam().unknownb0[1] = 0;
   particle->getExtParam().unknown70 = mm::Vec3::zero;
   particle->getExtParam().unknown80 = mm::Vec3::zero;
   createScale01(arg, emitter, particle, keyFrame, emitterFrame);
@@ -781,21 +880,21 @@ void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(Emitter
     particle->getExtParam().unknown22c = 0.0f;
     particle->getExtParam().unknown230 = 0;
     const unknown008 &layer1 = arg->unknown18c[0];
-    unknown020(particle->getExtParam().unknownc0, layer1.unknown08, layer1.unknown10, em->unknown268);
-    unknown020(particle->getExtParam().unknownc8, layer1.unknown18, layer1.unknown20, em->unknown268);
-    particle->getExtParam().unknownd0 = layer1.unknown28 + layer1.unknown2c * math::unknown001(em->unknown268);
-    particle->getExtParam().unknownd4 = layer1.unknown30;
-    particle->getExtParam().unknownd8 = layer1.unknown34;
-    particle->getExtParam().unknowndc = 0.0f;
-    particle->getExtParam().unknowne0 = 0.0f;
+    unknown020(particle->getExtParam().unknownc0.unknown00, layer1.unknown08, layer1.unknown10, em->unknown268);
+    unknown020(particle->getExtParam().unknownc0.unknown08, layer1.unknown18, layer1.unknown20, em->unknown268);
+    particle->getExtParam().unknownc0.unknown10 = layer1.unknown28 + layer1.unknown2c * math::unknown001(em->unknown268);
+    particle->getExtParam().unknownc0.unknown14 = layer1.unknown30;
+    particle->getExtParam().unknownc0.unknown18 = layer1.unknown34;
+    particle->getExtParam().unknownc0.unknown1c = 0.0f;
+    particle->getExtParam().unknownc0.unknown20 = 0.0f;
     const unknown008 &layer2 = arg->unknown18c[1];
-    unknown020(particle->getExtParam().unknowne4, layer2.unknown08, layer2.unknown10, em->unknown268);
-    unknown020(particle->getExtParam().unknownec, layer2.unknown18, layer2.unknown20, em->unknown268);
-    particle->getExtParam().unknownf4 = layer2.unknown28 + layer2.unknown2c * math::unknown001(em->unknown268);
-    particle->getExtParam().unknownf8 = layer2.unknown30;
-    particle->getExtParam().unknownfc = layer2.unknown34;
-    particle->getExtParam().unknown100 = 0.0f;
-    particle->getExtParam().unknown104 = 0.0f;
+    unknown020(particle->getExtParam().unknowne4.unknown00, layer2.unknown08, layer2.unknown10, em->unknown268);
+    unknown020(particle->getExtParam().unknowne4.unknown08, layer2.unknown18, layer2.unknown20, em->unknown268);
+    particle->getExtParam().unknowne4.unknown10 = layer2.unknown28 + layer2.unknown2c * math::unknown001(em->unknown268);
+    particle->getExtParam().unknowne4.unknown14 = layer2.unknown30;
+    particle->getExtParam().unknowne4.unknown18 = layer2.unknown34;
+    particle->getExtParam().unknowne4.unknown1c = 0.0f;
+    particle->getExtParam().unknowne4.unknown20 = 0.0f;
     break;
   }
   }

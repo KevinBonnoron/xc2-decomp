@@ -4,11 +4,7 @@
 
 namespace ptlib {
 
-IntrusiveListBase::IntrusiveListBase() {
-  unknown00 = this;
-  unknown08 = this;
-  m_size = 0;
-}
+IntrusiveListBase::IntrusiveListBase() { m_size = 0; }
 
 int IntrusiveListBase::sizeTraverse() const {
   int count = -1;
