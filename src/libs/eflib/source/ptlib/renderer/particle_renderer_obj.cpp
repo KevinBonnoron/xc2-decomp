@@ -13,6 +13,7 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixed_vector.h"
+#include "ptlib/emitter/compute/particle_emitter_compute.h"
 #include "ptlib/emitter/particle_emitter.h"
 #include "ptlib/emitter/particle_emitter_ext.h"
 #include "ptlib/emitter/particle_emitter_manager.h"
@@ -20,6 +21,7 @@
 #include "ptlib/emitter/particle_emitter_particle.h"
 #include "ptlib/material/particle_material_manager.h"
 #include "ptlib/particle_system.h"
+#include "ptlib/renderer/particle_renderer_stream.h"
 #include "ptlib/renderer/screen_render_manager.h"
 // clang-format off
 #include "particle_renderer_back_buffer.cpp"
@@ -369,6 +371,95 @@ void RenderGrObj::draw_common_atr_wpn_tail(WpnTailShdVtxLayout *layout, mm::Vec3
     layout->unknown5c = particle->getExtParam().unknown22c;
     break;
   }
+}
+
+void RenderGrObj::renderStreamNum(StreamUniform *uniform, emitter::EmitterObj *emitter, int count, u32 type, bool flag) {
+  if (emitter == nullptr) {
+    return;
+  }
+  emitter::ParticleObj *particle = emitter->unknown40.m_size != 0 ? &*emitter->unknown40.begin() : nullptr;
+  if (particle == nullptr) {
+    efMsg("particle alloc error!!");
+    return;
+  }
+  emitter::EmitterArg *arg = emitter->unknown98;
+  material::MaterialTexture *texture0 = emitter->unknowna0[particle->unknown140[arg->unknown18c[0].unknown00]];
+  material::MaterialTexture *texture1 = emitter->unknowna0[particle->unknown140[arg->unknown18c[1].unknown00]];
+  material::MaterialTexture *texture2 = emitter->unknowna0[particle->unknown140[arg->unknown14c]];
+  material::MaterialTexture *texture3 = emitter->unknownb8;
+  material::MaterialTexture *texture4 = nullptr;
+  switch (emitter->unknown26e) {
+  case 0:
+    if (type == 15 || type == 10) {
+      texture4 = texture2;
+    }
+    break;
+  case 1:
+  case 2:
+  case 4:
+  case 9:
+    break;
+  default:
+#line 2075
+    MM_ASSERT(0);
+    break;
+  }
+  int blend = arg->unknown104 & 0x9f;
+  if (blend < 0x80) {
+    blend = unknown006[blend];
+  }
+  myGX2SetBlendControl(blend);
+  RenderSet renderSet;
+  switch (arg->unknown108 & 3) {
+  case 0:
+    renderSet.unknown01 = 2;
+    break;
+  case 1:
+    renderSet.unknown01 = 1;
+    break;
+  case 2:
+    renderSet.unknown01 = 2;
+    break;
+  default:
+    efAstMsg("1", "not implement soft particle mode");
+    break;
+  }
+  if (emitter->m_param.unknown74 != 0xffff) {
+    renderSet.unknown01 = emitter->m_param.unknown74;
+  }
+  renderSet.unknown0e = arg->unknown99 == 1 ? 2 : 1;
+  if (arg->unknown124 > 0.00001f) {
+    renderSet.unknown02 = 2;
+  }
+  if (arg->unknown138 > 0.00001f) {
+    renderSet.unknown03 = 2;
+  }
+  renderSet.unknown00 = type;
+  if (arg->unknown00 == 12) {
+    renderSet.unknown00 = 0xff;
+  }
+  renderSet.unknown0d = emitter->unknown26e;
+  renderSet.unknown20 = unknown258;
+  renderSet.unknown28 = texture0;
+  renderSet.unknown30 = texture1;
+  renderSet.unknown38 = texture2;
+  renderSet.unknown40 = texture4;
+  renderSet.unknown48 = texture3;
+  renderSet.unknown10 = flag;
+  renderSet.unknown50 = unknown258->unknown060->unknown70;
+  renderSet.unknown18 = count;
+  renderSet.unknown14 = emitter->unknown27e * emitter::ComputeUniform::s_nUniformBlockSize[1];
+  renderSet.unknown04 = arg->unknown18c[0].unknown01;
+  renderSet.unknown05 = arg->unknown18c[0].unknown02;
+  renderSet.unknown06 = arg->unknown18c[1].unknown01;
+  renderSet.unknown07 = arg->unknown18c[1].unknown02;
+  renderSet.unknown08 = arg->unknown14d;
+  renderSet.unknown09 = arg->unknown14e;
+  renderSet.unknown0a = arg->unknown14f;
+  renderSet.unknown11 = emitter->m_param.unknown77 != 0;
+  renderSet.unknown0f = arg->unknown10 == 6;
+  renderSet.unknown58 = unknown00.unknown20->unknown70;
+  emitter->renderStreamNum(renderSet, unknown258);
 }
 
 void RenderGrObj::draw_common_atr_normal(f32 *uniform, emitter::ParticleObj *particle, f32 alpha, u32 drawType, f32 scaleX, f32 scaleY) {

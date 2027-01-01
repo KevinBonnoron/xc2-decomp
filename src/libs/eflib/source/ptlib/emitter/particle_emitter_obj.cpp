@@ -23,10 +23,6 @@
 #include "types.h"
 
 namespace ptlib {
-namespace renderer {
-class RenderSet;
-} // namespace renderer
-
 namespace emitter {
 
 void EmitterArg::get_keyframe_loop_position(u16 offset, int index, f32 **ppKey) {
