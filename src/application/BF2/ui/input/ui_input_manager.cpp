@@ -62,7 +62,7 @@ void UIInputManager::update(const fw::UpdateInfo &info) {
       continue;
     }
 
-    if (layer->unknown10.unknown00 != 0 || layer->hasActionEvent() || layer->hasEventExt()) {
+    if (layer->unknown10.unknown00 != 0 || layer->unknown001() || layer->hasEventExt()) {
       sendEventAt(*this, it);
       break;
     }
@@ -75,11 +75,11 @@ void UIInputManager::sendEvent(InputLayerInfo &info) {
   if (info.unknown1c != 0 && UIUtil::isValid(info.unknown1c)) {
     event.unknown00 = info.unknown1c;
   }
-  if (info.unknown10->unknown10.unknown00 != 0 || info.unknown10->hasActionEvent() || info.unknown10->hasEventExt()) {
+  if (info.unknown10->unknown10.unknown00 != 0 || info.unknown10->unknown001() || info.unknown10->hasEventExt()) {
     event.unknown08 = info.unknown10->unknown10;
     UIEventManager::get()->pushObjectEvent(event);
   }
-  if (info.unknown10->hasActionEvent()) {
+  if (info.unknown10->unknown001()) {
     event.unknown08 = info.unknown10->unknown28;
     UIEventManager::get()->pushObjectEvent(event);
   }
