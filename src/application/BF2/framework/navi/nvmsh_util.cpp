@@ -1464,6 +1464,18 @@ bool NvmshUtilColi::testPointRay(NvmshColiResult *result) {
   return found;
 }
 
+// Inferred role: select a polygon for a ray test and get its vertex tables; original name unknown.
+static inline bool unknown101(const NvmshUtilColi *coli, int index, const unknown030 *&mesh, int &count, const unknown033 *&vertices, const u16 *&indices) {
+  mesh = &coli->unknown10->unknown18[index];
+  if ((coli->m_attr & mesh->unknown01) != 0 || (coli->unknown84 != 0 && coli->unknown84 != coli->unknown30[coli->unknown28[index]])) {
+    return false;
+  }
+  count = mesh->unknown00;
+  vertices = coli->unknown10->unknown20;
+  indices = reinterpret_cast<const u16 *>(coli->unknown10->unknown08 + mesh->unknown04);
+  return true;
+}
+
 // Inferred role: accept a hit inside the triangle formed by the polygon's first vertex and the next two indices; original name unknown.
 static inline bool unknown100(NvmshUtilColi *coli, int index, const u16 *indices, f32 x, f32 z, f32 dx, f32 dz, f32 height, f32 diff) {
   const NvmshResObj *object = coli->unknown10;
@@ -1494,14 +1506,13 @@ static inline bool unknown100(NvmshUtilColi *coli, int index, const u16 *indices
 
 bool NvmshUtilColi::coliMeshPointRay(int index) {
   const NvmshResObj *object = unknown10;
-  const unknown030 *mesh = &object->unknown18[index];
-  if ((m_attr & mesh->unknown01) != 0 || (unknown84 != 0 && unknown84 != unknown30[unknown28[index]])) {
+  const unknown030 *mesh;
+  int count;
+  const unknown033 *vertices;
+  const u16 *indices;
+  if (!unknown101(this, index, mesh, count, vertices, indices)) {
     return false;
   }
-
-  int count = mesh->unknown00;
-  const unknown033 *vertices = object->unknown20;
-  const u16 *indices = reinterpret_cast<const u16 *>(object->unknown08 + mesh->unknown04);
   const unknown099 *planes = object->unknown28;
   const unknown001 *header = object->unknown10;
   const mm::Vec3 base = unknown034(header, vertices[indices[0]]);
@@ -1529,14 +1540,13 @@ bool NvmshUtilColi::coliMeshRangeRay(int index) {
   }
 
   const NvmshResObj *object = unknown10;
-  const unknown030 *mesh = &object->unknown18[index];
-  if ((m_attr & mesh->unknown01) != 0 || (unknown84 != 0 && unknown84 != unknown30[unknown28[index]])) {
+  const unknown030 *mesh;
+  int count;
+  const unknown033 *vertices;
+  const u16 *indices;
+  if (!unknown101(this, index, mesh, count, vertices, indices)) {
     return false;
   }
-
-  int count = mesh->unknown00;
-  const unknown033 *vertices = object->unknown20;
-  const u16 *indices = reinterpret_cast<const u16 *>(object->unknown08 + mesh->unknown04);
   const unknown001 *header = object->unknown10;
   const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(object->unknown08 + (mesh->unknown04 + count * 4 - 4));
   for (int e = 0; e < count; e++, edge++) {
@@ -1574,18 +1584,17 @@ bool NvmshUtilColi::coliMeshRangeRay(int index) {
 
 bool NvmshUtilColi::treePointRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshPointRay, &NvmshUtilColi::treePointRay>(this, tree); }
 
-// coliMeshRangeAddRay (0x71008f3278) repeats the triangle loop of coliMeshPointRay before testing edges. Calling it gives 264 instructions instead of 371; a shared loop helper
+// Ruling 8: coliMeshRangeAddRay (0x71008f3278) repeats the triangle loop of coliMeshPointRay before testing edges. Calling it gives 264 instructions instead of 371; a shared loop helper
 // gives 273 and 30 instead of 371 and 137. The s64 loop index gives the game's add x14, x24, x21, lsl #1 at 0x71008f3348 (int gives w21, uxtw #1).
 bool NvmshUtilColi::coliMeshRangeAddRay(int index) {
   const NvmshResObj *object = unknown10;
-  const unknown030 *mesh = &object->unknown18[index];
-  if ((m_attr & mesh->unknown01) != 0 || (unknown84 != 0 && unknown84 != unknown30[unknown28[index]])) {
+  const unknown030 *mesh;
+  int count;
+  const unknown033 *vertices;
+  const u16 *indices;
+  if (!unknown101(this, index, mesh, count, vertices, indices)) {
     return false;
   }
-
-  int count = mesh->unknown00;
-  const unknown033 *vertices = object->unknown20;
-  const u16 *indices = reinterpret_cast<const u16 *>(object->unknown08 + mesh->unknown04);
   const unknown033 &firstVertex = vertices[indices[0]];
   const unknown001 *header = object->unknown10;
   const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(object->unknown08 + (mesh->unknown04 + count * 4 - 4));
