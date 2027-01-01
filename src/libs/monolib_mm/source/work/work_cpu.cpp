@@ -541,6 +541,56 @@ bool WorkCpu::entryAutoExecGrp(int handle, CPUID cpu, u32 priority) {
   return true;
 }
 
+bool WorkCpu::entryJobThread(int handle, u32 (*function)(void *, void *), u32 priority, void *argument, void *userData, CPUID cpu, bool isDebug, bool isBackground) {
+  CS lock(_mlwcpu::getListGrpLock());
+  GRPLIST *group = get()->getListGrp(handle);
+  TJOB *job = get()->allocJob();
+  job->unknown08 = priority;
+  job->unknown00 = function;
+  job->unknown10 = argument;
+  job->unknown18 = userData;
+  job->unknown24 = handle;
+  job->unknown28 = unknown001(mm::Col3::yellow);
+  job->unknown30 = cpu;
+  job->unknown38 = cpu;
+  job->unknown34 = isDebug;
+  job->unknown3c = isBackground;
+  u32 next = ++group->unknown04;
+  if (next >= get()->m_cpuNum) {
+    next = 1;
+  }
+  group->unknown04 = next;
+  u32 index;
+  if (cpu == CPUID_UNKNOWN_0) {
+    index = 0;
+    if (get()->unknown1738 != DO_THREAD_UNKNOWN_0) {
+      index = next;
+    }
+  } else {
+    index = cpu - 1;
+  }
+  // The list is kept in priority order, a new job going before those of its priority.
+  reslist<TJOB *> *jobs = group->unknown08[index];
+  reslist<TJOB *>::Node *first = jobs->begin();
+  if (jobs->size() != 0 && first->value->unknown08 >= priority) {
+    jobs->insert(jobs->begin(), job);
+  } else {
+    // The two insertions stay apart: one test `it == jobs->m_end || ...` gives 214 instructions against 231.
+    for (reslist<TJOB *>::Node *it = first;; it = it->getNext()) {
+      if (it == jobs->m_end) {
+        jobs->insert(it, job);
+        break;
+      }
+      if (priority <= it->value->unknown08) {
+        jobs->insert(it, job);
+        break;
+      }
+    }
+  }
+  get()->m_TJOB = job;
+  return true;
+}
+
 void WorkCpu::setJobSuspendEnable(u32 mask, bool isEnable) {
   WorkCpu *instance = get();
   if (instance != nullptr) {

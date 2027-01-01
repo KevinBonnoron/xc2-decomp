@@ -267,6 +267,29 @@ template void WorkObj::wkSetEventCurrent<u32>(EVT event, const u32 &param);
 template class reslist<IWorkEvent *>;
 template class reslist<unsigned int>;
 
+// The front and the back of the list are tried first; the other children are ordered by priority, and unknown1a0 may order equal ones.
+void WorkObj::wkEntryChild(WorkObj *child, bool isFront) {
+  if (isFront) {
+    unknown60.insert(unknown60.begin(), child);
+  } else if (unknown60.size() == 0) {
+    unknown60.push_back(child);
+  } else {
+    reslist<WorkObj *>::iterator it = unknown60.end();
+    for (;;) {
+      --it;
+      if ((*it)->unknown198 < child->unknown198 || ((*it)->unknown198 == child->unknown198 && (unknown1a0 == nullptr || !unknown1a0(*it, child)))) {
+        unknown60.insertAfter(it, child);
+        break;
+      }
+      if (it == unknown60.begin()) {
+        unknown60.insert(it, child);
+        break;
+      }
+    }
+  }
+  child->m_workObj = this;
+}
+
 void WorkObj::wkRemoveChild(WorkObj *child) {
   reslist<WorkObj *>::iterator found = std::find<reslist<WorkObj *>::iterator, WorkObj *>(unknown60.begin(), unknown60.end(), child);
   if (found != unknown60.end()) {

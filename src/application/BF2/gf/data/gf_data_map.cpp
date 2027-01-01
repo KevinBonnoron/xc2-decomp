@@ -326,4 +326,21 @@ void GfDataMap::resetCloudType() {
 
 bool GfDataMap::isArcadiaDestroy() { return GfDataUtil::getScenarioFlag() >= SCENARIO_UNKNOWN_8037; }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Single user: GfDataMap::getDevelopMapId (0x71002b0d88, 16 instructions). The map has to be taken by const reference: with `map != MAP_UNKNOWN_12` written out, or a by-value predicate,
+// clang keeps one `ret` (15 instructions) where the game returns the other maps through a second one.
+static bool isArcadia(const u32 &map) { return map == MAP_UNKNOWN_12; }
+
+u32 GfDataMap::getDevelopMapId(u32 map) {
+  if (!isArcadia(map)) {
+    return map;
+  }
+
+  if (isArcadiaDestroy()) {
+    return MAP_UNKNOWN_14;
+  }
+
+  return map;
+}
+
 } // namespace gf

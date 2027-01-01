@@ -23,6 +23,11 @@ public:
     return *this;
   }
 
+  _reslist_iterator &operator--() {
+    unknown00 = unknown00->getPrev();
+    return *this;
+  }
+
   _reslist_iterator operator++(int) {
     _reslist_iterator previous = *this;
     unknown00 = unknown00->getNext();
@@ -115,6 +120,23 @@ public:
     position.unknown00->prev->next = node;
     position.unknown00->prev = node;
     m_size++;
+  }
+
+  // WorkCpu::entryJobThread (0x7100772efc) matches only with a node position passed through this overload: with the conversion to an
+  // iterator at the call it has 220 instructions against 231.
+  void insert(Node *position, const T &value) { insert(iterator(position), value); }
+
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match
+  // proves; rename if a sibling build gives a symbol. User: WorkObj::wkEntryChild (0x710076cc5c). Both arms link before the node after
+  // `position`: the game tests for the end node and keeps both. Forms tried without the match, all 140 instructions against 147: the
+  // same test written in wkEntryChild, and push_back(value) or insert(end(), value) in the first arm.
+  void insertAfter(iterator position, const T &value) {
+    Node *next = position.unknown00->getNext();
+    if (next == m_end) {
+      insert(static_cast<Node *>(m_end), value);
+    } else {
+      insert(next, value);
+    }
   }
 
   void erase(iterator position) {
