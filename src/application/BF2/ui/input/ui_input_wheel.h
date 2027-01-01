@@ -17,6 +17,7 @@ public:
   struct WheelSetup : InputSetup {
     u16 unknown188; // Role and original member name unknown.
     u16 unknown18a; // Role and original member name unknown.
+    u8 unknown18c;  // Inferred role: select direction, "select_dir" column; original member name unknown.
   };
 
   UIInputWheel(u32 handle, u32 priority, const WheelSetup &setup);
