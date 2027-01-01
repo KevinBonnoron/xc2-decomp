@@ -23,8 +23,9 @@ public:
   // Copied whole from the setup by the constructor; original type name unknown.
   struct unknown001 {
     bool unknown00; // Inferred role: loop; original member name unknown.
-    u16 unknown02;  // Role and original member name unknown.
-    u8 _04[0x06 - 0x04];
+    u16 unknown02;  // Inferred role: repeat; original member name unknown.
+    bool unknown04; // Inferred role: shift; original member name unknown.
+    u8 _05;
     u16 unknown06; // Inferred role: select pad; original member name unknown.
     u16 unknown08; // Inferred role: select action text; original member name unknown.
     u16 unknown0a; // Inferred role: second pad layout; original member name unknown.

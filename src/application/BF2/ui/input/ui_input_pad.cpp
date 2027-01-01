@@ -243,4 +243,77 @@ int UIInputPad::fixSelectNo(int index, bool up, bool wrap) {
   return result;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Returns the line selection max, or the select size without one; line gets the line selection max. No game symbol (inlined). Single user: updateImpl (0x71006d979c).
+// Forms tried without it: the assignments and the ternary written in both branches (171 instructions against 170), a helper taking the pad by reference (the load of
+// unknown44 becomes unconditional).
+static u32 getLineSelectSize(const UIInputPad *pad, u32 &line) {
+  line = pad->unknown390;
+  if (line != 0) {
+    return line;
+  }
+  return pad->unknown44;
+}
+
+bool UIInputPad::updateImpl() {
+  if (unknown44 == 0) {
+    return false;
+  }
+  const fw::PadData &pad = UIUtil::getPadData();
+  const int current = unknown48;
+  u8 cause = 0;
+  u32 lineMax = 0;
+  u32 size = 0;
+  // The dash tests are written out as in moveSelect; a shared helper swaps the operands of the game's ands.
+  if ((pad.unknown04 & unknown378) != 0 || (unknown368.unknown02 != 0 && (pad.unknown0c & unknown378) != 0)) {
+    cause = 1;
+    size = getLineSelectSize(this, lineMax);
+  } else if ((pad.unknown04 & unknown37c) != 0 || (unknown368.unknown02 != 0 && (pad.unknown0c & unknown37c) != 0)) {
+    size = getLineSelectSize(this, lineMax);
+  } else if (unknown390 != 0) {
+    lineMax = unknown390;
+    if ((pad.unknown04 & unknown380) != 0 || (unknown368.unknown02 != 0 && (pad.unknown0c & unknown380) != 0)) {
+      size = unknown44 / lineMax;
+    } else if ((pad.unknown04 & unknown384) != 0 || (unknown368.unknown02 != 0 && (pad.unknown0c & unknown384) != 0)) {
+      size = unknown44 / lineMax;
+    }
+  } else if (unknown39c != 0) {
+    if ((pad.unknown04 & unknown388) != 0 || (unknown368.unknown02 != 0 && (pad.unknown0c & unknown388) != 0)) {
+      cause = 1;
+      size = unknown44 / unknown39c + 1;
+    } else if ((pad.unknown04 & unknown38c) != 0 || (unknown368.unknown02 != 0 && (pad.unknown0c & unknown38c) != 0)) {
+      size = unknown44 / unknown39c + 1;
+    }
+  }
+  const u32 count = lineMax == 0 ? size : lineMax;
+
+  // The step grows while a direction is held: 1, then 10 after 60 frames, then 100 after 120.
+  u32 step = 1;
+  if (unknown368.unknown04 && unknown368.unknown02 != 0) {
+    if ((pad.unknown00 & unknown378) != 0 || (pad.unknown00 & unknown37c) != 0) {
+      if (unknown3a0 > 120) {
+        step = 100;
+      } else {
+        step = unknown3a0++ > 60 ? 10 : 1;
+      }
+    } else {
+      unknown3a0 = 0;
+    }
+  }
+
+  if (count == 0) {
+    return false;
+  }
+  const u32 amount = step < count ? step : count - 1;
+  for (u32 i = amount; i < count;) {
+    const int select = moveSelect(pad, i, current);
+    const bool enable = isEnableSelect(select);
+    i += amount;
+    if (enable) {
+      return changeSelect(select, cause) || hasEventExt();
+    }
+  }
+  return changeSelect(-1, 0);
+}
+
 } // namespace ui

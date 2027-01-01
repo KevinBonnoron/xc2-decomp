@@ -59,6 +59,7 @@ public:
   bool isLoading() const;
   void update(const fw::UpdateInfo &info);
   void createRootObject(OrderInfo &info);
+  void setupObjectInput(u32 id, const OrderInfo &info);
 
   mm::mtl::Vector<OrderInfo> unknown08;               // Inferred role: orders; original member name unknown.
   mm::mtl::FixedVector<PreloadResource, 8> unknown30; // Inferred role: preload resources; original member name unknown.
