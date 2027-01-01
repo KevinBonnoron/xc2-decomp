@@ -1268,7 +1268,53 @@ static_assert(sizeof(unknown032) == 0x18, "");
 class IDColiUtilTreeAcc {
 public:
   IDColiUtilTreeAcc(IDColiTreeTop *tree) : m_iDColiTreeTop(tree), unknown30(0) {}
-  void startTreeAaBbMode(const mm::Vec3 &max, const mm::Vec3 &min);
+
+  // Emitted after its first caller, IDColiDef::testLine. At 0x71008c81b8 the vectors use a 16-byte stride
+  // while the grid and cell share a sign-extended level (asr x17, x11, #32). As in setupTreeList, inverse is a copy.
+  void startTreeAaBbMode(const mm::Vec3 &max, const mm::Vec3 &min) {
+    unknown30 = 0;
+    int count = 0;
+    mm::Vec3 localMax = max - m_iDColiTreeTop->unknown30;
+    mm::Vec3 localMin = min - m_iDColiTreeTop->unknown30;
+    for (s64 i = 4; i >= 0; i--) {
+      int level = static_cast<int>(i);
+      int grid = IDColiTreeTop::COLI_TBL_GRID[level];
+      mm::Vec3 begin = localMin - m_iDColiTreeTop->unknowne0[i];
+      mm::Vec3 end = localMax + m_iDColiTreeTop->unknowne0[i];
+      mm::Vec3 inverse = m_iDColiTreeTop->unknown90[i];
+      begin.x *= inverse.x;
+      begin.z *= inverse.z;
+      end.x *= inverse.x;
+      end.z *= inverse.z;
+
+      int startX = static_cast<int>(begin.x);
+      int startZ = static_cast<int>(begin.z);
+      int endX = static_cast<int>(end.x);
+      int endZ = static_cast<int>(end.z);
+      unknown032 &cell = unknown34[level];
+      if (endX >= 0 && endZ >= 0 && startX < grid && startZ < grid) {
+        endX = endX < grid ? endX : grid - 1;
+        endZ = endZ < grid ? endZ : grid - 1;
+        startX = startX < 0 ? 0 : startX;
+        startZ = startZ < 0 ? 0 : startZ;
+        count++;
+      } else {
+        startX = 1;
+        startZ = 1;
+        endX = 0;
+        endZ = 0;
+      }
+      cell.unknown00 = startX;
+      cell.unknown04 = startZ;
+      cell.unknown08 = startX;
+      cell.unknown0c = startZ;
+      cell.unknown10 = endX;
+      cell.unknown14 = endZ;
+    }
+    if (count == 0) {
+      unknown30 = 5;
+    }
+  }
 
   // Inferred helper: returns the object list of the next cell in range, or nullptr at the end; original name unknown.
   ColiLinkList<IDColiTreeObj> *unknown033() {
