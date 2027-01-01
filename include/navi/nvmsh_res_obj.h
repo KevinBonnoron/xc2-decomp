@@ -119,6 +119,15 @@ struct unknown033 {
 
 static_assert(sizeof(unknown033) == 0x06, "");
 
+// Inferred role: plane gradient of one triangle; original type name unknown. coliMeshPointRay (0x71008f3844) indexes the table at +0x28 with a halfword after the polygon's vertex
+// indices and loads two floats at a stride of eight bytes. The two products use base.x - point.x and base.z - point.z, respectively.
+struct unknown099 {
+  f32 unknown00; // Inferred role: height coefficient for x; original member name unknown.
+  f32 unknown04; // Inferred role: height coefficient for z; original member name unknown.
+};
+
+static_assert(sizeof(unknown099) == 0x08, "");
+
 // Holds the pointers into one navigation mesh resource file.
 class NvmshResObj {
 public:
@@ -134,7 +143,7 @@ public:
   const unknown001 *unknown10; // Inferred role: world header; original member name unknown.
   const unknown030 *unknown18; // Inferred role: mesh table; original member name unknown.
   const unknown033 *unknown20; // Inferred role: polygon vertex table; original member name unknown.
-  const u8 *unknown28;         // Inferred role: read from the header offset at 0x54; original member name unknown.
+  const unknown099 *unknown28; // Inferred role: triangle gradients from the header offset at 0x54; original member name unknown.
   const u8 *unknown30;         // Inferred role: read from the header offset at 0x48; original member name unknown.
   const unknown031 *unknown38; // Inferred role: way point lists, read from the header offset at 0x6c; original member name unknown.
   const unknown032 *unknown40; // Inferred role: way point entries, read from the header offset at 0x74; original member name unknown.

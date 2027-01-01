@@ -84,7 +84,8 @@ void NvmshUtil::getPosCenterToXZLineLength(mm::Vec3 &result, const mm::Vec3 &pos
 
 // Inferred helper: world position of a mesh vertex. It takes the vertex by value: only then does the game's word load of x and y appear; original name unknown.
 static mm::Vec3 unknown034(const unknown001 *header, unknown033 vertex) {
-  return mm::Vec3(vertex.unknown00, vertex.unknown02, vertex.unknown04) * header->unknown68 + mm::Vec3(header->unknown5c, header->unknown60, header->unknown64);
+  const mm::Vec3 scaled = mm::Vec3(vertex.unknown00, vertex.unknown02, vertex.unknown04) * header->unknown68;
+  return mm::Vec3(scaled.x + header->unknown5c, scaled.y + header->unknown60, scaled.z + header->unknown64);
 }
 
 void NvmshUtil::getPoliCenter(mm::Vec3 &result, const NvmshResObj *obj, int index) {
@@ -1463,6 +1464,65 @@ bool NvmshUtilColi::testPointRay(NvmshColiResult *result) {
   return found;
 }
 
+// Inferred role: accept a hit inside the triangle formed by the polygon's first vertex and the next two indices; original name unknown.
+static inline bool unknown100(NvmshUtilColi *coli, int index, const u16 *indices, f32 x, f32 z, f32 dx, f32 dz, f32 height, f32 diff) {
+  const NvmshResObj *object = coli->unknown10;
+  mm::Vec3 d1 = unknown034(object->unknown10, object->unknown20[indices[1]]);
+  mm::Vec3 d2 = unknown034(object->unknown10, object->unknown20[indices[2]]);
+  f32 ax = d1.x - x;
+  f32 az = d1.z - z;
+  f32 bx = d2.x - x;
+  f32 bz = d2.z - z;
+  f32 c01 = dz * ax - dx * az;
+  f32 c12 = az * bx - ax * bz;
+  if (c01 * c12 < 0.0f) {
+    return false;
+  }
+  f32 c20 = bz * dx - bx * dz;
+  if (c01 * c20 < 0.0f || c12 * c20 < 0.0f) {
+    return false;
+  }
+
+  coli->m_nvmshColiResult->unknown70.unknown00 = index;
+  coli->m_nvmshColiResult->unknown70.unknown02 = coli->unknown10->unknown10->unknown08.unknown00;
+  coli->m_nvmshColiResult->unknown70.unknown03 = coli->unknown10->unknown10->unknown08.unknown02;
+  coli->m_nvmshColiResult->unknown84 = fabsf(diff);
+  coli->m_nvmshColiResult->unknown20 = mm::Vec3(x, height, z);
+  coli->m_nvmshColiResult->unknown9c = 0;
+  return true;
+}
+
+bool NvmshUtilColi::coliMeshPointRay(int index) {
+  const NvmshResObj *object = unknown10;
+  const unknown030 *mesh = &object->unknown18[index];
+  if ((m_attr & mesh->unknown01) != 0 || (unknown84 != 0 && unknown84 != unknown30[unknown28[index]])) {
+    return false;
+  }
+
+  int count = mesh->unknown00;
+  const unknown033 *vertices = object->unknown20;
+  const u16 *indices = reinterpret_cast<const u16 *>(object->unknown08 + mesh->unknown04);
+  const unknown099 *planes = object->unknown28;
+  const unknown001 *header = object->unknown10;
+  const mm::Vec3 base = unknown034(header, vertices[indices[0]]);
+  const mm::Vec3 &point = m_nvmshColiResult->unknown10;
+  f32 x = point.x;
+  f32 dx = base.x - x;
+  f32 z = point.z;
+  f32 dz = base.z - z;
+  for (s64 i = 0; i < count - 2; i++) {
+    const unknown099 &plane = planes[indices[count + i]];
+    f32 height = base.y + (plane.unknown00 * dx + plane.unknown04 * dz);
+    f32 diff = height - m_nvmshColiResult->unknown74;
+    if (diff >= m_nvmshColiResult->unknown7c && diff <= m_nvmshColiResult->unknown78 && fabsf(diff) < m_nvmshColiResult->unknown84) {
+      if (unknown100(this, index, indices + i, x, z, dx, dz, height, diff)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 bool NvmshUtilColi::coliMeshRangeRay(int index) {
   if (unknown78 != index) {
     return false;
@@ -1513,6 +1573,84 @@ bool NvmshUtilColi::coliMeshRangeRay(int index) {
 }
 
 bool NvmshUtilColi::treePointRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshPointRay, &NvmshUtilColi::treePointRay>(this, tree); }
+
+// coliMeshRangeAddRay (0x71008f3278) repeats the triangle loop of coliMeshPointRay before testing edges. Calling it gives 264 instructions instead of 371; a shared loop helper
+// gives 273 and 30 instead of 371 and 137. The s64 loop index gives the game's add x14, x24, x21, lsl #1 at 0x71008f3348 (int gives w21, uxtw #1).
+bool NvmshUtilColi::coliMeshRangeAddRay(int index) {
+  const NvmshResObj *object = unknown10;
+  const unknown030 *mesh = &object->unknown18[index];
+  if ((m_attr & mesh->unknown01) != 0 || (unknown84 != 0 && unknown84 != unknown30[unknown28[index]])) {
+    return false;
+  }
+
+  int count = mesh->unknown00;
+  const unknown033 *vertices = object->unknown20;
+  const u16 *indices = reinterpret_cast<const u16 *>(object->unknown08 + mesh->unknown04);
+  const unknown033 &firstVertex = vertices[indices[0]];
+  const unknown001 *header = object->unknown10;
+  const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(object->unknown08 + (mesh->unknown04 + count * 4 - 4));
+  {
+    const unknown099 *planes = object->unknown28;
+    const mm::Vec3 base = unknown034(header, firstVertex);
+    const mm::Vec3 &point = m_nvmshColiResult->unknown10;
+    f32 x = point.x;
+    f32 dx = base.x - x;
+    f32 z = point.z;
+    f32 dz = base.z - z;
+    for (s64 i = 0; i < count - 2; i++) {
+      const unknown099 &plane = planes[indices[count + i]];
+      f32 height = base.y + (plane.unknown00 * dx + plane.unknown04 * dz);
+      f32 diff = height - m_nvmshColiResult->unknown74;
+      if (diff >= m_nvmshColiResult->unknown7c && diff <= m_nvmshColiResult->unknown78 && fabsf(diff) < m_nvmshColiResult->unknown84) {
+        if (unknown100(this, index, indices + i, x, z, dx, dz, height, diff)) {
+          return true;
+        }
+      }
+    }
+  }
+
+  if (unknown78 == index) {
+    return false;
+  }
+  for (int e = 0; e < count; e++, edge++) {
+    if ((edge->unknown02 & 0x4000) != 0) {
+      continue;
+    }
+
+    mm::Vec3 begin = unknown034(header, vertices[indices[e]]);
+    mm::Vec3 end = unknown034(header, vertices[indices[(e + 1) % count]]);
+    mm::Vec3 closest;
+    NvmshUtil::getPosCenterToXZLine(closest, m_nvmshColiResult->unknown00, begin, end, 0.0f, 1.0f);
+    mm::Vec3 offset = closest - m_nvmshColiResult->unknown00;
+    f32 distanceXZ = offset.x * offset.x + offset.z * offset.z;
+    if (unknown89 != 0 && distanceXZ > 0.01f) {
+      mm::Vec3 normal = offset;
+      normal.unknown001();
+      if (unknown60.unknown005(normal) <= 0.2f) {
+        continue;
+      }
+    }
+
+    if (m_nvmshColiResult->unknown8c >= distanceXZ) {
+      f32 difference = closest.y - m_nvmshColiResult->unknown74;
+      if (difference >= m_nvmshColiResult->unknown7c && difference <= m_nvmshColiResult->unknown78) {
+        f32 distance = sqrtf(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+        if (distance < m_nvmshColiResult->unknown84) {
+          m_nvmshColiResult->unknown70.unknown00 = index;
+          m_nvmshColiResult->unknown70.unknown02 = unknown10->unknown10->unknown08.unknown00;
+          m_nvmshColiResult->unknown70.unknown03 = unknown10->unknown10->unknown08.unknown02;
+          m_nvmshColiResult->unknown84 = distance;
+          m_nvmshColiResult->unknown8c = distanceXZ;
+          m_nvmshColiResult->unknown20 = closest;
+          m_nvmshColiResult->unknown98 = e;
+          m_nvmshColiResult->unknown9c = 1;
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
 
 bool NvmshUtilColi::treeRadiusRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshRangeAddRay, &NvmshUtilColi::treeRadiusRay>(this, tree); }
 
