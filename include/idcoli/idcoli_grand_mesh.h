@@ -70,6 +70,9 @@ public:
   // Inferred helper: distance scaled by the matrix of the moved instance; original name unknown.
   f32 unknown090(f32 distance) const;
 
+  // Inferred role: sets the material of the polygon, true when it is masked; original name unknown.
+  bool unknown096(IDColiCallArg &arg, const IDCmfPoliData *poli) const;
+
   // Inferred helper: stores the position and the normal of a hit of a moved instance in world space as the front hit; original name unknown.
   void unknown091(const IDColiCallArg &arg);
 

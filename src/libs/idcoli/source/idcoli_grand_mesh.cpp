@@ -3,6 +3,7 @@
 #include "idcoli/idcoli.h"
 #include "idcoli/idcoli_grand_mesh.h"
 #include "idcoli/idcoli_util_coli.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "types.h"
 
@@ -37,12 +38,85 @@ static inline void unknown093(IDColiResult *result) {
   }
 }
 
+inline bool IDColiGrandMesh::unknown096(IDColiCallArg &arg, const IDCmfPoliData *poli) const {
+  const unknown097 *materials = m_wrkIDCmfWork->unknown40;
+  arg.unknown30 = &materials[poli->unknown0a].unknown00;
+  return (arg.unknown30->m_materialBit & m_iDColiResult->unknowne8) != 0;
+}
+
+// Inferred role: difference of two points; original name unknown. Returned by value, meshLine is 306 instructions instead of 312.
+static inline void unknown095(mm::Vec3 &result, const mm::Vec3 &a, const mm::Vec3 &b) {
+  result.x = a.x - b.x;
+  result.y = a.y - b.y;
+  result.z = a.z - b.z;
+}
+
+// The tables of the polygon are read in place as in meshSphere and meshCapsule (ruling 8): a helper for them has to set five locals of its caller.
+// With `mm::Vec3 edge[3] = {second - center, third - second, center - third};` the function is 311 instructions instead of 312.
+bool IDColiGrandMesh::meshLine(u32 index) {
+  const IDCmfPoliData *poli = m_wrkIDCmfWork->m_iDCmfPoliData + index;
+  IDColiCallArg arg;
+  if (unknown096(arg, poli)) {
+    return false;
+  }
+  const IDCmfNormalData *normals = m_wrkIDCmfWork->unknown20[poli->unknown06];
+  const mm::Vec3 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
+  int count = poli->unknown04;
+  const u16 *normalIndex = reinterpret_cast<const u16 *>(m_wrkIDCmfWork->unknown00 + poli->unknown00);
+  const u16 *vertexIndices = normalIndex + count;
+  const mm::Vec3 &center = vertices[vertexIndices[0]];
+  mm::Vec3 point[3];
+  for (int i = 0; i < count; i++, normalIndex++) {
+    calNomParm(arg.unknown10, &normals[*normalIndex]);
+    f32 slope = arg.unknown10.unknown005(m_iDColiInput->unknown30);
+    if (slope != 0.0f) {
+      f32 distance = (arg.unknown10.unknown005(center) - arg.unknown10.unknown005(m_iDColiInput->unknown20)) / slope;
+      if (!(this->*unknown50)(distance)) {
+        continue;
+      }
+      mm::Vec3 offset = m_iDColiInput->unknown30 * distance;
+      arg.unknown00.x = offset.x + m_iDColiInput->unknown20.x;
+      arg.unknown00.y = offset.y + m_iDColiInput->unknown20.y;
+      arg.unknown00.z = offset.z + m_iDColiInput->unknown20.z;
+      unknown095(point[0], center, arg.unknown00);
+      const mm::Vec3 &second = vertices[vertexIndices[1 + i]];
+      unknown095(point[1], second, arg.unknown00);
+      const mm::Vec3 &third = vertices[vertexIndices[2 + i]];
+      unknown095(point[2], third, arg.unknown00);
+      if (unknown092(point[0], point[1], point[2])) {
+        if (!unknown30) {
+          return m_iDColiResult->unknown001();
+        }
+        (this->*unknown30)(arg, poli, distance * m_iDColiInput->unknown98);
+        return true;
+      } else {
+        mm::Vec3 edge[3] = {second, third, center};
+        edge[0] -= center;
+        edge[1] -= second;
+        edge[2] -= third;
+        for (int k = 0; k < 3; k++) {
+          point[k] = -point[k];
+          f32 t = mm::unknown033(edge[k].unknown005(point[k]) / edge[k].unknown005(edge[k]));
+          mm::Vec3 d = edge[k] * t - point[k];
+          if (d.unknown005(d) <= 0.0001f) {
+            if (unknown30) {
+              (this->*unknown30)(arg, poli, distance * m_iDColiInput->unknown98);
+              return true;
+            }
+            return m_iDColiResult->unknown001();
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
+// The tables of the polygon are read in place as in meshLine (ruling 8).
 bool IDColiGrandMesh::meshSphere(u32 index) {
   const IDCmfPoliData *poli = m_wrkIDCmfWork->m_iDCmfPoliData + index;
   IDColiCallArg arg;
-  const unknown097 *materials = m_wrkIDCmfWork->unknown40;
-  arg.unknown30 = &materials[poli->unknown0a].unknown00;
-  if (arg.unknown30->m_materialBit & m_iDColiResult->unknowne8) {
+  if (unknown096(arg, poli)) {
     return false;
   }
   const IDCmfNormalData *normals = m_wrkIDCmfWork->unknown20[poli->unknown06];
@@ -150,9 +224,7 @@ bool IDColiGrandMesh::meshSphere(u32 index) {
 bool IDColiGrandMesh::meshCapsule(u32 index) {
   const IDCmfPoliData *poli = m_wrkIDCmfWork->m_iDCmfPoliData + index;
   IDColiCallArg arg;
-  const unknown097 *materials = m_wrkIDCmfWork->unknown40;
-  arg.unknown30 = &materials[poli->unknown0a].unknown00;
-  if (arg.unknown30->m_materialBit & m_iDColiResult->unknowne8) {
+  if (unknown096(arg, poli)) {
     return false;
   }
   const IDCmfNormalData *normals = m_wrkIDCmfWork->unknown20[poli->unknown06];
