@@ -13,6 +13,7 @@
 #include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_util.h"
 #include "gf/game/quest/gf_quest_util.h"
+#include "gf/object/component/enemy/gf_behavior_enemy_field.h"
 #include "gf/object/component/enemy/gf_com_behavior_enemy.h"
 #include "gf/object/component/enemy/gf_enemy_state_id.h"
 #include "gf/object/gf_obj.h"
@@ -759,6 +760,77 @@ void GmkEnemyInsts::update(const UpdateInfo &info) {
   if (unknown160) {
     (this->*unknown160)(info);
   }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Number of members of the squad, for a member other than the first. Used by GmkEnemy::PopXformFinder::findPosRot (0x71005f021c), which loads the gimmick before it tests the index. Forms tried
+// without it: the test and the count written in the function (238 instructions, or 236 with wrong targets when the gimmick is read before the test), and the whole squad placement in a helper (237,
+// one instruction of the member test moved).
+static inline bool getSquadMemberNum(u32 &num, int index, const GmkEnemyInsts::PopInfo &popInfo) {
+  if (index == 0) {
+    return false;
+  }
+  num = popInfo.unknown001();
+  return true;
+}
+
+bool GmkEnemy::PopXformFinder::findPosRot(mm::Vec3 &position, mm::Vec3 &rotation, gf::GF_OBJ_HANDLE *handle, const GmkEnemyInsts::PopInfo::PopEnemyInfo &info) const {
+  // The behaviour is looked up here and in the loop on purpose (ruling 8), as in GmkRoutedEnemy: with a helper which also fills the index from the handle, 17 branch
+  // targets are wrong. The block ends the life of the first GfObjAcc: without it 13 stack slots differ.
+  int index = 0;
+  {
+    gf::GfObjAcc acc(handle);
+    gf::GfObj *obj = acc.getObj();
+    if (obj != nullptr) {
+      gf::GfComBehaviorEnemy *behavior = obj->getComponent<gf::GfComBehaviorEnemy>();
+      if (behavior != nullptr && behavior->m_behaviorEnemyField.m_gmkSquadNavi.unknown001()) {
+        index = behavior->m_behaviorEnemyField.m_gmkSquadNavi.unknown28;
+      }
+    }
+  }
+  u32 num;
+  if (getSquadMemberNum(num, index, m_gmkEnemy->m_gmkEnemyInsts.m_popInfo)) {
+    if (num == 0) {
+      return false;
+    }
+    u32 i = 0;
+    for (;;) {
+      gf::GfObjAcc acc(m_gmkEnemy->m_gmkEnemyInsts.getGobInst(i));
+      gf::GfObj *obj = acc.getObj();
+      if (obj != nullptr) {
+        gf::GfComBehaviorEnemy *behavior = obj->getComponent<gf::GfComBehaviorEnemy>();
+        if (behavior != nullptr && behavior->m_behaviorEnemyField.m_gmkSquadNavi.unknown001() && behavior->m_behaviorEnemyField.m_gmkSquadNavi.unknown28 == 0 && acc.isValidTransform()) {
+          m_gmkEnemy->m_gmkEnemyInsts.m_gmkSquad->getPosRotY(position, rotation.y, index);
+          break;
+        }
+      }
+      i++;
+      if (i >= num) {
+        return false;
+      }
+    }
+    rotation.z = 0.0f;
+    rotation.x = 0.0f;
+  } else {
+    if (m_gmkEnemy->m_createBaseInfo.unknown10->unknown0c == SHAPE_TYPE_UNKNOWN_1) {
+      position = m_gmkEnemy->m_createBaseInfo.m_xform->unknown00;
+      rotation = m_gmkEnemy->m_createBaseInfo.m_xform->unknown10;
+    } else {
+      m_gmkEnemy->getPositionInShape(position, false);
+      rotation.y = ml::mtRandf1(-3.1415927f, 3.1415927f);
+      rotation.z = 0.0f;
+      rotation.x = 0.0f;
+    }
+  }
+  if (info.unknown0c && m_gmkEnemy->getData()->m_ySnap) {
+    if (!m_gmkEnemy->getPositionAppliedYSnap(position, position, false)) {
+      return false;
+    }
+    if (!isNaviMeshExist(position)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 bool GmkEnemy::PopXformFinder::isYSnap() const { return m_gmkEnemy->getData()->m_ySnap; }
