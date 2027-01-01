@@ -54,9 +54,9 @@ public:
   void createFlowShadow();
   void createMdlColUniform();
   void createMdlPosUniform();
-  void createDefUniform(u32 a, u32 b, f32 c, f32 d);
+  void createDefUniform(u32 index, u32 side, f32 radius, f32 sideHeight);
   void createBlurUniform(bool horizontal);
-  void createColorUniform(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c, const mm::Vec3 &d, const mm::Vec3 &e, f32 f, f32 g, f32 h, u32 i, u32 j, f32 k);
+  void createColorUniform(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c, const mm::Vec3 &d, const mm::Vec3 &e, f32 f, f32 g, f32 h, u32 index, u32 side, f32 sideHeight);
   void createLightUniform();
   void createDetailUniform(const mm::Vec3 &detail);
   void createGlbFogUniform();

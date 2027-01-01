@@ -14,6 +14,7 @@
 #include "grlib/shd_util.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
 
@@ -137,11 +138,14 @@ void CloudUniform::createSkyVertexUniform() {
   grlib::ShdMat44TransposeMat44(buff, params->unknown90);
   grlib::ShdMat44TransposeMat44(buff + 0x10, params->unknownd0);
   grlib::ShdMat44TransposeMat44(buff + 0x20, params->unknownd0);
-  buff[0x30] = params->unknown150[0];
-  buff[0x31] = params->unknown150[1];
-  buff[0x32] = params->unknown150[2];
+  buff[0x30] = params->unknown150.x;
+  buff[0x31] = params->unknown150.y;
+  buff[0x32] = params->unknown150.z;
   buff[0x33] = params->unknown3d0 * 0.9f;
 }
+
+// Inferred role: copies a vector to a uniform with the padding word of its 16 byte storage; original name unknown.
+static inline void unknown020(f32 *destination, const mm::Vec3 &source) { grlib::ShdF32SetF32Array(destination, &source.x, 4); }
 
 void CloudUniform::createSkyUniform(const mm::Vec3 &pos) {
   f32 *buff = static_cast<f32 *>(getBuff());
@@ -154,7 +158,7 @@ void CloudUniform::createSkyUniform(const mm::Vec3 &pos) {
   buff[5] = params->unknown30c;
   buff[6] = params->unknown310;
   buff[7] = 1.0f;
-  grlib::ShdF32SetF32Array(buff + 8, params->unknown150, 4);
+  unknown020(buff + 8, params->unknown150);
   f32 scaleY = params->unknown344 * 10.0f;
   f32 scaleX = params->unknown340 * 10.0f;
   buff[0xc] = scaleX;
@@ -270,6 +274,230 @@ void CloudUniform::createParticlesUniform(const CloudWrkParticles *particles, u3
   }
 }
 
+// 1.0.0: 0x71007bc5cc, 806 instructions. Each arm of the first test copies its own view matrix: one call after the test gives 10 differing rows. The two arms on side repeat the same point on
+// purpose (the game has both, tail merged): with the point computed once before or after a test on side the function does not match.
+void CloudUniform::createDefUniform(u32 index, u32 side, f32 radius, f32 sideHeight) {
+  f32 *buff = static_cast<f32 *>(getBuff());
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  mm::Mat44 matrix;
+  mm::Vec3 pos;
+  if (index == 1) {
+    mm::Mat44 rotation;
+    rotation.unknown016(s_fPlaneSideRot[side]);
+    matrix.unknown009(rotation, params->unknown90);
+    rotation.unknown031(pos, params->unknown150);
+    grlib::ShdMat44TransposeMat44(buff, matrix);
+  } else {
+    pos = params->unknown150;
+    grlib::ShdMat44TransposeMat44(buff, params->unknown90);
+  }
+  grlib::ShdMat44TransposeMat44(buff + 0x10, params->unknownd0);
+  mm::Vec3 point;
+  f32 height;
+  if (index != 0) {
+    if (side != 0) {
+      height = -sideHeight;
+      point = params->unknown90.unknown023(mm::Vec3(0.0f, 0.0f, sideHeight - params->unknown150.z));
+    } else {
+      height = sideHeight;
+      point = params->unknown90.unknown023(mm::Vec3(0.0f, 0.0f, sideHeight - params->unknown150.z));
+    }
+  } else {
+    height = params->unknown194;
+    point = params->unknown90.unknown023(mm::Vec3(0.0f, height - params->unknown150.y, 0.0f));
+  }
+  buff[0x20] = point.x;
+  buff[0x21] = point.y;
+  buff[0x22] = point.z;
+  buff[0x23] = height;
+  buff[0x24] = params->unknownd0.rows[2][2];
+  buff[0x25] = params->unknownd0.rows[3][2];
+  buff[0x26] = radius;
+  buff[0x27] = 0.0f;
+  unknown020(buff + 0x28, pos);
+  unknown020(buff + 0x2c, mm::Vec3(0.0f, height - pos.y, 0.0f));
+  f32 *dst = buff + 0x30;
+  if (index == 1) {
+    f32 scale[4] = {1.0f, 1.0f, -1.0f, 1.0f};
+    grlib::ShdF32SetF32Array(dst, scale, 4);
+  } else {
+    f32 scale[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    grlib::ShdF32SetF32Array(dst, scale, 4);
+  }
+  buff[0x34] = params->unknown3d0 - params->unknown3cc;
+  buff[0x35] = params->unknown3d0 * params->unknown3cc;
+  buff[0x36] = params->unknown3d0;
+  buff[0x37] = params->unknown3cc + 0.2f;
+  mm::Mat44 shadow;
+  grlib::ShdMat44TransposeMat44(buff + 0x38, shadow.unknown009(params->unknown50, params->unknown00->m_shadowMatrix[2]));
+  buff[0x48] = params->unknown00->m_shadowOfs[2];
+  buff[0x49] = params->unknown170;
+  buff[0x4a] = 1.0f - params->unknown170;
+  buff[0x4b] = 0.0f;
+  CloudObjReduction *reduction = CloudMan::get()->unknown50->unknown40;
+  f32 width = static_cast<f32>(reduction->unknown1720.unknownbc);
+  f32 textureHeight = static_cast<f32>(reduction->unknown1720.unknownc0);
+  buff[0x4c] = width;
+  buff[0x4d] = textureHeight;
+  buff[0x4e] = 1.0f / width;
+  buff[0x4f] = 1.0f / textureHeight;
+  f32 sign;
+  f32 distance;
+  if (index == 1) {
+    if (side != 0) {
+      sign = -1.0f;
+      distance = params->unknown194 - 100.0f;
+    } else {
+      sign = 1.0f;
+      distance = params->unknown194 + 100.0f;
+    }
+  } else {
+    sign = side == 0 ? 1.0f : -1.0f;
+    distance = sideHeight;
+  }
+  f32 w = -(sign * distance + 0.0f);
+  buff[0x50] = 0.0f;
+  buff[0x51] = 0.0f;
+  buff[0x52] = sign;
+  buff[0x53] = w;
+}
+
+// 1.0.0: 0x71007bd264, 355 instructions. Ruling 8: the five setVector calls stay written out, a loop over the five vectors gives 378 instructions. The three floats f, g and h are not used:
+// updateUniform (0x71007bc4bc) leaves s0 to s2 unset before both calls.
+void CloudUniform::createColorUniform(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c, const mm::Vec3 &d, const mm::Vec3 &e, f32 f, f32 g, f32 h, u32 index, u32 side, f32 sideHeight) {
+  f32 *buff = static_cast<f32 *>(getBuff());
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  const CloudCalcParams::unknown002 *plane = !index ? &params->unknown1b8 : &params->unknown254;
+  f32 scale = plane->unknown24;
+  f32 invScale = 1.0f / scale;
+  f32 frequency = plane->unknown28[1] * 0.1f * invScale;
+  f32 size = plane->unknown28[1] * plane->unknown28[0] * 0.1f * scale;
+  f32 strength = plane->unknown28[5] * invScale;
+  f32 start = plane->unknown28[13] * scale;
+  f32 end = plane->unknown28[14] * scale;
+  mm::Mat44 rotation;
+  mm::Vec3 pos;
+  mm::Vec3 light;
+  f32 height = params->unknown194;
+  bool positive = false;
+  if (index == 1) {
+    positive = side != 0;
+    height = sideHeight;
+    rotation.unknown016(s_fPlaneSideRot[side]);
+    rotation.unknown031(pos, params->unknown150);
+  } else {
+    pos = params->unknown150;
+  }
+  f32 rate = (pos.y - height - 3.0f) * 0.1f;
+  if (plane->unknown78[0] > 0.0f) {
+    mm::Vec3 center(plane->unknown78[1], height, plane->unknown78[2]);
+    mm::Vec3 offset = center - pos;
+    f32 radius = plane->unknown78[0] + 3.0f;
+    f32 distSq = offset.unknown005(offset);
+    if (radius * radius >= distSq) {
+      if (plane->unknown78[0] * plane->unknown78[0] >= distSq) {
+        rate = 1.0f;
+      } else {
+        f32 t = (sqrtf(distSq) - plane->unknown78[0]) / 3.0f;
+        rate = t + rate * (1.0f - t);
+      }
+    }
+  }
+  rate = mm::unknown033(rate);
+  f32 range = end - start;
+  f32 nearDist = end + range * 2.4f * rate;
+  f32 farDist = nearDist + range * 2.0f * (rate + 0.5f);
+  buff[0] = plane->m_planeCol[0].r;
+  buff[1] = plane->m_planeCol[0].g;
+  buff[2] = plane->m_planeCol[0].b;
+  buff[3] = 1.0f;
+  buff[4] = plane->m_planeCol[1].r;
+  buff[5] = plane->m_planeCol[1].g;
+  buff[6] = plane->m_planeCol[1].b;
+  buff[7] = 1.0f;
+  buff[8] = size;
+  buff[9] = frequency;
+  buff[0xa] = plane->unknown28[2];
+  buff[0xb] = plane->unknown28[3];
+  buff[0xc] = plane->unknown28[6];
+  buff[0xd] = size * plane->unknown28[7];
+  buff[0xe] = strength * 20.0f;
+  buff[0xf] = plane->unknown28[0];
+  buff[0x10] = plane->unknown28[15];
+  buff[0x11] = plane->unknown28[16];
+  buff[0x12] = strength * plane->unknown28[17] * 2.0f;
+  buff[0x13] = 0.0f;
+  buff[0x14] = 1.0f / plane->unknown28[10];
+  buff[0x15] = plane->unknown28[11];
+  buff[0x16] = plane->unknown28[12];
+  buff[0x17] = 0.0f;
+  buff[0x18] = start;
+  buff[0x19] = end;
+  buff[0x1a] = 1.0f / range;
+  buff[0x1b] = nearDist;
+  buff[0x1c] = params->unknown180.x;
+  buff[0x1d] = 0.0f;
+  buff[0x1e] = params->unknown180.z;
+  buff[0x1f] = 0.0f;
+  buff[0x20] = 1.0f / plane->unknown28[8];
+  buff[0x21] = plane->unknown28[9];
+  buff[0x22] = farDist;
+  buff[0x23] = 1.0f / (farDist - nearDist);
+  buff[0x24] = 1.0f / params->unknown198;
+  buff[0x25] = plane->unknown28[4];
+  buff[0x26] = 0.0f;
+  buff[0x27] = 0.0f;
+  auto setVector = [buff, positive](int offset, const mm::Vec3 &v) {
+    buff[offset] = v.x;
+    buff[offset + 1] = v.y;
+    buff[offset + 2] = positive ? v.z : -v.z;
+    buff[offset + 3] = 0.0f;
+  };
+  setVector(0x28, a);
+  setVector(0x2c, b);
+  setVector(0x30, c);
+  setVector(0x34, d);
+  setVector(0x38, e);
+  buff[0x3c] = params->unknown3ec.r;
+  buff[0x3d] = params->unknown3ec.g;
+  buff[0x3e] = params->unknown3ec.b;
+  buff[0x3f] = 1.0f;
+  if (index == 1) {
+    rotation.unknown031(light, params->unknown400);
+  } else {
+    light = params->unknown400;
+  }
+  buff[0x40] = light.x;
+  buff[0x41] = light.y;
+  buff[0x42] = light.z;
+  buff[0x43] = 1.0f;
+  // At 0x71007bd70c the game takes the address of the block for the zero fill alone; four assignments to buff give 354 instructions.
+  f32 *fadeParam = buff + 0x44;
+  if (index == 1) {
+    f32 fade = params->unknown2f0[2] * 0.75f;
+    fadeParam[0] = fade;
+    fadeParam[1] = 1.0f / (params->unknown2f0[2] - fade);
+    fadeParam[2] = 0.0f;
+    fadeParam[3] = 0.0f;
+  } else {
+    for (int i = 0; i < 4; i++) {
+      fadeParam[i] = 0.0f;
+    }
+  }
+  buff[0x48] = plane->unknown78[1];
+  buff[0x49] = height;
+  buff[0x4a] = plane->unknown78[2];
+  buff[0x4b] = plane->unknown78[0];
+  buff[0x4c] = plane->unknown78[3];
+  buff[0x4d] = plane->unknown78[4];
+  buff[0x4e] = plane->unknown78[5];
+  buff[0x4f] = 0.0f;
+  buff[0x50] = plane->unknown78[6];
+  buff[0x51] = 1.0f / plane->unknown78[7];
+  buff[0x52] = 0.0f;
+  buff[0x53] = 0.0f;
+}
+
 // The light direction is rotated into view space before normalization.
 void CloudUniform::createLightUniform() {
   CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
@@ -341,7 +569,7 @@ void CloudUniform::createMdlPolyUniform(const CloudMdlParts *parts, const mm::Ve
   buff[0x29] = parts->unknown00.y;
   buff[0x2a] = parts->unknown00.z;
   buff[0x2b] = parts->unknown78;
-  mm::Vec3 offset(params->unknown150[0] - data->unknown50.x, params->unknown150[1] - data->unknown50.y, params->unknown150[2] - data->unknown50.z);
+  mm::Vec3 offset(params->unknown150.x - data->unknown50.x, params->unknown150.y - data->unknown50.y, params->unknown150.z - data->unknown50.z);
   mm::Vec3 offsetLocal;
   offsetLocal.x = offset.x * data->unknown00[0][0] + offset.y * data->unknown00[0][1] + offset.z * data->unknown00[0][2];
   offsetLocal.y = offset.x * data->unknown00[1][0] + offset.y * data->unknown00[1][1] + offset.z * data->unknown00[1][2];
@@ -385,9 +613,9 @@ void CloudUniform::createMdlColUniform() {
   buff[5] = params->unknown370;
   buff[6] = params->unknown374;
   buff[7] = 1.0f;
-  buff[8] = params->unknown150[0];
-  buff[9] = params->unknown150[1];
-  buff[0xa] = params->unknown150[2];
+  buff[8] = params->unknown150.x;
+  buff[9] = params->unknown150.y;
+  buff[0xa] = params->unknown150.z;
   buff[0xb] = 0.0f;
   buff[0xc] = params->unknown3e0.r;
   buff[0xd] = params->unknown3e0.g;

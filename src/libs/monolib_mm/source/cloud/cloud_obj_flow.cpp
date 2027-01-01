@@ -65,25 +65,25 @@ void CloudObjFlow::calcSamplingPos() {
   b.unknown001();
   mm::Vec3 c = params->unknown160;
 
-  f32 height = (params->unknown194 > params->unknown150[1] ? params->unknown150[1] : params->unknown194) + 0.0f;
-  auto translate = [](mm::Vec3 &ray, const f32 *pos) {
-    ray.x += pos[0];
-    ray.y += pos[1];
-    ray.z += pos[2];
+  f32 height = (params->unknown194 > params->unknown150.y ? params->unknown150.y : params->unknown194) + 0.0f;
+  auto translate = [](mm::Vec3 &ray, const mm::Vec3 &pos) {
+    ray.x += pos.x;
+    ray.y += pos.y;
+    ray.z += pos.z;
   };
   f32 t0 = -1.0f;
   if (fabsf(a.y) >= 0.000001f) {
-    t0 = -(params->unknown150[1] - height) / a.y;
+    t0 = -(params->unknown150.y - height) / a.y;
     if (t0 > 0.0f) {
       a *= t0;
-      a.x += params->unknown150[0];
-      a.y += params->unknown150[1];
-      a.z += params->unknown150[2];
+      a.x += params->unknown150.x;
+      a.y += params->unknown150.y;
+      a.z += params->unknown150.z;
     }
   }
   f32 t1 = -1.0f;
   if (fabsf(b.y) >= 0.000001f) {
-    t1 = -(params->unknown150[1] - height) / b.y;
+    t1 = -(params->unknown150.y - height) / b.y;
     if (t1 > 0.0f) {
       b *= t1;
       translate(b, params->unknown150);
@@ -91,7 +91,7 @@ void CloudObjFlow::calcSamplingPos() {
   }
   f32 t2 = -1.0f;
   if (fabsf(c.y) >= 0.000001f) {
-    t2 = -(params->unknown150[1] - height) / c.y;
+    t2 = -(params->unknown150.y - height) / c.y;
     if (t2 > 0.0f) {
       c *= t2;
       translate(c, params->unknown150);
@@ -106,7 +106,7 @@ void CloudObjFlow::calcSamplingPos() {
     if (t0 > 0.0f) {
       if (t2 > 0.0f) {
         mm::Vec3 delta = c - a;
-        f32 t = (delta.unknown005(mm::Vec3(params->unknown150[0], params->unknown150[1], params->unknown150[2]) - a)) / delta.unknown005(delta);
+        f32 t = delta.unknown005(params->unknown150 - a) / delta.unknown005(delta);
         params->unknown180 = a + delta * t;
       } else {
         params->unknown180 = a;
@@ -120,7 +120,7 @@ void CloudObjFlow::calcSamplingPos() {
       if (t1 > 0.0f) {
         if (t2 > 0.0f) {
           mm::Vec3 delta = c - b;
-          f32 t = (delta.unknown005(mm::Vec3(params->unknown150[0], params->unknown150[1], params->unknown150[2]) - b)) / delta.unknown005(delta);
+          f32 t = delta.unknown005(params->unknown150 - b) / delta.unknown005(delta);
           params->unknown180 = b + delta * t;
         } else {
           params->unknown180 = b;

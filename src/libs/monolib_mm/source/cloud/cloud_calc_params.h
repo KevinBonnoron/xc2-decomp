@@ -81,8 +81,9 @@ public:
   mm::Mat44 unknown90;                  // Inferred role: view matrix without translation; original member name unknown.
   mm::Mat44 unknownd0;                  // Inferred role: sky projection; original member name unknown.
   mm::Mat44 unknown110;                 // Inferred role: inverse projection for fog; original member name unknown.
-  // createSkyUniform (0x71007bf61c) copies all four floats at 0x150. calcSamplingPos (0x71007b7884) reads x, y and z there and snaps all three components at 0x180.
-  f32 unknown150[4];   // Inferred role: camera position; original member name unknown.
+  // createSkyUniform (0x71007bf61c) copies all 16 bytes at 0x150. createColorUniform (0x71007bd264) and createDefUniform (0x71007bc5cc) transform it as one Vec3: read from a float array
+  // they give 26 and 4 differing rows. calcSamplingPos (0x71007b7884) snaps all three components at 0x180.
+  mm::Vec3 unknown150; // Inferred role: camera position; original member name unknown.
   mm::Vec3 unknown160; // Inferred role: view direction copied from IDrDrawWorkInfo +0xc0; original member name unknown.
   f32 unknown170;      // Inferred role: cloud density; original member name unknown.
   u8 _174[0x180 - 0x174];
