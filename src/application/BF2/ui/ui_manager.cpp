@@ -1,14 +1,23 @@
 #include "ui/ui_manager.h"
 
 #include "bdat.h"
+#include "framework/memory/allocator.h"
 #include "framework/memory/framework_memory.h"
 #include "mm_math/mm_col4.h"
 #include "mm_mtl/fixstr.h"
+#include "mtl/alloc_handle.h"
+#include "ui/animation/ui_animation_manager.h"
+#include "ui/ctrl/ui_ctrl_manager.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
 #include "ui/factory/ui_obj_factory.h"
+#include "ui/font/ui_font_manager.h"
+#include "ui/input/ui_input_manager.h"
 #include "ui/motion/ui_motion_library.h"
 #include "ui/plugin/ui_object_number_plugin.h"
+#include "ui/shape/ui_particle_manager.h"
+#include "ui/stream/ui_stream_manager.h"
+#include "ui/text/ui_tag_parser.h"
 #include "ui/text/ui_text_manager.h"
 #include "ui/timer/ui_timer_manager.h"
 #include "ui/ui_color_library.h"
@@ -49,10 +58,116 @@ template <typename Action> void unknown001(UIManager &manager, u32 layer, Action
 
 } // namespace
 
+UIManager::UIManager(const UIPadRead *padRead, mtl::ALLOC_HANDLE handle) : unknown08(), unknown3d0(1), unknown3d8(padRead), m_updateCallback(nullptr) {
+  UIUtil::initLayerLib();
+  UIUtil::setupAllocator(handle);
+// __LINE__ is the line argument of the operator new call.
+#line 54
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIFontManager();
+#line 55
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UITextManager();
+#line 56
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIObjFactory();
+#line 57
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIEventManager();
+#line 58
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIInputManager();
+#line 59
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UICtrlManager();
+#line 60
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UITimerManager();
+#line 61
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIAnimationManager();
+#line 62
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIColorLibrary();
+#line 63
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIMotionLibrary();
+#line 64
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIUioLibrary();
+#line 65
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIStreamManager(UIUtil::getResourceAllocator());
+#line 66
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UIParticleManager();
+#line 67
+  new (fw::Allocator::getProcAllocator(), 16, __FILE__, __LINE__) UITagParser(UIUtil::getProgAllocator());
+  resetData();
+  static const u32 objectCounts[GROUP_MAX] = {4, 4, 0x20, 4, 0x20, 4, 4, 4};
+  for (int i = 0; i < GROUP_MAX; i++) {
+    unknown08[i].setup(objectCounts[i]);
+    unknown08[i].suspend(false);
+  }
+}
+
+UIManager::~UIManager() {
+  for (int i = 0; i < GROUP_MAX; i++) {
+    unknown08[i].clean();
+  }
+  delete UITagParser::get();
+  delete UIParticleManager::get();
+  delete UIStreamManager::get();
+  delete UIColorLibrary::get();
+  delete UIAnimationManager::get();
+  delete UITimerManager::get();
+  delete UIInputManager::get();
+  delete UICtrlManager::get();
+  delete UIMotionLibrary::get();
+  delete UIUioLibrary::get();
+  delete UIEventManager::get();
+  delete UIObjFactory::get();
+  delete UITextManager::get();
+  delete UIFontManager::get();
+  UIUtil::termLayerLib();
+}
+
 void UIManager::terminate() {
   for (int i = 0; i < GROUP_MAX; i++) {
     unknown08[i].terminateObjectAll(true);
   }
+}
+
+u32 UIManager::createLayer(u32 layer) {
+  u8 *bdat = UIUtil::getBdatFP(UI_BDAT_LAYER);
+  if (isLayerCreated(layer) || bdat == nullptr) {
+    return 0;
+  }
+
+  u8 group = Bdat::getVal(bdat, "group", layer).valueU8;
+  int memberSize = Bdat::getMemberSize(bdat);
+  int sheetCount = (memberSize - 1) / 2;
+  mm::mtl::FixStr<32> member;
+  UIObjFactory::OrderParam param;
+  if (memberSize >= 3) {
+    for (u32 i = 0; i < static_cast<u32>(sheetCount); i++) {
+      member.format("sheet%02d", i + 1);
+      if (Bdat::getMember(bdat, member.c_str()) != nullptr) {
+        const char *sheet = Bdat::getVal(bdat, member.c_str(), layer).valueString;
+        if (sheet != nullptr && *sheet != '\0') {
+          member.format("prio%02d", i + 1);
+          u8 priority = Bdat::getVal(bdat, member.c_str(), layer).valueU8;
+          if (priority != 0) {
+            param.unknown01 = priority - 1;
+            if (group >= GROUP_MAX) {
+              continue;
+            }
+            param.unknown00 = group;
+            if (searchObject(sheet, group) == 0) {
+              param.unknown02 = layer;
+              param.m_uiGroup = &unknown08[group];
+              if (*sheet != '\0') {
+                param.unknown04 = 1;
+                param.unknown10 = sheet;
+                UIObjFactory::get()->order(param);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  LayerInfo info = {group, static_cast<u16>(layer)};
+  unknown348.push_back(info);
+  return 1;
 }
 
 bool UIManager::isLayerCreated(u32 layer) {
