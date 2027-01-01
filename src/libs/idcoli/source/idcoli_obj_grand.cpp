@@ -39,7 +39,7 @@ void IDColiObjGrand::createGrandAdder(void *buffer, const void *binary) {
   const unknown017 *header = static_cast<const unknown017 *>(binary);
   u8 *base = static_cast<u8 *>(buffer);
   m_iDColiGrandWork.unknown00 = static_cast<const u8 *>(binary);
-  m_iDColiGrandWork.unknown18 = static_cast<const mm::Vec3 **>(buffer);
+  m_iDColiGrandWork.unknown18 = static_cast<const unknown264 **>(buffer);
   u32 offset = header->unknown1c * 8;
   m_iDColiGrandWork.unknown20 = reinterpret_cast<const IDCmfNormalData **>(base + offset);
   offset += header->unknown24 * 8;
@@ -86,7 +86,7 @@ void IDColiObjGrand::createMemBinary() {
     m_iDColiGrandWork.unknown88 = header->unknowna4;
   }
 
-  const mm::Vec3 *vertices = reinterpret_cast<const mm::Vec3 *>(m_iDColiGrandWork.unknown00 + header->unknown40);
+  const unknown264 *vertices = reinterpret_cast<const unknown264 *>(m_iDColiGrandWork.unknown00 + header->unknown40);
   if (header->unknown1c > 0) {
     const unknown029 *entries = reinterpret_cast<const unknown029 *>(m_iDColiGrandWork.unknown00 + header->unknown18);
     for (int i = 0; i < header->unknown1c; i++) {

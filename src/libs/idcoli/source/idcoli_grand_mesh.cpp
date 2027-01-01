@@ -60,7 +60,7 @@ bool IDColiGrandMesh::meshLine(u32 index) {
     return false;
   }
   const IDCmfNormalData *normals = m_wrkIDCmfWork->unknown20[poli->unknown06];
-  const mm::Vec3 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
+  const unknown264 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
   int count = poli->unknown04;
   const u16 *normalIndex = reinterpret_cast<const u16 *>(m_wrkIDCmfWork->unknown00 + poli->unknown00);
   const u16 *vertexIndices = normalIndex + count;
@@ -120,7 +120,7 @@ bool IDColiGrandMesh::meshSphere(u32 index) {
     return false;
   }
   const IDCmfNormalData *normals = m_wrkIDCmfWork->unknown20[poli->unknown06];
-  const mm::Vec3 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
+  const unknown264 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
   int count = poli->unknown04;
   const u16 *normalIndex = reinterpret_cast<const u16 *>(m_wrkIDCmfWork->unknown00 + poli->unknown00);
   const u16 *vertexIndices = normalIndex + count;
@@ -228,7 +228,7 @@ bool IDColiGrandMesh::meshCapsule(u32 index) {
     return false;
   }
   const IDCmfNormalData *normals = m_wrkIDCmfWork->unknown20[poli->unknown06];
-  const mm::Vec3 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
+  const unknown264 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
   int count = poli->unknown04;
   const u16 *normalIndex = reinterpret_cast<const u16 *>(m_wrkIDCmfWork->unknown00 + poli->unknown00);
   const u16 *vertexIndices = normalIndex + count;
@@ -367,7 +367,7 @@ bool IDColiGrandMesh::meshAaBb(u32 index) {
   if (materials[poli->unknown0a].unknown00.m_materialBit & m_iDColiResult->unknowne8) {
     return false;
   }
-  const mm::Vec3 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
+  const unknown264 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
   // The count is read once (ldrb w23, 0x71008e2584) and bounds the loop; with `poli->unknown04` in the condition the call reloads it.
   u8 count = poli->unknown04;
   const u16 *indices = reinterpret_cast<const u16 *>(m_wrkIDCmfWork->unknown00 + poli->unknown00) + count;
@@ -385,6 +385,49 @@ bool IDColiGrandMesh::meshAaBb(u32 index) {
     isHit = true;
     stockAaBbParm(vertices[indices[1 + i]]);
     stockAaBbParm(vertices[indices[2 + i]]);
+  }
+  return isHit;
+}
+
+// The rows of the box rotate each corner. With a helper for the three statements of a corner the index is read once and the function is
+// 263 instructions instead of 278.
+bool IDColiGrandMesh::meshOBB(u32 index) {
+  const IDCmfPoliData *poli = &m_wrkIDCmfWork->m_iDCmfPoliData[index];
+  IDColiCallArg arg;
+  if (unknown096(arg, poli)) {
+    return false;
+  }
+  const unknown264 *vertices = m_wrkIDCmfWork->unknown18[poli->unknown05];
+  u8 count = poli->unknown04;
+  const u16 *indices = reinterpret_cast<const u16 *>(m_wrkIDCmfWork->unknown00 + poli->unknown00) + count;
+  const unknown264 &center = vertices[indices[0]];
+  mm::Vec3 a;
+  mm::Vec3 b;
+  mm::Vec3 c;
+  bool isHit = false;
+  for (int i = 0; i < count; i++) {
+    a.x = center.unknown265(m_iDColiInput->unknown40);
+    a.y = center.unknown265(m_iDColiInput->unknown50);
+    a.z = center.unknown265(m_iDColiInput->unknown60);
+    b.x = vertices[indices[1 + i]].unknown265(m_iDColiInput->unknown40);
+    b.y = vertices[indices[1 + i]].unknown265(m_iDColiInput->unknown50);
+    b.z = vertices[indices[1 + i]].unknown265(m_iDColiInput->unknown60);
+    c.x = vertices[indices[2 + i]].unknown265(m_iDColiInput->unknown40);
+    c.y = vertices[indices[2 + i]].unknown265(m_iDColiInput->unknown50);
+    c.z = vertices[indices[2 + i]].unknown265(m_iDColiInput->unknown60);
+    a += m_iDColiInput->unknown20;
+    b += m_iDColiInput->unknown20;
+    c += m_iDColiInput->unknown20;
+    if (!IDColiUtilMath::isTriangleBoxHitCheck(m_iDColiInput->unknown00, m_iDColiInput->unknown10, a, b, c)) {
+      continue;
+    }
+    if (!unknown30) {
+      return m_iDColiResult->unknown001();
+    }
+    stockAaBbParm(a);
+    isHit = true;
+    stockAaBbParm(b);
+    stockAaBbParm(c);
   }
   return isHit;
 }

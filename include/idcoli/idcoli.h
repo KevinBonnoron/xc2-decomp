@@ -870,11 +870,24 @@ struct unknown262 {
 
 static_assert(sizeof(unknown262) == 0xc, "");
 
+// Inferred role: vertex of a ground mesh; original type name unknown. The components are an array: meshOBB (0x71008e283c) reads the three of a
+// corner again after each store of its result, which the members of mm::Vec3 do not give (275 instructions instead of 278).
+struct alignas(16) unknown264 {
+  operator const mm::Vec3 &() const { return *reinterpret_cast<const mm::Vec3 *>(this); }
+
+  // Inferred role: dot product of a row and the vertex; original name unknown.
+  f32 unknown265(const mm::Vec3 &row) const { return row.x * unknown00[0] + row.y * unknown00[1] + row.z * unknown00[2]; }
+
+  f32 unknown00[3];
+};
+
+static_assert(sizeof(unknown264) == 0x10, "");
+
 struct wrkIDCmfWork {
   const u8 *unknown00;                  // Inferred role: binary; original member name unknown.
   const unknown021 *unknown08;          // Inferred role: tree cell object table; original member name unknown.
   const IDCmfPoliData *m_iDCmfPoliData; // Inferred role: polygon table; original member name unknown.
-  const mm::Vec3 **unknown18;           // Inferred role: vertex tables; original member name unknown.
+  const unknown264 **unknown18;         // Inferred role: vertex tables; original member name unknown.
   const IDCmfNormalData **unknown20;    // Inferred role: normal tables; original member name unknown.
   const unknown014 **unknown28;         // Inferred role: vector tables; original member name unknown.
   const IDCmfPosData *m_iDCmfPosData;   // Inferred role: position data table; original member name unknown.
