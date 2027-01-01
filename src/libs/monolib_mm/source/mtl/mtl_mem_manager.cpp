@@ -1403,6 +1403,78 @@ void *DlAllocator::reallocate(void *pointer, size_t size) {
   return memory;
 }
 
+// Inferred macro name; macros leave no trace in the binary. A log which the game's build compiles to nothing.
+#define MTL_DL_LOG(...) ((void)0)
+
+// Inferred role: the walk of internal_mallinfo and internal_malloc_stats of dlmalloc 2.8 filling a MemoryInfo; original
+// name unknown.
+static void unknown028(mstate m, MemoryInfo *info, bool isLog, bool isDetail) {
+  ensure_initialization();
+  if (is_initialized(m)) {
+    size_t nfree = 0;
+    size_t maxFree = 0;
+    msegmentptr s = &m->seg;
+    size_t maxFootprint = m->max_footprint;
+    s64 used = m->footprint - (m->topsize + TOP_FOOT_SIZE);
+    size_t sum = TOP_FOOT_SIZE;
+    size_t usedSum = TOP_FOOT_SIZE;
+    int count = 0;
+    int allocations = 0;
+    while (s != nullptr) {
+      mchunkptr q = align_as_chunk(s->base);
+      while (segment_holds(s, q) && q != m->top && q->head != FENCEPOST_HEAD) {
+        void *memory = chunk2mem(q);
+        size_t size = chunksize(q);
+        sum += size;
+        if (!is_inuse(q)) {
+          used -= size;
+          nfree++;
+          maxFree = std::max(maxFree, size);
+        } else {
+          usedSum += size;
+          DlAllocator::unknown001 *footer = reinterpret_cast<DlAllocator::unknown001 *>(static_cast<u8 *>(memory) + unknown015(memory));
+          // The first chunk of the space is its malloc_state.
+          if (count > 0 && unknown015(memory) == footer->unknown08) {
+            allocations++;
+          }
+        }
+        // The game compiles the walk twice, on isLog && isDetail, with the same code: a loop stood here whose log is compiled to nothing. What it logged is
+        // unknown; the call stack of the chunk, as in checkLeakMemory, is a guess. Without a loop the function is 94 instructions against 129.
+        if (isLog && isDetail && is_inuse(q)) {
+          CallStackInfo *callStack = unknown016(q)->m_callStackInfo;
+          if (callStack != nullptr) {
+            for (u32 i = 0; i < callStack->unknowna4; i++) {
+              MTL_DL_LOG(callStack->unknown18[i]);
+            }
+          }
+        }
+        q = next_chunk(q);
+        count++;
+      }
+      if (maxFootprint > sum && maxFootprint - sum > maxFree) {
+        maxFree = maxFootprint - sum;
+      }
+      s = s->next;
+    }
+    if (info != nullptr) {
+      info->unknown00 = maxFootprint;
+      info->unknown08 = maxFootprint - usedSum;
+      info->unknown10 = used;
+      info->unknown18 = maxFree;
+      info->unknown20 = used * 100.0f / maxFootprint;
+      info->unknown24 = (count - nfree) * 100.0f / count;
+      info->unknown28 = allocations;
+    }
+  }
+}
+
+void DlAllocator::log(MemoryInfo *info, bool isDetail) const {
+  mstate m = unknown30;
+  if (m != nullptr && ok_magic(m)) {
+    unknown028(m, info, true, isDetail);
+  }
+}
+
 void DlAllocator::log_callSTack(void *callStack) const {
   if (callStack != nullptr && unknown30 != nullptr) {
     size_t address = reinterpret_cast<size_t>(callStack);
@@ -1410,6 +1482,18 @@ void DlAllocator::log_callSTack(void *callStack) const {
     unknown001 *info = reinterpret_cast<unknown001 *>(offset + address);
     if (static_cast<int>(offset) > 0 && info != nullptr && info->m_callStackInfo != nullptr && info->unknown00 == 0x44434241) {
       info->m_callStackInfo->log();
+    }
+  }
+}
+
+void DlAllocator::memoryInfo(MemoryInfo *info) const {
+  mstate m = unknown30;
+  if (m != nullptr) {
+    if (ok_magic(m)) {
+      unknown028(m, info, false, false);
+    }
+    if (info != nullptr) {
+      info->unknown38 = reinterpret_cast<size_t>(getName());
     }
   }
 }
