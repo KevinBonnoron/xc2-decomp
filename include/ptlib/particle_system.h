@@ -53,11 +53,11 @@ struct DrDrawWorkInfoEF {
   grlib::CGLibTextureBuffer *unknown090; // Inferred role: shadow texture 1; original member name unknown.
   grlib::CGLibTextureBuffer *unknown098; // Inferred role: shadow texture 2; original member name unknown.
   grlib::CGLibTextureBuffer *unknown0a0; // Inferred role: shadow texture 3; original member name unknown.
-  u8 _0a8[0x0b0 - 0x0a8];
-  mm::Vec3 unknown0b0;  // Inferred role: camera position; original member name unknown.
-  mm::Vec3 unknown0c0;  // Inferred role: camera target, the view direction runs from unknown0b0 to it; original member name unknown.
-  mm::Mat44 unknown0d0; // Inferred role: camera world matrix; its translation y is copied to CamParam::unknown128; original member name unknown.
-  mm::Mat44 unknown110; // Inferred role: view matrix; original member name unknown.
+  grlib::CGLibTextureBuffer *unknown0a8; // Inferred role: shadow texture 4; original member name unknown. Bound with unknown098 and unknown0a0 by StreamObj::renderStreamNum (0x710093f5bc).
+  mm::Vec3 unknown0b0;                   // Inferred role: camera position; original member name unknown.
+  mm::Vec3 unknown0c0;                   // Inferred role: camera target, the view direction runs from unknown0b0 to it; original member name unknown.
+  mm::Mat44 unknown0d0;                  // Inferred role: camera world matrix; its translation y is copied to CamParam::unknown128; original member name unknown.
+  mm::Mat44 unknown110;                  // Inferred role: view matrix; original member name unknown.
   u8 _150[0x190 - 0x150];
   // Inferred role: projection matrix. unknown1b8 and unknown1c8, which RenderBufferWithFXAA passes as the fxaa y and z ratios, are its elements [2][2] and
   // [3][2]: the same f32 bytes under the names the other users read them by.
@@ -101,6 +101,7 @@ static_assert(offsetof(DrDrawWorkInfoEF, unknown544) == 0x544, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown090) == 0x090, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown098) == 0x098, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown0a0) == 0x0a0, "");
+static_assert(offsetof(DrDrawWorkInfoEF, unknown0a8) == 0x0a8, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown1b8) == 0x1b8, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown1c8) == 0x1c8, "");
 static_assert(offsetof(DrDrawWorkInfoEF, unknown1d0) == 0x1d0, "");
