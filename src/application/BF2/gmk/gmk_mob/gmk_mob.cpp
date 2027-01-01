@@ -7,7 +7,10 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_manager.h"
+#include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h"        // IWYU pragma: keep
@@ -17,6 +20,7 @@
 #include "gmk/gmk_squad.h"
 #include "ml/rand.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/vector.h"
 
@@ -408,6 +412,91 @@ void GmkMob::update(f32 deltaTime) {
 GmkType GmkMob::getGmkType() const { return GMK_TYPE; }
 
 void GmkMob::debugDraw() const { isValid(); }
+
+void GmkMobInsts::PopInfo::update(GmkMobInsts &insts, mm::mtl::Vector<gf::GF_OBJ_HANDLE *> &handles, const IPopXformFinder &finder) {
+  AGmkBase *gmk = insts.m_createInfo.m_aGmkBase;
+  if (!gmk->canCreateGameEntity()) {
+    return;
+  }
+  if (isInBattle() && insts.m_bdatInfo.unknown10 == 0) {
+    return;
+  }
+  u32 num = insts.unknowna8->size();
+  if (unknown40 == num) {
+    return;
+  }
+  int index = ml::mtRand(0, unknown18.size());
+  if (unknown44) {
+    if (num == 0) {
+      index = 0;
+    } else {
+      gf::GfObjAcc acc((*insts.unknowna8)[0]);
+      if (!acc.isValidTransform()) {
+        return;
+      }
+    }
+  }
+  u32 id = unknown18[index];
+  mm::Vec3 position;
+  mm::Vec3 rotation;
+  gf::GF_OBJ_HANDLE *handle = gf::unknown020;
+  if (id == 0 || finder.findPosRot(position, rotation)) {
+    if (id == 0) {
+      position = gmk->m_createBaseInfo.m_xform->unknown00;
+      rotation = gmk->m_createBaseInfo.m_xform->unknown10;
+      handle = gf::GfObjFactory::createMobNull();
+    } else {
+      handle = gf::GfObjFactory::createGmkMob(id, unknown0e, unknown10, unknown12, unknown14);
+    }
+    if (handle == gf::unknown020) {
+      if (gmk->getGmkType() == GMK_TYPE_MOB && isInterestPosExist()) {
+        const mm::Vec3 &interestPos = getInterestPos();
+        const mm::Vec3 &mobPos = gmk->m_createBaseInfo.m_xform->unknown00;
+        f32 x = interestPos.x - mobPos.x;
+        f32 y = interestPos.y - mobPos.y;
+        f32 z = interestPos.z - mobPos.z;
+        addFailedPopDistSq(x * x + y * y + z * z);
+      }
+      return;
+    }
+  }
+  if (handle == gf::unknown020) {
+    return;
+  }
+  gf::GfObjSetupMob *setup = gf::GfObjUtil::getObjSetup<gf::GfObjSetupMob>(handle);
+  int scale = ml::mtRand(unknown00, unknown01 + 1);
+  u8 speed = ml::mtRand(unknown02, unknown03 + 1);
+  setup->setInitialScale(setup->unknown40 * (scale * 0.01f));
+  setup->unknown90 = speed;
+  if (unknown0c != 0) {
+    setup->unknown6c = reinterpret_cast<const char *>(Bdat::getValCheck(Bdat::getFP("FLD_NpcMobMotionId"), "cmdName", unknown0c, BDAT_TYPE_UNKNOWN_7));
+    if (!setup->unknown6c.empty()) {
+      setup->unknown6c.unknown002(0) = 'S';
+    }
+  } else {
+    switch (gmk->getGmkType()) {
+    // The same arm as the default: with one shared label the function has 376 instructions against 379.
+    case GMK_TYPE_MOB:
+      setup->unknown6c = "S_idle";
+      break;
+    case GMK_TYPE_ROUTED_MOB:
+      setup->unknown6c = "S_move";
+      break;
+    default:
+      setup->unknown6c = "S_idle";
+      break;
+    }
+  }
+  setup->unknown20 = position;
+  setup->unknown30 = rotation;
+  handles.push_back(handle);
+  if (unknown04 != 0 && unknown08 != 0) {
+    gf::GfObjManager::get()->setMultiBind(handle, unknown04, unknown08, false);
+  }
+  gmk->bindToGameObj(handle);
+  insts.validateDisp(handle);
+  finder.onPopGob(handle);
+}
 
 } // namespace gmk
 
