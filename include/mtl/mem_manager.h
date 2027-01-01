@@ -152,14 +152,16 @@ private:
 
   // Inferred role: slot of the table from region handles to regions; original type name unknown.
   struct unknown002 {
-    Region *m_region; // Inferred role: region of the handle; original member name unknown.
-    u32 unknown08;    // Inferred role: key of the handle; original member name unknown.
+    void *m_region; // Inferred role: region of the handle; original member name unknown.
+    u32 unknown08;  // Inferred role: key of the handle; original member name unknown.
   };
 
   // Inferred role: open addressing table from region handles to regions; original type name unknown.
+  // It holds untyped pointers, cast by each user, as its name in the game (s_ptrMap) suggests: with a typed result getArea_section
+  // (0x7100781138) is 249 instructions against 247.
   struct unknown001 {
     // Inferred role: region of the handle, null when the handle is not in the table; original name unknown.
-    Region *unknown003(const ALLOC_HANDLE &handle) const {
+    void *unknown003(const ALLOC_HANDLE &handle) const {
       if (handle.isValid()) {
         if (unknown2000 != 0) {
           u32 key = handle.unknown00 & unknown2010;
@@ -191,7 +193,7 @@ private:
     }
 
     // Inferred role: bind a region to a reserved handle; original name unknown.
-    void unknown005(const ALLOC_HANDLE &handle, Region *region) {
+    void unknown005(const ALLOC_HANDLE &handle, void *region) {
       if (unknown2000 != 0) {
         u32 key = handle.unknown00 & unknown2010;
         unknown00[key % unknown2000].m_region = region;
