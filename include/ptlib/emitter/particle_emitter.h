@@ -155,7 +155,8 @@ struct EmitterArg {
   u8 unknown109; // Inferred role: color mode, 0xff for a color block; original member name unknown.
   u8 _10a[0x10c - 0x10a];
   f32 unknown10c; // Inferred role: added to unknown118 for the offset of the axis mode 8 (ldr +0x10c at 0x710091ea30); original member name unknown.
-  u8 _110[0x118 - 0x110];
+  f32 unknown110; // Inferred role: near fade distance end of a light particle (ldr +0x110 at 0x7100935104); original member name unknown.
+  f32 unknown114; // Inferred role: far fade distance start of a light particle (ldr +0x114 at 0x7100935108); original member name unknown.
   f32 unknown118; // Inferred role: the other term of that offset (ldr +0x118 at 0x710091ea34); original member name unknown.
   f32 unknown11c; // Inferred role: draw parameter, also the tail color of the tail mode 3; original member name unknown.
   f32 unknown120; // Inferred role: draw parameter; original member name unknown.
@@ -239,6 +240,8 @@ static_assert(offsetof(EmitterArg, unknownfc) == 0xfc, "");
 static_assert(offsetof(EmitterArg, unknown106) == 0x106, "");
 static_assert(offsetof(EmitterArg, unknown11c) == 0x11c, "");
 static_assert(offsetof(EmitterArg, unknown10c) == 0x10c, "");
+static_assert(offsetof(EmitterArg, unknown110) == 0x110, "");
+static_assert(offsetof(EmitterArg, unknown114) == 0x114, "");
 static_assert(offsetof(EmitterArg, unknown118) == 0x118, "");
 static_assert(offsetof(EmitterArg, unknown120) == 0x120, "");
 static_assert(offsetof(EmitterArg, unknown128) == 0x128, "");

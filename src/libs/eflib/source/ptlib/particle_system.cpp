@@ -1,13 +1,19 @@
 #include "ptlib/particle_system.h"
 
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 
 #include "idcoli/idcoli.h"
 #include "idcoli/idcoli_util_coli.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_na.h"
 #include "ptlib/emitter/particle_emitter.h"
 #include "ptlib/emitter/particle_emitter_ext.h"
 #include "ptlib/emitter/particle_emitter_manager.h"
@@ -218,6 +224,131 @@ void ParticleManager::clear() {
 }
 
 CamParam &ParticleManager::getCamParam() { return m_camParam; }
+
+void ParticleManager::update_plight(emitter::ParticleObj *particle, emitter::EmitterObj *emitter) {
+  // Inferred role: light parameter handed to setLgtParam; original name unknown. EffectManager::setLgtParam reads it as intensity [0], size [1], color [2..4], spot angle [5], two spot values
+  // [6] and [7] and subtract threshold [8]; [9] is never written. A float array of ten is what matches: as a structure the initial stores are not merged into the game's three 64 bit ones, and
+  // with nine elements the array starts 4 bytes higher (-0x94 against -0x98 from x29).
+  f32 param[10];
+  param[0] = -1.0f;
+  param[1] = -1.0f;
+  param[2] = -1.0f;
+  param[3] = -1.0f;
+  param[4] = -1.0f;
+  param[5] = 2.0f;
+  param[6] = 2.0f;
+  param[7] = 0.0f;
+  param[8] = -1.0f;
+  if (emitter->m_param.unknown71 != 0 && emitter->m_param.unknown40.a > 0.0f && get()->unknown168) {
+    emitter::EmitterArg *arg = emitter->unknown98;
+    if (arg == nullptr) {
+      return;
+    }
+    mm::Mat44 matrix = mm::Mat44::identity;
+    mm::Mat44 rotation;
+    rotation.setRotXYZ(mm::Vec3(particle->m_particleParam.unknown84.x, particle->m_particleParam.unknown84.y, particle->m_particleParam.unknown84.z));
+    matrix = matrix * rotation;
+    if (arg->unknown08.unknown01 == 0 && particle->m_particleParam.unknown50.w != 1.0f) {
+      mm::Mat44 quatMatrix;
+      mm::unknown001(quatMatrix, particle->m_particleParam.unknown50);
+      matrix = matrix * quatMatrix;
+    }
+    matrix.unknown025(particle->m_particleParam.unknown00);
+    mm::Mat44 follow;
+    emitter::EmitterObj::calc_follow(&follow, emitter, 0);
+    matrix = matrix * follow;
+    mm::Col3 color(particle->m_extParam->unknown130.x, particle->m_extParam->unknown130.y, particle->m_extParam->unknown130.z);
+    if (arg->unknown109 != 0) {
+      color.r *= emitter->m_param.unknown40.r;
+      color.g *= emitter->m_param.unknown40.g;
+      color.b *= emitter->m_param.unknown40.b;
+    }
+    f32 fade = emitter->calc_fade();
+    if (fade > 0.0f) {
+      // The four distances of the argument first, then the overrides of the emitter: conditional expressions load the last two argument values later.
+      f32 nearStart = arg->unknown10c;
+      f32 nearEnd = arg->unknown110;
+      f32 farStart = arg->unknown114;
+      f32 farEnd = arg->unknown118;
+      if (emitter->m_param.unknown80 > 0.0f) {
+        nearStart = emitter->m_param.unknown80;
+      }
+      if (emitter->m_param.unknown84 > 0.0f) {
+        nearEnd = emitter->m_param.unknown84;
+      }
+      if (emitter->m_param.unknown88 > 0.0f) {
+        farStart = emitter->m_param.unknown88;
+      }
+      if (emitter->m_param.unknown8c > 0.0f) {
+        farEnd = emitter->m_param.unknown8c;
+      }
+      if (nearEnd > 0.0f || farEnd > 0.0f) {
+        // unknown004 copies the translation with memcpy, so x and y are loaded again from the matrix after the calc_fade call, as in the game.
+        f32 distance = fabsf(m_camParam.m_viewMatrix.unknown023(matrix.unknown004()).z);
+        if (nearEnd > distance) {
+          fade *= (distance - nearStart) / (nearEnd - nearStart);
+        }
+        if (farEnd > 0.0f && farStart < distance) {
+          fade *= (farEnd - distance) / (farEnd - farStart);
+        }
+      }
+    }
+    if (fade < 0.0f) {
+      fade = 0.0f;
+    }
+    if (arg->unknown130 > 1.0f) {
+      color = (color - mm::Col3(1.0f, 1.0f, 1.0f)) * fade + mm::Col3(1.0f, 1.0f, 1.0f);
+    } else {
+      color *= fade;
+    }
+    emitter->getEmitterScale();
+    f32 scale = particle->m_particleParam.unknown90.x;
+    void *light;
+    f32 intensity; // Read before the color is stored, as in the game; without the local the function has 709 instructions against 707.
+    switch (particle->m_extParam->unknown110_u8) {
+    case 1:
+      light = particle->m_extParam->unknown108;
+      intensity = arg->unknown120;
+      param[2] = color.r * scale;
+      param[3] = color.g * scale;
+      param[4] = color.b * scale;
+      param[1] = particle->m_particleParam.unknown60.x;
+      param[0] = intensity;
+      param[7] = arg->unknown11c;
+      break;
+    case 2:
+      light = particle->m_extParam->unknown108;
+      intensity = arg->unknown120;
+      param[2] = color.r * scale;
+      param[3] = color.g * scale;
+      param[4] = color.b * scale;
+      param[1] = particle->m_particleParam.unknown60.x;
+      param[0] = intensity;
+      param[5] = arg->unknown128 * 6.2831855f / 360.0f;
+      param[7] = arg->unknown11c;
+      param[6] = arg->unknown124;
+      break;
+    default:
+      return;
+    }
+    if (arg->unknown130 > 1.0f) {
+      param[8] = 1.0f;
+    }
+    if (light != nullptr) {
+      setLgtMatrix(particle->m_extParam->unknown110_u8, light, &matrix);
+      setLgtParam(particle->m_extParam->unknown110_u8, light, param);
+    }
+  } else {
+    param[1] = 0.0f;
+    u32 type = particle->m_extParam->unknown110_u8;
+    if (type == 1 || type == 2) {
+      void *light = particle->m_extParam->unknown108;
+      if (light != nullptr) {
+        setLgtParam(type, light, param);
+      }
+    }
+  }
+}
 
 int ParticleManager::convert_key_by_material_index(int key, FxHeader *header) const {
   if (key < 0x10000000) {
