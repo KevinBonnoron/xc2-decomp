@@ -1065,9 +1065,84 @@ void ParticleObj::move_field_clip(EmitterObj *emitter, mm::Vec3 &start, mm::Vec3
   }
 }
 
+void EmitterObj::move_field_begin(EmitterArg *arg, mm::Vec3 &start, mm::Vec3 &end) {
+  if (unknown270[0] == 0) {
+    return;
+  }
+  CamParam &camParam = ParticleManager::get()->getCamParam();
+  start.x = unknownc0->unknown10.rows[3][0];
+  start.z = unknownc0->unknown10.rows[3][2];
+  if (unknown270[0] == 2) {
+    start.y = unknown1a0 * camParam.unknown40.rows[2][1] + camParam.unknown40.rows[3][1];
+  } else {
+    start.y = 0.0f;
+  }
+  start.y += arg->unknown14.y;
+  start.y -= unknown194 * 0.5f;
+  end.y = start.y + unknown194;
+  end.x = unknown190 * 0.5f;
+  end.z = unknown198 * 0.5f;
+  if (unknown270[0] == 3) {
+    f32 centerX = unknownc0->unknown10.rows[3][0];
+    f32 centerZ = unknownc0->unknown10.rows[3][2];
+    f32 halfX = unknown190 * 0.5f;
+    f32 halfZ = unknown198 * 0.5f;
+    mm::Vec3 corner(centerX, camParam.unknown40.rows[3][1] + unknown19c, centerZ);
+    corner.x -= halfX;
+    corner.z -= halfZ;
+    unknown1a8 = check_ground(corner, 0.0f, nullptr);
+    corner.x = centerX + halfX;
+    unknown1ac = check_ground(corner, 0.0f, nullptr);
+    corner.x = centerX - halfX;
+    corner.z = centerZ + halfZ;
+    unknown1b0 = check_ground(corner, 0.0f, nullptr);
+    corner.x = centerX + halfX;
+    unknown1b4 = check_ground(corner, 0.0f, nullptr);
+  }
+}
+
 void EmitterObj::move_common_cas_update(EmitterArg *arg) {
   calc_start2goal_axis(unknownc0->unknown10, unknownc0->unknown88, this, arg->unknown10, 0, false);
   mm::unknown004(unknownc0->unknown50, unknownc0->unknown10);
+}
+
+bool ParticleObj::move_common_check_begin_end(EmitterObj *emitter, u16 begin, u16 end, int mode) {
+  f32 frame;
+  if (static_cast<u32>(mode) < 2) {
+    frame = emitter->unknown18c;
+  } else {
+    frame = m_particleParam.unknowna8 * m_particleParam.unknownac;
+  }
+  u16 current = static_cast<u16>(frame);
+  if (current >= begin && (end == 0 || current <= end)) {
+    return true;
+  }
+  return false;
+}
+
+f32 ParticleObj::move_common_check_begin_end_fin_fout(EmitterObj *emitter, u16 begin, u16 end, u16 fadeIn, u16 fadeOut, int mode) {
+  f32 frame;
+  if (static_cast<u32>(mode) < 2) {
+    frame = emitter->unknown18c;
+  } else {
+    frame = m_particleParam.unknowna8 * m_particleParam.unknownac;
+  }
+  u16 current = static_cast<u16>(frame);
+  if (current < begin) {
+    return 0.0f;
+  }
+  if (end != 0 && current > end) {
+    return 0.0f;
+  }
+  u16 remain = current >= end - fadeOut ? current + fadeOut - end : -1;
+  u16 elapsed = current - begin;
+  if (elapsed < fadeIn && fadeIn != 0) {
+    return mm::clamp(0.0f, static_cast<f32>(elapsed) / static_cast<f32>(fadeIn), 1.0f);
+  }
+  if (fadeOut == 0 || remain > fadeOut) {
+    return 1.0f;
+  }
+  return mm::clamp(0.0f, 1.0f - static_cast<f32>(remain) / static_cast<f32>(fadeOut), 1.0f);
 }
 
 void ParticleObj::move_common_check_begin_end_sub(EmitterObj *emitter, int mode, u16 &begin, u16 &end) {
