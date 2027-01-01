@@ -437,13 +437,13 @@ bool StateMachine::setAdditiveStateWeight(const char *state, f32 weight) {
     // 0x71009679fc. The reassignment below is a -g debug-value effect, as in decisions 44 and 57: without -g the
     // reassigned and the direct form compile identically, and with -g the named variable leaves a DBG_VALUE between
     // the second fmul and the store, which gives the game's fmul s3 at 0x7100967a88 (the direct form gives fmul s0).
-    f32 targetWeight = it->second.unknown1c;
+    f32 targetWeight = it->second.unknown14.unknown08;
     f32 rate = 1.0f;
-    if (it->second.unknown14.unknown04 != 0) {
-      if (it->second.unknown14.unknown04 == 1) {
-        rate = it->second.unknown14.unknown00 / it->second.unknown08;
-      } else if (it->second.unknown14.unknown04 == 2) {
-        rate = 1.0f - it->second.unknown14.unknown00 / it->second.unknown08;
+    if (it->second.unknown14.unknown00.unknown04 != 0) {
+      if (it->second.unknown14.unknown00.unknown04 == 1) {
+        rate = it->second.unknown14.unknown00.unknown00 / it->second.unknown08;
+      } else if (it->second.unknown14.unknown00.unknown04 == 2) {
+        rate = 1.0f - it->second.unknown14.unknown00.unknown00 / it->second.unknown08;
       }
       rate = mm::clamp(rate, 0.0f, 1.0f);
       if (it->second.unknown0c == INTERPOLATE_CURVE_UNKNOWN_1) {

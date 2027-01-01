@@ -50,6 +50,11 @@ public:
     onSetSpeed();
   }
 
+  void setWeight(f32 weight) {
+    unknown24 = weight;
+    onSetWeight();
+  }
+
   void updateLoopCount(bool isEnd) {
     if (unknown28 <= 0) {
       if (unknown28 != 0 || unknown2c != 0 || !isEnd) {
