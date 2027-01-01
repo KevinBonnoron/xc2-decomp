@@ -116,6 +116,48 @@ void EmitterArg::get_kf(math::KeyFrameIP *ip, u16 offset, int num, f32 frame, s1
   ip->unknown10 = (t - *key) / (*next - *key);
 }
 
+// The four row helpers below keep EmitterObj::calc_follow (0x710091d8c8, 514 instructions) free of repeated statements. The statements written out match too; loops over the rows and columns
+// do not (470 to 512 instructions).
+// Inferred role: sets the first three elements of a matrix row; original name unknown.
+static inline void unknown039(f32 *row, f32 x, f32 y, f32 z) {
+  row[0] = x;
+  row[1] = y;
+  row[2] = z;
+}
+
+// Inferred role: copies the first three elements of a matrix row; original name unknown.
+static inline void unknown033(f32 *result, const f32 *row) {
+  result[0] = row[0];
+  result[1] = row[1];
+  result[2] = row[2];
+}
+
+// Inferred role: product of the first three elements of a matrix row with the 3x3 part of a matrix; original name unknown.
+static inline void unknown034(f32 *result, const f32 *row, const mm::Mat44 &matrix) {
+  result[0] = row[0] * matrix.rows[0][0] + row[1] * matrix.rows[1][0] + row[2] * matrix.rows[2][0];
+  result[1] = row[0] * matrix.rows[0][1] + row[1] * matrix.rows[1][1] + row[2] * matrix.rows[2][1];
+  result[2] = row[0] * matrix.rows[0][2] + row[1] * matrix.rows[1][2] + row[2] * matrix.rows[2][2];
+}
+
+// Inferred role: scales the first three elements of a matrix row; original name unknown.
+static inline void unknown037(f32 *row, f32 scale) {
+  row[0] = scale * row[0];
+  row[1] = scale * row[1];
+  row[2] = scale * row[2];
+}
+
+// Inferred role: the 3x3 part of the product a * b into the 3x3 part of result, which may be a or b; the rest of result is kept. Original name unknown.
+// User: EmitterObj::calc_follow, three times.
+static inline void unknown032(mm::Mat44 &result, const mm::Mat44 &a, const mm::Mat44 &b) {
+  mm::Mat33 product;
+  unknown034(product.rows[0], a.rows[0], b);
+  unknown034(product.rows[1], a.rows[1], b);
+  unknown034(product.rows[2], a.rows[2], b);
+  unknown033(result.rows[0], product.rows[0]);
+  unknown033(result.rows[1], product.rows[1]);
+  unknown033(result.rows[2], product.rows[2]);
+}
+
 void EmitterObj::calc_par2(mm::Vec3 &result, const ParticleObj *particle, EmitterArg *arg, CamParam *camParam) {
   mm::Vec3 point = particle->m_particleParam.unknown90;
   if (arg->unknowne0 != 0) {
@@ -165,10 +207,10 @@ void EmitterObj::calc_follow_pos(mm::Vec3 &result, const EmitterObj *, const Par
   if (type == 2) {
     calc_par2(result, particle, arg, camParam);
   }
-  if (arg->unknown08 == 0) {
+  if (arg->unknown08.unknown00 == 0) {
     return;
   }
-  if (arg->unknown09 != 0) {
+  if (arg->unknown08.unknown01 != 0) {
     mm::Mat44 rotation;
     rotation = particle->m_extParam->m_emParent->unknownc0->unknown10;
     mm::unknown029(result, rotation, result);
@@ -178,6 +220,84 @@ void EmitterObj::calc_follow_pos(mm::Vec3 &result, const EmitterObj *, const Par
     mm::unknown029(result, rotation, result);
   }
   result += particle->m_extParam->m_emParent->unknownc0->unknown10.unknown004();
+}
+
+// Inferred role: matrix of an emitter that follows its parent particle; symbol-named, the third parameter is not used.
+void EmitterObj::calc_follow(mm::Mat44 *outMtx, EmitterObj *emitter, int) {
+  if (emitter == nullptr) {
+    *outMtx = mm::Mat44::identity;
+    return;
+  }
+  CamParam &camParam = ParticleManager::get()->getCamParam();
+  mm::Mat44 matrix = emitter->unknownc0->unknown10;
+  f32 scale = emitter->unknownc0->unknown88;
+  EmitterArg *arg = emitter->unknown98;
+  u8 isFollow = 0;
+  u8 isScale = 0;
+  bool isEnable = false;
+  // Only read when arg is not null: without it neither isEnable nor isFollow is set. Initialised with 0 the function has 515 instructions against 514.
+  int mode;
+  if (arg != nullptr) {
+    unknown023 flags = arg->unknown005();
+    isEnable = flags.unknown00 != 0;
+    isFollow = flags.unknown01;
+    isScale = flags.unknown02;
+    mode = arg->unknown10;
+  }
+  if (!isEnable) {
+    matrix = mm::Mat44::unknown036(mm::Vec3::zero);
+  } else {
+    ParticleObj *parent = emitter->unknown80;
+    if (parent != nullptr && parent->m_extParam->m_emParent != nullptr && emitter->unknown88 == parent->unknown138) {
+      mm::Vec3 position;
+      calc_follow_pos(position, emitter, parent, mode, &camParam);
+      matrix.rows[3][0] += position.x;
+      matrix.rows[3][1] += position.y;
+      matrix.rows[3][2] += position.z;
+      emitter->unknown70 = position;
+    } else if (parent != nullptr && (parent->m_extParam->m_emParent == nullptr || emitter->unknown88 != parent->unknown138)) {
+      mm::Vec3 position;
+      position = emitter->unknown70;
+      matrix.rows[3][0] += position.x;
+      matrix.rows[3][1] += position.y;
+      matrix.rows[3][2] += position.z;
+    } else if (mode == 10) {
+      matrix.rows[3][0] = camParam.unknown40.rows[3][0];
+      matrix.rows[3][1] = camParam.unknown40.rows[3][1];
+      matrix.rows[3][2] = camParam.unknown40.rows[3][2];
+    }
+  }
+  if (isFollow != 0) {
+    ParticleObj *parent = emitter->unknown80;
+    if (emitter->getParentParticleState() == 1 && parent->m_extParam != nullptr) {
+      mm::Mat44 rotation;
+      if (parent->m_particleParam.unknown50.w != 1.0f) {
+        mm::quatToMatrix(rotation, parent->m_particleParam.unknown50);
+        unknown032(matrix, rotation, matrix);
+      }
+      rotation.unknown015(mm::Vec3(parent->m_particleParam.unknown84.x, parent->m_particleParam.unknown84.y, parent->m_particleParam.unknown84.z));
+      unknown032(matrix, rotation, matrix);
+      EmitterObj *parentEmitter = parent->m_extParam->m_emParent;
+      if (parentEmitter != nullptr && parentEmitter->unknown98 != nullptr && parentEmitter->unknown98->unknown08.unknown01 != 0) {
+        rotation = parentEmitter->unknownc0->unknown10;
+        unknown032(matrix, matrix, rotation);
+      }
+    } else if (mode == 10) {
+      unknown033(matrix.rows[0], camParam.unknown40.rows[0]);
+      unknown033(matrix.rows[1], camParam.unknown40.rows[1]);
+      unknown033(matrix.rows[2], camParam.unknown40.rows[2]);
+    }
+  } else {
+    unknown039(matrix.rows[0], 1.0f, 0.0f, 0.0f);
+    unknown039(matrix.rows[1], 0.0f, 1.0f, 0.0f);
+    unknown039(matrix.rows[2], 0.0f, 0.0f, 1.0f);
+  }
+  if (isScale != 0) {
+    unknown037(matrix.rows[0], scale);
+    unknown037(matrix.rows[1], scale);
+    unknown037(matrix.rows[2], scale);
+  }
+  *outMtx = matrix;
 }
 
 f32 EmitterObj::check_ground(const mm::Vec3 &pos, f32 depth, f32 *rotate) {
@@ -288,7 +408,7 @@ void EmitterObj::calc_start2goal_axis(mm::Mat44 &outMtx, f32 &scale, EmitterObj 
       scale = emitter->m_param.unknown6c;
     }
     f32 modelScale = 1.0f;
-    if (arg != nullptr && arg->unknown0a != 0) {
+    if (arg != nullptr && arg->unknown08.unknown02 != 0) {
       modelScale = model->unknown007() * scale;
     }
     scale = modelScale;

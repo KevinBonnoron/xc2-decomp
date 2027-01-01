@@ -696,7 +696,7 @@ void EmitterManager::createSpd(EmitterObj *emitter, EmitterArg *arg, math::KeyFr
 }
 
 void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(EmitterObj *em, ParticleObj *particle, EmitterArg *arg) {
-  if (arg->unknown09 != 0) {
+  if (arg->unknown08.unknown01 != 0) {
     particle->m_particleParam.unknown50 = mm::Quat::identity;
   } else {
     particle->m_particleParam.unknown50 = em->unknownc0->unknown50;
@@ -720,7 +720,7 @@ void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(Emitter
       case 9:
         break;
       default:
-        if (em->getParentParticleState() == 1 && arg->unknown09 != 0) {
+        if (em->getParentParticleState() == 1 && arg->unknown08.unknown01 != 0) {
           ParticleObj *parent = em->unknown80;
           particle->m_particleParam.unknown84.x = parent->m_particleParam.unknown84.x;
           particle->m_particleParam.unknown84.y = parent->m_particleParam.unknown84.y;
