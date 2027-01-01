@@ -23,17 +23,48 @@ void CloudMdlListMan::releaseAll() {
 
 void CloudMdlListMan::update() {}
 
+void CloudMdlListMan::calcZSort() {
+  CloudMdlParts *object = unknown00;
+  unknown00 = nullptr;
+  unknown08 = object;
+  if (object == nullptr) {
+    return;
+  }
+  for (CloudMdlParts *next = object->unknownc0; next != nullptr; object = next, next = next->unknownc0) {
+    if (object->unknown72 > next->unknown72) {
+      unknown08 = object;
+      changeObj(object, next);
+      if (unknown00 == nullptr) {
+        unknown00 = next;
+      }
+    } else {
+      unknown08 = next;
+      if (unknown00 == nullptr) {
+        unknown00 = object;
+      }
+    }
+  }
+  if (unknown00 == nullptr) {
+    unknown00 = object;
+  }
+}
+
+// Keep the nullptr arms: with one store of prev/next after each test, calcZSort exchanges x10 and x11 (17 rows).
 void CloudMdlListMan::changeObj(CloudMdlParts *oldObj, CloudMdlParts *newObj) {
   CloudMdlParts *prev = oldObj->unknownc8;
   CloudMdlParts *next = newObj->unknownc0;
   if (prev != nullptr) {
     prev->unknownc0 = newObj;
+    newObj->unknownc8 = prev;
+  } else {
+    newObj->unknownc8 = nullptr;
   }
-  newObj->unknownc8 = prev;
   if (next != nullptr) {
     next->unknownc8 = oldObj;
+    oldObj->unknownc0 = next;
+  } else {
+    oldObj->unknownc0 = nullptr;
   }
-  oldObj->unknownc0 = next;
   oldObj->unknownc8 = newObj;
   newObj->unknownc0 = oldObj;
 }
