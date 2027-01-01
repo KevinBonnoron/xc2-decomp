@@ -9,6 +9,7 @@
 namespace fw {
 class CommonResource;
 class RenderResource;
+struct UpdateInfo;
 } // namespace fw
 
 namespace mm {
@@ -52,6 +53,7 @@ public:
   void deleteImage(const mm::mtl::FixStr<32> &name, u32 object);
   u32 getContentsNum(u32 streamId);
   void createImage(const mm::mtl::FixStr<32> &name, u32 object, const char *path, u32 index);
+  void update(const fw::UpdateInfo &info);
 
   mm::mtl::IAllocator *unknown08;               // Inferred role: allocator; original member name unknown.
   mm::mtl::IntrusiveList<Content> unknown10;    // Inferred role: contents; original member name unknown.

@@ -22,6 +22,7 @@
 #include "ui/timer/ui_timer_manager.h"
 #include "ui/ui_color_library.h"
 #include "ui/ui_uio_library.h"
+#include "ui/ui_update_callback.h"
 #include "ui/ui_util.h"
 
 namespace ui {
@@ -122,6 +123,56 @@ UIManager::~UIManager() {
 void UIManager::terminate() {
   for (int i = 0; i < GROUP_MAX; i++) {
     unknown08[i].terminateObjectAll(true);
+  }
+}
+
+void UIManager::update(const fw::UpdateInfo &info) {
+  UIFontManager::get()->update(info);
+  if (UIFontManager::get()->isLoading()) {
+    return;
+  }
+  UIObjFactory::get()->update(info);
+  UIMotionLibrary::get()->update(info);
+  UIInputManager::get()->update(info);
+  UIUioLibrary::get()->update(info);
+  UITimerManager::get()->update(info);
+  UIStreamManager::get()->update(info);
+  UIAnimationManager::get()->update(info);
+  UIEventManager::get()->update(info);
+  UICtrlManager::get()->update(info);
+  UIParticleManager::get()->update(info);
+  if (m_updateCallback != nullptr) {
+    m_updateCallback->beginUpdate(info);
+  }
+  for (int i = 0; i < GROUP_MAX; i++) {
+    unknown08[i].updateObject(info);
+  }
+  if (m_updateCallback != nullptr) {
+    m_updateCallback->endUpdate(info);
+  }
+
+  if (!UIObjFactory::get()->isLoading()) {
+    for (LayerInfo *layer = unknown348.begin(); layer != unknown348.end();) {
+      if (unknown08[layer->unknown00].isActiveLayer(layer->unknown02)) {
+        ++layer;
+      } else {
+        UIEventManager::EventInfo event;
+        event.unknown08.unknown00 = 4;
+        event.unknown08.unknown08 = layer->unknown02;
+        UIEventManager::get()->pushGameEvent(event);
+        layer = unknown348.erase(layer);
+      }
+    }
+  }
+
+  if (m_updateCallback != nullptr) {
+    m_updateCallback->beginApply();
+  }
+  for (int i = 0; i < GROUP_MAX; i++) {
+    unknown08[i].applyObject();
+  }
+  if (m_updateCallback != nullptr) {
+    m_updateCallback->endApply();
   }
 }
 

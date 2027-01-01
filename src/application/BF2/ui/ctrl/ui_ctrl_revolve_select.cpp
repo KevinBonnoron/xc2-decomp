@@ -1,10 +1,13 @@
 #include "ui/ctrl/ui_ctrl_revolve_select.h"
 
+#include <math.h>
 #include <stdlib.h>
 
 #include "framework/memory/framework_memory.h"
 #include "fw/fw_update_info.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_vec2.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/ui_object_acc.h"
@@ -184,6 +187,69 @@ void UICtrlRevolveSelect::update(const fw::UpdateInfo &info) {
       acc.setRot(unknown70 * mm::DEG_TO_RAD);
       acc.setPosCenter(pos);
     }
+  }
+}
+
+void UICtrlRevolveSelect::updateObject(f32 angle, const mm::Pnt<s16> &pos) {
+  if (unknown60->getSize() == 0) {
+    return;
+  }
+  f32 current = static_cast<f32>(static_cast<int>(unknown5c));
+  const f32 step = getAngleStep();
+  current += angle;
+  for (u32 i = 0; i < unknown60->getSize(); i++) {
+    UIObjectAcc acc(unknown60->getObject(i));
+    if (!acc.isValid()) {
+      continue;
+    }
+    mm::Vec2 scale;
+    acc.getScale(scale);
+    // Assigned after the declaration: the game copies the point with one load.
+    mm::Pnt<s16> center;
+    center = unknown2c.unknown08;
+    f32 x = static_cast<f32>(pos.x + center.x);
+    f32 y = static_cast<f32>(pos.y + center.y);
+    switch (unknown2c.unknown02) {
+    case 1:
+    case 2: {
+      const f32 radians = current * mm::DEG_TO_RAD;
+      const f32 sine = sinf(radians);
+      if (unknown2c.unknown02 == 2) {
+        x -= cosf(radians) * static_cast<f32>(unknown2c.unknown0c);
+        y += sine * static_cast<f32>(unknown2c.unknown1c);
+      } else {
+        y -= cosf(radians) * static_cast<f32>(unknown2c.unknown0c);
+        x += sine * static_cast<f32>(unknown2c.unknown1c);
+      }
+      const f32 span = static_cast<f32>(unknown2c.unknown00) / 360.0f;
+      f32 priority = static_cast<f32>(unknown60->getSize()) / (span + span) + static_cast<f32>(unknown2c.unknown20);
+      priority += sine * priority;
+      acc.setDispPriority(static_cast<u16>(priority));
+      const f32 rate = unknown2c.unknown18;
+      const f32 fade = (1.0f - sine) * 0.5f;
+      scale.x = 1.0f - fade * rate;
+      scale.y = scale.x;
+      const f32 bright = 1.0f - fade * unknown2c.unknown2c;
+      acc.setMulColor(mm::Col3(bright, bright, bright));
+      break;
+    }
+    case 0: {
+      const f32 radians = current * mm::DEG_TO_RAD;
+      x += cosf(radians) * static_cast<f32>(unknown2c.unknown0c);
+      y -= sinf(radians) * static_cast<f32>(unknown2c.unknown0c);
+      if (acc.unknown10 == unknown60->getSelectObject()) {
+        acc.setMulColor(mm::Col3(1.0f, 1.0f, 1.0f));
+      } else {
+        const f32 bright = 1.0f - unknown2c.unknown2c;
+        acc.setMulColor(mm::Col3(bright, bright, bright));
+      }
+      break;
+    }
+    }
+    acc.setPosCenter(mm::Pnt<s16>(static_cast<s16>(x), static_cast<s16>(y)));
+    acc.setScale(scale);
+    acc.setDisp(true);
+    current += step;
   }
 }
 
