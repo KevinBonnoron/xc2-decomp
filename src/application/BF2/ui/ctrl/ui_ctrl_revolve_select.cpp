@@ -3,8 +3,11 @@
 #include <stdlib.h>
 
 #include "framework/memory/framework_memory.h"
+#include "fw/fw_update_info.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/list/ui_select_obj_list.h"
+#include "ui/ui_object_acc.h"
 #include "ui/ui_util.h"
 
 namespace ui {
@@ -144,6 +147,43 @@ void UICtrlRevolveSelect::moveCenterOffset(const mm::Pnt<s16> &offset, bool move
     sendEvent(2, &param0, &param1, &param2);
   } else {
     unknowna0 = offset;
+  }
+}
+
+void UICtrlRevolveSelect::update(const fw::UpdateInfo &info) {
+  if (unknown60 == nullptr) {
+    return;
+  }
+
+  int index = unknown60->getIndex(false);
+  if (index != unknown68) {
+    setIndex(index, true);
+  } else if (unknown78.isBusy()) {
+    unknown78.update(info.unknown04);
+    if (!unknown78.isBusy()) {
+      sendEvent(1, nullptr, nullptr, nullptr);
+    }
+    unknown70 = unknown78.values[0];
+  }
+
+  if (unknowna8.isBusy()) {
+    unknowna8.update(info.unknown04);
+    if (!unknowna8.isBusy()) {
+      sendEvent(3, nullptr, nullptr, nullptr);
+    }
+    unknowna0.x = static_cast<s16>(unknowna8.values[0]);
+    unknowna0.y = static_cast<s16>(unknowna8.values[1]);
+  }
+  updateObject(unknown70, unknowna0);
+
+  if (unknown2c.unknown02 == 0) {
+    UIObjectAcc acc(unknownd8);
+    if (acc.isValid()) {
+      mm::Pnt<s16> pos;
+      getCenterPos(pos);
+      acc.setRot(unknown70 * mm::DEG_TO_RAD);
+      acc.setPosCenter(pos);
+    }
   }
 }
 

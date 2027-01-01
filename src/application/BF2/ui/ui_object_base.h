@@ -25,6 +25,7 @@ enum UIObjectFlag {
   UI_OBJECT_FLAG_IGNORE_SIZE = 13,
   UI_OBJECT_FLAG_MASK = 14,
   UI_OBJECT_FLAG_SUSPEND = 15,
+  UI_OBJECT_FLAG_UNKNOWN_16 = 16, // Inferred role: the stream image is a localized resource; original name unknown.
   UI_OBJECT_FLAG_STREAM_IMAGE_2ND = 17,
 };
 
