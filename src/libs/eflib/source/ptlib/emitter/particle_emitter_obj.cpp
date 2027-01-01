@@ -296,6 +296,149 @@ void EmitterObj::calc_follow(mm::Mat44 *outMtx, EmitterObj *emitter, int) {
   *outMtx = matrix;
 }
 
+// Inferred role: draws a random point of an emitter shape scaled by range: mode 1 box, 2 torus, 3 cylinder, 4 ellipse, any other ellipsoid (5 keeps y
+// non-negative); scale > 0 draws the surface or a shell, scale <= 0 the solid (0x710091e10c).
+// Evidence for the forms, each measured on the single function (424 instructions in the game):
+// - The cases are in the order 4, default, 1, 2, 3: of the orders of the five blocks tried, only some with case 4 first match.
+// - The squared length is built up in sum: as one expression, 5 or 6 lines differ.
+// - u is drawn into a local before the expression that uses it: without it 10 to 21 lines differ.
+// - range is tested as !(value <= 0.0f): value > 0.0f differs in 2 lines.
+void EmitterObj::calc_range3_full(mm::Vec3NA *result, const math::Vec3r *range, int mode, f32 scale, u32 &seed) {
+  f32 rx = mm::max(range->unknown0c, 0.0f);
+  f32 ry = mm::max(range->unknown10, 0.0f);
+  f32 rz = mm::max(range->unknown14, 0.0f);
+  mm::Vec3NA position;
+  switch (mode) {
+  case 4:
+    if (scale <= 0.0f) {
+      f32 invRx2 = 0.0f;
+      f32 invRz2 = 0.0f;
+      if (!(range->unknown0c <= 0.0f)) {
+        invRx2 = 1.0f / (rx * rx);
+      }
+      if (!(range->unknown14 <= 0.0f)) {
+        invRz2 = 1.0f / (rz * rz);
+      }
+      f32 sum;
+      do {
+        position.x = rx * math::unknown001(seed);
+        position.z = rz * math::unknown001(seed);
+        sum = invRx2 * (position.x * position.x);
+        sum += invRz2 * (position.z * position.z);
+      } while (!(sum < 1.0f));
+      position.y = 0.0f;
+    } else {
+      f32 phi = math::unknown008(seed) * 6.2831855f;
+      position.x = rx * cosf(phi);
+      position.y = 0.0f;
+      position.z = rz * sinf(phi);
+    }
+    break;
+  default: {
+    // Own locals, copied z, y, x: writing position directly differs in 2 lines.
+    f32 x;
+    f32 y;
+    f32 z;
+    if (scale <= 0.0f) {
+      f32 invRx2 = 0.0f;
+      f32 invRy2 = 0.0f;
+      f32 invRz2 = 0.0f;
+      if (!(range->unknown0c <= 0.0f)) {
+        invRx2 = 1.0f / (rx * rx);
+      }
+      if (!(range->unknown10 <= 0.0f)) {
+        invRy2 = 1.0f / (ry * ry);
+      }
+      if (!(range->unknown14 <= 0.0f)) {
+        invRz2 = 1.0f / (rz * rz);
+      }
+      f32 sum;
+      do {
+        x = rx * math::unknown001(seed);
+        y = ry * math::unknown001(seed);
+        z = rz * math::unknown001(seed);
+        sum = invRx2 * (x * x);
+        sum += invRy2 * (y * y);
+        sum += invRz2 * (z * z);
+      } while (!(sum < 1.0f));
+    } else {
+      f32 phi = math::unknown008(seed) * 6.2831855f;
+      f32 theta = math::unknown008(seed) * 6.2831855f;
+      f32 u = math::unknown008(seed);
+      f32 radius = powf(1.0f - (1.0f - scale * scale * scale) * u, 0.33333334f);
+      f32 cr = radius * cosf(phi);
+      f32 sr = radius * sinf(phi);
+      x = rx * cr * cosf(theta);
+      y = ry * sr;
+      z = rz * cr * sinf(theta);
+    }
+    position.z = z;
+    position.y = y;
+    position.x = x;
+    if (mode == 5 && position.y < 0.0f) {
+      position.y = -position.y;
+    }
+    break;
+  }
+  case 1:
+    if (scale <= 0.0f) {
+      position.x = rx * math::unknown00a(seed);
+      position.y = ry * math::unknown00a(seed);
+      position.z = rz * math::unknown00a(seed);
+    } else {
+      u32 choice = (math::unknown009(seed) & 0xffff) * 6;
+      f32 u = math::unknown008(seed);
+      f32 t = 1.0f - (1.0f - scale) * u;
+      switch (choice >> 17) {
+      case 0:
+        position.x = 0.5f * rx * t;
+        position.y = ry * math::unknown00a(seed);
+        position.z = rz * math::unknown00a(seed);
+        break;
+      case 1:
+        position.x = rx * math::unknown00a(seed);
+        position.y = 0.5f * ry * t;
+        position.z = rz * math::unknown00a(seed);
+        break;
+      case 2:
+        position.x = rx * math::unknown00a(seed);
+        position.y = ry * math::unknown00a(seed);
+        position.z = 0.5f * rz * t;
+        break;
+      }
+      if (choice & 0x10000) {
+        position.x = -position.x;
+        position.y = -position.y;
+        position.z = -position.z;
+      }
+    }
+    break;
+  case 2: {
+    f32 phi = math::unknown008(seed) * 6.2831855f;
+    f32 u = math::unknown008(seed);
+    f32 radius = sqrtf(1.0f - (1.0f - scale * scale) * u);
+    f32 tube = radius * (ry * cosf(phi));
+    // Local, stored after position.x: assigning position.y here differs in 8 lines.
+    f32 y = radius * (ry * sinf(phi));
+    f32 theta = math::unknown008(seed) * 6.2831855f;
+    position.x = (rx + tube) * cosf(theta);
+    position.y = y;
+    position.z = (rz + tube) * sinf(theta);
+    break;
+  }
+  case 3: {
+    f32 phi = math::unknown008(seed) * 6.2831855f;
+    f32 u = math::unknown008(seed);
+    f32 radius = sqrtf(1.0f - (1.0f - scale * scale) * u);
+    position.x = radius * (rx * cosf(phi));
+    position.y = ry * math::unknown00a(seed);
+    position.z = radius * (rz * sinf(phi));
+    break;
+  }
+  }
+  *result = position;
+}
+
 f32 EmitterObj::check_ground(const mm::Vec3 &pos, f32 depth, f32 *rotate) {
   mm::Vec3 normal;
   mm::Vec3 outPos;
