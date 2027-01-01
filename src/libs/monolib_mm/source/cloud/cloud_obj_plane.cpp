@@ -423,4 +423,21 @@ void CloudObjPlane::renderPlaneDef() {
   }
 }
 
+// The three color scalars are inferred from the per-side channels: createColorUniform ignores them,
+// and its calls at 0x71007bc52c and 0x71007bc584 leave s0..s2 unset.
+void CloudObjPlane::updateUniform() {
+  unknown20[0].createDefUniform(0, unknown220, unknown21c != 0.0f ? unknown21c : 20000.0f, unknown248);
+  unknown20[0].updateData();
+  unknown90[0].createColorUniform(unknown170, unknown190, unknown1b0, unknown1d0, unknown1f0, unknown224[0][0], unknown224[1][0], unknown224[2][0], 0, unknown220, unknown248);
+  unknown90[0].updateData();
+  unknown20[1].createDefUniform(1, unknown220, 20000.0f, unknown248);
+  unknown20[1].updateData();
+  unknown90[1].createColorUniform(unknown180, unknown1a0, unknown1c0, unknown1e0, unknown200, unknown224[0][1], unknown224[1][1], unknown224[2][1], 1, unknown220, unknown248);
+  unknown90[1].updateData();
+  unknown100.createBlurUniform(false);
+  unknown100.updateData();
+  unknown138.createBlurUniform(true);
+  unknown138.updateData();
+}
+
 } // namespace cloud
