@@ -61,6 +61,13 @@ static u32 unknown002[48];
 // Inferred role: sentinel for a missing parameter type; original constant name unknown.
 constexpr u32 unknown003 = 0xffff;
 
+// Inferred role: reads one value from the data and moves past it; original name unknown.
+template <typename T> static const T *unknown004(const u8 *&cursor) {
+  const T *value = reinterpret_cast<const T *>(cursor);
+  cursor += sizeof(T);
+  return value;
+}
+
 UIObjBuildData::UIObjBuildData(mm::mtl::IAllocator *allocator) : unknown58(allocator) {
   if (allocator != nullptr) {
     unknown08.setAllocator(allocator);
@@ -103,7 +110,7 @@ void UIObjBuildData::initialize() {
   }
 }
 
-u32 UIObjBuildData::getParamType(const char *name) const {
+s16 UIObjBuildData::getParamType(const char *name) const {
   u32 hash = mm::mtl::hashStrCrc(name);
   // The game compares a 64-bit loop counter.
   for (s64 i = 0; i < static_cast<s64>(sizeof(unknown002) / sizeof(unknown002[0])); i++) {
@@ -112,6 +119,75 @@ u32 UIObjBuildData::getParamType(const char *name) const {
     }
   }
   return unknown003;
+}
+
+bool UIObjBuildData::getObjectParam(u32 index, const char *name, Value &value) const {
+  value.unknown00 = 0;
+  if (index >= unknown08.size()) {
+    return false;
+  }
+  const int type = getParamType(name);
+  if (type < 0) {
+    return false;
+  }
+  const mm::mtl::Vector<Parameter> &parameters = unknown08[index].unknown00;
+  for (u32 i = 0; i < parameters.size(); i++) {
+    if (parameters[i].unknown00 != type) {
+      continue;
+    }
+    if (parameters[i].unknown02 == 0) {
+      value.unknown00 = parameters[i].unknown04;
+      return true;
+    }
+    if (parameters[i].unknown02 & 1) {
+      if (static_cast<int>(parameters[i].unknown04) < static_cast<int>(unknown30.size())) {
+        value.unknown00_1 = unknown30[static_cast<int>(parameters[i].unknown04)];
+        return true;
+      }
+    } else if (parameters[i].unknown02 & 2) {
+      value.unknown00 = parameters[i].unknown04;
+      return true;
+    }
+  }
+  return false;
+}
+
+void UIObjBuildData::deserialize(const void *data, u32 size) {
+  if (data == nullptr) {
+    return;
+  }
+  const u8 *bytes = static_cast<const u8 *>(data);
+  const u32 *header = static_cast<const u32 *>(data);
+  if (header[0] != 0x20424955 || header[1] != 2) {
+    return;
+  }
+  clear();
+
+  // Inferred layout: magic, version, object count, offset of the object records, string count, offset of the strings.
+  // An object record is its parameter count followed by the parameters.
+  const u8 *record = bytes + header[3];
+  unknown08.reserve(header[2]);
+  for (u32 i = 0; i < header[2]; i++) {
+    unknown08.push_back(ObjData());
+    unknown08[i].unknown00.setAllocator(unknown58);
+    const u32 *paramCount = unknown004<u32>(record);
+    unknown08[i].unknown00.reserve(*paramCount);
+    for (u32 j = 0; j < *paramCount; j++) {
+      const Parameter *parameter = unknown004<Parameter>(record);
+      unknown08[i].unknown00.push_back(*parameter);
+      // Parameter type 2 names the object; its value is an index into unknown30.
+      if (parameter->unknown00 == 2) {
+        unknown08[i].unknown28 = parameter->unknown04;
+      }
+    }
+  }
+
+  const char *string = reinterpret_cast<const char *>(bytes + header[5]);
+  unknown30.reserve(header[4]);
+  for (u32 i = 0; i < header[4]; i++) {
+    unknown30.push_back(string);
+    string += strlen(string) + 1;
+  }
 }
 
 } // namespace ui
