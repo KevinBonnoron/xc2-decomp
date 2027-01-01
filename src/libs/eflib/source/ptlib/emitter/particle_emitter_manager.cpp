@@ -759,7 +759,7 @@ void EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field(Emitter
     // The assertion records its line number.
 #line 2508
     MM_ASSERT(em->m_pGrp);
-    particle->getExtParam().unknown110 = ParticleManager::createMdl(em->unknowna0, nullptr, em->unknown274, em->m_pGrp, em->unknown260 + em->m_param.unknown70);
+    particle->getExtParam().unknown110 = ParticleManager::createMdl(em->unknowna0[0], nullptr, em->unknown274, em->m_pGrp, em->unknown260 + em->m_param.unknown70);
     break;
   }
   case 5: {

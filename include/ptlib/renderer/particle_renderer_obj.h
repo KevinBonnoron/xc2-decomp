@@ -32,6 +32,8 @@ class MaterialBase;
 
 namespace renderer {
 
+class StreamUniform;
+
 // Provenance: the name comes from the mangled game symbols of RenderGrObj::draw_type1_setup and the tail draw functions.
 // Evidence: renderEmitter keeps it at sp+0x60 with the next local at sp+0x80.
 struct DrawTailWork {
@@ -141,6 +143,7 @@ public:
   void draw_common_uparam(f32 *uniform, u32 *flags, emitter::EmitterObj *emitter);
   bool draw_type1_setup(emitter::EmitterObj *emitter, DrawTailWork *work);
   void draw_common_atr_wpn_tail(WpnTailShdVtxLayout *layout, mm::Vec3 &position, emitter::ParticleObj *particle, emitter::ParticleObj *top, f32 alpha, u32 drawType, DrawTailWork *work);
+  void renderStreamNum(StreamUniform *uniform, emitter::EmitterObj *emitter, int count, u32 type, bool flag);
   void draw_common_atr_normal(f32 *uniform, emitter::ParticleObj *particle, f32 alpha, u32 drawType, f32 scaleX, f32 scaleY);
   void draw_common_atr_strip(f32 *uniform, emitter::ParticleObj *particle, emitter::ParticleObj *top, f32 alpha, u32 drawType, DrawTailWork *work, mm::Vec3 position, mm::Vec3 direction, f32 scaleX,
                              f32 scaleY);

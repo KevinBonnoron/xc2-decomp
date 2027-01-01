@@ -25,6 +25,10 @@ struct CamParam;
 struct DrDrawWorkInfoEF;
 struct FxHeader;
 
+namespace material {
+class MaterialTexture;
+} // namespace material
+
 namespace renderer {
 class RenderSet;
 class StreamObj;
@@ -37,7 +41,9 @@ class ParticleObj;
 // Inferred role: animation parameters of the second and third uv layers of an emitter argument; original name unknown.
 // Evidence: ParticleObj::move01_common_keyframe_uv23 walks two of them with a stride of 0x38 and reads the bytes 3, 4 and 6 of each.
 struct unknown008 {
-  u8 _00[0x03 - 0x00];
+  u8 unknown00;    // Inferred role: index into ParticleObj::unknown140 selecting the texture of the layer; original member name unknown.
+  u8 unknown01;    // Inferred role: clamp s of the texture of the layer; original member name unknown.
+  u8 unknown02;    // Inferred role: clamp t of the texture of the layer; original member name unknown.
   u8 unknown03;    // Inferred role: accumulates the keyframe values instead of setting them; original member name unknown.
   u16 unknown04;   // Inferred role: uv keyframe offset; original member name unknown.
   u16 unknown06;   // Inferred role: scroll keyframe offset; original member name unknown.
@@ -51,6 +57,9 @@ struct unknown008 {
   f32 unknown34;   // Inferred role: copied to the particle; original member name unknown.
 };
 
+static_assert(offsetof(unknown008, unknown00) == 0x00, "");
+static_assert(offsetof(unknown008, unknown01) == 0x01, "");
+static_assert(offsetof(unknown008, unknown02) == 0x02, "");
 static_assert(offsetof(unknown008, unknown04) == 0x04, "");
 static_assert(offsetof(unknown008, unknown08) == 0x08, "");
 static_assert(offsetof(unknown008, unknown28) == 0x28, "");
@@ -112,7 +121,8 @@ struct EmitterArg {
   u8 unknown94;    // Inferred role: draw parameter; original member name unknown.
   u8 unknown95[3]; // Inferred role: flip mode of the three flip flags of a particle, 1 sets the flag and 2 sets it at random; original member name unknown.
   u8 unknown98;    // Inferred role: scale mode. 1 keeps the three random components, 2 uses x for y, 3 uses y for z, 4 uses x for z and any other value gives 1; original member name unknown.
-  u8 _099[0x09c - 0x099];
+  u8 unknown99;    // Inferred role: selects the value of RenderSet::unknown0e; original member name unknown.
+  u8 _09a[0x09c - 0x09a];
   f32 unknown9c; // Inferred role: bound extent; original member name unknown.
   f32 unknowna0; // Inferred role: bound extent; original member name unknown.
   // Inferred role: two size keyframe offsets. The low half is drawn once at creation and kept in ParticleParam::unknown78; the high half, used when
@@ -160,7 +170,10 @@ struct EmitterArg {
   u8 _145;
   u16 unknown146;   // Inferred role: offset of the four texture keys (`lsr #16` of the same load); original member name unknown.
   u8 unknown148[4]; // Inferred role: bytes copied to each particle; original member name unknown.
-  u8 _14c[0x150 - 0x14c];
+  u8 unknown14c;    // Inferred role: index into ParticleObj::unknown140 selecting the third texture; original member name unknown.
+  u8 unknown14d;    // Inferred role: clamp s of the third texture; original member name unknown.
+  u8 unknown14e;    // Inferred role: clamp t of the third texture; original member name unknown.
+  u8 unknown14f;    // Inferred role: clamp r of the third texture; original member name unknown.
   u8 unknown150; // Inferred role: non-zero selects the accumulating, speed-scaled form of the first uv keys in ParticleObj::move_common_keyframe_uv1_full (0x710092a990); original member name unknown.
   u8 _151;
   u16 unknown152;           // Inferred role: key offset for channel 4 (setup_keyframe_position, ldrh at 0x7100927db0); original member name unknown.
@@ -193,6 +206,7 @@ static_assert(offsetof(EmitterArg, unknown14) == 0x14, "");
 static_assert(offsetof(EmitterArg, unknown44) == 0x44, "");
 static_assert(offsetof(EmitterArg, unknown01) == 0x01, "");
 static_assert(offsetof(EmitterArg, unknown98) == 0x98, "");
+static_assert(offsetof(EmitterArg, unknown99) == 0x99, "");
 static_assert(offsetof(EmitterArg, unknownac) == 0xac, "");
 static_assert(offsetof(EmitterArg, unknownb8) == 0xb8, "");
 static_assert(offsetof(EmitterArg, unknownc4) == 0xc4, "");
@@ -210,6 +224,10 @@ static_assert(offsetof(EmitterArg, unknown95) == 0x95, "");
 static_assert(offsetof(EmitterArg, unknownc8) == 0xc8, "");
 static_assert(offsetof(EmitterArg, unknowne4) == 0xe4, "");
 static_assert(offsetof(EmitterArg, unknown148) == 0x148, "");
+static_assert(offsetof(EmitterArg, unknown14c) == 0x14c, "");
+static_assert(offsetof(EmitterArg, unknown14d) == 0x14d, "");
+static_assert(offsetof(EmitterArg, unknown14e) == 0x14e, "");
+static_assert(offsetof(EmitterArg, unknown14f) == 0x14f, "");
 static_assert(offsetof(EmitterArg, unknown154) == 0x154, "");
 static_assert(offsetof(EmitterArg, unknown16c) == 0x16c, "");
 static_assert(offsetof(EmitterArg, unknown184) == 0x184, "");
@@ -431,14 +449,14 @@ public:
   ParticleObj *unknown80; // Inferred role: parent particle; original member name unknown.
   int unknown88;          // Inferred role: parent particle id; original member name unknown.
   u8 _08c[0x090 - 0x08c];
-  void *m_pGrp;          // Evidence: name from the assertion string "em->m_pGrp" in EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field.
-  EmitterArg *unknown98; // Inferred role: p arg; original member name unknown.
-  const void *unknowna0; // Inferred role: model of the model particles; original member name unknown.
-  u8 _0a8[0x0c0 - 0x0a8];
-  unknown002 *unknownc0;  // Inferred role: shared data; original member name unknown.
-  EmitterObj *unknownc8;  // Inferred role: p next; original member name unknown.
-  unknown010 m_move_type; // Evidence: name from the assertion string "m_move_type < MOVE_TYPE_MAX" in move_func.
-  u32 unknownd4;          // Inferred role: move flag; original member name unknown.
+  void *m_pGrp;                            // Evidence: name from the assertion string "em->m_pGrp" in EmitterManager::emitter_create_local_common_rot_pivot_tex_uv1_field.
+  EmitterArg *unknown98;                   // Inferred role: p arg; original member name unknown.
+  material::MaterialTexture *unknowna0[3]; // Inferred role: textures picked by the particles, the first also passed as the model of the model particles; original member name unknown.
+  material::MaterialTexture *unknownb8;    // Inferred role: fourth texture; original member name unknown.
+  unknown002 *unknownc0;                   // Inferred role: shared data; original member name unknown.
+  EmitterObj *unknownc8;                   // Inferred role: p next; original member name unknown.
+  unknown010 m_move_type;                  // Evidence: name from the assertion string "m_move_type < MOVE_TYPE_MAX" in move_func.
+  u32 unknownd4;                           // Inferred role: move flag; original member name unknown.
   u8 _0d8[0x0e0 - 0x0d8];
   EmitterParam m_param; // Evidence: name from the assertion string "math::isFinite(m_param.speed)" in update.
   u8 unknown180;        // Inferred role: fadeout state; original member name unknown.
@@ -519,6 +537,7 @@ static_assert(offsetof(EmitterObj, m_move_type) == 0xd0, "");
 static_assert(offsetof(EmitterObj, unknownd4) == 0xd4, "");
 static_assert(offsetof(EmitterObj, m_param) == 0xe0, "");
 static_assert(offsetof(EmitterObj, unknowna0) == 0xa0, "");
+static_assert(offsetof(EmitterObj, unknownb8) == 0xb8, "");
 static_assert(offsetof(EmitterObj, unknown190) == 0x190, "");
 static_assert(offsetof(EmitterObj, unknown1a8) == 0x1a8, "");
 static_assert(offsetof(EmitterObj, unknown19c) == 0x19c, "");
