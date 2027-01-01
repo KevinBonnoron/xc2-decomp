@@ -3,17 +3,71 @@
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/bitflag.h"
+#include "mm_mtl/reference_object.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/event/ui_event_manager.h"
 #include "ui/input/ui_input_layer.h"
 #include "ui/input/ui_input_pad.h"
 #include "ui/input/ui_input_pointer.h"
 #include "ui/ui_object.h"
+#include "ui/ui_object_acc.h"
 #include "ui/ui_util.h"
 
 namespace ui {
 
 UIInputManager::UIInputManager() : unknown20(0), unknown24(true) {}
+
+UIInputManager::~UIInputManager() {
+  for (mm::mtl::IntrusiveList<InputLayerInfo>::iterator it = unknown08.begin(); it != unknown08.end();) {
+    InputLayerInfo *info = it.get();
+    mm::mtl::safeRelease(info->unknown10);
+    it = unknown08.erase(it);
+    delete info;
+  }
+
+  unknown08.clear();
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: UIInputManager::update (0x71006d80f8). Sends the events of the layer at it. With sendEvent(*it) written in update, the assert of the iterator is dropped before the call (105 instructions
+// against 112).
+static void sendEventAt(UIInputManager &manager, mm::mtl::IntrusiveList<UIInputManager::InputLayerInfo>::iterator it) { manager.sendEvent(*it); }
+
+void UIInputManager::update(const fw::UpdateInfo &info) {
+  if (!unknown24 || unknown08.size() == 0) {
+    return;
+  }
+
+  for (mm::mtl::IntrusiveList<InputLayerInfo>::iterator it = unknown08.begin(); it != unknown08.end(); ++it) {
+    UIInputLayer *layer = it->unknown10;
+    UIObjectAcc acc(it->unknown10->unknown40);
+    if (!acc.isValid() || acc.isTerm() || !it->unknown20) {
+      continue;
+    }
+
+    bool disp;
+    if (it->unknown1c != 0) {
+      UIObjectAcc owner(it->unknown1c);
+      disp = owner.isDisp();
+    } else {
+      disp = acc.isDisp();
+    }
+    if (!disp) {
+      continue;
+    }
+    if (it->unknown10->unknown0c < unknown20 || acc.isControl()) {
+      break;
+    }
+    if (!layer->update()) {
+      continue;
+    }
+
+    if (layer->unknown10.unknown00 != 0 || layer->hasActionEvent() || layer->hasEventExt()) {
+      sendEventAt(*this, it);
+      break;
+    }
+  }
+}
 
 void UIInputManager::sendEvent(InputLayerInfo &info) {
   UIEventManager::EventInfo event;

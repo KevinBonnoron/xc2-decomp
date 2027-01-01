@@ -1,6 +1,9 @@
 #include "ui/timer/ui_timer_manager.h"
 
 #include "framework/memory/framework_memory.h"
+#include "fw/fw_update_info.h"
+#include "ui/event/ui_event_data.h"
+#include "ui/event/ui_event_manager.h"
 #include "ui/timer/ui_timer.h"
 #include "ui/ui_util.h"
 
@@ -8,11 +11,69 @@ namespace ui {
 
 UITimerManager::UITimerManager() : unknown58(false) { unknown08.reserve(UIUtil::getProgAllocator(), 64); }
 
+UITimerManager::~UITimerManager() {
+  for (mm::mtl::IntrusiveList<TimerInfo>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    TimerInfo *info = it.get();
+    UITimer *timer = static_cast<UITimer *>(unknown08.getPtr(info->unknown10));
+    unknown08.remove(info->unknown10);
+    // The game tests the pointer here and again in the delete: 130 instructions without this test.
+    if (timer != nullptr) {
+      delete timer;
+    }
+    it = unknown40.erase(it);
+    delete info;
+  }
+
+  unknown40.clear();
+  unknown08.destroy();
+}
+
 UITimer *UITimerManager::getTimer(u32 timer) const { return static_cast<UITimer *>(unknown08.getPtr(timer)); }
 
 void UITimerManager::suspend() { unknown58 = true; }
 
 void UITimerManager::resume() { unknown58 = false; }
+
+void UITimerManager::update(const fw::UpdateInfo &info) {
+  if (unknown58) {
+    return;
+  }
+
+  for (mm::mtl::IntrusiveList<TimerInfo>::iterator it = unknown40.begin(); it != unknown40.end();) {
+    UITimer *timer = getTimer(it->unknown10);
+    TimerInfo *timerInfo = it.get();
+    if (timer != nullptr) {
+      bool expired = UIUtil::isTerm(timerInfo->unknown14);
+      if (!expired && !timerInfo->unknown1c) {
+        timer->update(info.unknown04);
+        if (timer->isOver()) {
+          timerInfo->unknown1a++;
+          UIEventManager::EventInfo event;
+          event.unknown00 = timerInfo->unknown14;
+          event.unknown08.unknown00 = 0xb;
+          u32 params = timerInfo->unknown18_u32;
+          event.unknown08.unknown08 = params & 0xffff;
+          event.unknown08.unknown0c = params >> 16;
+          UIEventManager::get()->pushObjectEvent(event);
+          if (timerInfo->unknown1d) {
+            timer->restart();
+          } else {
+            timer->stop();
+            expired = true;
+          }
+        }
+      }
+      if (!expired) {
+        ++it;
+        continue;
+      }
+      unknown08.remove(timerInfo->unknown10);
+      delete timer;
+    }
+    it = unknown40.erase(it);
+    delete timerInfo;
+  }
+}
 
 u32 UITimerManager::registTimer(u32 object, u16 id, u64 time, bool repeat) {
 // __LINE__ is the line argument of the operator new calls.
