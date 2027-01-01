@@ -12,6 +12,13 @@ namespace ptlib {
 namespace renderer {
 
 enum EffShdType {
+  // Inferred role of 0 to 5: the shader types of StreamObj::renderStreamNum (0 and the table at 0x7100f850b0); original names unknown.
+  EFF_SHD_TYPE_UNKNOWN_0 = 0,
+  EFF_SHD_TYPE_UNKNOWN_1 = 1,
+  EFF_SHD_TYPE_UNKNOWN_2 = 2,
+  EFF_SHD_TYPE_UNKNOWN_3 = 3,
+  EFF_SHD_TYPE_UNKNOWN_4 = 4,
+  EFF_SHD_TYPE_UNKNOWN_5 = 5,
   EFF_SHD_TYPE_UNKNOWN_7 = 7,
   EFF_SHD_TYPE_UNKNOWN_8 = 8,
   EFF_SHD_TYPE_UNKNOWN_9 = 9,
