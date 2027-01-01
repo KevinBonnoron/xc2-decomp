@@ -268,6 +268,87 @@ bool Cube::isCollideSphere(const PrimBase &prim) const {
   return false;
 }
 
+// 1.0.0: 0x71009ae368, 1627 instructions. Each cube's vertices are taken into the space of the other (a vertex inside the other box is a hit), then the edges of each are cut by the
+// faces of the other. The twelve set() calls stay written out (ruling 8): as three loops of four they give 1198 instructions, as one loop with three calls 1179. Also measured: with
+// `negativeHalf` written `-half` in the tests, 1616 instructions; with FixedArray vertex arrays, 1643; with the two plain arrays declared next to their loops instead of ahead of the
+// first product, 1682; with the lines indexed (`lines[j]`) instead of walked with a pointer, 14 rows of the diff differ (a range-for over them: 62).
+bool Cube::isCollideCube(const PrimBase &prim) const {
+  if (prim.getType() != PRIM_CUBE) {
+    MMStdBase::mmAssert("prim.getType()==PRIM_CUBE", __FILE__, 155);
+  }
+  Mat44 matrix;
+  getMat(matrix);
+  Mat44 inverse;
+  inverse.unknown014(matrix);
+  Mat44 otherMatrix;
+  prim.getMat(otherMatrix);
+  Mat44 otherInverse;
+  otherInverse.unknown014(otherMatrix);
+  f32 half = m_fHalfLength;
+  f32 negativeHalf = -half;
+  Vec3 vertices[8];
+  Vec3 otherVertices[8];
+  Mat44 toLocal = otherMatrix * inverse;
+  for (u32 i = 0; i < 8; i++) {
+    toLocal.unknown031(vertices[i], unknown006[i]);
+  }
+  for (const Vec3 &vertex : vertices) {
+    if (vertex.x <= half && vertex.y <= half && vertex.z <= half && vertex.x >= negativeHalf && vertex.y >= negativeHalf && vertex.z >= negativeHalf) {
+      return true;
+    }
+  }
+  Mat44 toOther = matrix * otherInverse;
+  for (u32 i = 0; i < 8; i++) {
+    toOther.unknown031(otherVertices[i], unknown006[i]);
+  }
+  for (const Vec3 &vertex : otherVertices) {
+    if (vertex.x <= half && vertex.y <= half && vertex.z <= half && vertex.x >= negativeHalf && vertex.y >= negativeHalf && vertex.z >= negativeHalf) {
+      return true;
+    }
+  }
+  const Vec3 *sets[2] = {vertices, otherVertices};
+  Line2 lines[12];
+  for (u32 n = 0; n < 2; n++) {
+    const Vec3 *points = sets[n];
+    lines[0].set(points[0], points[1]);
+    lines[1].set(points[1], points[2]);
+    lines[2].set(points[2], points[3]);
+    lines[3].set(points[3], points[0]);
+    lines[4].set(points[4], points[5]);
+    lines[5].set(points[5], points[6]);
+    lines[6].set(points[6], points[7]);
+    lines[7].set(points[7], points[4]);
+    lines[8].set(points[0], points[4]);
+    lines[9].set(points[1], points[5]);
+    lines[10].set(points[2], points[6]);
+    lines[11].set(points[3], points[7]);
+    for (u32 i = 0; i < 6; i++) {
+      const Line2 *line = lines;
+      for (u32 j = 0; j < 12; j++, line++) {
+        const Plane &plane = unknown007[i];
+        f32 dot = plane.normal.unknown005(line->direction);
+        if (fabsf(dot) < 0.000001f) {
+          continue;
+        }
+        f32 along = -(plane.normal.unknown005(line->end) + plane.distance) / dot;
+        Vec3 point = line->end + line->direction * along;
+        Vec3 toStart = point - line->start;
+        Vec3 toEnd = point - line->end;
+        f32 between = toStart.x * toEnd.x + toStart.y * toEnd.y;
+        if (toStart.z * toEnd.z + between <= 0.0f) {
+          // mm::max compares the other way round (fcmp x, y against the game's y, x): 13 rows differ.
+          f32 highest = point.y > point.x ? point.y : point.x;
+          highest = point.z > highest ? point.z : highest;
+          if (fabsf(highest) <= half && fabsf(min(point.z, min(point.y, point.x))) <= half) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
 bool Cube::isCollide(const PrimBase &prim) const {
   switch (prim.type) {
   case PRIM_CUBE:
