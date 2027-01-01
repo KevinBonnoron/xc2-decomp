@@ -308,6 +308,70 @@ void WinViewFrame::renderSplitFrame(DebDraw *draw, const mm::Pnt<int> &pos) cons
   draw->end();
 }
 
+// The flag test is repeated in each chain: one enclosing `if` around the four is 332 instructions against 336, because the state is then
+// read once. With the offsets of state 9 added to rect.x and rect.y directly, 3 register rows differ.
+bool WinViewFrame::evtMouseMove(const mm::Pnt<int> &pos) {
+  if (unknown38 == FMOVE_UNKNOWN_8) {
+    return false;
+  }
+  mm::Pnt<int> parentPos = m_info->getParentView()->getFrameAbsPos(true);
+  int dx = pos.x - parentPos.x;
+  int dy = pos.y - parentPos.y;
+  mm::Rect<int> rect = m_info->getFrameRect(true);
+  if (!(m_info->unknown3bc & 0x200) && unknown38 == FMOVE_UNKNOWN_9) {
+    mm::Pnt<int> move = pos;
+    move.x -= unknown50.x;
+    move.y -= unknown50.y;
+    rect.unknown00 += move;
+  }
+  if (!(m_info->unknown3bc & 0x100) && (unknown38 == FMOVE_UNKNOWN_1 || unknown38 == FMOVE_UNKNOWN_3 || unknown38 == FMOVE_UNKNOWN_4)) {
+    rect.width = rect.x + rect.width - dx + static_cast<int>(unknown40);
+    rect.x = static_cast<int>(dx - unknown40);
+    if (rect.width < 8) {
+      s16 diff = 8 - rect.width;
+      rect.width += diff;
+      rect.x -= diff;
+    }
+  }
+  if (!(m_info->unknown3bc & 0x100) && (unknown38 == FMOVE_UNKNOWN_0 || unknown38 == FMOVE_UNKNOWN_1 || unknown38 == FMOVE_UNKNOWN_6)) {
+    rect.height = rect.y + rect.height - dy + static_cast<int>(unknown44);
+    rect.y = static_cast<int>(dy - unknown44);
+    if (rect.height < 8) {
+      s16 diff = 8 - rect.height;
+      rect.height += diff;
+      rect.y -= diff;
+    }
+  }
+  if (!(m_info->unknown3bc & 0x100) && (unknown38 == FMOVE_UNKNOWN_0 || unknown38 == FMOVE_UNKNOWN_2 || unknown38 == FMOVE_UNKNOWN_5)) {
+    rect.width = dx - rect.x - static_cast<int>(unknown3c);
+    if (rect.width < 8) {
+      s16 diff = 8 - rect.width;
+      rect.width += diff;
+    }
+  }
+  if (!(m_info->unknown3bc & 0x100) && (unknown38 == FMOVE_UNKNOWN_2 || unknown38 == FMOVE_UNKNOWN_3 || unknown38 == FMOVE_UNKNOWN_7)) {
+    rect.height = dy - rect.y - static_cast<int>(unknown48);
+    if (rect.height < 8) {
+      s16 diff = 8 - rect.height;
+      rect.height += diff;
+    }
+  }
+  m_info->setFrameRect(rect);
+  if (m_info->isSplit(false)) {
+    mm::Pnt<int> absPos = m_info->getAbsPos(true);
+    int splitX = pos.x - absPos.x;
+    int splitY = pos.y - absPos.y;
+    if (unknown38 == FMOVE_UNKNOWN_10) {
+      m_info->setSplitLine(static_cast<s16>(splitY - unknown4c));
+    }
+    if (unknown38 == FMOVE_UNKNOWN_11) {
+      m_info->setSplitLine(static_cast<s16>(splitX - unknown4c));
+    }
+  }
+  unknown50 = pos;
+  return true;
+}
+
 // 1.0.0: 0x710076a8e4. The frame is picked at the mouse position and the offsets from the pick to the frame edges are kept for evtMouseMove. The `unknown3c` and `unknown48`
 // offsets each read a frame rect of their own (WinView::getFrameRect(true) is inlined twice: its fullscreen test calls DevGraph::getRootWidth/getRootHeight each time).
 // Forms measured: the flags test written first (`!(unknown3bc & 0x400) && !isChild`) is what keeps the game's `tbnz` on the child flag and the full word load of

@@ -45,6 +45,7 @@ public:
 
   WinViewFrame();
   bool evtMousePickOn(EventView *event);
+  bool evtMouseMove(const mm::Pnt<int> &pos);
   void setInfo(WinView *info);
   bool evtFocusOn();
   bool evtFocusOff();
