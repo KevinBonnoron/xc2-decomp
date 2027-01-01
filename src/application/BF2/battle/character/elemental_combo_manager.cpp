@@ -17,6 +17,7 @@
 #include "framework/effect/effect_manager.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/object/component/effect/gf_com_effect_caster.h"
 #include "gf/object/gf_obj_handle.h"
 #include "ml/rand.h"
 #include "mm_math/mm_line.h"
@@ -506,6 +507,187 @@ void ElementalComboManager::UpdateElement(ELEMENTAL_DATA &element, f32 time) {
   }
   }
   element.unknown0c = state;
+}
+
+void ElementalComboManager::UpdateElementalComboEffect(f32 time) {
+  int top = 0;
+  for (int i = ELEMENTAL_COMBO_COUNT; i > 0; i--) {
+    ELEMENTAL_COMBO_DATA &combo = unknown6b8[i - 1];
+    const bool isLast = i == ELEMENTAL_COMBO_COUNT;
+    if (combo.unknown76 == 0) {
+      continue;
+    }
+
+    BattleCharacter *source = CharacterManager::get()->GetCharacterConst(unknown10);
+    f32 frame = -1.0f;
+    f32 speed = 0.0f;
+    if (source != nullptr) {
+      gf::GfComEffectCaster *caster = source->GetEffectCaster();
+      if (caster != nullptr) {
+        gf::GfComEffectCaster::Param *param = caster->findEffectCasterParam(combo.unknown00);
+        if (param != nullptr) {
+          frame = param->unknown28 * 30.0f;
+          speed = param->unknown30;
+        }
+      }
+    }
+    if (frame < 0.0f) {
+      if (speed > 0.0f) {
+        frame = combo.unknown28 + speed * time;
+      } else {
+        frame = combo.unknown28 + time;
+      }
+    }
+    combo.unknown28 = frame;
+
+    if (!combo.unknown88_1) {
+      const unknown012 *hit = &combo.unknown30[combo.unknown87];
+      for (int j = combo.unknown87; !(frame < hit->unknown00); j++, hit++) {
+        if (j == 0) {
+          if (BattleGlobal::get()->unknown5af0.m_elementalComboImmortal == unknown08) {
+            BattleGlobal::get()->SetElementalComboImmortal(gf::unknown020);
+          }
+          if (BattleGlobal::get()->unknown5b28 == unknown08) {
+            BattleGlobal::get()->StartUniteComboDirection();
+          }
+        }
+        f32 rate = hit->unknown02 / static_cast<f32>(combo.unknown72);
+        ElementalComboDamage(combo, combo.unknown1c, rate, i, hit->unknown03 != 0, false);
+        if (j + 1 >= combo.unknown86) {
+          combo.unknown2c = 0.0f;
+          combo.unknown88_1 = true;
+          if (unknown015(BattleGlobal::get(), unknown08)) {
+            BattleGlobal::get()->DeleteDelayElementalComboSlow(1.0f / 3.0f);
+          }
+          if (isLast && !unknownaaf_0) {
+            unknownaa0.unknown00_0 = static_cast<u32>(BtlSystemBalanceAccess::get()->unknown4b * (1.0f / 30.0f) * 1048576.0f);
+            unknownaa0.unknown00_28 = combo.unknown77;
+          }
+          break;
+        }
+      }
+    } else if (combo.unknown70 != 0) {
+      f32 interval = combo.unknown70;
+      f32 rest = combo.unknown2c + time;
+      if (rest >= interval) {
+        ElementalComboDamage(combo, combo.unknown20, 1.0f, i, false, true);
+        rest -= interval;
+      }
+      combo.unknown2c = rest;
+    }
+
+    bool isEnd = false;
+    if (isLast && combo.unknown88_1 && ChainAttackManager::get()->IsSelectAction() && ChainAttackManager::get()->unknown08 == unknown08) {
+      combo.unknown10 = 0.0f;
+      combo.unknown18 = 10.0f;
+      isEnd = true;
+    } else if (combo.unknown10 > 0.0f) {
+      f32 step = time;
+      if (!isLast) {
+        f32 speed = combo.unknown74 * 0.0005f;
+        if (!unknownaaf_0 && DataManager::get()->IsSpecialEffects(2)) {
+          speed *= BtlSystemBalanceAccess::get()->unknown48 * 0.01f;
+        }
+        if (ChainAttackManager::get()->IsProc(false)) {
+          speed *= BtlSystemBalanceAccess::get()->unknown7c * 0.01f;
+        }
+        step = speed * time;
+      }
+      combo.unknown10 -= step;
+      if (combo.unknown10 <= 0.0f) {
+        combo.unknown18 -= combo.unknown10;
+        combo.unknown10 = 0.0f;
+      }
+    } else {
+      combo.unknown18 += time;
+      if (combo.unknown18 >= 10.0f) {
+        isEnd = true;
+      }
+    }
+
+    if (i == unknownaa4_0 && !isLast &&
+        (unknownaa6 != 0 || (BattleGlobal::get()->unknown65e0_1 && BattleGlobal::get()->unknown08 == unknown08) ||
+         (DataManager::get()->unknown13298 == unknown08 && DataManager::get()->unknown132a1 != 0))) {
+      if (!combo.unknown88_0) {
+        combo.unknown14 = CalcRestTimeRatio(combo);
+      }
+      combo.unknown10 = combo.unknown0c * combo.unknown14;
+      combo.unknown88_0 = true;
+    } else {
+      combo.unknown88_0 = false;
+      if (isEnd) {
+        combo.unknown002();
+        continue;
+      }
+    }
+
+    if (top == 0) {
+      top = i;
+    }
+  }
+  if (top < unknownaa4_0) {
+    unknownaa4_0 = 0;
+  }
+
+  if (unknownaa4_0 != unknownaa4_4) {
+    BattleCharacter *source = CharacterManager::get()->GetCharacterConst(unknown10);
+    if (source != nullptr) {
+      if (unknownaa4_0 > unknownaa4_4) {
+        source->SetRimBloom(static_cast<BattleCharacter::RIMBLOOM_ID>(unknown6b8[unknownaa4_0 - 1].unknown77), true);
+        unknownaa4_4 = unknownaa4_0;
+      } else {
+        source->SetRimBloom(static_cast<BattleCharacter::RIMBLOOM_ID>(1), false);
+        unknownaa4_4 = 0;
+      }
+    }
+  }
+
+  u32 flags = 0;
+  BattleCharacter *character = CharacterManager::get()->GetCharacterConst(unknown10);
+  if (character != nullptr && !character->IsDead(0)) {
+    const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+    if (parameter != nullptr) {
+      flags = parameter->unknown59e;
+    }
+  }
+
+  if (BattleGlobal::get()->unknown08 == unknown08) {
+    for (s8 i = 1; i <= ATTRIBUTE_COUNT; i++) {
+      BALL_DATA &ball = unknown860[i];
+      if (flags & (1 << i)) {
+        if (ball.unknown34 == 0) {
+          CreateBallEffect(i);
+        }
+      } else {
+        unknownaa7[i - 1] = 0;
+        if (ball.unknown34 != 0) {
+          ball.unknown3b_7 = true;
+          ball.unknown30 = 0.0f;
+          DeleteBallEffect(i);
+          CreateBreakEffect(i);
+        }
+      }
+      if (ball.unknown34 != 0) {
+        MoveBallEffect(i, time);
+      }
+    }
+  } else {
+    for (int i = 1; i <= ATTRIBUTE_COUNT; i++) {
+      if (!(flags & (1 << i))) {
+        unknownaa7[i - 1] = 0;
+      }
+      BALL_DATA &ball = unknown860[i];
+      if (ball.unknown34 != 0) {
+        ball.unknown3b_7 = true;
+        if (ball.unknown30 <= 0.0f) {
+          DeleteBallEffect(i);
+        }
+        if (ball.unknown34 != 0) {
+          MoveBallEffect(i, time);
+        }
+      }
+    }
+  }
 }
 
 void ElementalComboManager::ElementalEffectProc() {
