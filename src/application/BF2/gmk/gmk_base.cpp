@@ -235,6 +235,62 @@ void AGmkBase::debugDraw() const {
   }
 }
 
+// Ruling 8: the change to local space is written out for the box and the cylinder; a static inline helper for it is not inlined (129 instructions against 516).
+bool AGmkBase::isInsideShape(const mm::Vec3 &position, f32 margin) const {
+  switch (m_createBaseInfo.unknown10->unknown0c) {
+  case SHAPE_TYPE_UNKNOWN_0:
+  case SHAPE_TYPE_UNKNOWN_1: {
+    mm::Vec3 diff = m_createBaseInfo.m_xform->unknown00 - position;
+    return diff.unknown005(diff) < margin * margin;
+  }
+  case SHAPE_TYPE_UNKNOWN_2: {
+    f32 radius = m_createBaseInfo.m_xform->unknown20.x * 0.5f + margin;
+    f32 radiusSq = radius * radius;
+    mm::Vec3 diff = m_createBaseInfo.m_xform->unknown00 - position;
+    return diff.unknown005(diff) < radiusSq;
+  }
+  case SHAPE_TYPE_UNKNOWN_3: {
+    mm::Vec3 local = position;
+    {
+      mm::Mat44 matrix;
+      getMatrix(matrix, true);
+      mm::Mat44 inverse;
+      inverse.setInverse(matrix);
+      inverse.unknown031(local, position);
+    }
+    mm::Vec3 half = m_createBaseInfo.m_xform->unknown20 * 0.5f + mm::Vec3(margin, margin, margin);
+    return local.x > -half.x && local.x < half.x && local.y > -half.y && local.y < half.y && local.z > -half.z && local.z < half.z;
+  }
+  case SHAPE_TYPE_UNKNOWN_4: {
+    mm::Vec3 local = position;
+    {
+      mm::Mat44 matrix;
+      getMatrix(matrix, true);
+      mm::Mat44 inverse;
+      inverse.setInverse(matrix);
+      inverse.unknown031(local, position);
+    }
+    f32 horizontal = local.x * local.x + local.z * local.z;
+    f32 radius = m_createBaseInfo.m_xform->unknown20.x * 0.5f + margin;
+    if (!(horizontal < radius * radius)) {
+      return false;
+    }
+    f32 half = m_createBaseInfo.m_xform->unknown20.y * 0.5f + margin;
+    if (local.y > -half && local.y < half) {
+      return true;
+    }
+    f32 d = local.y - half;
+    if (local.z * local.z + (local.x * local.x + d * d) < radius * radius) {
+      return true;
+    }
+    d = local.y + half;
+    return local.z * local.z + (local.x * local.x + d * d) < radius * radius;
+  }
+  default:
+    return false;
+  }
+}
+
 void AGmkBase::onGobEvent(gf::IGfObjListener::OBJEVT event, gf::GF_OBJ_HANDLE *handle) {
   if (event != gf::IGfObjListener::OBJEVT_UNKNOWN_3) {
     return;

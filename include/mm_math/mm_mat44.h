@@ -649,6 +649,15 @@ struct alignas(16) Mat44 {
     *this = result;
   }
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: unknown014 with the alignment check of the copy constructor, made on the destination. Its user is gmk::AGmkBase::isInsideShape (1.0.0: 0x71005e2548, 516 instructions).
+  // The check leaves no code for a local matrix, but it keeps the destination in memory until Reassociate has run. Forms tried without it: unknown014, getInverse and a copy of the matrix
+  // (517 instructions), a check of the source (517), the inverse copied into a second matrix (516 with the operands of eleven products exchanged).
+  __attribute__((always_inline)) void setInverse(const Mat44 &source) {
+    MM_ASSERT((reinterpret_cast<size_t>(this) & size_t(MM_MAT_ALIGN - 1)) == 0);
+    unknown014(source);
+  }
+
   // Inferred in-place adjugate/determinant inverse; original helper name unknown. See unknown014.
   __attribute__((always_inline)) void unknown012() { unknown014(*this); }
 
