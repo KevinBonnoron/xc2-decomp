@@ -113,13 +113,13 @@ mm::Rect<int> WinView::getScissorAbsRect(bool isBack) const { return makeScissor
 
 mm::Rect<int> WinView::getFrameRect(bool isBack) const {
   const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
-  return info->m_winViewFrame.unknown001(isBack);
+  return info->m_winViewFrame.getFrameRect(isBack);
 }
 
 mm::Rect<int> WinView::getFrameAbsRect(bool isBack) const {
   const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
   mm::Pnt<int> pos = getFrameAbsPos(isBack);
-  mm::Rect<int> rect = info->m_winViewFrame.unknown001(isBack);
+  mm::Rect<int> rect = info->m_winViewFrame.getFrameRect(isBack);
   return mm::Rect<int>(pos.x, pos.y, rect.width, rect.height);
 }
 
@@ -208,6 +208,27 @@ s32 WinView::getSplitLine(bool isBack) const {
 }
 
 mm::Pnt<int> WinView::getFrame2ViewOffset(bool isBack) const { return (isBack ? unknown1b8.m_back : unknown1b8.m_front)->m_winViewFrame.getFrame2ViewOffset(); }
+
+mm::Rect<int> WinViewFrame::getFrameRect(bool isBack) const {
+  const WinView::RENDER_INFO *viewInfo = isBack ? m_info->unknown1b8.m_back : m_info->unknown1b8.m_front;
+  mm::Pnt<int> size = m_info->getSize(isBack);
+  mm::Rect<int> rect(viewInfo->m_winViewFrame.unknown58, size);
+  u32 frameFlags = m_info->unknown3bc;
+  if (frameFlags & 1) {
+    // At 0x7100766dc0 the frame and title tests both branch on the same masked state (cbnz w11).
+    bool title = (frameFlags & 2) && unknown851(m_info->unknown3b8);
+    if (unknown851(m_info->unknown3b8)) {
+      s16 border = unknown60;
+      rect.width += border * 2;
+      if (title) {
+        rect.height += border * 3 + 0x16;
+      } else {
+        rect.height += border * 2;
+      }
+    }
+  }
+  return rect;
+}
 
 mm::Pnt<int> WinView::getPos(bool isBack) const {
   if (unknown3b8 & 1) {

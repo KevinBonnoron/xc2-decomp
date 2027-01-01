@@ -138,23 +138,6 @@ public:
   CriticalSection unknown568;        // Inferred role: lock of the work event list; original member name unknown.
 };
 
-inline mm::Rect<int> WinViewFrame::unknown001(bool isBack) const {
-  const WinView::RENDER_INFO *viewInfo = isBack ? m_info->unknown1b8.m_back : m_info->unknown1b8.m_front;
-  mm::Pnt<int> size = m_info->getSize(isBack);
-  mm::Rect<int> rect(viewInfo->m_winViewFrame.unknown58, size);
-  u32 frameFlags = m_info->unknown3bc;
-  if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
-    s16 border = unknown60;
-    rect.width = size.x + border * 2;
-    if (frameFlags & 2) {
-      rect.height = size.y + border * 3 + 0x16;
-    } else {
-      rect.height = size.y + border * 2;
-    }
-  }
-  return rect;
-}
-
 static_assert(sizeof(WinView::RENDER_INFO) == 0xb0, "");
 static_assert(offsetof(WinView::RENDER_INFO, m_winSplitFrame) == 0x28, "");
 static_assert(offsetof(WinView::RENDER_INFO, m_winViewFrame) == 0x48, "");
