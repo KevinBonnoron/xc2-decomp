@@ -206,6 +206,7 @@ void LayerObjMesh::setUniformWinGaX(LayerArgMdlRenInf &info, bool isScale) {
   LayerObjUtil::updatePosMatrixUniformBlock(info.unknown30, matrix, reinterpret_cast<const LayerResMatrix *>(info.m_layerResNode), *info.m_layerResMatrix, unknown1fc, (unknowna8 >> 11) & 0x1);
   info.unknown30 += 8;
   const unknown030 *window = reinterpret_cast<const unknown030 *>(unknown298->unknown30 + info.m_lyrMeshData->unknown04);
+  // Repeated in the three window uniforms on purpose (ruling 8): with a shared struct or helper for the scales, 125 or 123 instructions and 69 rows or more differ.
   LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
   f32 scaleW = 1.0f / getWinSclW(matrix) * shader->unknown56c;
   f32 scaleH = 1.0f / getWinSclH(matrix) * shader->unknown570;
@@ -262,6 +263,7 @@ void LayerObjMesh::setUniformWinGaY(LayerArgMdlRenInf &info, bool isScale) {
   LayerObjUtil::updatePosMatrixUniformBlock(info.unknown30, matrix, reinterpret_cast<const LayerResMatrix *>(info.m_layerResNode), *info.m_layerResMatrix, unknown1fc, (unknowna8 >> 11) & 0x1);
   info.unknown30 += 8;
   const unknown030 *window = reinterpret_cast<const unknown030 *>(unknown298->unknown30 + info.m_lyrMeshData->unknown04);
+  // Repeated in the three window uniforms on purpose (ruling 8): with a shared struct or helper for the scales, 125 or 123 instructions and 49 rows or more differ.
   LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
   f32 scaleW = 1.0f / getWinSclW(matrix) * shader->unknown56c;
   f32 scaleH = 1.0f / getWinSclH(matrix) * shader->unknown570;
@@ -311,6 +313,162 @@ void LayerObjMesh::setUniformWinGaY(LayerArgMdlRenInf &info, bool isScale) {
   uniform[1] = ratioH;
   uniform[2] = 0.0f;
   uniform[3] = 0.0f;
+  info.unknown30 += 72;
+}
+
+// Inferred layout of the window data of setUniformWinHeight; original type and member names unknown.
+struct unknown031 {
+  mm::Pnt<u16> unknown00[9]; // Inferred role: width and height of the image of each of the nine slices; original member name unknown.
+};
+
+void LayerObjMesh::setUniformWinHeight(LayerArgMdlRenInf &info, bool isScale) {
+  LayerResMatrix matrix;
+  LayerObjUtil::updatePosMatrixUniformBlock(info.unknown30, matrix, reinterpret_cast<const LayerResMatrix *>(info.m_layerResNode), *info.m_layerResMatrix, unknown1fc, (unknowna8 >> 11) & 0x1);
+  info.unknown30 += 8;
+  const unknown031 *window = reinterpret_cast<const unknown031 *>(unknown298->unknown30 + info.m_lyrMeshData->unknown04);
+  // Repeated in the three window uniforms on purpose (ruling 8): with a shared struct or helper for the scales, 267 instructions against 269. The nine sizes are written
+  // out for the same reason: a loop is 313 instructions, a lambda 269 with 14 differing rows.
+  LayerShdManager *shader = LayerManager::get()->m_layerShdManager;
+  f32 scaleW = 1.0f / getWinSclW(matrix) * shader->unknown56c;
+  f32 scaleH = 1.0f / getWinSclH(matrix) * shader->unknown570;
+  f32 inverse = 1.0f / (shader->unknown564 * 0.5f);
+  f32 width = inverse * ((m_layerResDispInfo.unknown00 - m_layerResDispInfo.unknown08.x) * shader->m_screenWidth);
+  f32 height = inverse * ((m_layerResDispInfo.unknown04 - m_layerResDispInfo.unknown08.y) * shader->m_screenHeight);
+  f32 pixelWidth = static_cast<u16>(m_layerResRenderInfo.m_pixelWidth);
+  f32 pixelHeight = static_cast<u16>(m_layerResRenderInfo.m_pixelHeight);
+  if (pixelWidth > width) {
+    scaleW *= width / pixelWidth;
+    width = pixelWidth;
+  }
+  if (pixelHeight > height) {
+    scaleH *= height / pixelHeight;
+    height = pixelHeight;
+  }
+  auto nonnegative = [](f32 value) { return value < 0.0f ? 0.0f : value; };
+  auto repeats = [](f32 length, f32 size) {
+    s32 count = length / size;
+    return count < 1 ? 1.0f : count;
+  };
+  width *= scaleW;
+  height *= scaleH;
+  f32 *uniform = info.unknown30;
+  const mm::Pnt<f32> size[9] = {
+      {scaleW * window->unknown00[0].x, scaleH * window->unknown00[0].y},
+      {scaleW * window->unknown00[1].x, scaleH * window->unknown00[1].y},
+      {scaleW * window->unknown00[2].x, scaleH * window->unknown00[2].y},
+      {scaleW * window->unknown00[3].x, scaleH * window->unknown00[3].y},
+      {scaleW * window->unknown00[4].x, scaleH * window->unknown00[4].y},
+      {scaleW * window->unknown00[5].x, scaleH * window->unknown00[5].y},
+      {scaleW * window->unknown00[6].x, scaleH * window->unknown00[6].y},
+      {scaleW * window->unknown00[7].x, scaleH * window->unknown00[7].y},
+      {scaleW * window->unknown00[8].x, scaleH * window->unknown00[8].y},
+  };
+  f32 leftHeight = nonnegative(height - size[2].y - size[0].y);
+  f32 topWidth = nonnegative(width - size[0].x - size[5].x);
+  f32 bottomWidth = nonnegative(width - size[2].x - size[7].x);
+  f32 rightHeight = nonnegative(height - size[7].y - size[5].y);
+  f32 centerWidth = nonnegative(width - size[1].x - size[6].x);
+  f32 centerHeight = nonnegative(height - size[3].y - size[4].y);
+  uniform[0] = size[0].x;
+  uniform[1] = size[0].y;
+  uniform[2] = 0.0f;
+  uniform[3] = 0.0f;
+  uniform[4] = size[1].x;
+  uniform[5] = leftHeight;
+  uniform[6] = 0.0f;
+  uniform[7] = size[0].y;
+  uniform[8] = size[2].x;
+  uniform[9] = size[2].y;
+  uniform[10] = 0.0f;
+  uniform[11] = nonnegative(height - size[2].y);
+  uniform[12] = topWidth;
+  uniform[13] = size[3].y;
+  uniform[14] = size[0].x;
+  uniform[15] = 0.0f;
+  uniform[16] = bottomWidth;
+  uniform[17] = size[4].y;
+  uniform[18] = size[2].x;
+  uniform[19] = nonnegative(height - size[4].y);
+  uniform[20] = size[5].x;
+  uniform[21] = size[5].y;
+  uniform[22] = nonnegative(width - size[5].x);
+  uniform[23] = 0.0f;
+  uniform[24] = size[6].x;
+  uniform[25] = rightHeight;
+  uniform[26] = nonnegative(width - size[6].x);
+  uniform[27] = size[5].y;
+  uniform[28] = size[7].x;
+  uniform[29] = size[7].y;
+  uniform[30] = nonnegative(width - size[7].x);
+  uniform[31] = nonnegative(height - size[7].y);
+  uniform[32] = centerWidth;
+  uniform[33] = centerHeight;
+  uniform[34] = size[1].x;
+  uniform[35] = size[3].y;
+  uniform += 36;
+  uniform[0] = 1.0f;
+  uniform[1] = 1.0f;
+  uniform[2] = 0.0f;
+  uniform[3] = 0.0f;
+  f32 repeatLeft = 1.0f;
+  if (!isScale) {
+    repeatLeft = repeats(leftHeight, size[1].y);
+  }
+  uniform[4] = 1.0f;
+  uniform[5] = repeatLeft;
+  uniform[6] = 0.0f;
+  uniform[7] = 0.0f;
+  uniform[8] = 1.0f;
+  uniform[9] = 1.0f;
+  uniform[10] = 0.0f;
+  uniform[11] = 0.0f;
+  uniform += 12;
+  // Both rows are written whole in each arm: with only the two ratios in the arms, or with ternaries, 269 instructions with 2 differing rows.
+  if (isScale) {
+    uniform[0] = 1.0f;
+    uniform[1] = 1.0f;
+    uniform[2] = 0.0f;
+    uniform[3] = 0.0f;
+    uniform[4] = 1.0f;
+    uniform[5] = 1.0f;
+    uniform[6] = 0.0f;
+    uniform[7] = 0.0f;
+  } else {
+    uniform[0] = repeats(topWidth, size[3].x);
+    uniform[1] = 1.0f;
+    uniform[2] = 0.0f;
+    uniform[3] = 0.0f;
+    uniform[4] = repeats(bottomWidth, size[4].x);
+    uniform[5] = 1.0f;
+    uniform[6] = 0.0f;
+    uniform[7] = 0.0f;
+  }
+  uniform[8] = 1.0f;
+  uniform[9] = 1.0f;
+  uniform[10] = 0.0f;
+  uniform[11] = 0.0f;
+  f32 repeatRight = 1.0f;
+  if (!isScale) {
+    repeatRight = repeats(rightHeight, size[6].y);
+  }
+  uniform[12] = 1.0f;
+  uniform[13] = repeatRight;
+  uniform[14] = 0.0f;
+  uniform[15] = 0.0f;
+  uniform[16] = 1.0f;
+  uniform[17] = 1.0f;
+  uniform[18] = 0.0f;
+  uniform[19] = 0.0f;
+  f32 ratioW = 1.0f;
+  f32 ratioH = 1.0f;
+  if (!isScale) {
+    ratioW = centerWidth / size[8].x;
+    ratioH = centerHeight / size[8].y;
+  }
+  uniform[20] = ratioW;
+  uniform[21] = ratioH;
+  uniform[22] = 0.0f;
+  uniform[23] = 0.0f;
   info.unknown30 += 72;
 }
 
