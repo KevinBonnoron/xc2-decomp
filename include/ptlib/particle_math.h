@@ -51,6 +51,17 @@ inline u32 unknown009(u32 &seed) {
   return seed;
 }
 
+// Inferred role: advances a linear congruential seed and returns a value in [-0.5, 0.5); original name unknown.
+// Evidence: EmitterObj::calc_range3_full (0x710091e10c) subtracts 1.5 in one fsub; unknown008(seed) - 0.5f gives 435 instructions and
+// unknown001(seed) * 0.5f gives 438, against 424.
+inline f32 unknown00a(u32 &seed) {
+  seed = seed * 0x41c64e6d + 0x3039;
+  u32 bits = seed & 0x7fffff | 0x3f800000;
+  f32 value;
+  memcpy(&value, &bits, sizeof(value));
+  return value - 1.5f;
+}
+
 f32 fxMath_rsqrt(f32 value);
 u32 fxMath_RandI();
 f32 randf2();

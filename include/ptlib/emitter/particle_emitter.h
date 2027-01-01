@@ -430,6 +430,7 @@ public:
   static void calc_par2(mm::Vec3 &result, const ParticleObj *particle, EmitterArg *arg, CamParam *camParam);
   static void calc_follow_pos(mm::Vec3 &result, const EmitterObj *, const ParticleObj *particle, int type, CamParam *camParam);
   static void calc_follow(mm::Mat44 *outMtx, EmitterObj *emitter, int unknown);
+  static void calc_range3_full(mm::Vec3NA *result, const math::Vec3r *range, int mode, f32 scale, u32 &seed);
   f32 getEmitterScale();
   EmitterObj *emitter_free();
   void emitter_dead(u8 value);
