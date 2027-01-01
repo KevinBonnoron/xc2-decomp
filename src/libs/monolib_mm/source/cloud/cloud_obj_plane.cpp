@@ -1,5 +1,7 @@
 #include "cloud/cloud_obj_plane.h"
 
+#include <math.h>
+
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_obj_man.h"
@@ -18,6 +20,10 @@
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
+#include "mm_math/mm_mat44_dbl.h"
+#include "mm_math/mm_vec3.h"
+#include "mm_math/mm_vec3_dbl.h"
 
 namespace grlib {
 class CGLibTextureBuffer;
@@ -421,6 +427,68 @@ void CloudObjPlane::renderPlaneDef() {
     renderBlur(side);
     renderDepth(side);
   }
+}
+
+// 1.0.0: 0x71007bafe4, 756 instructions. The matrix is copied as in CloudObjFlow::calcSamplingPos: one loop over sixteen values gives 753 instructions.
+void CloudObjPlane::updateSide() {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  if (!objMan->unknown5a) {
+    return;
+  }
+  CloudCalcParams *params = objMan->unknown38;
+  if (params->unknown2f0[0] - 30.0f >= params->unknown150.z && params->unknown2f0[1] + 30.0f <= params->unknown150.z) {
+    return;
+  }
+  unknown244 = false;
+  unknown248 = 0.0f;
+  if (params->unknown2f0[0] - 30.0f < params->unknown150.z) {
+    unknown248 = params->unknown2f0[0];
+    unknown220 = 0;
+    if (params->unknown2f0[0] >= params->unknown150.z - 1.0f) {
+      unknown248 = params->unknown150.z - 1.0f;
+    }
+  } else {
+    unknown248 = params->unknown2f0[1];
+    unknown220 = 1;
+    if (params->unknown2f0[1] <= params->unknown150.z + 1.0f) {
+      unknown248 = params->unknown150.z + 1.0f;
+    }
+  }
+  mm::Mat44 matrix;
+  matrix.unknown009(params->unknown50, params->unknownd0);
+  mm::Mat44d inverse;
+  for (int i = 0; i < 4; ++i) {
+    for (int j = 0; j < 4; ++j) {
+      inverse.values[i * 4 + j] = matrix.rows[i][j];
+    }
+  }
+  inverse.unknown012();
+  mm::Vec3d point;
+  // The game tests the side before each projection although both arms are the same: it loads unknown220 twice without using it. Without these tests the
+  // function is 757 instructions instead of 756, with only one of them 755 or 758.
+  if (unknown220 == 0) {
+    inverse.unknown017(point, mm::Vec3d(-1.0, 0.0, 1.0));
+  } else {
+    inverse.unknown017(point, mm::Vec3d(-1.0, 0.0, 1.0));
+  }
+  mm::Vec3 left(point.x, point.y, point.z);
+  left.unknown001();
+  if (unknown220 == 0) {
+    inverse.unknown017(point, mm::Vec3d(1.0, 0.0, 1.0));
+  } else {
+    inverse.unknown017(point, mm::Vec3d(1.0, 0.0, 1.0));
+  }
+  mm::Vec3 right(point.x, point.y, point.z);
+  right.unknown001();
+  f32 height = unknown248;
+  if (unknown220 != 0) {
+    height = -height;
+  }
+  height += 0.0f;
+  const f32 cameraZ = params->unknown150.z;
+  const f32 leftDistance = fabsf(left.z) >= 0.000001f ? -(cameraZ - height) / left.z : -1.0f;
+  const f32 rightDistance = fabsf(right.z) >= 0.000001f ? -(cameraZ - height) / right.z : -1.0f;
+  objMan->unknown69 = leftDistance < 0.0f && rightDistance < 0.0f;
 }
 
 // The three color scalars are inferred from the per-side channels: createColorUniform ignores them,
