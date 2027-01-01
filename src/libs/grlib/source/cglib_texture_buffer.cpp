@@ -1088,6 +1088,100 @@ void CGLibDepthTarget::releaseTexture() {
   unknown04 = 0;
 }
 
+void CGLibDepthTarget::setTextureInfo(f32 width, f32 height, GrlDepthFormat format, bool isResArea, u32 resArea) {
+  releaseWork();
+  bool stencil = format == GRL_DEPTH_FORMAT_UNKNOWN_3 || format == GRL_DEPTH_FORMAT_UNKNOWN_4;
+  unknown08 = isResArea;
+  unknown00 = width;
+  unknown04 = height;
+  if (isResArea) {
+    unknown120 = nullptr;
+    unknown128 = nullptr;
+    unknown130 = nullptr;
+    // u16 as the key fields: with int the two size tests merge into one branch, which moves two of the blocks of the cache hit.
+    u16 w = width;
+    u16 h = height;
+    auto refresh = [this](s64 selected) {
+      for (s64 i = 0; i < 6; i++) {
+        if (unknown138 & (1 << i)) {
+          s16 &age = unknown13c[i].unknown04;
+          if (i != selected) {
+            if (++age > 10) {
+              age = 10;
+            }
+          } else {
+            age = 0;
+          }
+        }
+      }
+    };
+    s64 hit;
+    for (hit = 0; hit < 6; hit++) {
+      if (unknown138 & (1 << hit)) {
+        if (unknown13c[hit].unknown00 == w && unknown13c[hit].unknown02 == h && unknown13c[hit].unknown08 == resArea && unknown13c[hit].unknown0c == format) {
+          unknown120 = &unknown1a0[hit];
+          unknown128 = &unknown2c0[hit];
+          unknown130 = &unknown560[hit];
+          break;
+        }
+      }
+    }
+    if (unknown120) {
+      refresh(hit);
+    } else {
+      int slot = 0;
+      for (; slot < 6; slot++) {
+        if (!(unknown138 & (1 << slot))) {
+          break;
+        }
+      }
+      if (slot == 6) {
+        int oldest = -1;
+        slot = 0;
+        for (int i = 0; i < 6; i++) {
+          if (oldest < unknown13c[i].unknown04) {
+            oldest = unknown13c[i].unknown04;
+            slot = i;
+          }
+        }
+        unknown1a0[slot].delayRelease();
+        unknown2c0[slot].delayRelease();
+        unknown560[slot].delayRelease();
+      }
+      refresh(-1);
+      unknown13c[slot].unknown00 = w;
+      unknown13c[slot].unknown02 = h;
+      unknown13c[slot].unknown08 = resArea;
+      unknown13c[slot].unknown0c = format;
+      unknown13c[slot].unknown04 = 0;
+      unknown120 = &unknown1a0[slot];
+      unknown128 = &unknown2c0[slot];
+      unknown130 = &unknown560[slot];
+      unknown138 |= 1 << slot;
+      if (!stencil) {
+        CGLibTexture::createDepthTextureBuff(*unknown120, *unknown128, unknown00, unknown04, format, resArea);
+      } else {
+        CGLibTexture::createDepthStencilTextureBuff(*unknown120, *unknown128, *unknown130, unknown00, unknown04, format, resArea);
+      }
+    }
+  } else {
+    for (int i = 0; i < 6; i++) {
+      unknown1a0[i].delayRelease();
+      unknown2c0[i].delayRelease();
+      unknown560[i].delayRelease();
+    }
+    unknown138 = 0;
+    if (!stencil) {
+      CGLibTexture::createDepthTextureBuff(unknown10, unknown40, unknown00, unknown04, format);
+    } else {
+      CGLibTexture::createDepthStencilTextureBuff(unknown10, unknown40, unknownb0, unknown00, unknown04, format);
+    }
+    unknown120 = &unknown10;
+    unknown128 = &unknown40;
+    unknown130 = &unknownb0;
+  }
+}
+
 void CGLibDepthTarget::clearDepth(bool isClear) { CGLibDepthCtl::clearDepthBuffer(*unknown120, isClear); }
 
 void CGLibDepthTarget::clearValDepth(float value, bool isClear) { CGLibDepthCtl::clearValDepthBuffer(*unknown120, value, isClear); }

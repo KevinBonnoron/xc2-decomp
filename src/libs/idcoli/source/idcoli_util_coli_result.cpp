@@ -691,6 +691,148 @@ bool IDColiUtilColiResult::isCapsuleInCapsule(IDColiResult &result, const IDColi
 
 bool IDColiUtilColiResult::isCapsulePoli(IDColiResult &result, const IDColiInput &input, const void *data) { return false; }
 
+bool IDColiUtilColiResult::isPartsLineCapsule(IDColiResult &result, const CLLineWork *line, const void *data, bool isBack, bool isIn) {
+  const CLCapsuleWork *capsule = static_cast<const CLCapsuleWork *>(data);
+  if (line->unknown40.x < capsule->unknown40.x || line->unknown50.x > capsule->unknown30.x) {
+    return false;
+  }
+  if (line->unknown40.z < capsule->unknown40.z || line->unknown50.z > capsule->unknown30.z) {
+    return false;
+  }
+  if (line->unknown40.y < capsule->unknown40.y || line->unknown50.y > capsule->unknown30.y) {
+    return false;
+  }
+
+  mm::Vec3 start;
+  mm::Vec3 direction;
+  if (isIn) {
+    start = line->unknown10;
+    direction = -line->unknown20;
+  } else {
+    start = line->unknown00;
+    direction = line->unknown20;
+  }
+  f32 axisDot = mm::Vec3(capsule->unknown20).unknown005(direction);
+  f32 lengthSq = capsule->unknown54;
+  f32 a = lengthSq * line->unknown60 - axisDot * axisDot;
+  if (fabsf(a) < 0.00001f) {
+    return false;
+  }
+
+  // One argument for the three contacts, outside the lambdas: the normalized components are then reloaded through a reference and the scale is the
+  // first operand of each product, as the game.
+  IDColiCallArg arg;
+  bool isValid;
+  bool isHit;
+  // Invalid intersections leave isHit unset at 0x71008db01c; check isValid before reading it.
+  // isHit is an output parameter: captured, 410 instructions against 411.
+  auto solve = [&](bool &isHit) {
+    mm::Vec3 delta = start - capsule->unknown00;
+    f32 deltaDot = delta.unknown005(capsule->unknown20);
+    f32 directionDot = direction.unknown005(delta);
+    f32 deltaSq = delta.unknown005(delta);
+    f32 c = lengthSq * (deltaSq - capsule->unknown50 * capsule->unknown50) - deltaDot * deltaDot;
+    f32 b = directionDot * capsule->unknown54 - axisDot * deltaDot;
+    f32 discriminant = b * b - a * c;
+    if (discriminant < 0.0f) {
+      isHit = false;
+      isValid = true;
+      return;
+    }
+
+    mm::Vec3 unit = isIn ? -line->unknown30 : line->unknown30;
+    f32 distance;
+    auto checkCap = [&](const mm::Vec3 &delta) {
+      f32 projection = delta.unknown005(unit);
+      f32 gap = delta.unknown005(delta) - capsule->unknown50 * capsule->unknown50;
+      if (!(projection < 0.0f || gap < 0.0f)) {
+        isValid = false;
+        return;
+      }
+      f32 discriminant = projection * projection - gap;
+      if (!(discriminant > 0.0f)) {
+        isValid = false;
+        return;
+      }
+      distance = -projection - sqrtf(discriminant);
+      if (distance < 0.0f || line->unknown64 < distance) {
+        isHit = false;
+      } else {
+        isHit = true;
+      }
+      isValid = true;
+    };
+
+    f32 rate = (-b - sqrtf(discriminant)) / a;
+    f32 along = deltaDot + axisDot * rate;
+
+    auto stockSide = [&] {
+      arg.unknown00 = start + direction * rate;
+      mm::Vec3 near = capsule->unknown00 + capsule->unknown20 * capsule->unknown001(arg.unknown00 - capsule->unknown00);
+      if (isIn) {
+        arg.unknown10.x = near.x - arg.unknown00.x;
+        arg.unknown10.y = near.y - arg.unknown00.y;
+        arg.unknown10.z = near.z - arg.unknown00.z;
+      } else {
+        arg.unknown10.x = arg.unknown00.x - near.x;
+        arg.unknown10.y = arg.unknown00.y - near.y;
+        arg.unknown10.z = arg.unknown00.z - near.z;
+      }
+      arg.unknown10.unknown001();
+      setStockParms(result, arg, line->unknown64 * rate, isBack);
+      isHit = true;
+    };
+
+    // The contact of the two caps and of the side is written out (ruling 8): the normal as a `Vec3` ternary or through a helper exchanges the operands
+    // of its length, and `unit * distance + start` in one expression gives 413 instructions against 411.
+    if (along < 0.0f) {
+      checkCap(delta);
+      if (isValid && isHit) {
+        arg.unknown00 = unit * distance;
+        arg.unknown00 += start;
+        if (isIn) {
+          arg.unknown10.x = capsule->unknown00.x - arg.unknown00.x;
+          arg.unknown10.y = capsule->unknown00.y - arg.unknown00.y;
+          arg.unknown10.z = capsule->unknown00.z - arg.unknown00.z;
+        } else {
+          arg.unknown10.x = arg.unknown00.x - capsule->unknown00.x;
+          arg.unknown10.y = arg.unknown00.y - capsule->unknown00.y;
+          arg.unknown10.z = arg.unknown00.z - capsule->unknown00.z;
+        }
+        arg.unknown10.unknown001();
+        setStockParms(result, arg, distance, isBack);
+      }
+    } else if (along > lengthSq) {
+      checkCap(start - capsule->unknown10);
+      if (isValid && isHit) {
+        arg.unknown00 = unit * distance;
+        arg.unknown00 += start;
+        if (isIn) {
+          arg.unknown10.x = capsule->unknown10.x - arg.unknown00.x;
+          arg.unknown10.y = capsule->unknown10.y - arg.unknown00.y;
+          arg.unknown10.z = capsule->unknown10.z - arg.unknown00.z;
+        } else {
+          arg.unknown10.x = arg.unknown00.x - capsule->unknown10.x;
+          arg.unknown10.y = arg.unknown00.y - capsule->unknown10.y;
+          arg.unknown10.z = arg.unknown00.z - capsule->unknown10.z;
+        }
+        arg.unknown10.unknown001();
+        setStockParms(result, arg, distance, isBack);
+      }
+    } else if (rate >= 0.0f && rate <= 1.0f) {
+      stockSide();
+      isValid = true;
+    } else {
+      isValid = false;
+    }
+  };
+  solve(isHit);
+  if (!isValid) {
+    return false;
+  }
+  return isHit;
+}
+
 bool IDColiUtilColiResult::isPartsLineSphere(IDColiResult &result, const CLLineWork *line, const void *data, bool isBack) {
   const CLSphereWork *sphere = static_cast<const CLSphereWork *>(data);
   f32 x = line->unknown00.x - sphere->unknown00.x;
