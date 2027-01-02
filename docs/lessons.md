@@ -1549,4 +1549,10 @@ which has the size of the game and only a few different rows.
 - **Before a helper, swap the operands of the `||`.** `obj == nullptr || life <= time` gave 527 of 528 instructions in
   `GfFobjDropitem::update` and only a helper seemed to close it; `life <= time || obj == nullptr` written in place
   matches. The order of the tests changes the length of the trace that decides whether two stores are paired.
+- **Ask the compiler whether store pairing is the cause.** Compile the draft with `-mllvm -aarch64-stp-suppress=false`:
+  if the code is the same, `AArch64StorePairSuppress` plays no part. It was the cause in `GfFobjDropitem::update`
+  (528 becomes 525) and in none of seven other near matches.
+- **Swap the operands of every `&&` and `||` before any search.** In `DrPixlPostObjTMAA::renderSharpnessImpl` two swaps
+  took a draft from 403 of 405 instructions and 46 rows to 405 and 9 rows, after 16,000 other forms had changed nothing:
+  the order of the tests sets the branch weights, and these decide which value is spilled.
 - **A draft made by blind variants is a bad start.** Written again from its matched twin, `NvmshUtilColi::testMeshVectorRay` (0x71008f4530) went from 224 to 226 of 226 instructions at the first build, and `GfFieldTime::saveSuspendRealTime` from 130 to 140 of 140.

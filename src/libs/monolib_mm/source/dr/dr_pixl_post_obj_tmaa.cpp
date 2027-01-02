@@ -1,12 +1,16 @@
 #include "dr/dr_pixl_post_obj_tmaa.h"
 
 #include "dr/dr_ap_cache.h"
+#include "dr/dr_ap_gx_type.h"
+#include "dr/dr_calc_gpu_cost.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
 #include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_mem_man.h"
+#include "dr/dr_pixl_post_man.h"
+#include "dr/dr_pixl_post_obj_bloom.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "dr/dr_pixl_tile_parm.h"
@@ -73,6 +77,142 @@ void DrPixlPostObjTMAA::releaseColorBuff() {
     unknown20[index]->releaseTexture();
     m_bloomTexture[index]->releaseTexture();
   }
+}
+
+// Inferred role: selects the main render target, sRGB when the mode asks for it and no colour table or tone map is applied; original name unknown. The manager
+// by value leaves 17 differing rows in renderSharpnessImpl.
+static inline void unknown001(DrPixlMan *const &pixlMan, const DrPixlPostParm *postParm) {
+  if (!DrMan::isSRGBMode() || postParm->getColTblOn() || postParm->getToneMapOn()) {
+    pixlMan->setMainRenderTarget();
+  } else {
+    pixlMan->setMainSRGBRenderTarget();
+  }
+}
+
+// The uniform offsets and the texture locations are written out like the other post passes (ruling 8, measured: a name table and a loop over it also gives 405 instructions here,
+// but not in DrPixlPostObjSSR::raymarch2, 804 against 801).
+void DrPixlPostObjTMAA::renderSharpnessImpl(SHARPNESS_TYPE type) {
+  DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrPixlRenderTarget *source;
+  DrPixlRenderTarget *target;
+  switch (type) {
+  case 1:
+    DrAPGxType::setupScreenQuads(false);
+    target = m_drPixlMan->getPixlObj(0);
+    target->setRenderTarget();
+    source = pixlMan->unknown7f0->unknown138;
+    break;
+  case 2:
+    DrAPGxType::setupScreenQuads(false);
+    if ((unknown18 & 4) != 0) {
+      source = m_drPixlMan->getPixlObj(0);
+    } else {
+      source = pixlMan->unknown7f0->unknown138;
+    }
+    unknown001(pixlMan, postParm);
+    target = nullptr;
+    break;
+  case 4:
+    DrAPGxType::setupScreenQuads(false);
+    unknown001(pixlMan, postParm);
+    target = nullptr;
+    source = pixlMan->unknown7f0->unknown138;
+    break;
+  default:
+    target = pixlMan->unknown7f0->unknown138;
+    target->setRenderTarget();
+    source = unknown20[DrMan::s_nDblIdx];
+    break;
+  }
+  DrPixlRenderTarget *bloom = m_drPixlMan->getPixlObj(13);
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getPostShdObj(41);
+  f32 sharpness = postParm->getTMAASharpness(0);
+  if (m_drMan->unknown1c98 == 0) {
+    DrCalcGpuCost *gpuCost = m_drMan->m_drCalcGpuCost;
+    if (gpuCost->m_autoReduction && gpuCost->unknown34 != 0) {
+      sharpness = postParm->getTMAASharpness(gpuCost->unknown34);
+    }
+  }
+  bool isSharpen = sharpness > 0.0f && (type == 0 || type == 1 || type == 4);
+  u32 sharpenIndex = isSharpen ? 1 : 2;
+  shader->setDeclarationIdx(shader->getDeclarationOfs("ENABLE_SHARPEN"), sharpenIndex);
+  u32 sampleBloomIndex = (postParm->unknown16f && isSharpen) ? 1 : 2;
+  shader->setDeclarationIdx(shader->getDeclarationOfs("ENABLE_SAMPLE_BLOOM"), sampleBloomIndex);
+  int depthOut = 2;
+  if (m_drMan->unknown1c98 == 0 && type == 2 && m_drMan->m_writeZBuffer) {
+    m_drMan->m_writeZBuffer = false;
+    DrAPGxType::setupDepthContl(true, true, 7);
+    depthOut = 1;
+  }
+  shader->setDeclarationIdx(shader->getDeclarationOfs("ENABLE_DEPTH_OUT"), depthOut);
+  shdList->bindTriangleTex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  u32 paramOffset = uniform.unknown001("gParam");
+  u32 scaleOffset = uniform.unknown001("gScal");
+  u32 depthScaleOffset = uniform.unknown001("gDepScal");
+  u32 offsetOffset = uniform.unknown001("gOfs");
+  u32 ratioOffset = uniform.unknown001("gRatio");
+  int colorLocation = shader->unknown001()->getTextureLocation("gTColor");
+  int bloomLocation = shader->unknown001()->getTextureLocation("gTBloom");
+  int depthLocation = shader->unknown001()->getTextureLocation("gTDep");
+  mm::Vec4 param;
+  param.x = sharpness * 4.0f + 1.0f;
+  param.y = sharpness;
+  param.z = pixlMan->unknown7f0->unknown188;
+  param.w = pixlMan->unknown7f0->unknown188 * postParm->unknown170;
+  uniform.setF32SetVec4(paramOffset, &param.x);
+  mm::Vec4 offset;
+  if (type != 2) {
+    offset.x = 0.0f;
+    offset.y = 0.0f;
+    if (type == 4) {
+      offset.z = 0.5f / static_cast<f32>(source->unknownbc);
+      offset.w = 0.5f / static_cast<f32>(source->unknownc0);
+      if (postParm->unknown10f5) {
+        f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
+        f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c);
+        f32 z = postParm->unknown10f8 * (0.5f / width);
+        f32 w = postParm->unknown10f8 * (0.5f / height);
+        // w first: the order of these two stores shows in the generated code.
+        offset.w = w;
+        offset.z = z;
+      }
+    } else {
+      offset.z = 0.5f / static_cast<f32>(target->unknownbc);
+      offset.w = 0.5f / static_cast<f32>(target->unknownc0);
+      if (postParm->unknown10f5) {
+        offset.z *= postParm->unknown10f8;
+        offset.w *= postParm->unknown10f8;
+      }
+    }
+  } else {
+    offset.x = offset.y = 0.0f;
+    f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
+    f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c);
+    offset.z = 0.5f / width;
+    offset.w = 0.5f / height;
+  }
+  uniform.setF32SetVec4(offsetOffset, &offset.x);
+  mm::Vec4 ratio;
+  ratio.x = 0.0f;
+  ratio.y = viewWork->unknown180.rows[2][2];
+  ratio.z = viewWork->unknown180.rows[3][2];
+  ratio.w = 0.0f;
+  uniform.setF32SetVec4(ratioOffset, &ratio.x);
+  setUVScale_UB(uniform, shader, source, true, colorLocation, scaleOffset);
+  setUVScale_UB(uniform, shader, bloom, true, depthLocation, depthScaleOffset);
+  apCache->beginTexSampling(2, 1);
+  apCache->setTexture(*m_drPixlMan->unknown7f0->m_drPixlPostMan->m_drPixlPostObjBloom->unknown18->unknown70, bloomLocation);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  shdList->renderTriangle();
+  target->setColorInvalidate();
 }
 
 void DrPixlPostObjTMAA::render() {
