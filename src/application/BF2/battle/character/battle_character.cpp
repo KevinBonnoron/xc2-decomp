@@ -63,6 +63,9 @@
 #include "gf/game/gf_game_obj.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
+#include "gf/game/quest/gf_quest_id.h"
+#include "gf/game/quest/gf_quest_manager.h"
+#include "gf/game/quest/gf_quest_task.h"
 #include "gf/game/smn_enemy/gf_smn_enemy.h"
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/object/gf_menu_obj_battle_telop.h"
@@ -5717,21 +5720,21 @@ void BattleCharacter::UpdateBuffEffect() {
 void BattleCharacter::SlowProc() {
   f32 time = unknownf93_6 ? 0.0f : unknowncc0;
   SLOW_PROC_DATA &slow = unknownf4c[0];
-  f32 rate = 1.0f;
-  if (slow.unknown04 != 0.0f) {
-    if (slow.unknown04 > 0.0f) {
-      if (time + slow.unknown08 >= slow.unknown04) {
-        slow.unknown00 = 1.0f;
-        slow.unknown04 = 0.0f;
-        slow.unknown08 = 0.0f;
-        rate = 1.0f;
-      } else {
-        slow.unknown08 = time + slow.unknown08;
-        rate = mm::min(1.0f, slow.unknown00);
-      }
+  f32 rate;
+  if (slow.unknown04 == 0.0f) {
+    rate = 1.0f;
+  } else if (slow.unknown04 > 0.0f) {
+    if (time + slow.unknown08 >= slow.unknown04) {
+      slow.unknown00 = 1.0f;
+      slow.unknown04 = 0.0f;
+      slow.unknown08 = 0.0f;
+      rate = 1.0f;
     } else {
+      slow.unknown08 = time + slow.unknown08;
       rate = mm::min(1.0f, slow.unknown00);
     }
+  } else {
+    rate = mm::min(1.0f, slow.unknown00);
   }
 
   unknownf58 = rate;
@@ -6810,12 +6813,401 @@ void BattleCharacter::ManagerUpdate_Attack() {
   }
   unknown10f0 = dt + unknown10f0;
   if (unknown10f6 != 0) {
-    int elapsed = static_cast<int>(dt * 4096.0f);
+    s16 elapsed = dt * 4096.0f;
     unknown10f6 = unknown10f6 > elapsed ? unknown10f6 - elapsed : 0;
   }
   if (unknown10d0 > 0.0f) {
     unknown10d0 = unknown10d0 - m_systemDt;
   }
+}
+
+// Role: true once the kakusei has lasted one and a half times the third blade timer.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: ManagerUpdate (0x710002c278). Form tried without it: the balance value used in the expression without a local, 10 differing rows.
+static inline bool isKakuseiTimeOver() {
+  f32 time = BtlSystemBalanceAccess::get()->unknownb0;
+  return BattleGlobal::get()->unknown5b64 >= time * 1.5f;
+}
+
+// Role: the higher of two heights.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: ManagerUpdate (0x710002c278). Forms tried without it: mm::max gives 1107 instructions against 1093, the ternary in place 1089.
+static inline f32 getHigher(f32 a, f32 b) { return a > b ? a : b; }
+
+// Role: the change type while the timer runs.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: ManagerUpdate (0x710002c278). Forms tried without it: the ternary in place gives 1092 instructions against 1093, an `if` 6 differing rows.
+static inline int getRunningChangeType(bool isLanding) { return isLanding ? 3 : 5; }
+
+// Role: starts the blade change which the battle chooses; called at two places.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: ManagerUpdate (0x710002c278).
+inline bool BattleCharacter::startChosenBladeChange(gf::GF_OBJ_HANDLE *blade, bool isRunning) {
+  int slot = unknown018();
+  int type = 5;
+  if (isRunning) {
+    type = getRunningChangeType(m_battle && unknownf90_1);
+  } else {
+    if (unknownf90_1) {
+      type = 4;
+    }
+    BattleGlobal::get()->unknown65df_6 = true;
+  }
+  if (!BladeChangeManager::get()->StartBladeChange(unknown118, blade, slot, type, false)) {
+    return false;
+  }
+  BattleGlobal::get()->unknown65df_4 = false;
+  BattleGlobal::get()->unknown65e1_3 = false;
+  unknownf77_1 = 0;
+  if (m_battle) {
+    SetAction(ACTION_ID_BLADE_CHANGE, false, false, 0, 0.0f);
+  }
+  return true;
+}
+
+void BattleCharacter::ManagerUpdate(const fw::UpdateInfo &updateInfo) {
+  unknowncc0 = updateInfo.unknown04;
+  m_systemDt = updateInfo.unknown00;
+  unknown10c9_0 = false;
+  unknown1106_4 = false;
+  SetupPosDir();
+
+  bool isRunning = BattleGlobal::get()->unknown65de_0 || BattleGlobal::get()->IsGameOver();
+  bool isBattle = m_battle;
+  bool isBlade = IsBlade();
+  CharacterParameter *parameter = GetCharacterParameter(true);
+  f32 height = unknowne8;
+  if (isBattle) {
+    if (IsInvalidDead(true)) {
+      const gf::EnviromentSensor *sensor = GetEnviromentSensor();
+      if (sensor->unknown24_2) {
+        f32 limit = sensor->m_verticalData.unknownb0.unknown00.y + 1.5f;
+        if (height == FLT_MAX) {
+          height = limit;
+        } else {
+          height = getHigher(height, limit);
+        }
+      }
+    }
+    bool isFloat = unknownf90_0 || unknownf90_3 || parameter->GetFightComboDataConst()->unknown00 == 4;
+    if (isFloat || SpAttackManager::get()->IsRegister(unknown118) || (DataManager::get()->unknown132a2 == 3 && DataManager::get()->unknown132a0 == GetGroupIndex()) ||
+        (IsBlade() && unknowncc8 == BLADE_BDAT_ID_UNKNOWN_3EB)) {
+      const gf::EnviromentSensor *sensor = GetEnviromentSensor();
+      if (sensor->unknown24_1) {
+        f32 limit = sensor->m_verticalData.unknown70.unknown00;
+        if (isFloat) {
+          limit -= 0.05f;
+        } else {
+          limit -= unknownf0 - 0.05f;
+        }
+        if (height == FLT_MAX) {
+          height = limit;
+        } else {
+          height = getHigher(height, limit);
+        }
+      }
+    }
+  }
+  unknownf8 = height;
+
+  if (!isBattle) {
+    unknownc0 = mm::Vec3::zero;
+    unknownf86 = 0xff;
+    unknownf87 = 0;
+    unknownf88 = 0;
+  } else {
+    bool isStill = unknownb0.unknown003();
+    f32 frame = updateInfo.unknown04 * FRAME_RATE;
+    if (frame < NORMALIZE_LENGTH_MIN) {
+      unknownf86 = 0xff;
+      unknownf87 = 0;
+    } else {
+      if (!isStill && !(unknown100 <= NORMALIZE_LENGTH_MIN)) {
+        f32 rate = Misc::CalcLengthXZ(unknown10, unknown40) / unknown100 / frame;
+        if (rate >= 1.0f) {
+          unknownf86 = 0xff;
+        } else {
+          unknownf86 = static_cast<int>(rate * 255.0f);
+        }
+      } else {
+        unknownf86 = (unknownf7c < 4 || unknownf7c > 6) ? 0xff : 0;
+      }
+      if (!(unknownb0.y >= 0.0f)) {
+        bool isFalling = unknown10.y >= unknown40.y || (unknown10.y - unknown40.y) / unknownb0.y / frame < 0.6f;
+        if (isFalling) {
+          if (unknownf87 != 0xff) {
+            unknownf87++;
+          }
+        } else {
+          unknownf87 = 0;
+        }
+      } else {
+        unknownf87 = 0;
+      }
+    }
+
+    if (isStill || unknownc0.unknown003()) {
+      unknownf88 = 0;
+    } else {
+      mm::Vec3 move = unknownb0;
+      Misc::NormalizeXZ(move);
+      mm::Vec3 lastMove = unknownc0;
+      Misc::NormalizeXZ(lastMove);
+      if (Misc::CalcAngle(move, lastMove, false) < 70.0f * mm::DEG_TO_RAD) {
+        unknownf88 = 0;
+      } else if (unknownf88 != 0xff) {
+        unknownf88++;
+      }
+    }
+    unknownc0 = unknownb0;
+  }
+
+  bool isUp = unknownf8e_3;
+  unknownb0 = mm::Vec3::zero;
+  unknownd94 = 0.0f;
+  unknownf91_5 = false;
+  unknownf8e_3 = false;
+  SlowProc();
+
+  if (isBattle) {
+    if (!unknownf93_6) {
+      if (!(unknownf86 > 152)) {
+        if (unknownf89 != 0xff) {
+          unknownf89++;
+          unknownf8a = 0;
+        }
+      } else if (++unknownf8a >= 10) {
+        unknownf89 = 0;
+        unknownf8a = 0;
+      }
+    }
+  } else {
+    unknownf89 = 0;
+    if (m_player && !isBlade) {
+      if (IsDead(0)) {
+        if (isRunning) {
+          if (unknown130[0] == 0) {
+            if (unknownf90_1) {
+              CreateDeadEffect();
+            } else {
+              f32 landHeight = GetLandHeight();
+              f32 y = unknown10.y;
+              if (!(y > landHeight + 2.0f)) {
+                const gf::EnviromentSensor *sensor = GetEnviromentSensor();
+                if (!(sensor->unknown24_2 && y <= sensor->m_verticalData.unknownb0.unknown00.y)) {
+                  CreateDeadEffect();
+                }
+              }
+            }
+          }
+        } else if (!BattleGlobal::get()->IsGameOver()) {
+          DIRECT_DAMAGE_DATA data;
+          data.unknown00 = nullptr;
+          data.unknown11 = false;
+          data.unknown12 = false;
+          data.unknown08 = 8;
+          data.unknown0c = 1;
+          data.unknown10 = 1;
+          NotifyDirectDamage(data);
+          DeleteEffect(0, 0);
+        }
+      } else {
+        gf::GfComAsm *comAsm = GetObject()->getComponent<gf::GfComAsm>();
+        if (comAsm != nullptr) {
+          const char *state = comAsm->getStateName(gf::ANIM_LAYER_UNKNOWN_0);
+          if (state != nullptr) {
+            if (__builtin_strcmp(state + 2, "lure") == 0) {
+              if (!unknownf94_6) {
+                TalkManager::get()->unknown1576 = true;
+                TalkManager::get()->NotifyTrigger(unknownf7d, static_cast<TalkManager::TRIGGER>(16), 2, 0);
+                unknownf94_6 = true;
+              }
+            } else {
+              unknownf94_6 = false;
+            }
+          }
+        }
+        DeleteEffect(0, -1);
+      }
+    }
+  }
+
+  if (isBattle) {
+    SetupSpecialEnhanceData();
+    if (((1ull << unknownf7c) & 0xf00000000ull) == 0) {
+      unknownf81_4 = 0;
+    }
+
+    gf::GfComCollider *collider = GetObject()->getComponent<gf::GfComCollider>();
+    fw::ColiObject *coli = collider->unknown001();
+    bool wasLanding = unknownf90_1;
+    if (coli != nullptr) {
+      bool isLanding = false;
+      if (!(unknownd0.y > 0.0f) && !isUp) {
+        if (unknownf90_3) {
+          f32 landHeight = GetLandHeight();
+          if (!(unknown10.y > landHeight + 0.05f)) {
+            unknownd0.y = 0.0f;
+            unknowne4 = 1.0f;
+            isLanding = true;
+          }
+        } else {
+          isLanding = coli->isLanding();
+        }
+        if (!isLanding && unknownf8 != FLT_MAX) {
+          isLanding = unknown10.y <= unknownf8 + 0.05f;
+        }
+      }
+      unknownf90_1 = isLanding;
+      if (isLanding) {
+        unknownf91_7 = false;
+        if (!wasLanding) {
+          OnLandCallback(unknownf87 < 5, false);
+        } else {
+          unknownd0.y = 0.0f;
+          unknowne4 = 1.0f;
+        }
+      }
+    } else {
+      unknownd0.y = 0.0f;
+      unknowne4 = 1.0f;
+      unknownf90_1 = true;
+      unknownf91_7 = false;
+    }
+    if (unknownf90_1 && (unknownf91_0 || unknownd0.y == 0.0f) && parameter->GetFightComboDataConst()->unknown00 == 3) {
+      parameter->unknownc0.unknown001();
+    }
+    if (unknownf8f_7 || unknownf90_1) {
+      unknown10c = -FLT_MAX;
+    } else {
+      unknown10c = unknown10c > unknown10.y ? unknown10c : unknown10.y;
+    }
+  }
+
+  gf::GfGameInsideBattleLock *lock = gf::GfGameInsideBattleLock::get();
+  if (lock->unknown20) {
+    unknowncd8 -= m_systemDt;
+    if (unknowncd8 < 0.0f) {
+      bool isInside = m_player ? gf::GfGameInsideBattleLock::isInside(unknown10) : gf::GfGameInsideBattleLock::isInside(unknown118);
+      if (!isInside && unknownf8d_4 && !IsControlCharacter()) {
+        unknown11e3_7 = false;
+        isInside = true;
+      }
+      f32 time = 0.0f;
+      if (isInside) {
+        time = ml::mtRandf1() * 2.0f + 4.0f;
+      }
+      unknowncd8 = time;
+      unknownf8d_4 = isInside;
+    }
+  } else {
+    unknowncd8 = 0.0f;
+    unknownf8d_4 = false;
+  }
+
+  if (unknownf94_3 && !BattleGlobal::get()->unknown65df_4) {
+    unknownf94_3 = false;
+    unknownf94_4 = false;
+  }
+  UpdateTarget();
+  if (m_player && !isBlade) {
+    CheckWeaponDistance(unknown120);
+  }
+  ManagerUpdate_Attack();
+  AlphaAnimation(static_cast<ALPHA_PROC_ID>(17));
+
+  int mode = unknownf77_1;
+  if (mode != 0) {
+    if (mode == 1) {
+      switch (unknown10c6_0) {
+      case 2:
+      case 4:
+      case 5:
+      case 6: {
+        gf::DataParamAcc acc(unknown118);
+        if (acc.getBladeSet(false) != BattleGlobal::get()->unknown65dc) {
+          unknowncd0 = 0.0f;
+        }
+        break;
+      }
+      default:
+        unknowncd0 = 0.0f;
+        break;
+      }
+    } else if (mode == 3) {
+      if (BattleGlobal::get()->unknown65de_10) {
+        unknowncd0 = 999999.0f;
+      } else if (!BattleGlobal::get()->unknown65df_4 || !BattleGlobal::get()->IsEnableBattle() || !CharacterManager::get()->IsExistBattleEnemy(nullptr, gf::unknown020, false) || isKakuseiTimeOver()) {
+        unknowncd0 = 0.0f;
+      }
+    }
+    f32 step = unknowncc0;
+    if (isRunning && unknowncd0 > step) {
+      unknowncd0 -= step;
+    } else if (!ChainAttackManager::get()->IsProc(false)) {
+      if (mode == 3) {
+        if (((1 << unknown107c) & 0xd2) != 0 && !IsDead(0)) {
+          if (!startChosenBladeChange(parameter->unknown10, isRunning)) {
+            unknowncd0 = 0.01f;
+          }
+        }
+      } else {
+        unknowncd0 = 0.0f;
+        unknownf77_1 = 0;
+      }
+    }
+  } else if (m_player && unknowncc8 == 1) {
+    gf::DataParamAcc acc(unknown118);
+    if (acc.getBladeSet(false) == 4 && !ChainAttackManager::get()->IsProc(false) && !BladeChangeManager::get()->IsRegister(unknown118) && !BattleGlobal::get()->unknown65de_10 &&
+        (!BattleGlobal::get()->unknown65df_4 || isKakuseiTimeOver())) {
+      startChosenBladeChange(parameter->unknown10, isRunning);
+    }
+  }
+
+  if (unknownf74 != 0) {
+    if (isRunning) {
+      u32 step = m_systemDt * 60000.0f;
+      unknownf74 = unknownf74 > step ? unknownf74 - step : 0;
+    } else {
+      unknownf74 = 0;
+    }
+  }
+
+  if (isRunning) {
+    unknown180.Update(GetSyncCount(false));
+  } else if (isBattle) {
+    unknown180.UpdateElementalComboEffect(GetSyncCount(false));
+  } else {
+    unknown180.Reset(true);
+  }
+
+  int limit = -1;
+  if (isRunning) {
+    u32 count = gf::GfQuestManager::getReduceHpQuestMax();
+    for (u32 i = 0; i < count; i++) {
+      gf::QuestID quest = gf::GfQuestManager::getReduceHpQuest(i);
+      if (quest.empty()) {
+        continue;
+      }
+      limit = gf::GfQuestTask::getReduceHpObj(quest, unknown118);
+      if (limit != 0) {
+        break;
+      }
+      limit = -1;
+    }
+  } else if (!isBattle) {
+    limit = 0;
+  }
+  if (limit >= 0) {
+    SetLimitHP(limit);
+  }
+
+  if (gf::GfGameManager::isPlayEvent()) {
+    for (int i = 0; i < EFFECT_ID_NUM; i++) {
+      DeleteEffect(i, -1);
+    }
+  }
+  WriteBackChrCollisionFlag();
 }
 
 void BattleCharacter::PreManagerUpdate(const fw::UpdateInfo &) {
