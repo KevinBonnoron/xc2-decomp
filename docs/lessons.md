@@ -1565,4 +1565,28 @@ which has the size of the game and only a few different rows.
 - **Two operands of a sum exchanged: look for the phis.** Without fast-math the operands of an `fadd` are ordered by the
   position of their phis in the block. Passing the vector by reference to one more inline helper made its components
   promote in the other order (`Line2::unknown004`), which closed the last row of 1,732.
+- **A `switch` of two cases against an `if` chain is a real difference.** The two give other static branch weights, and
+  the block placement follows them: 13 wrong targets in `BattleCharacter::ManagerUpdate` came from one `switch` and from
+  one if/else whose arms were in the other order.
+- **Compare the number of paired stores before trusting an instruction count.** In `EffectPoint::calcPoint` a draft of 1,108
+  instructions looked two short of 1,110, but the game pairs 8 float stores which the draft keeps apart. Count each pair
+  as two accesses. Do not read the count of a build with `-aarch64-stp-suppress=false`: the flag also changes the
+  register allocation.
+- **The order of the constants loaded before a loop follows the sense of the tests.** In `minigame::update` the game loads
+  0xff, 0xf0 and 0xff00 where a draft had the reverse: writing the guard of the inlined `draw_mesh_box` as one early
+  return put them in order, because the blocks are then visited in another order when constants leave the loop.
+- **Write a sum in the order of its `add` instructions.** `dst + y * stride + x * 3` against `dst + x * 3 + y * stride`, and
+  column before row in an address, took the same function from 50 to 25 differing rows.
+- **An advance written as one expression can fix every register.** In `minigame::update`, `if (flag) source -= n; else source += n;`
+  gave the right instructions with two registers exchanged in 27 rows; `source += flag ? -n : n;` gives the same instructions and
+  the registers of the game, because the loop variable then has one definition. Try both spellings before looking at allocation.
+- **Try all the orders of the statements of a block, then sort them by what the listing shows.** Six to nine statements have at most
+  a few hundred valid orders; the order predicted from the listing was the best only once the advance above was right.
+- **Greedy gives registers by length of the live range, so a definition one or two instructions too early exchanges two
+  registers.** `llc -debug-only=regalloc` on the single function (`declare` the others) shows the order of `assigning`: in
+  `minigame::update` the row pointer was defined before the colour was computed, became longer than `column` and took its
+  register. Splitting the statement that defines it, with the colour between the two halves, gave the registers of the game.
+- **A computation whose order is right only when a later branch separates it may belong before an earlier branch.** The tile
+  address of a sprite had to be in another block than the row address: written before the clipping call, next to the two
+  values it reads, it needs no artificial split and the 828 instructions match.
 - **A draft made by blind variants is a bad start.** Written again from its matched twin, `NvmshUtilColi::testMeshVectorRay` (0x71008f4530) went from 224 to 226 of 226 instructions at the first build, and `GfFieldTime::saveSuspendRealTime` from 130 to 140 of 140.

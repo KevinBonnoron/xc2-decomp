@@ -877,7 +877,7 @@ struct unknown004 {
   u16 unknown21500[0x1000];                // Inferred role: map of 64 by 64 tiles of the first layer; original member name unknown.
   u16 unknown23500[0x1000];                // Inferred role: map of 64 by 64 tiles of the second layer; original member name unknown.
   u16 unknown25500[0x800];                 // Inferred role: text screen, 64 by 32 characters; original member name unknown.
-  u16 unknown26500[0xf0][0x140];           // Inferred role: pixels of the sprites, the 4 bits of priority, the 8 bits of the palette bank and the 4 bits of the colour; original member name unknown.
+  u16 unknown26500[0xf0 * 0x140];          // Inferred role: pixels of the sprites, the 4 bits of priority, the 8 bits of the palette bank and the 4 bits of the colour; original member name unknown.
 };
 
 static_assert(offsetof(unknown004, unknown1c) == 0x1c, "");
@@ -888,6 +888,7 @@ static_assert(offsetof(unknown004, unknown10) == 0x10, "");
 static_assert(offsetof(unknown004, unknown100) == 0x100, "");
 static_assert(offsetof(unknown004, unknown20100) == 0x20100, "");
 static_assert(offsetof(unknown004, unknown25500) == 0x25500, "");
+static_assert(offsetof(unknown004, unknown26500) == 0x26500, "");
 static_assert(sizeof(unknown004) == 0x4bd00, "");
 
 class MinigameUpdatableObject : public fw::UpdatableObject {

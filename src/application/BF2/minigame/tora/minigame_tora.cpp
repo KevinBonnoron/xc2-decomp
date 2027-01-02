@@ -442,14 +442,14 @@ void minigame::clip_screen(int &x, int &y, int &width, int &height, int &dstX, i
     x = 0;
   }
   dstY = y;
-  if (y >= 0) {
+  if (y < 0) {
+    y = -y;
+    dstY = 0;
+  } else {
     if (y + height > 0xf0) {
       height = 0xf0 - y;
     }
     y = 0;
-  } else {
-    y = -y;
-    dstY = 0;
   }
 }
 
@@ -461,42 +461,35 @@ void minigame::clip_screen(int &x, int &y, int &width, int &height, int &dstX, i
 static bool unknown028(int position, int size, int limit) { return position < limit && position > -size; }
 
 void minigame::draw_mesh_box(u8 *dst, int stride, int x, int y, int width, int height, const _sPalette *palette) {
-  if (width != 0 && height != 0 && unknown028(x, width, 0x140) && unknown028(y, height, 0xf0)) {
-    int column;
-    int offset;
-    if (x < 0) {
-      offset = 0;
-      column = -x;
-    } else {
-      column = 0;
-      if (x + width > 0x140) {
-        width = 0x140 - x;
+  if (width == 0 || height == 0 || !unknown028(x, width, 0x140) || !unknown028(y, height, 0xf0)) {
+    return;
+  }
+  int column = 0;
+  if (x < 0) {
+    column = -x;
+    x = 0;
+  } else if (x + width > 0x140) {
+    width = 0x140 - x;
+  }
+  int row = 0;
+  if (y < 0) {
+    row = -y;
+    y = 0;
+  } else if (y + height > 0xf0) {
+    height = 0xf0 - y;
+  }
+  u8 *line = dst + y * stride + x * 3;
+  for (; row < height; row++) {
+    u8 *pixel = line;
+    for (int i = column; i < width; i++) {
+      if (((row + i) & 1) != 0) {
+        pixel[0] = palette->unknown00;
+        pixel[1] = palette->unknown01;
+        pixel[2] = palette->unknown02;
       }
-      offset = x * 3;
+      pixel += 3;
     }
-    int row;
-    if (y < 0) {
-      row = -y;
-      y = 0;
-    } else {
-      row = 0;
-      if (y + height > 0xf0) {
-        height = 0xf0 - y;
-      }
-    }
-    u8 *line = dst + offset + y * stride;
-    for (; row < height; row++) {
-      u8 *pixel = line;
-      for (int i = column; i < width; i++) {
-        if (((row + i) & 1) != 0) {
-          pixel[0] = palette->unknown00;
-          pixel[1] = palette->unknown01;
-          pixel[2] = palette->unknown02;
-        }
-        pixel += 3;
-      }
-      line += stride;
-    }
+    line += stride;
   }
 }
 
@@ -1058,6 +1051,366 @@ void minigame::finalize() {
   if (unknown18 != nullptr) {
     gf::getAllocator(gf::ALLOCATOR_UNKNOWN_0)->deallocate(unknown18);
     unknown18 = nullptr;
+  }
+}
+
+void minigame::update(u8 *screen, int stride, int height, void *resource, void *soundResource) {
+  m_archive.unknown00 = static_cast<u8 *>(resource);
+  unknown28 = static_cast<fw::SoundResource *>(soundResource);
+  unknown648++;
+  update_pad();
+  switch (unknown64c) {
+  case 0:
+    phase_boot();
+    break;
+  case 1:
+    phase_title();
+    break;
+  case 2:
+    phase_select();
+    break;
+  case 3:
+    phase_game();
+    break;
+  case 4:
+    phase_clear();
+    break;
+  case 5:
+    phase_over();
+    break;
+  case 6:
+    phase_name();
+    break;
+  case 7:
+    if ((unknown14 & 4) != 0) {
+      unknown64c = 0xb;
+    }
+    memset(screen, 0, height * stride);
+    return;
+  case 8:
+    if (unknown650 != 0) {
+      unknown650--;
+      if (unknown650 == 0) {
+        unknown64c = 9;
+      }
+    }
+    return;
+  case 9:
+  case 0xc:
+    return;
+  case 10:
+    unknown64c = 0xb;
+    memset(screen, 0, height * stride);
+    return;
+  case 0xb:
+    unknown64c = 0xc;
+    return;
+  default:
+    unknown64c = 0xb;
+    return;
+  }
+  if (unknown18 == nullptr) {
+    return;
+  }
+  memset(unknown18->unknown26500, 0, sizeof(unknown18->unknown26500));
+  u8 sorted[68];
+  u8 order[68];
+  s64 count = 0;
+  u8 *tail = order;
+  int minKey = 0x100;
+  for (int i = 0x3f; i >= 0; i--) {
+    if (unknown18->unknown21100[i].unknown0a != 0) {
+      *tail = i;
+      count++;
+      if (unknown18->unknown21100[i].unknown01 < minKey) {
+        minKey = unknown18->unknown21100[i].unknown01;
+      }
+    }
+    tail = order + count;
+  }
+  u8 *out = sorted;
+  while (count > 0) {
+    s64 kept = 0;
+    u8 *end = order + count;
+    u8 *dst = order;
+    int nextKey = 0x100;
+    for (u8 *src = order; src < end;) {
+      u8 sprite = *src;
+      int key = unknown18->unknown21100[sprite].unknown01;
+      if (key == minKey) {
+        *out++ = sprite;
+      } else {
+        if (src != dst) {
+          *dst = sprite;
+        }
+        kept++;
+        if (key > minKey && key < nextKey) {
+          nextKey = key;
+        }
+      }
+      src++;
+      dst = order + kept;
+    }
+    count = kept;
+    minKey = nextKey;
+  }
+  *out = 0xff;
+
+  for (int i = 0; sorted[i] != 0xff; i++) {
+    const unknown003 &sprite = unknown18->unknown21100[sorted[i]];
+    int columns = sprite.unknown0a * 8;
+    int rows = sprite.unknown0b * 8;
+    int column = sprite.unknown04;
+    int row = sprite.unknown06;
+    if (!unknown028(column, columns, 0x140) || !unknown028(row, rows, 0xf0)) {
+      continue;
+    }
+    u16 tile = sprite.unknown08;
+    u16 firstTile = unknown18->unknown1a;
+    const u8 *cell = unknown18->unknown100 + ((tile & 0xfff) + firstTile) * 0x20;
+    u8 palette = sprite.unknown01;
+    u8 bank = unknown18->unknown18;
+    u8 flags = sprite.unknown00;
+    int dstX;
+    int dstY;
+    int right = columns;
+    int bottom = rows;
+    clip_screen(column, row, right, bottom, dstX, dstY);
+    const int sourceColumn = (flags & 1) != 0 ? columns - 1 - column : column;
+    // The additions follow the order of the listing (0x71006a27b0): the row of the line, the colour, then the column of the line; the column of the tile, then its row. In one expression each, 26 and
+    // 8 rows differ.
+    u16 *line = &unknown18->unknown26500[dstY * 0x140];
+    u16 colour = ((palette << 8) & 0xf000) + ((bank + (tile >> 12)) << 4);
+    line += dstX;
+    const u8 *source = cell + (sourceColumn >> 3) * 4;
+    // A row of a sprite's tiles takes columns / 2 bytes; the game multiplies in both arms.
+    const int sourceRow = (flags & 2) != 0 ? (rows - 1 - row) * (columns / 2) : row * (columns / 2);
+    source += sourceRow;
+    const long width = sprite.unknown0a * 4;
+    for (; row < bottom; row++) {
+      const u32 *data = reinterpret_cast<const u32 *>(source);
+      u16 *pixel = line;
+      u32 bits;
+      if ((flags & 1) != 0) {
+        for (int j = column; j < right; j++) {
+          int shift = j * 4 & 0x1c;
+          if (j == column || shift == 0) {
+            bits = *data-- >> shift;
+          }
+          u32 nibble = bits & 0xf;
+          bits >>= 4;
+          if (nibble != 0) {
+            *pixel = colour | nibble;
+          }
+          pixel++;
+        }
+      } else {
+        for (int j = column; j < right; j++) {
+          int shift = j * 4 & 0x1c;
+          if (j == column || shift == 0) {
+            bits = *data++ << shift;
+          }
+          u32 nibble = bits >> 28;
+          bits <<= 4;
+          if (nibble != 0) {
+            *pixel = colour | nibble;
+          }
+          pixel++;
+        }
+      }
+      source += (flags & 2) != 0 ? -width : width;
+      line += 0x140;
+    }
+  }
+
+  for (int y = 0; y < 0xf0; y++) {
+    const u16 *sprites = &unknown18->unknown26500[y * 0x140];
+    u8 *pixel = screen + y * stride;
+    const _sPalette *palette2 = nullptr;
+    const _sPalette *palette1 = nullptr;
+    // The null palettes force both rows to load on the first pixel.
+    u32 data1;
+    u32 data2;
+    for (int x = 0; x < 0x140; x++, pixel += 3, data1 <<= 4, data2 <<= 4) {
+      int x1 = x + unknown18->unknown24 + unknown18->unknown20d00[y];
+      int y1 = y + unknown18->unknown26;
+      int x2 = x + unknown18->unknown2c + unknown18->unknown20d00[0x100 + y];
+      int y2 = y + unknown18->unknown2e;
+      const u8 *bitmap = nullptr;
+      if (unknown18->unknown11 != 0 && unknown18->unknown00 != nullptr) {
+        bitmap = unknown18->unknown00 + y1 * 0x100 + (x1 & 0xff);
+      }
+      int text = 0;
+      if (unknown18->unknown34 != 0) {
+        int width = unknown18->unknown34;
+        if (width > 0) {
+          text = (x >> 3) < width;
+          if (x == width * 8) {
+            palette1 = nullptr;
+          }
+        } else {
+          text = ((0x140 - x) >> 3) < -width;
+          if (0x140 - x == -width * 8) {
+            palette1 = nullptr;
+            text = 1;
+          }
+        }
+      }
+      int rows = unknown18->unknown35;
+      if (rows != 0) {
+        if (rows > 0) {
+          if ((y >> 3) < rows) {
+            text = 1;
+          }
+        } else {
+          if (((0xf0 - y) >> 3) < -rows) {
+            text = 1;
+          }
+        }
+      }
+      if (text) {
+        if (palette1 == nullptr || (x & 7) == 0) {
+          u16 tile = unknown18->unknown25500[(y >> 3) * 64 + (x >> 3)];
+          u8 bank = tile >> 12;
+          const u8 *cell = unknown18->unknown100 + (unknown18->unknown32 + (tile & 0x3ff)) * 32;
+          int row = (y & 7) << 2;
+          if ((tile & 0x800) != 0) {
+            row ^= 0x1c;
+          }
+          palette1 = &unknown18->unknown20100[(unknown18->unknown30 + bank) * 16];
+          memcpy(&data1, cell + row, sizeof(data1));
+          if ((tile & 0x400) != 0) {
+            data1 = (data1 >> 4 & 0x0f0f0f0f) | ((data1 & 0x0f0f0f0f) << 4);
+            data1 = (data1 >> 8 & 0x00ff00ff) | ((data1 & 0x00ff00ff) << 8);
+            data1 = (data1 >> 16) | (data1 << 16);
+          }
+        }
+        bitmap = nullptr;
+        x1 = 1;
+      }
+      if (palette1 == nullptr || (x1 & 7) == 0) {
+        if (bitmap == nullptr) {
+          u16 tile = unknown18->unknown21500[((y1 >> 3) & 0x3f) * 0x40 + ((x1 >> 3) & 0x3f)];
+          u8 bank = tile >> 12;
+          memcpy(&data1, unknown18->unknown100 + (unknown18->unknown22 + (tile & 0xfff)) * 32 + ((y1 & 7) << 2), sizeof(data1));
+          palette1 = &unknown18->unknown20100[(unknown18->unknown20 + bank) * 16];
+          data1 <<= (x1 & 7) * 4;
+        } else {
+          palette1 = reinterpret_cast<const _sPalette *>(unknown18->unknown08);
+          data1 = 0;
+        }
+      }
+      if (palette2 == nullptr || (x2 & 7) == 0) {
+        u16 tile = unknown18->unknown23500[((y2 >> 3) & 0x3f) * 0x40 + ((x2 >> 3) & 0x3f)];
+        u8 bank = tile >> 12;
+        memcpy(&data2, unknown18->unknown100 + (unknown18->unknown2a + (tile & 0xfff)) * 32 + ((y2 & 7) << 2), sizeof(data2));
+        palette2 = &unknown18->unknown20100[(unknown18->unknown28 + bank) * 16];
+        data2 <<= (x2 & 7) * 4;
+      }
+      u16 sprite = *sprites++;
+      int priority = (sprite & 0xf) != 0 ? sprite >> 12 : -1;
+      const _sPalette *color = nullptr;
+      if (priority >= 8) {
+        color = &unknown18->unknown20100[sprite & 0x3ff];
+      } else {
+        u8 index;
+        if (bitmap != nullptr) {
+          index = *bitmap;
+          if (index != 0) {
+            // The pixels of the bitmap are the only ones drawn with its brightness.
+            color = palette1 + index;
+            pixel[0] = color->unknown00 * unknown18->unknown10 / 0xff;
+            pixel[1] = color->unknown01 * unknown18->unknown10 / 0xff;
+            pixel[2] = color->unknown02 * unknown18->unknown10 / 0xff;
+            continue;
+          }
+        } else {
+          index = data1 >> 28;
+        }
+        color = index != 0 ? palette1 + index : nullptr;
+        // Ruling 8: the fallback to the sprite colour is repeated. With one `color == nullptr` fallback after `if (color == nullptr && priority < 4)` the game's `cbz; cbnz` is folded
+        // (826/828, one wrong branch target).
+        if (priority >= 4 && color == nullptr) {
+          color = &unknown18->unknown20100[sprite & 0x3ff];
+        } else {
+          if (color == nullptr) {
+            const u32 index2 = data2 >> 28;
+            if (index2 != 0) {
+              color = palette2 + index2;
+            }
+          }
+          if (color == nullptr) {
+            color = &unknown18->unknown20100[sprite & 0x3ff];
+          }
+        }
+      }
+      pixel[0] = color->unknown00;
+      pixel[1] = color->unknown01;
+      pixel[2] = color->unknown02;
+    }
+  }
+  if (unknown08 != 0) {
+    if (unknown1260 != nullptr) {
+      // The map tiles follow the header of the resource (unknown10). Addressed through the member, or through get_map_bin(), the game's loop is not reproduced (8 instructions short, or a
+      // leftover add/cmp/csel).
+      const u8 *map = reinterpret_cast<const u8 *>(unknown1260 + 1);
+      int scrollX = unknown18->unknown24;
+      int scrollY = unknown18->unknown26;
+      u8 *line = screen + scrollX * -3;
+      for (int y = 0; y < 0xf0; y++) {
+        u8 *pixel = line;
+        for (int x = 0; x < 0x100; x++) {
+          if (unknown029(map, x, y + scrollY) && ((y + x) & 1) != 0) {
+            pixel[0] = 0;
+            pixel[1] = 0xff;
+            pixel[2] = 0;
+          }
+          pixel += 3;
+        }
+        line += stride;
+      }
+    }
+    for (_sTask *task = static_cast<_sTask *>(m_mytask->enum_next(nullptr)); task != nullptr; task = static_cast<_sTask *>(m_mytask->enum_next(task))) {
+      if (task->unknown34 != 0) {
+        const _sPalette hitColour = {0, 0xff, 0};
+        int left;
+        int top;
+        get_coli_xy(left, top, task);
+        draw_mesh_box(screen, stride, left + unknown18->unknown1c, top + unknown18->unknown1e, task->unknown3a, task->unknown3b, &hitColour);
+        if (task->unknown34 == 0xff) {
+          unknown022 *player = static_cast<unknown022 *>(task);
+          const _sPalette attackColour = {0xff, 0, 0};
+          get_pc_atk_xy(left, top, task);
+          draw_mesh_box(screen, stride, left + unknown18->unknown1c, top + unknown18->unknown1e, player->unknown5c * 2, player->unknown5d * 2, &attackColour);
+        }
+      }
+    }
+  }
+
+  if (unknown18->unknown38 != 0) {
+    u32 *words = reinterpret_cast<u32 *>(screen);
+    switch (unknown18->unknown38) {
+    case 1:
+      for (int i = 0; i < 0xe100; i++) {
+        u32 value = *words & 0xf0f0f0f0;
+        *words++ = value | value >> 4;
+      }
+      break;
+    case 2:
+      for (int i = 0; i < 0xe100; i++) {
+        u32 value = *words & 0xe0e0e0e0;
+        *words = value | value >> 3 | (*words >> 6 & 0x03030303);
+        words++;
+      }
+      break;
+    case 3:
+      for (int i = 0; i < 0xe100; i++) {
+        u32 value = *words & 0xc0c0c0c0;
+        value |= value >> 4;
+        *words++ = value | value >> 2;
+      }
+      break;
+    }
   }
 }
 
