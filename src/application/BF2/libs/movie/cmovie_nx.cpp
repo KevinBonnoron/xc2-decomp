@@ -44,6 +44,32 @@ void unknown005(void *&pointer) {
   }
 }
 
+// Inferred role: writes one RGB pixel from a luma sample and the centred chroma samples (BT.601). User: CMovie::update (0x710069b148). Form tried without it: the four colour terms
+// computed in the caller and passed, 21 differing rows.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+void writePixel(u8 *pixel, f32 luma, f32 du, f32 dv) {
+  int r = luma + 1.402f * dv;
+  int g = luma - 0.34414f * du - 0.71414f * dv;
+  int b = luma + 1.772f * du;
+  r = mm::max(r, 0);
+  g = mm::max(g, 0);
+  b = mm::max(b, 0);
+  r = mm::min(255, r);
+  g = mm::min(255, g);
+  b = mm::min(255, b);
+  pixel[0] = r;
+  pixel[1] = g;
+  pixel[2] = b;
+}
+
+// Inferred role: fills an NV12 frame with grey noise. User: CMovie::update (0x710069b148). Forms tried without it: written in place, or with the sizes by value, 379 instructions
+// against 371.
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+void fillNoise(CMovieNX::CMovie &movie, u8 *buffer, const int &width, const int &height) {
+  u8 *end = movie.randfill(buffer, width * height);
+  memset(end, 0x80, width / 2 * height / 2 * 2);
+}
+
 } // namespace
 
 namespace CMovieNX {
@@ -56,6 +82,63 @@ u8 *CMovie::randfill(u8 *buffer, size_t size) {
     seed = seed * 1103515245 + 12345;
   }
   return p;
+}
+
+void CMovie::update(unsigned char *buffer, int width, int height, int pitch) {
+  bool isReady = unknown08 != nullptr && unknown10 != nullptr;
+  if (!isReady) {
+    if (pitch == 3) {
+      randfill(buffer, width * height * pitch);
+    } else if (pitch != 2) {
+      fillNoise(*this, buffer, width, height);
+    }
+  } else if (pitch == 3) {
+    const u8 *luma = static_cast<const u8 *>(unknown10);
+    int videoWidth = unknown08->unknown444;
+    int videoHeight = unknown08->unknown448;
+    const u8 *chroma = luma + videoWidth * videoHeight;
+    for (int y = 0; y < videoHeight; y += 2) {
+      u8 *line = buffer + y * (width * 3);
+      const u8 *firstLine = luma;
+      for (int x = 0; x < videoWidth; x += 2) {
+        f32 du = chroma[0] - 128.0f;
+        f32 dv = chroma[1] - 128.0f;
+        writePixel(line, firstLine[0], du, dv);
+        writePixel(line + 3, firstLine[1], du, dv);
+        writePixel(line + width * 3, luma[videoWidth], du, dv);
+        writePixel(line + width * 3 + 3, luma[videoWidth + 1], du, dv);
+        luma += 2;
+        chroma += 2;
+        firstLine += 2;
+        line += 6;
+      }
+      luma += videoWidth;
+    }
+  } else {
+    const u8 *luma = static_cast<const u8 *>(unknown10);
+    int videoWidth = unknown08->unknown444;
+    int videoHeight = unknown08->unknown448;
+    if (pitch != 2) {
+      u8 *lumaLine = buffer;
+      const u8 *chroma = luma + videoWidth * videoHeight;
+      u8 *chromaLine = buffer + width * height;
+      for (int y = 0; y < videoHeight; y += 2) {
+        memcpy(lumaLine, luma, videoWidth);
+        lumaLine += width;
+        luma += videoWidth;
+        memcpy(lumaLine, luma, videoWidth);
+        lumaLine += width;
+        luma += videoWidth;
+        memcpy(chromaLine, chroma, videoWidth / 2 * 2);
+        chromaLine += width / 2 * 2;
+        chroma += videoWidth / 2 * 2;
+      }
+    }
+  }
+  nn::os::FlushDataCache(buffer, width * height * pitch);
+  if (!unknown001 && !unknown002 && unknown08 != nullptr && unknown08->unknown438 != nullptr) {
+    unknown08->unknown438->unknown268 = false;
+  }
 }
 
 void CMovie::initialize(mm::mtl::IAllocator *allocator) {
