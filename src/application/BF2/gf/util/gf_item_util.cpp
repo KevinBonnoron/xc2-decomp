@@ -1,12 +1,17 @@
 #include "gf/util/gf_item_util.h"
 #include "gf/data/gf_bdat_item.h"
 #include "gf/data/gf_bdat_shop.h"
+#include "gf/data/gf_character_id.h"
+#include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_develop.h"
+#include "gf/data/gf_data_driver.h"
+#include "gf/data/gf_data_hana.h"
 #include "gf/data/gf_item_id.h"
 #include "gf/event/gf_event.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/item/gf_item_box.h"
+#include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_vector.h"
 
 namespace gf {
@@ -501,6 +506,77 @@ void GfItemUtil::setEquipFlag(u32 item, GfItemHandle handle, bool isEquip) {
 }
 
 GfItemHandle GfItemUtil::getNoEquipItemHandle(u32 item) { return GfItemBox::get()->getNoEquipItemHandle(item); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: GfItemUtil::getEquipChar (0x7100361038). With the loop written in its user, the function has 284 of 273 instructions.
+static bool findEquipDriver(const GfItemHandle &handle, u32 &owner) {
+  for (u32 driver = 1; driver <= 8; driver++) {
+    for (u32 slot = 0; slot < 2; slot++) {
+      GfItemHandle equip = GfDataDriver::getEquipAcceHandle(driver, slot);
+      if (equip.value == handle.value) {
+        owner = driver;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// User: GfItemUtil::getEquipChar (0x7100361038). With a loop left by `break` instead, the function has 265 of 273 instructions.
+// The first two tests are apart: joined by `||` the function has 275 instructions.
+static u32 findEquipHana(const GfItemHandle &handle, const mm::mtl::FixedVector<u16, 422> &hanas) {
+  for (const u16 &blade : hanas) {
+    const EquipHana *parts = GfDataHana::getEquipParts(blade);
+    if (parts->unknown58 == handle.value) {
+      return blade;
+    }
+    if (parts->unknown5c == handle.value) {
+      return blade;
+    }
+    for (u32 i = 0; i < 3; i++) {
+      if (parts->unknown04[i].unknown0a == handle.value || parts->unknown28[i].unknown0a == handle.value || static_cast<u16>(parts->unknown60[i]) == handle.value ||
+          static_cast<u16>(parts->unknown6c[i]) == handle.value) {
+        return blade;
+      }
+    }
+  }
+  return 0;
+}
+
+// The hana result goes through a local tested after the scope of the list: this gives the second `ret` of the game.
+// With `return findEquipHana(handle, hanas);` or `result = findEquipHana(handle, hanas);` the function has 272 of 273 instructions.
+u32 GfItemUtil::getEquipChar(GfItemHandle handle) {
+  u32 result = 0;
+  if (findEquipDriver(handle, result)) {
+    return result;
+  }
+  {
+    mm::mtl::FixedVector<u16, 422> blades;
+    GfDataBlade::getListRegular(blades);
+    GfDataBlade::getListRare(blades);
+    GfDataBlade::getlistCommon(blades);
+    for (u16 &blade : blades) {
+      for (u32 slot = 0; slot < GfDataBlade::getEquipOrbMax(blade); slot++) {
+        if (GfDataBlade::getEquipOrbHandle(blade, slot).value == handle.value) {
+          return blade;
+        }
+      }
+    }
+  }
+  u32 hana;
+  {
+    mm::mtl::FixedVector<u16, 422> hanas;
+    hanas.push_back(BLADE_UNKNOWN_1005);
+    hanas.push_back(BLADE_UNKNOWN_1006);
+    hanas.push_back(BLADE_UNKNOWN_1007);
+    hana = findEquipHana(handle, hanas);
+  }
+  if (hana != 0) {
+    result = hana;
+  }
+  return result;
+}
 
 void GfItemUtil::setupNewGameParam() {
   GfBdatItem *bdatItem = GfBdatItem::get();
