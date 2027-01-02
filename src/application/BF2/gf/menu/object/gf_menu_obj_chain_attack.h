@@ -69,7 +69,7 @@ public:
 
   struct ResultParam {
     u8 unknown00;  // Inferred role: event parameter; original member name unknown.
-    u32 unknown04; // Inferred role: event parameter; original member name unknown.
+    f32 unknown04; // Inferred role: event parameter; original member name unknown.
   };
 
   // Layout evidence: openTurnSelect (0x7100426090) reads up to three words at 0x00, 0x04 and 0x08 after testing the size word at 0x10 against 0, 1 and 2; original type name unknown.
