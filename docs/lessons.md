@@ -1559,4 +1559,10 @@ which has the size of the game and only a few different rows.
   blue term after the first subtraction of the green one, so the three formulas stand in the pixel helper, which takes
   the luma and the two centred chroma samples, and GVN shares the terms between its four calls. With the terms computed
   in the caller no order of them gave less than 21 differing rows.
+- **Linkage of an inlined helper changes the registers of its caller.** In `Cylinder::isCollideCylinder` the point against
+  segment test gave 70 differing rows as a `static` function and one as a member of `Line2`: argument promotion rewrites
+  only internal functions before they are inlined. Write a test on a class as a member of this class first.
+- **Two operands of a sum exchanged: look for the phis.** Without fast-math the operands of an `fadd` are ordered by the
+  position of their phis in the block. Passing the vector by reference to one more inline helper made its components
+  promote in the other order (`Line2::unknown004`), which closed the last row of 1,732.
 - **A draft made by blind variants is a bad start.** Written again from its matched twin, `NvmshUtilColi::testMeshVectorRay` (0x71008f4530) went from 224 to 226 of 226 instructions at the first build, and `GfFieldTime::saveSuspendRealTime` from 130 to 140 of 140.

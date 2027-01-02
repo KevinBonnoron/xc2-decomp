@@ -44,30 +44,6 @@ f32 Cylinder::getBaseRadius() { return 1.0f; }
 
 namespace {
 
-// Inferred role: distance along the direction of line from its start to the start of other; original name unknown.
-// Internal linkage with reference parameters: the promotion of the arguments to scalars (before the function is inlined) makes the caller load
-// the components of line.direction again at the call; the loads are then not merged with the loads of the entry (Reassociate puts the difference
-// of the starts left of the direction in the products). A member of Vec3 or a function of external linkage merges them and swaps the operands.
-// Forms tried for the same function: Vec3::unknown005 on a temporary difference (3 operand swaps), a helper returning the foot point, a helper
-// taking the three vectors apart (different load order, register differences).
-f32 unknown101(const Line2 &line, const Line2 &other) { return (other.start - line.start).unknown005(line.direction); }
-
-// Inferred role: true when the point is within radius of the line and its foot lies between the end points; original name unknown.
-// Evidence: inlined in mm::Cylinder::chkCircleLine (1.0.0: 0x71009b29e4). Internal linkage, like unknown101.
-bool unknown102(const Line2 &line, const Vec3 &point, f32 radius) {
-  Vec3 toPoint = point - line.start;
-  Vec3 cross;
-  cross.unknown004(line.direction, toPoint);
-  if (cross.unknown007() <= radius) {
-    f32 along = toPoint.unknown005(line.direction);
-    Vec3 foot = line.direction * along + line.start;
-    if ((line.start - foot).unknown005(line.end - foot) < 0.0f) {
-      return true;
-    }
-  }
-  return false;
-}
-
 // Inferred statics of the unit; original names unknown. The unit's initializer (1.0.0: 0x71009b5af4, 24 instructions) copies Vec3::zero to 0x7101bdad80 and
 // Vec3::unitY to 0x7101bdad90 (through the GOT slots of the two globals) and builds (0, -1, 0) at 0x7101bdada0. isCollideSphere reads the last two
 // (0x71009b4c9c, 0x71009b4cb8); the first one has no user in a matched function yet but its initializer is part of the unit's.
@@ -77,68 +53,151 @@ Vec3 unknown105(0.0f, -1.0f, 0.0f);
 
 } // namespace
 
-u32 Line2::getNearest(const Line2 &line, const Line2 &other, f32 &length, Vec3 *position, Vec3 *otherPosition) {
-  f32 dot = line.direction.unknown005(other.direction);
-  if (fabsf(dot * dot - 1.0f) < 0.000001f) {
-    f32 along = unknown101(line, other);
-    Vec3 nearest = line.start + line.direction * along;
-    if (position != nullptr) {
-      position->x = nearest.x;
-      position->y = nearest.y;
-      position->z = nearest.z;
+// Inferred role: true when the two points are on different sides of the plane; original name unknown.
+static bool unknown108(const Plane &plane, const Vec3 &first, const Vec3 &second) {
+  return (plane.normal.unknown005(first) + plane.distance >= 0.0f) != (plane.normal.unknown005(second) + plane.distance >= 0.0f);
+}
+
+// Inferred role: true when the line segment crosses the circle of prim in the plane; original name unknown.
+static bool unknown109(const Plane &plane, const Vec3 &center, const Line2 &line, const PrimBase &prim) {
+  f32 dot = plane.normal.unknown005(line.direction);
+  if (fabsf(dot) < 0.000001f) {
+    return false;
+  }
+  f32 along = -(plane.normal.unknown005(line.end) + plane.distance) / dot;
+  Vec3 point = line.end + line.direction * along;
+  if ((point - line.start).unknown005(point - line.end) <= 0.0f && (point - center).unknown007() < prim.scale.x) {
+    return true;
+  }
+  return false;
+}
+
+// 1.0.0: 0x71009b0bfc. The four plane tests after the parallel case and the four at the end are written out (ruling 8): as helpers taking (destination,
+// source, points) the function has 1749 instructions, the game 1732.
+bool Cylinder::isCollideCylinder(const PrimBase &prim) const {
+  if (prim.getType() != PRIM_CYLINDER) {
+    MMStdBase::mmAssert("prim.getType()==PRIM_CYLINDER", __FILE__, 38);
+  }
+  Mat44 matrix;
+  getMat(matrix);
+  // Only the assert of the inverse survives in the game.
+  Mat44 inverse = matrix.getInverse();
+  Vec3 primTop;
+  Vec3 primBottom;
+  {
+    Mat44 primMatrix;
+    prim.getMat(primMatrix);
+    primMatrix.unknown031(primTop, unknown104);
+    prim.getMat(primMatrix);
+    primMatrix.unknown031(primBottom, unknown105);
+  }
+  Line2 primLine;
+  Vec3 primAxis = primTop - primBottom;
+  primAxis.unknown001();
+  primLine.unknown004(primTop, primBottom, primAxis, prim.scale.x);
+  Vec3 top;
+  matrix.unknown031(top, unknown104);
+  Vec3 bottom;
+  matrix.unknown031(bottom, unknown105);
+  Vec3 axis = top - bottom;
+  axis.unknown001();
+  Line2 line;
+  line.unknown004(top, bottom, axis, scale.x);
+  f32 length;
+  f32 radius = scale.x + prim.scale.x;
+  if (Line2::getNearest(primLine, line, length, nullptr, nullptr) == 0 && length > radius) {
+    return false;
+  }
+  Line2 primAxisLine;
+  primAxisLine.set(primTop, primBottom);
+  Line2 axisLine;
+  axisLine.set(top, bottom);
+  u32 result = Line2::getNearest(primAxisLine, axisLine, length, nullptr, nullptr);
+  if (result == 0 && length <= radius) {
+    return true;
+  }
+  if ((result & 2) && length <= radius) {
+    Plane plane;
+    primTop = primBottom;
+    primTop.unknown001();
+    plane.set(primTop, primTop);
+    if (unknown108(plane, top, bottom)) {
+      return true;
     }
-    if (otherPosition != nullptr) {
-      otherPosition->x = other.start.x;
-      otherPosition->y = other.start.y;
-      otherPosition->z = other.start.z;
+    primBottom = primTop;
+    primBottom.unknown001();
+    plane.set(primBottom, primBottom);
+    if (unknown108(plane, top, bottom)) {
+      return true;
     }
-    Vec3 difference = other.start - nearest;
-    length = difference.unknown007();
-    return 2;
+    top = bottom;
+    top.unknown001();
+    plane.set(top, top);
+    if (unknown108(plane, primTop, primBottom)) {
+      return true;
+    }
+    bottom = top;
+    bottom.unknown001();
+    plane.set(bottom, bottom);
+    if (unknown108(plane, primTop, primBottom)) {
+      return true;
+    }
   }
-  f32 scale = 1.0f / (1.0f - dot * dot);
-  f32 along = line.direction.unknown005(other.end - line.end);
-  f32 otherAlong = other.direction.unknown005(line.end - other.end);
-  f32 first = scale * (along + dot * otherAlong);
-  f32 second = scale * (otherAlong + dot * along);
-  Vec3 nearest = line.end + line.direction * first;
-  Vec3 otherNearest = other.end + other.direction * second;
-  Vec3 difference = nearest - otherNearest;
-  length = difference.unknown007();
-  if (position != nullptr) {
-    position->x = nearest.x;
-    position->y = nearest.y;
-    position->z = nearest.z;
+  if (primLine.unknown003(top, radius) && chkCircleLine(primAxisLine, prim.scale.x, *this, true)) {
+    return true;
   }
-  if (otherPosition != nullptr) {
-    otherPosition->x = otherNearest.x;
-    otherPosition->y = otherNearest.y;
-    otherPosition->z = otherNearest.z;
+  if (primLine.unknown003(bottom, radius) && chkCircleLine(primAxisLine, prim.scale.x, *this, false)) {
+    return true;
   }
-  if ((nearest - line.start).unknown005(nearest - line.end) > 0.0f || (otherNearest - other.start).unknown005(otherNearest - other.end) > 0.0f) {
-    return 1;
+  const Cylinder &cylinder = static_cast<const Cylinder &>(prim);
+  if (line.unknown003(primTop, radius) && chkCircleLine(axisLine, scale.x, cylinder, true)) {
+    return true;
   }
-  return 0;
+  if (line.unknown003(primBottom, radius) && chkCircleLine(axisLine, scale.x, cylinder, false)) {
+    return true;
+  }
+  Plane plane;
+  primTop = primBottom;
+  primTop.unknown001();
+  plane.set(primTop, primTop);
+  if (unknown109(plane, primTop, axisLine, prim)) {
+    return true;
+  }
+  primBottom = primTop;
+  primBottom.unknown001();
+  plane.set(primBottom, primBottom);
+  if (unknown109(plane, primBottom, axisLine, prim)) {
+    return true;
+  }
+  top = bottom;
+  top.unknown001();
+  plane.set(top, top);
+  if (unknown109(plane, top, primAxisLine, *this)) {
+    return true;
+  }
+  bottom = top;
+  bottom.unknown001();
+  plane.set(bottom, bottom);
+  if (unknown109(plane, bottom, primAxisLine, *this)) {
+    return true;
+  }
+  return false;
 }
 
 // The 32 points of the circle are (sin, +-1, cos) of the multiples of 2 * pi / 32, tested after the transform by the matrix of the cylinder.
-// The loop condition keeps the hit flag as its second operand: the IR then has the shared exit block (phi of the result) before the loop and the
-// latch compares `icmp ugt i, 31` towards it, which gives the game's `cmp #31; b.ls`. With `return true` in the body the exit block follows the
-// latch (IR-next), ISel inverts the branch and canonicalises it to `cmp #32; b.lo`; ~35 spellings of a `return` loop gave that.
 bool Cylinder::chkCircleLine(const Line2 &line, f32 radius, const Cylinder &cylinder, bool top) {
   Mat44 matrix;
   cylinder.getMat(matrix);
   f32 height = top ? 1.0f : -1.0f;
-  bool hit = false;
-  for (u32 i = 0; i < 32 && !hit; i++) {
+  for (u32 i = 0; i < 32; i++) {
     f32 angle = i * 0.19634955f;
     f32 x = sinf(angle);
     f32 z = cosf(angle);
-    if (unknown102(line, matrix.unknown023(Vec3(x, height, z)), radius)) {
-      hit = true;
+    if (line.unknown003(matrix.unknown023(Vec3(x, height, z)), radius)) {
+      return true;
     }
   }
-  return hit;
+  return false;
 }
 
 // 1.0.0: 0x71009b4aec, 824 instructions. The two cap tests are written out (ruling 8): one helper taking (position, other, inverse, prim) is optimised

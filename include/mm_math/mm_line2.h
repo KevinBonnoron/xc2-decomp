@@ -16,8 +16,49 @@ struct Line2 {
 
   // Nearest points of two lines (the segments' directions are unit vectors, the lines pass through `end`): the distance goes to length, the
   // points to position and otherPosition when they are not null. Returns 2 for parallel lines, 1 when a nearest point lies outside its
-  // segment, else 0. Evidence: mm::Line2::getNearest (1.0.0: 0x71009b270c).
-  static u32 getNearest(const Line2 &line, const Line2 &other, f32 &length, Vec3 *position, Vec3 *otherPosition);
+  // segment, else 0. Evidence: mm::Line2::getNearest (1.0.0: 0x71009b270c), emitted behind its caller mm::Cylinder::isCollideCylinder.
+  static u32 getNearest(const Line2 &line, const Line2 &other, f32 &length, Vec3 *position, Vec3 *otherPosition) {
+    f32 dot = line.direction.unknown005(other.direction);
+    if (fabsf(dot * dot - 1.0f) < 0.000001f) {
+      Vec3 nearest = getFootOfStart(line, other);
+      if (position != nullptr) {
+        position->x = nearest.x;
+        position->y = nearest.y;
+        position->z = nearest.z;
+      }
+      if (otherPosition != nullptr) {
+        otherPosition->x = other.start.x;
+        otherPosition->y = other.start.y;
+        otherPosition->z = other.start.z;
+      }
+      Vec3 difference = other.start - nearest;
+      length = difference.unknown007();
+      return 2;
+    }
+    f32 scale = 1.0f / (1.0f - dot * dot);
+    f32 along = line.direction.unknown005(other.end - line.end);
+    f32 otherAlong = other.direction.unknown005(line.end - other.end);
+    f32 first = scale * (along + dot * otherAlong);
+    f32 second = scale * (otherAlong + dot * along);
+    Vec3 nearest = line.end + line.direction * first;
+    Vec3 otherNearest = other.end + other.direction * second;
+    Vec3 difference = nearest - otherNearest;
+    length = difference.unknown007();
+    if (position != nullptr) {
+      position->x = nearest.x;
+      position->y = nearest.y;
+      position->z = nearest.z;
+    }
+    if (otherPosition != nullptr) {
+      otherPosition->x = otherNearest.x;
+      otherPosition->y = otherNearest.y;
+      otherPosition->z = otherNearest.z;
+    }
+    if ((nearest - line.start).unknown005(nearest - line.end) > 0.0f || (otherNearest - other.start).unknown005(otherNearest - other.end) > 0.0f) {
+      return 1;
+    }
+    return 0;
+  }
   // Nearest point of the segment to position, written to nearestPos; returns the distance. Defined in gmk_route.cpp. Evidence:
   // mm::Line2::getNearestPos (1.0.0: 0x7100606464).
   f32 getNearestPos(Vec3 &nearestPos, const Vec3 &position) const;
@@ -93,6 +134,23 @@ struct Line2 {
     this->start = start;
     this->end = end;
   }
+
+  // Inferred role: true when the foot of position lies between the end points and position is within radius of the line; original name unknown.
+  // Evidence: inlined in mm::Cylinder::chkCircleLine (1.0.0: 0x71009b29e4) and four times in mm::Cylinder::isCollideCylinder. The test of the foot is the
+  // first operand, and the function has external linkage: with internal linkage the registers and spill slots of the caller differ.
+  bool unknown003(const Vec3 &position, f32 radius) const {
+    Vec3 toPosition = position - start;
+    Vec3 cross;
+    cross.unknown004(direction, toPosition);
+    f32 distance = cross.unknown007();
+    f32 along = toPosition.unknown005(direction);
+    Vec3 foot = direction * along + start;
+    return (start - foot).unknown005(end - foot) < 0.0f && distance <= radius;
+  }
+
+  // Inferred role: the segment from top to bottom, extended by radius at both ends along its unit direction axis; original name unknown.
+  // Evidence: inlined twice in mm::Cylinder::isCollideCylinder. Written out for the line of the cylinder itself, one sum of squares has exchanged operands.
+  void unknown004(const Vec3 &top, const Vec3 &bottom, const Vec3 &axis, f32 radius) { set(top + axis * radius, bottom - axis * radius); }
 
   Vec3 direction;
   Vec3 start;
