@@ -1594,4 +1594,8 @@ which has the size of the game and only a few different rows.
   style: one function, without debug calls) showed the same code except for the place of one block. A `switch` which only
   chooses a value, then `if (value != 0) ... else ...`, puts the block there: jump threading removes the second test. 34
   orders of the cases match, where the earlier drafts depended on each detail.
+- **Name the intermediate values of a formula before looking at registers.** `anm::TwoJointIKSolver::solve` went from 127 rows to a
+  MATCH by naming the squares and lengths of the law of cosines, writing `-a + b` in the order of the listing, and choosing
+  between the helpers which do the same thing (`q = mul(q, r)` against `q.unknown007(r)`, an out-parameter against a returned
+  value): each pair gives the same arithmetic with other registers.
 - **A draft made by blind variants is a bad start.** Written again from its matched twin, `NvmshUtilColi::testMeshVectorRay` (0x71008f4530) went from 224 to 226 of 226 instructions at the first build, and `GfFieldTime::saveSuspendRealTime` from 130 to 140 of 140.
