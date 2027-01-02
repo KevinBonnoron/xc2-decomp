@@ -1440,6 +1440,28 @@ void EffectManager::deleteMdl(void *model) {
   }
 }
 
+void *EffectManager::createLgt(u32 type, int index) {
+  if (Framework::get() == nullptr) {
+    return nullptr;
+  }
+
+  // The light manager is read before the two tests: with drMan tested first, 29 of 31 instructions.
+  ml::DrMan *drMan = ml::DrMan::getIns();
+  ml::DrLightMan *lightMan = drMan->unknownc0[index];
+  if (drMan == nullptr || lightMan == nullptr) {
+    return nullptr;
+  }
+
+  switch (type) {
+  case 1:
+    return lightMan->createInstantPntLight();
+  case 2:
+    return lightMan->createInstantSptLight();
+  }
+
+  return nullptr;
+}
+
 void EffectManager::deleteLgt(u32 type, void *light) {
   if (light == nullptr || Framework::get() == nullptr) {
     return;
