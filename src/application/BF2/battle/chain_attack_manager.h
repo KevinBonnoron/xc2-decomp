@@ -89,6 +89,36 @@ public:
       unknown19 = 0;
       unknown1a = 0;
     }
+
+    // Inferred role: one of the blades has a full gauge; original name unknown. Inlined into UpdateProc twice (0x7100019058 and 0x710001ae98).
+    bool unknown002() const {
+      for (int i = 0; i < 3; i++) {
+        if (unknown00[i].unknown04 >= 0 && unknown00[i].unknown00 >= 1.0f) {
+          return true;
+        }
+      }
+      return false;
+    }
+  };
+
+  // Inferred role: where a driver and its blade stood before the chain attack; original type name unknown.
+  struct unknown005 {
+    // Inferred role: saves the driver, or the blade; original names unknown. Needed in UpdateProc (0x7100018838): the members set there give 2628 instructions against 2624.
+    void unknown001(const mm::Vec3 &position, const mm::Vec3 &direction) {
+      unknown00 = position;
+      unknown20 = direction;
+    }
+
+    void unknown002(const mm::Vec3 &position, const mm::Vec3 &direction) {
+      unknown10 = position;
+      unknown30 = direction;
+    }
+
+    mm::Vec3 unknown00; // Inferred role: driver position; original member name unknown.
+    mm::Vec3 unknown10; // Inferred role: blade position; original member name unknown.
+    mm::Vec3 unknown20; // Inferred role: driver direction; original member name unknown.
+    mm::Vec3 unknown30; // Inferred role: blade direction; original member name unknown.
+    bool unknown40;     // Role and original member name unknown; a copy of BattleCharacter::unknownf8d_4 (0x7100018ba4).
   };
 
   ChainAttackManager();
@@ -119,6 +149,10 @@ public:
   int GetAttrOrder(int attr) const;
   void RecoveryRecastAll(f32 recast);
   void RecoveryRecastOne(int group, f32 recast);
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+  // existence only the match proves; rename if a sibling build gives a symbol. User: UpdateProc
+  // (0x7100018838). The bit read in the ternary: 2622, 9 wrong targets; the helper in the test too: 3.
+  bool isFullBurst() const { return unknown19e4_2; }
   bool IsProc(bool isExcludeStartWait) const;
   bool IsResult() const;
   bool IsExitChainAttack(int group) const;
@@ -138,13 +172,13 @@ public:
   gf::GfChainAttack *m_chainAttack;                   // Destroyed with GfChainAttack::destroy by Reset (0x7100018334).
   gf::GfMenuCallContext *unknown18;                   // Inferred role: status menu call; original member name unknown. Set from GfMenuCallContext::create (0x710001ab4c).
   mm::mtl::FixedVector<DROP_ITEM_DATA, 32> unknown20; // Inferred role: drop items; original member name unknown.
-  u8 _1830[0x1920 - 0x1830];
-  f32 unknown1920; // Role and original member name unknown; UpdateProc adds to it (0x7100019708).
-  f32 unknown1924; // Role and original member name unknown; UpdateProc counts it down (0x7100019d38).
-  f32 unknown1928; // Role and original member name unknown; UpdateProc compares unknown192c with it (0x71000196d4).
-  f32 unknown192c; // Inferred role: bonus rate time; original member name unknown.
-  u32 unknown1930; // Inferred role: total damage; original member name unknown.
-  u32 unknown1934; // Inferred role: elemental burst slow id; original member name unknown.
+  unknown005 unknown1830[3];                          // Inferred role: saved transforms of the party; original member name unknown. Filled by UpdateProc (0x7100018b74).
+  f32 unknown1920;                                    // Role and original member name unknown; UpdateProc adds to it (0x7100019708).
+  f32 unknown1924;                                    // Role and original member name unknown; UpdateProc counts it down (0x7100019d38).
+  f32 unknown1928;                                    // Role and original member name unknown; UpdateProc compares unknown192c with it (0x71000196d4).
+  f32 unknown192c;                                    // Inferred role: bonus rate time; original member name unknown.
+  u32 unknown1930;                                    // Inferred role: total damage; original member name unknown.
+  u32 unknown1934;                                    // Inferred role: elemental burst slow id; original member name unknown.
   // Inferred start direction state; original type name unknown. ChainAttackStartDirectionProc keeps this + 0x1938
   // across the switch (0x710001b20c) and reloads it in the loop (0x710001bb50). Flat members give 725 instructions instead of 734.
   struct unknown003 {
@@ -175,24 +209,24 @@ public:
   u16 unknown19cc;               // Inferred role: damage rate; original member name unknown.
   u8 unknown19ce;                // Inferred role: state; original member name unknown.
   u8 unknown19cf;                // Role and original member name unknown; compared with 8 before opening the round extend menu.
-  u8 _19d0;
-  u8 unknown19d1;        // Inferred role: group index; original member name unknown.
-  u8 unknown19d2[3];     // Inferred role: groups; original member name unknown.
-  u8 unknown19d5;        // Inferred role: group count; original member name unknown.
-  u8 unknown19d6[9];     // Inferred role: order attributes; original member name unknown.
-  u8 unknown19df;        // Inferred role: burst count; original member name unknown.
-  u8 unknown19e0;        // Inferred role: elemental burst count used for the Bdat row and the round extend check; original member name unknown.
-  u8 unknown19e1[3];     // Role and original member name unknown; UpdateProc sets blade set bits in the entry of a group (0x710001addc).
-  u16 unknown19e4_0 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100019bb4).
-  u16 unknown19e4_1 : 1; // Inferred role: the bonus was applied; original member name unknown.
-  u16 unknown19e4_2 : 1; // Inferred role: party gauge is full (300); original member name unknown.
-  u16 unknown19e4_3 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100018fb0).
-  u16 unknown19e4_4 : 1; // Inferred role: the elemental burst narration was played this update; original member name unknown.
-  u16 unknown19e4_5 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100018e20).
-  u16 unknown19e4_6 : 1; // Inferred role: the SP gauges come from the chain attack; original member name unknown.
-  u16 unknown19e4_7 : 1; // Inferred role: round extend menu opened; original member name unknown.
-  u16 unknown19e5_0 : 1; // Role and original member name unknown; UpdateProc sets it (0x7100018c38).
-  u16 unknown19e5_1 : 1; // Role and original member name unknown; UpdateProc sets it (0x710001b128).
+  u8 unknown19d0;                // Inferred role: frame counter of the current state; original member name unknown (0x710001887c, 0x7100018d48).
+  u8 unknown19d1;                // Inferred role: group index; original member name unknown.
+  u8 unknown19d2[3];             // Inferred role: groups; original member name unknown.
+  u8 unknown19d5;                // Inferred role: group count; original member name unknown.
+  u8 unknown19d6[9];             // Inferred role: order attributes; original member name unknown.
+  u8 unknown19df;                // Inferred role: burst count; original member name unknown.
+  u8 unknown19e0;                // Inferred role: elemental burst count used for the Bdat row and the round extend check; original member name unknown.
+  u8 unknown19e1[3];             // Role and original member name unknown; UpdateProc sets blade set bits in the entry of a group (0x710001addc).
+  u16 unknown19e4_0 : 1;         // Role and original member name unknown; UpdateProc sets it (0x7100019bb4).
+  u16 unknown19e4_1 : 1;         // Inferred role: the bonus was applied; original member name unknown.
+  u16 unknown19e4_2 : 1;         // Inferred role: party gauge is full (300); original member name unknown.
+  u16 unknown19e4_3 : 1;         // Role and original member name unknown; UpdateProc sets it (0x7100018fb0).
+  u16 unknown19e4_4 : 1;         // Inferred role: the elemental burst narration was played this update; original member name unknown.
+  u16 unknown19e4_5 : 1;         // Role and original member name unknown; UpdateProc sets it (0x7100018e20).
+  u16 unknown19e4_6 : 1;         // Inferred role: the SP gauges come from the chain attack; original member name unknown.
+  u16 unknown19e4_7 : 1;         // Inferred role: round extend menu opened; original member name unknown.
+  u16 unknown19e5_0 : 1;         // Role and original member name unknown; UpdateProc sets it (0x7100018c38).
+  u16 unknown19e5_1 : 1;         // Role and original member name unknown; UpdateProc sets it (0x710001b128).
   u16 : 6;
 };
 
@@ -211,6 +245,8 @@ static_assert(offsetof(ChainAttackManager, unknown08) == 0x8, "");
 static_assert(offsetof(ChainAttackManager, m_chainAttack) == 0x10, "");
 static_assert(offsetof(ChainAttackManager, unknown18) == 0x18, "");
 static_assert(offsetof(ChainAttackManager, unknown20) == 0x20, "");
+static_assert(sizeof(ChainAttackManager::unknown005) == 0x50, "");
+static_assert(offsetof(ChainAttackManager, unknown1830) == 0x1830, "");
 static_assert(offsetof(ChainAttackManager, unknown1920) == 0x1920, "");
 static_assert(offsetof(ChainAttackManager, unknown1924) == 0x1924, "");
 static_assert(offsetof(ChainAttackManager, unknown1928) == 0x1928, "");
@@ -234,6 +270,7 @@ static_assert(offsetof(ChainAttackManager, unknown19ce) == 0x19ce, "");
 static_assert(offsetof(ChainAttackManager, unknown19cf) == 0x19cf, "");
 static_assert(offsetof(ChainAttackManager, unknown19df) == 0x19df, "");
 static_assert(offsetof(ChainAttackManager, unknown19e0) == 0x19e0, "");
+static_assert(offsetof(ChainAttackManager, unknown19d0) == 0x19d0, "");
 static_assert(offsetof(ChainAttackManager, unknown19d1) == 0x19d1, "");
 static_assert(offsetof(ChainAttackManager, unknown19d2) == 0x19d2, "");
 static_assert(offsetof(ChainAttackManager, unknown19d5) == 0x19d5, "");

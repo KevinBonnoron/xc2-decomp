@@ -2,25 +2,33 @@
 
 #include "battle/arts_data.h"
 #include "battle/battle_global.h"
+#include "battle/blade_arts_manager.h"
 #include "battle/blade_change_manager.h"
 #include "battle/btl_system_balance_access.h"
 #include "battle/button_challenge.h"
 #include "battle/character/battle_character.h"
 #include "battle/character/character_manager_battle.h"
 #include "battle/character/character_parameter_battle.h"
+#include "battle/character/elemental_combo_manager.h"
 #include "battle/data_manager_battle.h"
+#include "battle/effect/effect_manager_battle.h"
 #include "battle/group_data.h"
 #include "battle/misc_battle.h"
+#include "battle/sp_attack_manager.h"
 #include "battle/talk_manager_battle.h"
 #include "battle/ui_manager_battle.h"
+#include "battle/utility_battle.h"
 #include "bdat.h"
 #include "framework/effect/effect_manager.h"
 #include "framework/memory/framework_memory.h"
 #include "framework/reference_frame.h"
 #include "fw/fw_transform.h"
+#include "fw/fw_update_info.h"
+#include "gf/camera/chain_attack/gf_camera_chain_attack.h"
 #include "gf/camera/gimmick/gf_camera_gimmick.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_param_acc.h"
 #include "gf/field/gf_fobj_dropitem.h"
 #include "gf/game/gf_game_chain_attack.h"
 #include "gf/game/gf_game_inside_battle_lock.h"
@@ -30,6 +38,7 @@
 #include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/object/gf_menu_obj_chain_attack.h"
+#include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/object/component/animation/gf_com_asm.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_obj.h"
@@ -145,7 +154,7 @@ void ChainAttackManager::Reset(int state) {
   unknown192c = 0.0f;
   unknown19ce = state;
   unknown19cf = 0;
-  _19d0 = 0;
+  unknown19d0 = 0;
   unknown19d1 = 0;
   unknown19d5 = 0;
   unknown19df = 0;
@@ -216,6 +225,827 @@ bool ChainAttackManager::IsExitChainAttack(int group) const {
 }
 
 void ChainAttackManager::Update(const fw::UpdateInfo &updateInfo) { get()->UpdateProc(updateInfo); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+// existence only the match proves; rename if a sibling build gives a symbol. User: UpdateProc
+// (0x7100018838). Written in place, or with a u32 local, an extra `and` follows the `orr` (2625).
+static bool isArtsAction(u32 action) { return action == 8 || action == 10; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+// existence only the match proves; rename if a sibling build gives a symbol. User: UpdateProc
+// (0x7100018838). Written in the condition, as one `||` or nested: 2623, 7 wrong targets.
+static bool isBusy(BattleCharacter *c) { return c->unknown107c != BattleCharacter::ACTION_ID_IDLE || c->unknowndb4 >= 0 || c->IsBanOperate(); }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose
+// existence only the match proves; rename if a sibling build gives a symbol. User: UpdateProc
+// (0x7100018838). Written in place, `neg` and the `add x0` change places.
+static void applyBonus(BattleCharacter *c, int bonus) { c->unknown180.ApplyElementalComboBonus(-1, bonus, 0); }
+
+// Inferred role: the character of the driver of a party member; original name unknown.
+static inline BattleCharacter *unknown010(int group) {
+  gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleDriver(group);
+  return CharacterManager::get()->GetCharacterConst(handle);
+}
+
+void ChainAttackManager::UpdateProc(const fw::UpdateInfo &updateInfo) {
+  u32 state = unknown19ce;
+  if (state == STATE_NONE) {
+    return;
+  }
+  if (state <= 2) {
+    unknown19d0++;
+    BattleCharacter *character = CharacterManager::get()->GetControlCharacter();
+    // Written as a positive condition negated: with the three tests negated one by one, 2623 instructions.
+    if (unknown19d0 > 199 || !(!BattleGlobal::get()->IsGameOver() && character != nullptr && character->IsBattle())) {
+      unknown19e5_1 = false;
+      state = STATE_RESULT;
+      unknown19d0 = 0;
+    }
+  }
+  UpdateDropPos();
+  bool isSelect = false;
+  switch (state) {
+  case STATE_START_WAIT: {
+    unknown19cf = 0;
+    unknown19d1 = 0;
+    for (int i = 0; i < 9; i++) {
+      unknown19d6[i] = 0;
+    }
+    unknown19e5_1 = false;
+    bool isRevive = false;
+    for (int i = 0; i < 20; i++) {
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(i);
+      if (character != nullptr && character->IsBattle() && !character->IsDead(0)) {
+        f32 value = character->SatisfyEnhanceCondition(193, 0, 0.0f, nullptr, true);
+        if (value > 0.0f) {
+          isRevive = true;
+          break;
+        }
+      }
+    }
+    state = 2;
+    if (isRevive) {
+      for (int i = 0; i < 20; i++) {
+        BattleCharacter *character = CharacterManager::get()->GetCharacterConst(i);
+        if (character != nullptr && character->IsBattle() && !character->IsBlade() && character->IsDead(0)) {
+          character->ReviveHeal(nullptr);
+        }
+      }
+    }
+    break;
+  }
+  case 2: {
+    int num = 0;
+    for (int i = 0; i < 3; i++) {
+      gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(i);
+      if (driver == gf::unknown020) {
+        continue;
+      }
+      gf::DataParamAcc acc(driver);
+      if (acc.isScenarioMask()) {
+        continue;
+      }
+      BattleCharacter *driverCharacter = CharacterManager::get()->GetCharacterConst(driver);
+      if (driverCharacter == nullptr || driverCharacter->IsDead(0) || !driverCharacter->IsBattle() || driverCharacter->IsOnSlide()) {
+        continue;
+      }
+      const CharacterParameter *parameter = driverCharacter->GetCharacterParameter(true);
+      BattleCharacter *bladeCharacter = nullptr;
+      if (!parameter->unknown5df_6) {
+        if (parameter->unknown10 == gf::unknown020) {
+          continue;
+        }
+        bladeCharacter = CharacterManager::get()->GetCharacterConst(parameter->unknown10);
+        if (bladeCharacter == nullptr || !bladeCharacter->IsBattle() || bladeCharacter->IsOnSlide()) {
+          continue;
+        }
+      }
+      unknown005 &record = unknown1830[i];
+      record.unknown001(driverCharacter->unknown10, driverCharacter->unknown60);
+      record.unknown40 = driverCharacter->unknownf8d_4;
+      if (bladeCharacter != nullptr) {
+        record.unknown002(bladeCharacter->unknown10, bladeCharacter->unknown60);
+      }
+      unknown19d2[num++] = i;
+    }
+    unknown19d5 = num;
+    if (num < 1 || IsExitChainAttack(-1)) {
+      state = STATE_RESULT;
+      break;
+    }
+    unknown19e5_0 = true;
+    unknown1938.unknown002();
+    gf::GfGameManager::setValidCollisionVelocity(false);
+    unknown19d0 = 0;
+    state = 3;
+  }
+  case 3: {
+    if (!ChainAttackStartDirectionProc()) {
+      break;
+    }
+    if (IsExitChainAttack(-1) || BattleGlobal::get()->unknown5e8.IsProc() || !UIManager::get()->unknown44_7) {
+      state = STATE_RESULT;
+      break;
+    }
+    const CharacterParameter *parameter = CharacterManager::get()->GetCharacterConst(unknown08)->GetCharacterParameter(true);
+    u16 resistant = parameter->unknown59e;
+    int attrNum = 0;
+    for (int i = 1; i < 9; i++) {
+      if (resistant & (1 << i)) {
+        unknown19d6[attrNum] = i;
+        attrNum++;
+      }
+    }
+    if (attrNum > 1) {
+      int times = mm::max(5, attrNum - 1);
+      for (int i = 0; i < times; i++) {
+        f32 firstRate = attrNum * ml::mtRandf1();
+        int first = static_cast<int>(firstRate);
+        first = first < attrNum ? first : attrNum - 1;
+        f32 secondRate = attrNum * ml::mtRandf1();
+        int second = static_cast<int>(secondRate);
+        second = second < attrNum ? second : attrNum - 1;
+        u8 attr = unknown19d6[first];
+        unknown19d6[first] = unknown19d6[second];
+        unknown19d6[second] = attr;
+      }
+    }
+    int num = unknown19d5;
+    for (int i = 0; i < num; i++) {
+      RecoveryKizuna(unknown19d2[i]);
+    }
+    for (int i = 0; i < 3; i++) {
+      unknown1974[i].unknown001();
+    }
+    CharacterManager *manager = CharacterManager::get();
+    for (int i = 0; i < num; i++) {
+      // The walk over the party is written out as in ChainAttackStartDirectionProc and ModifyPosition on purpose (ruling 8): with a shared helper for the group and its driver, 2627
+      // instructions with 9 wrong targets.
+      int group = unknown19d2[i];
+      SP_ATTACK_DATA &data = unknown1974[group];
+      data.unknown001();
+      gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(group);
+      BattleCharacter *driverCharacter = manager->GetCharacterConst(driver);
+      const CharacterParameter *driverParameter = driverCharacter->GetCharacterParameterConst(true);
+      bool isDriverOnly = driverParameter->unknown5df_6;
+      int bladeSet;
+      if (isDriverOnly) {
+        data.unknown1a = 1;
+        data.unknown19 = 0;
+        bladeSet = 0;
+      } else {
+        gf::DataParamAcc acc(driver);
+        bladeSet = acc.getBladeSet(false);
+      }
+      s8 lockedSet = BattleGlobal::get()->unknown65dc;
+      bool isLockable = driverCharacter->unknowncc8 == 1;
+      for (int j = 0; j < 3; j++) {
+        if (isDriverOnly) {
+          data.unknown00[j].unknown00 = 1.0f;
+          data.unknown00[j].unknown04 = j;
+        } else {
+          int set = j;
+          if (isLockable && lockedSet == j) {
+            if (bladeSet == lockedSet || bladeSet == 3 || bladeSet == 4) {
+              set = bladeSet;
+            } else if (BattleGlobal::get()->unknown65e1_3) {
+              set = 4;
+            } else {
+              set = BattleGlobal::get()->unknown65e1_2 ? 3 : j;
+            }
+          }
+          if (gf::GfGameParty::getHandleBlade(group, set) != gf::unknown020) {
+            data.unknown00[j].unknown00 = 1.0f;
+            data.unknown00[j].unknown04 = set;
+            if (bladeSet == set) {
+              data.unknown19 = j;
+            }
+          } else {
+            data.unknown00[j].unknown00 = 0.0f;
+            data.unknown00[j].unknown04 = -1;
+          }
+        }
+      }
+    }
+    state = 4;
+  }
+  case 4: {
+    int count = unknown19cf + 1;
+    unknown19cf = count;
+    if (count > 9) {
+      state = STATE_RESULT;
+      break;
+    }
+    if (count < 2) {
+      f32 total = 0.0f;
+      int num = unknown19d5;
+      for (int i = 0; i < num; i++) {
+        gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleDriver(unknown19d2[i]);
+        BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+        if (character != nullptr) {
+          total += character->SatisfyEnhanceCondition(190, 0, 0.0f, nullptr, true);
+        }
+      }
+      int bonus = 0;
+      if (total != 0.0f) {
+        bonus = static_cast<int>(NextFloat(total) * 100.0f);
+      }
+      int gauge = BtlSystemBalanceAccess::get()->unknown74 + bonus;
+      BattleGlobal *global = BattleGlobal::get();
+      int chain = global->unknown5ae8.unknown5ae8;
+      if (chain >= 1) {
+        f32 value = chain;
+        global->unknown5ae8.unknown5ae8 = 0;
+        gauge += static_cast<int>(value);
+        global->unknown5ae8.unknown5aec = 0;
+      }
+      unknown19cc = DAMAGE_RATE_MIN;
+      AddDamageRate(gauge);
+    } else {
+      if (unknown19e0 == 0) {
+        state = STATE_RESULT;
+        break;
+      }
+      ModifyPosition();
+    }
+    unknown19d1 = 0;
+    unknown19e0 = 0;
+  }
+  case 5: {
+    int group = unknown19d2[unknown19d1];
+    gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(group);
+    mm::mtl::Singleton<gf::ChainAttackCamera>::get().setup(driver, unknown08);
+    BattleGlobal::get()->SetPause(2, true);
+    if (fw::EffectManager::get() != nullptr) {
+      unknown1970 = fw::EffectManager::get()->create("cmn_000_051", nullptr, true);
+    }
+    unknown19e4_3 = false;
+    unknown19e4_5 = false;
+    gf::GfMenuObjChainAttack::changeCharacter(group);
+  }
+  case 6:
+    if (unknown19d1 == 0 && unknown19cf <= 1) {
+      if (!gf::GfGameManager::isFadeClear()) {
+        state = 6;
+        break;
+      }
+      unknown18 = gf::GfMenuCallContext::create();
+      gf::GfMenuObjChainAttack::openStatus(unknown18);
+      unknown19e4_6 = true;
+    }
+    unknown1920 = 0.0f;
+  case 7:
+    if (unknown19d1 == 0) {
+      if (unknown19cf <= 1) {
+        if (unknown18 != nullptr) {
+          if (!unknown18->isTerm()) {
+            unknown1920 += updateInfo.unknown00;
+            if (unknown1920 < 5.0f) {
+              state = 7;
+              break;
+            }
+          } else {
+            mm::mtl::safeRelease(unknown18);
+          }
+        }
+        gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleDriver(unknown19d2[0]);
+        BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+        TalkManager::get()->NotifyTrigger(character->unknownf7d, static_cast<TalkManager::TRIGGER>(37), 0, 0);
+      } else {
+        int level = unknown19cf + BtlSystemBalanceAccess::get()->unknown7a;
+        int maxLevel = BtlSystemBalanceAccess::get()->unknown7b;
+        int index = mm::min(level - 2, maxLevel);
+        ButtonChallenge::BUTTON_CHALLENGE_PARAM param;
+        param.unknown00_0 = 222;
+        param.unknown01_6 = index;
+        param.unknown03_4 = ButtonChallenge::TYPE_BLADE;
+        param.unknown0c = CharacterManager::get()->unknown65488;
+        BattleGlobal::get()->unknown5e8.Start(param);
+        BattleCharacter *character = unknown010(unknown19d2[0]);
+        TalkManager::get()->NotifyTrigger(character->unknownf7d, static_cast<TalkManager::TRIGGER>(38), 0, 0);
+      }
+    }
+  case 8:
+    if (BattleGlobal::get()->unknown5e8.IsProc()) {
+      state = 8;
+      break;
+    }
+    {
+      int group = unknown19d2[unknown19d1];
+      if (IsExitChainAttack(-1)) {
+        BattleGlobal::get()->SetPause(2, false);
+        state = STATE_RESULT;
+        break;
+      }
+      if (unknown19e4_7 && unknown19d1 == 0 && unknown19cf >= 2) {
+        gf::GfMenuObjChainAttack::closeRoundExtend();
+        unknown19e4_7 = false;
+      }
+      unknown19d0 = 0;
+      if (!unknown1974[group].unknown002()) {
+        unknown19d0 = 21;
+      }
+    }
+    state = STATE_SELECT_ACTION;
+    isSelect = true;
+    break;
+  case STATE_SELECT_ACTION:
+    if (unknown19d0 > 0 && --unknown19d0 == 0) {
+      unknown19d0 = 0;
+      BattleGlobal::get()->SetPause(2, false);
+      state = STATE_RESULT;
+    } else {
+      isSelect = true;
+    }
+    break;
+  case 10: {
+    int group = unknown19d2[unknown19d1];
+    SP_ATTACK_DATA &data = unknown1974[group];
+    int blade = data.unknown00[data.unknown19].unknown04;
+    gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(group);
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(driver);
+    const CharacterParameter *parameter = character->GetCharacterParameterConst(true);
+    int type = character->unknowncc8 == 4 ? 6 : 0;
+    gf::GF_OBJ_HANDLE *handle = parameter->unknown10;
+    if (BladeChangeManager::get()->StartBladeChange(driver, handle, blade, type, false)) {
+      character->SetAction(BattleCharacter::ACTION_ID_BLADE_CHANGE, false, true, 0, 0.0f);
+      unknown19e4_5 = true;
+      unknown19d0 = 0;
+      state = 11;
+    } else if (++unknown19d0 > 9) {
+      state = STATE_RESULT;
+    } else {
+      state = 10;
+    }
+    break;
+  }
+  case 11: {
+    int group = unknown19d2[unknown19d1];
+    gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(group);
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(driver);
+    if (IsExitChainAttack(-1)) {
+      if (character->IsBattle()) {
+        character->SetAction(BattleCharacter::ACTION_ID_IDLE, false, true, 0, 0.0f);
+      }
+      state = STATE_RESULT;
+      break;
+    }
+    if (BladeChangeManager::get()->IsRegister(driver) && !character->unknown11e3_1) {
+      state = 11;
+      break;
+    }
+    gf::GF_OBJ_HANDLE *blade = gf::GfGameParty::getHandleBlade(group, -1);
+    mm::mtl::Singleton<gf::ChainAttackCamera>::get().change(blade);
+    unknown19e4_3 = true;
+    unknown19d0 = 0;
+  }
+  case 12: {
+    int group = unknown19d2[unknown19d1];
+    BattleCharacter *character = unknown010(group);
+    SP_ATTACK_DATA &data = unknown1974[group];
+    if (data.unknown1a != 0) {
+      character->StartArts(data.unknown19, false, true);
+      state = 16;
+    } else if (character->StartBladeArts(data.unknown18 - 1, true, unknown19e4_5)) {
+      unknown1920 = 0.0f;
+      unknown19d0 = 0;
+      state = 13;
+    } else if (++unknown19d0 > 9) {
+      state = STATE_RESULT;
+    } else {
+      state = 12;
+    }
+    break;
+  }
+  case 13: {
+    int group = unknown19d2[unknown19d1];
+    gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(group);
+    BattleCharacter *driverCharacter = CharacterManager::get()->GetCharacterConst(driver);
+    gf::GF_OBJ_HANDLE *blade = gf::GfGameParty::getHandleBlade(group, -1);
+    BattleCharacter *bladeCharacter = CharacterManager::get()->GetCharacterConst(blade);
+    bool isReady = BladeArtsManager::get()->IsRegister(driver) && (!driverCharacter->unknownf92_2 || isArtsAction(bladeCharacter->unknown107c));
+    if (isReady) {
+      mm::mtl::Singleton<gf::ChainAttackCamera>::get().change(blade);
+      unknown19e4_3 = true;
+      unknown1920 = 0.0f;
+      state = 14;
+    } else {
+      f32 time = updateInfo.unknown00 + unknown1920;
+      if (time >= 5.0f) {
+        time = 0.0f;
+        state = STATE_RESULT;
+      }
+      unknown1920 = time;
+    }
+    break;
+  }
+  case 14:
+    if (!BattleGlobal::get()->unknown5e8.IsProc()) {
+      unknown1920 += updateInfo.unknown00;
+      if (unknown1920 < 1.5f) {
+        state = 14;
+        break;
+      }
+    }
+    unknown1920 = 0.0f;
+  case 15:
+    if (BattleGlobal::get()->unknown5e8.IsProc()) {
+      gf::GF_OBJ_HANDLE *blade = gf::GfGameParty::getHandleBlade(unknown19d2[unknown19d1], -1);
+      if (BladeArtsManager::get()->IsRegister(blade) || SpAttackManager::get()->IsRegister(blade)) {
+        state = 15;
+        break;
+      }
+    }
+  case 16: {
+    unknown19e4_0 = true;
+    int group = unknown19d2[unknown19d1];
+    if (unknown1974[group].unknown1a != 0) {
+      gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleDriver(group);
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+      if (character->unknown107c == 7 && !character->unknown11e3_1) {
+        state = 16;
+        break;
+      }
+    } else {
+      gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleBlade(group, -1);
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+      if (character->unknown107c == 8 && !character->unknown11e3_1) {
+        state = 16;
+        break;
+      }
+    }
+    unknown1920 = 0.0f;
+  }
+  case 17: {
+    int group = unknown19d2[unknown19d1];
+    gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(group);
+    gf::GF_OBJ_HANDLE *blade = gf::GfGameParty::getHandleBlade(group, -1);
+    EffectManager *manager = EffectManager::get();
+    if (manager->IsExistChrHitEffect(driver) || manager->IsExistChrHitEffect(blade)) {
+      unknown1920 += updateInfo.unknown00;
+      if (unknown1920 < 10.0f) {
+        state = 17;
+        break;
+      }
+    }
+    unknown1920 = 0.0f;
+  }
+  case 18:
+    if (BattleGlobal::get()->IsSlowProc(unknown1934)) {
+      state = 18;
+      break;
+    }
+    unknown1924 = 1.0f / 3.0f;
+    unknown1934 = 0;
+  case 19:
+    unknown1924 -= updateInfo.unknown00;
+    if (unknown1924 > 0.0f) {
+      state = 19;
+      break;
+    }
+    if (IsExitChainAttack(-1)) {
+      state = STATE_RESULT;
+      break;
+    }
+    state = isFullBurst() ? STATE_UNKNOWN_22 : 20;
+    if (unknown19e4_2) {
+      break;
+    }
+  case 20: {
+    int next = unknown19d1 + 1 < unknown19d5 ? unknown19d1 + 1 : 0;
+    if (++unknown19d0 >= 180) {
+      unknown19d0 = 0;
+      state = STATE_RESULT;
+      break;
+    }
+    if (IsExitChainAttack(next)) {
+      state = STATE_RESULT;
+      break;
+    }
+    BattleCharacter *character = unknown010(unknown19d2[next]);
+    if (isBusy(character)) {
+      break;
+    }
+    unknown19d0 = 0;
+  }
+  case 21: {
+    gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(unknown19d2[unknown19d1]);
+    if (++unknown19d1 >= unknown19d5) {
+      state = 4;
+      break;
+    }
+    int group = unknown19d2[unknown19d1];
+    gf::GF_OBJ_HANDLE *nextDriver = gf::GfGameParty::getHandleDriver(group);
+    if (unknown1974[group].unknown002()) {
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(driver);
+      BattleCharacter *nextCharacter = CharacterManager::get()->GetCharacterConst(nextDriver);
+      TalkManager::get()->NotifyTrigger(character->unknownf7d, static_cast<TalkManager::TRIGGER>(39), nextCharacter->unknowncc8, 0);
+    }
+    ModifyPositionDriver(nextDriver);
+    ModifyPositionBlade(nextDriver, gf::GfGameParty::getHandleBlade(group, -1));
+    state = 5;
+    break;
+  }
+  case STATE_UNKNOWN_22: {
+    int num = unknown19d5;
+    bool isAll = true;
+    for (int i = 0; i < num; i++) {
+      gf::GF_OBJ_HANDLE *handle = gf::GfGameParty::getHandleDriver(unknown19d2[i]);
+      BattleCharacter *character = CharacterManager::get()->GetCharacterConst(handle);
+      if (character->IsBattle()) {
+        bool isIdle = character->unknown107c == BattleCharacter::ACTION_ID_IDLE;
+        isAll &= isIdle;
+        if (!isIdle) {
+          break;
+        }
+      }
+    }
+    if (!isAll) {
+      break;
+    }
+    int attrNum = CharacterManager::get()->GetCharacterConst(unknown08)->unknown180.ResistantAttrBreakDamage(-1, nullptr, true);
+    unknown19ca = 0xffff;
+    int rate = BtlSystemBalanceAccess::get()->unknown78;
+    if (attrNum >= 1) {
+      rate += static_cast<u16>(Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_BTL_BALL_BREAK), "FBBonus", attrNum, 2));
+    }
+    AddDamageRate(rate);
+    int index = unknown19d1;
+    int count = 0;
+    do {
+      BattleCharacter *character = unknown010(unknown19d2[index]);
+      if (character->IsBattle()) {
+        character->StartFullBurst(count);
+      }
+      count++;
+      index = index + 1 < unknown19d5 ? index + 1 : 0;
+    } while (index != unknown19d1);
+    TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_3, 4, 0);
+    unknown19e4_4 = true;
+    ModifyPosition();
+    BattleGlobal::get()->DeleteUniteComboDirection();
+    fw::CameraManager *cameraManager = fw::CameraManager::get();
+    if (unknown1958.get() != nullptr) {
+      cameraManager->unknown20[0].pop(unknown1958, 0.0f);
+      unknown1958 = nullptr;
+    }
+    gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(unknown19d2[unknown19d1]);
+    BattleCharacter *driverCharacter = CharacterManager::get()->GetCharacterConst(driver);
+    {
+      u8 *bdat = gf::GfDataBdat::getFP(gf::BDAT_BTL_CHAIN_ATTACK_FULL);
+      int id = driverCharacter->unknowncc8;
+      int type = driverCharacter->GetWeaponType(true);
+      mm::mtl::FixStr<32> name;
+      mm::mtl::IntrusivePtr<fw::Camera> camera = gf::GimmickCamera::create(reinterpret_cast<const char *>(Bdat::getValCheck(bdat, name.format("Wpn%02d", type).c_str(), id, 7)), driver);
+      cameraManager->unknown20[0].push(camera, 0.0f);
+      gf::GimmickCamera *gimmick = camera.get() != nullptr ? mm::mtl::dynamicCast<gf::GimmickCamera>(camera.get()) : nullptr;
+      gimmick->setCollision(true);
+      gimmick->play();
+      unknown1958 = camera;
+    }
+    BattleGlobal::get()->DeleteSlow(unknown1968);
+    unknown1968 = BattleGlobal::get()->RegisterSlow(1.0f / 18.0f, 3.0f, 0.0f);
+    unknown1960 = gf::GfMenuCallContext::create();
+    if (unknown1960 != nullptr) {
+      gf::GfMenuObjChainAttack::openFullBurst(unknown1960);
+    }
+    state = 23;
+    break;
+  }
+  case 23:
+    if (BattleGlobal::get()->IsSlowProc(unknown1968)) {
+      state = 23;
+      break;
+    }
+    unknown1968 = 0;
+    if (unknown1958.get() != nullptr) {
+      fw::CameraManager::get()->unknown20[0].pop(unknown1958, 0.0f);
+      unknown1958 = nullptr;
+    }
+    mm::mtl::safeRelease(unknown1960);
+    state = 24;
+    break;
+  case 24: {
+    int num = unknown19d5;
+    bool isAll = true;
+    for (int i = 0; i < num; i++) {
+      BattleCharacter *character = unknown010(unknown19d2[i]);
+      if (character->unknown10ac >= 0) {
+        isAll = false;
+        break;
+      }
+    }
+    if (!isAll) {
+      break;
+    }
+    unknown19c8 = 0;
+    unknown19e4_2 = false;
+    state = STATE_RESULT;
+    break;
+  }
+  case STATE_RESULT:
+    if (unknown1970 != 0) {
+      if (fw::EffectManager::get() != nullptr) {
+        fw::EffectManager::get()->dead(unknown1970);
+      }
+      unknown1970 = 0;
+    }
+    if (unknown19e4_7) {
+      gf::GfMenuObjChainAttack::closeRoundExtend();
+      unknown19e4_7 = false;
+    }
+    unknown19d0 = 0;
+    state = 52;
+    break;
+  case 52: {
+    if (unknown19d0 <= 1) {
+      unknown19d0++;
+      state = 52;
+      break;
+    }
+    int num = unknown19d5;
+    for (int i = 0; i < num; i++) {
+      DataManager *manager = DataManager::get();
+      manager->unknown10758[unknown19d2[i]].FinishCoolTime();
+    }
+    BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown08);
+    int narration = target != nullptr && !target->IsDead(2) ? 5 : 6;
+    TalkManager::get()->PlayNarrationVoice(TalkManager::NARRATION_TYPE_UNKNOWN_3, narration, 2);
+    bool isResult = unknown19e5_1;
+    unknown19e4_4 = true;
+    if (!isResult) {
+      unknown1928 = 0.0f;
+    } else {
+      f32 time = BattleGlobal::get()->IsEnableBattle() ? 2.5f : 1.0f;
+      gf::GfMenuObjChainAttack::ResultParam param;
+      param.unknown00 = unknown19e4_1;
+      param.unknown04 = time;
+      gf::GfMenuObjChainAttack::openResult(param);
+      unknown1928 = time;
+      BattleGlobal::get()->SetPause(3, true);
+    }
+    unknown192c = 0.0f;
+    state = 53;
+    unknown19d0 = 0;
+    break;
+  }
+  case 53:
+    unknown192c += updateInfo.unknown00;
+    if (unknown192c < unknown1928) {
+      state = 53;
+      break;
+    }
+    if (unknown19e5_0) {
+      int num = unknown19d5;
+      for (int i = 0; i < num; i++) {
+        int group = unknown19d2[i];
+        BattleCharacter *driverCharacter = unknown010(group);
+        if (driverCharacter == nullptr) {
+          continue;
+        }
+        BattleCharacter *bladeCharacter = nullptr;
+        const CharacterParameter *parameter = driverCharacter->GetCharacterParameter(true);
+        if (!parameter->unknown5df_6) {
+          gf::GF_OBJ_HANDLE *blade = parameter->unknown10;
+          bladeCharacter = CharacterManager::get()->GetCharacterConst(blade);
+          if (bladeCharacter == nullptr) {
+            continue;
+          }
+        }
+        if (driverCharacter->unknownf8d_4 && !unknown1830[group].unknown40) {
+          continue;
+        }
+        if (driverCharacter->IsBattle()) {
+          driverCharacter->SetPosition(unknown1830[group].unknown00, true);
+          driverCharacter->SetWarpPostureByDir(unknown1830[group].unknown20);
+        }
+        if (bladeCharacter != nullptr && bladeCharacter->IsBattle()) {
+          bladeCharacter->SetPosition(unknown1830[group].unknown10, true);
+          bladeCharacter->SetWarpPostureByDir(unknown1830[group].unknown30);
+        }
+      }
+      unknown19e5_0 = false;
+    }
+    mm::mtl::Singleton<gf::ChainAttackCamera>::get().end();
+    {
+      BattleCharacter *target = CharacterManager::get()->GetCharacterConst(unknown08);
+      if (target != nullptr && !target->IsDead(2)) {
+        f32 value = (GetDamageRate() - 1.0f) * 100.0f;
+        int damage = static_cast<int>(value);
+        if (value - damage >= 0.99f) {
+          damage++;
+        }
+        applyBonus(target, -damage);
+        CharacterParameter *parameter = target->GetCharacterParameter(true);
+        if (parameter->GetFightComboDataConst()->unknown00 == 4) {
+          parameter->unknownc0.unknown02 += damage;
+        }
+      }
+    }
+    gf::GfGameManager::setValidCollisionVelocity(true);
+    if (!unknown19e4_0) {
+      DataManager::get()->FluctuatePartyGauge(10002, -1);
+    } else {
+      f32 total = 0.0f;
+      int num = unknown19d5;
+      for (int i = 0; i < num; i++) {
+        BattleCharacter *character = unknown010(unknown19d2[i]);
+        if (character != nullptr) {
+          total += character->SatisfyEnhanceCondition(194, 0, 0.0f, nullptr, true);
+        }
+      }
+      if (total != 0.0f) {
+        DataManager::get()->AddPartyGauge(total, -1, false);
+      }
+    }
+    if (unknown19e4_6) {
+      gf::GfMenuObjChainAttack::closeStatus();
+      unknown19e4_6 = false;
+    }
+  case 54:
+    if (unknown19e5_1) {
+      DropAllItem();
+      if (unknown19e4_0) {
+        int index = mm::min<int>(unknown19d1, unknown19d5 - 1);
+        BattleCharacter *character = unknown010(unknown19d2[index]);
+        TalkManager::get()->NotifyTrigger(character->unknownf7d, static_cast<TalkManager::TRIGGER>(40), 0, 0);
+      }
+    }
+    BattleGlobal::get()->SetPause(3, false);
+    Reset(0);
+    return;
+  }
+  // The frame counter is passed by reference: the game keeps its address in x22 from the entry of this
+  // block (0x710001ae94) to the last store (0x710001b0ac). Written in place, through `this` in the
+  // lambda, or as a member function (not inlined, 2505), it does not.
+  auto selectArts = [this](u8 &wait, u32 state) -> u32 {
+    int group = unknown19d2[unknown19d1];
+    gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(group);
+    if (IsExitChainAttack(-1)) {
+      BattleGlobal::get()->SetPause(2, false);
+      return STATE_RESULT;
+    }
+    BattleCharacter *character = CharacterManager::get()->GetCharacterConst(driver);
+    int index = character->unknown11e2_4;
+    if (index > 2) {
+      index = -1;
+    }
+    if (index != -1) {
+      SP_ATTACK_DATA &data = unknown1974[group];
+      if (data.unknown00[index].unknown00 >= 1.0f) {
+        gf::GfMenuObjUtil::playSE(0x23);
+        BattleGlobal::get()->SetPause(2, false);
+        if (unknown1970 != 0) {
+          if (fw::EffectManager::get() != nullptr) {
+            fw::EffectManager::get()->dead(unknown1970);
+          }
+          unknown1970 = 0;
+        }
+        mm::mtl::Singleton<gf::ChainAttackCamera>::get().start();
+        if (static_cast<u8>(data.unknown00[index].unknown04) != 4) {
+          data.unknown00[index].unknown00 = 0.0f;
+        }
+        if (data.unknown1a != 0) {
+          data.unknown19 = index;
+          state = 12;
+        } else if (data.unknown19 == index) {
+          state = 12;
+        } else {
+          data.unknown19 = index;
+          state = 10;
+        }
+        unknown19e5_1 = true;
+        wait = 0;
+      } else {
+        gf::GfMenuObjUtil::playSE(0x24);
+      }
+    }
+    return state;
+  };
+  if (isSelect) {
+    state = selectArts(unknown19d0, state);
+  }
+  if (state <= 49) {
+    BattleGlobal::get()->unknown65de_6 = true;
+  }
+  if (state >= 4 && state <= 49) {
+    BattleGlobal::get()->SetElementalComboImmortal(gf::unknown020);
+    int num = unknown19d5;
+    for (int i = 0; i < num; i++) {
+      int group = unknown19d2[i];
+      gf::GF_OBJ_HANDLE *driver = gf::GfGameParty::getHandleDriver(group);
+      if (BladeArtsManager::get()->IsRegister(driver) || SpAttackManager::get()->IsRegister(driver)) {
+        gf::DataParamAcc acc(driver);
+        int set = acc.getBladeSet(false);
+        if (!(unknown19e1[group] & (1 << set))) {
+          Utility::AchieveCondition(static_cast<Utility::BTL_ACHIEVE_COND>(8), driver, 0);
+          unknown19e1[group] |= 1 << set;
+        }
+      }
+    }
+  }
+  unknown19ce = state;
+}
 
 void ChainAttackManager::RecoveryRecastAll(f32 recast) {
   int num = unknown19d5;

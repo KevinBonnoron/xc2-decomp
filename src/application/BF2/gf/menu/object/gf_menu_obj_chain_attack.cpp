@@ -132,7 +132,7 @@ void GfMenuObjChainAttack::openResult(const ResultParam &param) {
     event.unknown08 = 0;
     event.unknown00 = GfMenuTypes::unknown003_33;
     event.unknown08_u16 = param.unknown00;
-    event.unknown0c = param.unknown04;
+    event.unknown0c_f32 = param.unknown04;
     GfMenuObject::sendEvent(child.unknown10, event, 0.0f);
   }
 }
