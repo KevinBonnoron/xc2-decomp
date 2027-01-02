@@ -1,5 +1,6 @@
 #include "gf/field/gf_fobj_dropitem.h"
 
+#include <math.h>
 #include <utility>
 
 #include "battle/utility_battle.h"
@@ -10,8 +11,10 @@
 #include "framework/object/component_object.h"
 #include "framework/reference_frame.h"
 #include "framework/sound/sound_manager.h"
+#include "fw/fw_coli_check.h"
 #include "fw/fw_param_manager.h"
 #include "fw/fw_transform.h"
+#include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_bdat_wrapper.h"
 #include "gf/data/gf_data_bdat.h"
@@ -23,6 +26,7 @@
 #include "gf/field/gf_fobj_manager.h"
 #include "gf/field/gf_fobj_se_manager.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_party.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/menu/object/gf_menu_obj_drop_item.h"
 #include "gf/object/component/gf_com_transform.h"
@@ -35,11 +39,14 @@
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/scom/gf_scom_obj.h"
 #include "gf/util/gf_item_util.h"
 #include "gmk/gmk_bdat.h"
 #include "ml/rand.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
+#include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_list.h" // IWYU pragma: keep
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_ptr.h"
@@ -771,6 +778,135 @@ void GfDropitemEmitter::seqWaitEndDrop(f32 deltaTime) {
   }
   m_dropitemsEmitted = true;
   unknown50 = nullptr;
+}
+
+void GfFobjDropitem::update(const fw::UpdateInfo &info) {
+  GfObj *obj = GfObjUtil::getObj(m_GF_OBJ_HANDLE);
+  GfObjAcc acc(obj);
+  GfDropitemParams *params = GfFobjManager::getDropitemParams();
+  if (params->unknown08.size() == 0) {
+    return;
+  }
+  GfObjSetupFieldObj *setup = GfObjUtil::getObjSetup<GfObjSetupFieldObj>(m_GF_OBJ_HANDLE);
+  const GfDropitemParam &param = params->getParamByBdatId(setup->unknown6c);
+  if (unknown34 < 0.0f && 0.0f <= unknown34 + info.unknown04) {
+    acc.setModelScale(param.unknown3c);
+  }
+  bool isStopped = fabsf(unknown20.x) <= 1.0e-6f && fabsf(unknown20.z) <= 1.0e-6f;
+  if (0.0f < unknown34) {
+    fw::Transform &transform = obj->getComponent<GfComTransform>()->unknown001()->unknown003();
+    if (param.unknown48 && param.unknown50 <= unknown30 && param.unknown54 <= unknown3c) {
+      f32 half = param.unknown4c * mm::DEG_TO_RAD * info.unknown04 * 0.5f;
+      transform.unknown10.unknown012(half);
+    }
+    if (!isStopped) {
+      unknown20.y += -m_dropitemParamInst.getGravity() * info.unknown04;
+      mm::Vec3 target = transform.unknown00 + unknown20 * (info.unknown04 * info.unknown08);
+      {
+        fw::ColiCheckConfig config;
+        config.unknown14 = false;
+        config.unknown10 = 1;
+        fw::TColiCheckResult<256> result;
+        result.clear();
+        config.unknown04 = 0x802000fa;
+        config.unknown00 = fw::ColiCheckConfig::FLAG_UNKNOWN_0 | fw::ColiCheckConfig::FLAG_UNKNOWN_1 | fw::ColiCheckConfig::FLAG_UNKNOWN_3;
+        mm::Vec3 move = target - transform.unknown00;
+        f32 lengthSq = move.unknown005(move);
+        if (param.unknown34 * param.unknown34 <= lengthSq) {
+          fw::ColiCheck::testLineChara(result, transform.unknown00, target, config);
+        } else {
+          fw::ColiCheck::testSphereChara(result, transform.unknown00, param.unknown34, config);
+        }
+        if (result.isHit) {
+          const mm::Vec3 &normal = result.getNormal(0);
+          f32 dot = unknown20.unknown005(normal);
+          if (dot < 0.0f) {
+            target = result.getPosition(0);
+            target += normal * (param.unknown34 + 1.0e-6f);
+            dot *= -2.0f;
+            unknown20 = (unknown20 + normal * dot) * param.unknown14;
+            unknown30++;
+            if (param.unknown58 <= unknown30) {
+              unknown20 = mm::Vec3::zero;
+            }
+          }
+          if (unknown08.unknown00 != 0 && unknown30 == 1) {
+            GfFobjManager *manager = GfFobjManager::get();
+            if (manager != nullptr) {
+              manager->m_fobjSeManager.createSe(unknown08.unknown00);
+            }
+          }
+        }
+      }
+      transform.unknown00 = target;
+    } else {
+      acc.setGpuClip(true);
+    }
+    if (param.unknown44 > 0.0f) {
+      f32 rate = unknown34 / param.unknown44;
+      if (rate < 0.0f) {
+        rate = 0.0f;
+      } else if (rate > 1.0f) {
+        rate = 1.0f;
+      }
+      acc.setModelScale(param.unknown3c + rate * (param.unknown40 - param.unknown3c));
+    }
+  }
+  f32 life = param.unknown1c + setup->unknown88;
+  if (life <= unknown34 || obj == nullptr) {
+    if (!unknown50) {
+      SCOM_DESTROY_GAME_OBJ::create(m_GF_OBJ_HANDLE, 0.0f, 0);
+      unknown50 = true;
+    }
+  } else {
+    unknown34 += info.unknown04;
+    if (param.unknown50 <= unknown30) {
+      unknown3c += info.unknown04;
+    }
+  }
+  if (param.unknown20 > 0.0f) {
+    f32 remain = life - unknown34;
+    if (remain < param.unknown20) {
+      bool isDisp = acc.isDisp(OBJDISP_UNKNOWN_3);
+      f32 threshold;
+      if (isDisp) {
+        threshold = (1.0f - remain / param.unknown20) * (param.unknown28 - param.unknown24) + param.unknown24;
+      } else {
+        threshold = (1.0f - remain / param.unknown20) * (param.unknown30 - param.unknown2c) + param.unknown2c;
+      }
+      unknown38 += info.unknown04;
+      if (threshold <= unknown38) {
+        unknown38 = 0.0f;
+        acc.setDisp(OBJDISP_UNKNOWN_3, !isDisp);
+      }
+    }
+  }
+  if (!isStopped) {
+    return;
+  }
+  if (setup->unknown78 == 0x88) {
+    GfFobjManager *manager = GfFobjManager::get();
+    f32 range = manager->unknown9080 ? manager->unknown907c : 0.0f;
+    for (int i = 0; i < 3; i++) {
+      GF_OBJ_HANDLE *mover = GfGameParty::getHandleMover(i);
+      if (canGetItem(mover, range)) {
+        applyGetItem(mover);
+        break;
+      }
+    }
+  } else if (GfGameManager::get() != nullptr) {
+    f32 range = GfFobjManager::get()->unknown907c;
+    mm::mtl::FixedArray<GF_OBJ_HANDLE *, 2> pads;
+    GfGameManager::collectPadCharList(&pads);
+    for (int i = 0; i < 2; i++) {
+      if (canGetItem(pads[i], range)) {
+        applyGetItem(pads[i]);
+      }
+    }
+  }
+  if (unknown54 == 0) {
+    createEffect();
+  }
 }
 
 } // namespace gf

@@ -35,9 +35,9 @@ public:
   bool unknown48; // Role and original member name unknown.
   u8 _49[0x4c - 0x49];
   f32 unknown4c; // Role and original member name unknown.
-  u32 unknown50; // Role and original member name unknown. An integer: loadFromBdat stores a byte column in it.
+  s32 unknown50; // Role and original member name unknown. An integer: loadFromBdat stores a byte column in it.
   f32 unknown54; // Role and original member name unknown.
-  u32 unknown58; // Role and original member name unknown.
+  s32 unknown58; // Role and original member name unknown.
 };
 
 static_assert(offsetof(GfDropitemParam, unknown1c) == 0x1c, "");

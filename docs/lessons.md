@@ -1546,4 +1546,7 @@ which has the size of the game and only a few different rows.
   section followed by one `str x` over two floats is `const Pair value = {a, b}; m_pair = value;`. Assigning the two
   fields, or `m_pair = {a, b}`, stores each float alone and moves the other constants: 26 rows in
   `DrPixlPostParm::reset`.
+- **Before a helper, swap the operands of the `||`.** `obj == nullptr || life <= time` gave 527 of 528 instructions in
+  `GfFobjDropitem::update` and only a helper seemed to close it; `life <= time || obj == nullptr` written in place
+  matches. The order of the tests changes the length of the trace that decides whether two stores are paired.
 - **A draft made by blind variants is a bad start.** Written again from its matched twin, `NvmshUtilColi::testMeshVectorRay` (0x71008f4530) went from 224 to 226 of 226 instructions at the first build, and `GfFieldTime::saveSuspendRealTime` from 130 to 140 of 140.
