@@ -15,9 +15,11 @@
 #include "gf/object/gf_obj_util.h"
 #include "gmk/gmk_bdat.h"
 #include "gmk/gmk_list_impl.h" // IWYU pragma: keep
+#include "gmk/gmk_manager.h"
 #include "gmk/gmk_map_obj.h"
 #include "gmk/gmk_set.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/vector.h"
 #include "scn/scn_obj_acc.h"
 
@@ -95,6 +97,75 @@ void GmkMapGimmick::createGobInst() {
 void GmkMapGimmick::disposeGobInst() {
   if (unknown60 != gf::unknown020) {
     unknown098(unknown60);
+  }
+}
+
+// Inferred role: value of the BDAT column G%d_LOD_switchtype, which gives the prefix; original name unknown. An integer variable instead of this type gives 183 instructions against the game's 198.
+enum class unknown901 : u8 { LOD_SWITCHTYPE_UNKNOWN_1 = 1, LOD_SWITCHTYPE_UNKNOWN_2, LOD_SWITCHTYPE_UNKNOWN_3 };
+
+void GmkMapGimmick::validateLodState() const {
+  gf::GfFieldLod *lod = gf::GfFieldLod::get();
+  if (lod == nullptr || !lod->unknown80c) {
+    return;
+  }
+  u8 *bdat = getBindedBdatFp();
+  int id = m_createInfo.unknown18;
+  mm::mtl::FixStr<32> name;
+  for (int i = 0; i < 5; i++) {
+    name.format("G%d_LODmodel", i);
+    u16 lodId = Bdat::getValCheck(bdat, name.c_str(), id, BDAT_TYPE_UNKNOWN_2);
+    if (lodId == 0) {
+      continue;
+    }
+    name.format("G%d_LODanime_play", i);
+    u8 play = Bdat::getValCheck(bdat, name.c_str(), id, BDAT_TYPE_UNKNOWN_1);
+    bool isReverse = false;
+    u32 switchId = 0;
+    switch (play) {
+    case 0: {
+      bool isDisp = isNotSolved();
+      gf::GfFieldLod::get()->setFade(lodId, isDisp, true);
+      continue;
+    }
+    case 2:
+      isReverse = true;
+      break;
+    case 4:
+      switchId = 1;
+      break;
+    case 5:
+      switchId = 2;
+      break;
+    case 6:
+      switchId = 3;
+      break;
+    }
+    if (switchId != 0) {
+      name.format("G%d_LOD_switchtype", i);
+      unknown901 type = static_cast<unknown901>(Bdat::getValCheck(bdat, name.c_str(), id, BDAT_TYPE_UNKNOWN_1));
+      if (type < unknown901::LOD_SWITCHTYPE_UNKNOWN_1 || type > unknown901::LOD_SWITCHTYPE_UNKNOWN_3) {
+        type = unknown901::LOD_SWITCHTYPE_UNKNOWN_1;
+      }
+      u32 value = isNotSolved() ? static_cast<u32>(type) : switchId;
+      gf::GfFieldLod::get()->setLodSwitchId(lodId, value);
+    } else {
+      bool isPlayed = gf::GfFieldLod::get()->setAnimReverse(lodId, isReverse ? !isNotSolved() : isNotSolved(), true);
+      bool isSolved = !isNotSolved();
+      if (isPlayed) {
+        if (isSolved) {
+          const gf::GfFieldLod::BdatInfo *info = gf::GfFieldLod::get()->findBdatInfo(lodId);
+          if (info != nullptr) {
+            if (info->unknown04 > 0.0f) {
+              gf::GfFieldLod::get()->setFade(lodId, true, true);
+            } else if (info->unknown08 > 0.0f) {
+              gf::GfFieldLod::get()->setFade(lodId, false, true);
+            }
+          }
+        }
+      } else if (isSolved) {
+        validateEffectWithoutLodControl(lodId, true);
+      }
+    }
   }
 }
 

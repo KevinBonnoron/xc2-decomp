@@ -1589,4 +1589,9 @@ which has the size of the game and only a few different rows.
 - **A computation whose order is right only when a later branch separates it may belong before an earlier branch.** The tile
   address of a sprite had to be in another block than the row address: written before the clipping call, next to the two
   values it reads, it needs no artificial split and the 828 instructions match.
+- **A `goto` that matches tells which blocks the source has, not that the source has a `goto`.** In `validateLodState` a jump between
+  two cases gave the 198 instructions. Comparing the optimised IR of that draft with the one of the natural form (`onefn.py`
+  style: one function, without debug calls) showed the same code except for the place of one block. A `switch` which only
+  chooses a value, then `if (value != 0) ... else ...`, puts the block there: jump threading removes the second test. 34
+  orders of the cases match, where the earlier drafts depended on each detail.
 - **A draft made by blind variants is a bad start.** Written again from its matched twin, `NvmshUtilColi::testMeshVectorRay` (0x71008f4530) went from 224 to 226 of 226 instructions at the first build, and `GfFieldTime::saveSuspendRealTime` from 130 to 140 of 140.
