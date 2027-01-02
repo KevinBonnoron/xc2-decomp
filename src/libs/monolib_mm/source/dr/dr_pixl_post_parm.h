@@ -156,8 +156,8 @@ public:
   // with the nine floats after it. The angle is not the first member: with it first InstCombine shortens the address of its i32 copies to the bare struct address and
   // GVN cannot merge the two blend arms of calcParams, which has one `add x16, x20, #0x37c` in each (0x71007d3030, 0x71007d407c).
   struct unknown001 {
-    f32 unknown00[3]; // Inferred role: distance alpha scales of the three shadow caches (DrPixlDeferred::shadowBuffCacheRender); original member name unknown.
-    u8 _0c[0x18 - 0x0c];
+    f32 unknown00[3];        // Inferred role: distance alpha scales of the three shadow caches (DrPixlDeferred::shadowBuffCacheRender); original member name unknown.
+    f32 unknown0c[3];        // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
     f32 m_shadowChacheAngle; // Inferred role: shadow chache angle; named after the game accessor ml::ScnRenderDrSysParmAcc::getShadowChacheAngle.
     f32 unknown1c[9];        // Inferred role: shadow values blended with the angle by DrEnvColiParameter::calcParams; original member name unknown.
   };
@@ -197,7 +197,17 @@ public:
   void setOverrideToneMap(f32 overrideToneMap);
   f32 getToonDirLightScale() const;
   // Inferred role: the third and fourth values of gWetParm; original name unknown.
-  mm::Vec2 unknown002() const { return mm::Vec2(unknown1098, unknown109c); }
+  mm::Vec2 unknown002() const { return mm::Vec2(unknown1098.unknown00, unknown1098.unknown04); }
+  // Inferred type: two values DrPixlPostParm::reset copies as one 8 byte constant; original name unknown.
+  struct unknown040 {
+    f32 unknown00;
+    f32 unknown04;
+  };
+  // Inferred type: the dof focus values, copied as one 8 byte constant by DrPixlPostParm::reset; original name unknown.
+  struct unknown041 {
+    f32 m_dOFFocusRatio; // Inferred role: dof focus ratio; named after the game accessor ml::ScnRenderDrSysParmAcc::getDOFFocusRatio.
+    f32 m_dOFFocusMin;   // Inferred role: dof focus min; named after the game accessor ml::ScnRenderDrSysParmAcc::getDOFFocusMin.
+  };
   void OnCloseAttriMenu();
   void resetScene();
   void setWeatherFrame(f32 weatherFrame);
@@ -239,8 +249,8 @@ public:
   static DrPixlPostParm *s_pIns;
 
   bool m_toneMapOn;
-  bool unknown01; // Inferred role: tone adaptation frozen, read by DrPixlPostObjToneMap::updateByRenderTarget (0x7100859b4c); original member name unknown.
-  u8 _0002[0x0003 - 0x0002];
+  bool unknown01;         // Inferred role: tone adaptation frozen, read by DrPixlPostObjToneMap::updateByRenderTarget (0x7100859b4c); original member name unknown.
+  bool unknown02;         // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   bool unknown03;         // Inferred role: tone map override flag, set by DrEnvColiParameter::calcParams from the double buffered parameters (0x71007d4bbc); original member name unknown.
   f32 unknown04;          // Inferred role: tone map override value, 1 without the override (0x71007d4bd8); original member name unknown.
   f32 m_toneMax;          // Inferred role: tone max; named after the game accessor ml::ScnRenderDrSysParmAcc::setToneMax.
@@ -257,9 +267,9 @@ public:
   f32 unknown34;          // Inferred role: value of the system ini key toneUpSpeed; original member name unknown.
   f32 unknown38;          // Inferred role: value of the system ini key toneDownSpeed; original member name unknown.
   bool m_bloomOn;
-  bool unknown3d;   // Inferred role: bloom debug render; original member name unknown. `ldrb w8, [x8, #0x3d]` at 0x71008552d8 (DrPixlPostObjBloom::debugRender).
-  bool m_lensFlare; // Inferred role: lens flare; named after the game accessor ml::ScnRenderDrSysParmAcc::isLensFlare.
-  u8 _003f[0x0040 - 0x003f];
+  bool unknown3d;     // Inferred role: bloom debug render; original member name unknown. `ldrb w8, [x8, #0x3d]` at 0x71008552d8 (DrPixlPostObjBloom::debugRender).
+  bool m_lensFlare;   // Inferred role: lens flare; named after the game accessor ml::ScnRenderDrSysParmAcc::isLensFlare.
+  bool unknown3f;     // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   f32 m_borderBlmSub; // Inferred role: border blm sub; named after the game accessor ml::ScnRenderDrSysParmAcc::getBorderBlmSub.
   f32 m_borderBlmMul;
   f32 m_borderBlmSecSub; // Inferred role: border blm sec sub; named after the game accessor ml::ScnRenderDrSysParmAcc::getBorderBlmSecSub.
@@ -281,7 +291,8 @@ public:
   f32 m_blmLensParmMax;  // Inferred role: blm lens parm max; named after the game accessor ml::ScnRenderDrSysParmAcc::getBlmLensParmMax.
   f32 m_blmLensUVDecay;  // Inferred role: blm lens uv decay; named after the game accessor ml::ScnRenderDrSysParmAcc::getBlmLensUVDecay.
   bool m_godRay;         // Inferred role: god ray; named after the game accessor ml::ScnRenderDrSysParmAcc::isGodRay.
-  u8 _00ed[0x00f0 - 0x00ed];
+  bool unknowned;        // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  u8 _00ee[0x00f0 - 0x00ee];
   f32 m_godRayWeight;   // Inferred role: god ray weight; named after the game accessor ml::ScnRenderDrSysParmAcc::getGodRayWeight.
   f32 m_godRayDecay;    // Inferred role: god ray decay; named after the game accessor ml::ScnRenderDrSysParmAcc::getGodRayDecay.
   f32 m_godRayStrength; // Inferred role: god ray strength; named after the game accessor ml::ScnRenderDrSysParmAcc::getGodRayStrength.
@@ -291,7 +302,7 @@ public:
   f32 m_aAEdgeThreshold;    // Inferred role: aa edge threshold; named after the game accessor ml::ScnRenderDrSysParmAcc::getAAEdgeThreshold.
   f32 m_aAEdgeThresholdMin; // Inferred role: aa edge threshold min; named after the game accessor ml::ScnRenderDrSysParmAcc::getAAEdgeThresholdMin.
   f32 m_aAEdgeRanges;       // Inferred role: aa edge ranges; named after the game accessor ml::ScnRenderDrSysParmAcc::getAAEdgeRanges.
-  u8 _0110[0x0111 - 0x0110];
+  bool unknown110;          // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   bool m_TMAAOn;
   u8 _0112[0x0114 - 0x0112];
   f32 unknown114[6]; // Inferred role: tmaa sharpness; original member name unknown.
@@ -310,8 +321,9 @@ public:
   bool unknown16c;   // Inferred role: v weight flag of DrPixlPostObjTMAA::renderTMAA (0x71008c0650); original member name unknown.
   bool unknown16d;   // Inferred role: tmaa sharpness pass flag, tested by DrPixlPostMan::render (0x7100845a54) with the AA and TMAA flags; original member name unknown.
   bool unknown16e;   // Inferred role: clamp aabb flag of DrPixlPostObjTMAA::renderTMAA (0x71008c0858); original member name unknown.
-  u8 _016f[0x0174 - 0x016f];
-  bool unknown174; // Inferred role: tssao; original member name unknown.
+  bool unknown16f;   // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown170;    // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown174;   // Inferred role: tssao; original member name unknown.
   // Inferred role: tssao debug render; original member name unknown. Evidence: byte cleared by DrPixlPostParm::reset (strb at 0x710085bf98).
   bool unknown175;
   u8 _0176[0x0178 - 0x0176];
@@ -321,32 +333,37 @@ public:
   // Inferred role: tssao upscale first parameter, first value of the gParam uniform written by DrPixlPostObjTSSAO::passUpScaleToMiddle
   // (0x71008c4544) and passUpScaleToFull (0x71008c485c); original member name unknown.
   f32 unknown17c;
-  f32 unknown180; // Inferred role: tssao ssao strength, times 100 in the gParam2 uniform of passQuaterNormal and passSSAO; original member name unknown.
-  f32 unknown184; // Inferred role: tssao upscale fourth parameter, last value of the same gParam uniform; original member name unknown.
-  f32 unknown188; // Inferred role: tssao post blur strength; original member name unknown.
-  f32 unknown18c; // Inferred role: tssao parameter blended by DrEnvColiParameter::calcParams (0x71007d4590); original member name unknown.
-  f32 unknown190; // Inferred role: tssao upscale blend, the third gParam value is 1 - this clamped to [0, 1]; original member name unknown.
-  bool m_sSAO;    // Inferred role: ssao; named after the game accessor ml::DrMan::setSSAO.
-  u8 _0195[0x0198 - 0x0195];
+  f32 unknown180;  // Inferred role: tssao ssao strength, times 100 in the gParam2 uniform of passQuaterNormal and passSSAO; original member name unknown.
+  f32 unknown184;  // Inferred role: tssao upscale fourth parameter, last value of the same gParam uniform; original member name unknown.
+  f32 unknown188;  // Inferred role: tssao post blur strength; original member name unknown.
+  f32 unknown18c;  // Inferred role: tssao parameter blended by DrEnvColiParameter::calcParams (0x71007d4590); original member name unknown.
+  f32 unknown190;  // Inferred role: tssao upscale blend, the third gParam value is 1 - this clamped to [0, 1]; original member name unknown.
+  bool m_sSAO;     // Inferred role: ssao; named after the game accessor ml::DrMan::setSSAO.
+  bool unknown195; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  u8 _0196[0x0198 - 0x0196];
   f32 unknown198;    // Inferred role: value of the system ini key ao_av_Shwstr; original member name unknown.
   f32 m_sSAOBlurStr; // Inferred role: ssao blur str; named after the game accessor ml::ScnRenderDrSysParmAcc::getSSAOBlurStr.
-  u8 _01a0[0x01a4 - 0x01a0];
-  f32 unknown1a4; // Inferred role: value of the system ini key ao_av_CenterWeight; original member name unknown.
-  f32 unknown1a8; // Inferred role: value of the system ini key ao_av_MaxDistance; original member name unknown.
-  f32 unknown1ac; // Inferred role: value of the system ini key ao_av_MaxRadius; original member name unknown.
-  f32 unknown1b0; // Inferred role: value of the system ini key ao_av_FadeOutDistance; original member name unknown.
-  f32 unknown1b4; // Inferred role: value of the system ini key ao_av_FadeOutStart; original member name unknown.
-  u8 _01b8[0x01c4 - 0x01b8];
-  f32 unknown1c4; // Inferred role: value of the system ini key ao_av_BlurFallOff; original member name unknown.
-  u8 _01c8[0x01ca - 0x01c8];
-  bool unknown1ca; // Inferred role: mot blur; original member name unknown.
-  bool unknown1cb; // Inferred role: mot blur second flag, tested together with unknown1ca by isMotBlur; original member name unknown.
-  bool unknown1cc; // Inferred role: motion blur render flag, tested by DrPixlPostObjMotionBlur::calcBlurWork (0x7100857e88); original member name unknown.
-  bool unknown1cd; // Inferred role: obj mot blur; original member name unknown.
-  bool m_appBlur;  // Inferred role: app blur; named after the game accessor ml::ScnRenderDrSysParmAcc::setAppBlur.
-  bool unknown1cf; // Inferred role: motion blur 2 high level mode; original member name unknown.
-  bool m_spBlur;   // Inferred role: sp blur; named after the game accessor ml::ScnRenderDrSysParmAcc::setSpBlur.
-  u8 _01d1[0x01d4 - 0x01d1];
+  f32 unknown1a0;    // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown1a4;    // Inferred role: value of the system ini key ao_av_CenterWeight; original member name unknown.
+  f32 unknown1a8;    // Inferred role: value of the system ini key ao_av_MaxDistance; original member name unknown.
+  f32 unknown1ac;    // Inferred role: value of the system ini key ao_av_MaxRadius; original member name unknown.
+  f32 unknown1b0;    // Inferred role: value of the system ini key ao_av_FadeOutDistance; original member name unknown.
+  f32 unknown1b4;    // Inferred role: value of the system ini key ao_av_FadeOutStart; original member name unknown.
+  f32 unknown1b8;    // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown1bc;    // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  s32 unknown1c0;    // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown1c4;    // Inferred role: value of the system ini key ao_av_BlurFallOff; original member name unknown.
+  bool unknown1c8;   // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown1c9;   // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown1ca;   // Inferred role: mot blur; original member name unknown.
+  bool unknown1cb;   // Inferred role: mot blur second flag, tested together with unknown1ca by isMotBlur; original member name unknown.
+  bool unknown1cc;   // Inferred role: motion blur render flag, tested by DrPixlPostObjMotionBlur::calcBlurWork (0x7100857e88); original member name unknown.
+  bool unknown1cd;   // Inferred role: obj mot blur; original member name unknown.
+  bool m_appBlur;    // Inferred role: app blur; named after the game accessor ml::ScnRenderDrSysParmAcc::setAppBlur.
+  bool unknown1cf;   // Inferred role: motion blur 2 high level mode; original member name unknown.
+  bool m_spBlur;     // Inferred role: sp blur; named after the game accessor ml::ScnRenderDrSysParmAcc::setSpBlur.
+  bool unknown1d1;   // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  u8 _01d2[0x01d4 - 0x01d2];
   f32 unknown1d4; // Inferred role: mot blur strength; original member name unknown.
   f32 unknown1d8; // Inferred role: mot blur sub; original member name unknown.
   u8 _01dc[0x01e0 - 0x01dc];
@@ -383,16 +400,21 @@ public:
   f32 m_doFBlend;          // Inferred role: dof blend; named after the game accessor ml::ScnRenderDrSysParmAcc::getDoFBlend.
   s32 m_dofPixlLv;         // Inferred role: dof pixl lv; named after the game accessor ml::ScnRenderDrSysParmAcc::getDofPixlLv.
   s32 m_dOFFocusNum;       // Inferred role: dof focus num; named after the game accessor ml::ScnRenderDrSysParmAcc::getDOFFocusNum.
-  f32 m_dOFFocusRatio;     // Inferred role: dof focus ratio; named after the game accessor ml::ScnRenderDrSysParmAcc::getDOFFocusRatio.
-  f32 m_dOFFocusMin;       // Inferred role: dof focus min; named after the game accessor ml::ScnRenderDrSysParmAcc::getDOFFocusMin.
+  unknown041 unknown240;   // Inferred role: dof focus values; original member name unknown.
   bool m_dispGlobalIBLTex; // Inferred role: disp global ibl tex; named after the game accessor ml::ScnRenderDrSysParmAcc::isDispGlobalIBLTex.
   u8 _0249[0x024c - 0x0249];
-  u32 unknown24c; // Inferred role: mip level of the debug IBL cube map display (DrPixlPostObjCubeMapIBL::debugRender); original member name unknown.
-  u8 _0250[0x025c - 0x0250];
-  f32 unknown25c; // Inferred role: value of the system ini key iblDirectLightIntensity; original member name unknown.
-  f32 unknown260; // Inferred role: value of the system ini key iblSkyIntensity; original member name unknown.
-  s32 unknown264; // Inferred role: value of the system ini key iblBlendBetweenFrame; original member name unknown.
-  u8 _0268[0x0269 - 0x0268];
+  u32 unknown24c;  // Inferred role: mip level of the debug IBL cube map display (DrPixlPostObjCubeMapIBL::debugRender); original member name unknown.
+  bool unknown250; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  u8 _0251[0x0254 - 0x0251];
+  s32 unknown254;  // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown258; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown259; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown25a; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  u8 _025b[0x025c - 0x025b];
+  f32 unknown25c;  // Inferred role: value of the system ini key iblDirectLightIntensity; original member name unknown.
+  f32 unknown260;  // Inferred role: value of the system ini key iblSkyIntensity; original member name unknown.
+  s32 unknown264;  // Inferred role: value of the system ini key iblBlendBetweenFrame; original member name unknown.
+  bool unknown268; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   bool unknown269; // Inferred role: global IBL relight request enable; original member name unknown.
   bool m_colTblOn;
   u8 _026b[0x026c - 0x026b];
@@ -423,11 +445,13 @@ public:
   f32 unknown2bc;  // Inferred role: toon rim light angle y in degrees; original member name unknown.
   bool unknown2c0; // Inferred role: outline flag tested by DrMdoCtlNom::zPrePassRender (0x710080e2fc) with the outline range start unknown2d0; original member name unknown.
   u8 _02c1[0x02c4 - 0x02c1];
-  f32 unknown2c4; // Inferred role: outline value scale; original member name unknown.
-  u8 _02c8[0x02cc - 0x02c8];
-  f32 unknown2cc; // Inferred role: outline range end; original member name unknown.
-  f32 unknown2d0; // Inferred role: outline range start; original member name unknown.
-  u8 _02d4[0x02dc - 0x02d4];
+  f32 unknown2c4;  // Inferred role: outline value scale; original member name unknown.
+  bool unknown2c8; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  u8 _02c9[0x02cc - 0x02c9];
+  f32 unknown2cc;  // Inferred role: outline range end; original member name unknown.
+  f32 unknown2d0;  // Inferred role: outline range start; original member name unknown.
+  s32 unknown2d4;  // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  s32 unknown2d8;  // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   s32 unknown2dc;  // Inferred role: value of the system ini key toonDirType; original member name unknown.
   f32 unknown2e0;  // Inferred role: value of the system ini key toonDirBackBright; original member name unknown.
   f32 unknown2e4;  // Inferred role: value moved by DrEnvColiParameter::calcParams and clamped between unknown2e8 and 1 (0x71007d2e38); original member name unknown.
@@ -480,6 +504,7 @@ public:
   f32 unknown3b0; // Inferred role: value of the system ini key shadowCloudScrollDir; original member name unknown.
   f32 unknown3b4; // Inferred role: value of the system ini key shadowCloudScrollSpeed; original member name unknown.
   bool m_rainDropOn;
+  bool unknown3b9; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   u8 _03ba[0x03bc - 0x03ba];
   s32 unknown3bc;    // Inferred role: rain drop debug display mode; original member name unknown.
   f32 unknown3c0[6]; // Inferred role: rain drop value moved by DrEnvColiParameter::calcParams and clamped between 0 and unknown3c4 (0x71007d2d4c); original member name unknown.
@@ -489,7 +514,12 @@ public:
   f32 unknown3dc[3][4]; // Inferred role: rain drop values blended by DrEnvColiParameter::calcParams, three rows of four (0x71007d3d40); original member name unknown.
   f32 unknown40c[5][3]; // Inferred role: rain drop layer values blended by DrEnvColiParameter::calcParams, five rows of one value per layer (DrPixlPostParm::getRanDropLayerInfo);
                         // original member name unknown.
-  u8 _0448[0x045c - 0x0448];
+  f32 unknown448;       // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown44c;      // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  u8 _044d[0x0450 - 0x044d];
+  u32 unknown450; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  s32 unknown454; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown458; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   f32 unknown45c; // Inferred role: rain drop parameter blended by DrEnvColiParameter::calcParams (0x71007d4b9c); original member name unknown.
   bool m_shwRaytrace;
   u8 _0461[0x0464 - 0x0461];
@@ -507,13 +537,22 @@ public:
   bool unknown489;   // Inferred role: SSR debug; original member name unknown.
   bool unknown48a;   // Inferred role: SSR; original member name unknown.
   u8 _048b[0x048c - 0x048b];
-  f32 unknown48c; // Inferred role: depth value of the pixel manager in sRGB mode; original member name unknown.
-  u8 _0490[0x04a0 - 0x0490];
-  f32 unknown4a0; // Inferred role: value of the system ini key cloud_h_min; original member name unknown.
-  f32 unknown4a4; // Inferred role: value of the system ini key cloud_h_max; original member name unknown.
-  u8 _04a8[0x04b0 - 0x04a8];
+  f32 unknown48c;  // Inferred role: depth value of the pixel manager in sRGB mode; original member name unknown.
+  bool unknown490; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown491; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown492; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  u8 _0493[0x0494 - 0x0493];
+  f32 unknown494;      // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown498;      // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown49c;      // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown4a0;      // Inferred role: value of the system ini key cloud_h_min; original member name unknown.
+  f32 unknown4a4;      // Inferred role: value of the system ini key cloud_h_max; original member name unknown.
+  f32 unknown4a8;      // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown4ac;      // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   mm::Col3 unknown4b0; // Inferred role: value of the system ini key cloud_color; original member name unknown.
-  u8 _04bc[0x04c0 - 0x04bc];
+  bool unknown4bc;     // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown4bd;     // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  u8 _04be[0x04c0 - 0x04be];
   mm::Col3 unknown4c0; // Inferred role: value of the system ini key rim_color; original member name unknown.
   f32 unknown4cc;      // Inferred role: value of the system ini key rim_intensity; original member name unknown.
   bool m_glassBr;      // Inferred role: glass br; named after the game accessor ml::ScnRenderDrSysParmAcc::isGlassBr.
@@ -538,11 +577,12 @@ public:
   unknown039 unknown514[2]; // Inferred role: dbl parms; original member name unknown.
   bool unknownf54;          // Inferred role: histgram reset; original member name unknown.
   u8 _0f55[0x0f58 - 0x0f55];
-  s32 unknownf58; // Inferred role: bloom scale type; original member name unknown.
-  f32 unknownf5c; // Inferred role: tone ratio below which setToneStr blends the strength; original member name unknown. `ldr s0, [x9, #0xf5c]` in DrPixlMan::setToneStr 0x710083df60.
-  f32 unknownf60; // Inferred role: first bound of the tone value range; original member name unknown. `ldr s4, [x9, #0xf60]` at 0x710083dfcc.
-  f32 unknownf64; // Inferred role: second bound (maximum) of the tone value range; original member name unknown. `ldr s8, [x9, #0xf64]` at 0x710083dfd0.
-  u8 _0f68[0x0f70 - 0x0f68];
+  s32 unknownf58;  // Inferred role: bloom scale type; original member name unknown.
+  f32 unknownf5c;  // Inferred role: tone ratio below which setToneStr blends the strength; original member name unknown. `ldr s0, [x9, #0xf5c]` in DrPixlMan::setToneStr 0x710083df60.
+  f32 unknownf60;  // Inferred role: first bound of the tone value range; original member name unknown. `ldr s4, [x9, #0xf60]` at 0x710083dfcc.
+  f32 unknownf64;  // Inferred role: second bound (maximum) of the tone value range; original member name unknown. `ldr s8, [x9, #0xf64]` at 0x710083dfd0.
+  f32 unknownf68;  // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknownf6c;  // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   bool unknownf70; // Inferred role: normalises the bloom weights when their sum is above one; original member name unknown.
   bool unknownf71; // Inferred role: bloom down scale with the reduction offsets; original member name unknown. `ldrb w8, [x19, #0xf71]` at 0x7100854444 (calculateDownScaleImpl).
   bool unknownf72; // Inferred role: blm 2 pass; original member name unknown.
@@ -558,7 +598,8 @@ public:
   f32 unknownf8c; // Inferred role: duration of the ssr fade in seconds, zero disables it; original member name unknown.
   u8 _0f90[0x0f94 - 0x0f90];
   f32 unknownf94; // Inferred role: tssao prev blur strength; original member name unknown.
-  u8 _0f98[0x0fa0 - 0x0f98];
+  f32 unknownf98; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknownf9c; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   // Inferred role: tssao option whose target DrPixlPostObjTSSAO::debugRender shows; original member name unknown. Evidence: byte cleared by
   // DrPixlPostParm::reset (strb at 0x710085c3a8) and read by DrPixlPostObjTSSAO::passSSAO (ldrb at 0x71008c2400).
   bool unknownfa0;
@@ -566,7 +607,8 @@ public:
   // Inferred role: tssao ssao second value copied unchanged into the gParam2 uniform of DrPixlPostObjTSSAO::passQuaterNormal (0x71008c1ea0) and
   // passSSAO (0x71008c2388); original member name unknown.
   f32 unknownfa4;
-  u8 _0fa8[0x0fb0 - 0x0fa8];
+  f32 unknownfa8;   // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknownfac;   // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   bool unknownfb0;  // Inferred role: tssao ssao mpf skip, selects the MPF_SKIP declaration of DrPixlPostObjTSSAO::passSSAO; original member name unknown.
   bool unknownfb1;  // Inferred role: tssao quarter normal; original member name unknown.
   bool m_reduction; // Inferred role: reduction; named after the game accessor ml::ScnRenderDrSysParmAcc::isReduction.
@@ -590,7 +632,9 @@ public:
   u8 _0fec[0x0ff0 - 0x0fec];
   mm::Vec3 unknownff0; // Inferred role: sp blur target; original member name unknown.
   bool unknown1000;    // Inferred role: debug blur mask render; original member name unknown.
-  u8 _1001[0x1008 - 0x1001];
+  bool unknown1001;    // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  u8 _1002[0x1004 - 0x1002];
+  f32 unknown1004; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   s32 unknown1008; // Inferred role: debug mode of DrPixlShadowRaytrace::debugRender (1 draws three targets, 2 to 4 one); original member name unknown. Split out of _1001 (decision 2026-11-14 #17).
   u32 unknown100c; // Inferred role: source of the shadow raytrace light direction, 0 to 5; original member name unknown.
   f32 unknown1010; // Inferred role: shw raytrace temporal filtering depth scale, its inverse is the third value of gParam (DrPixlShadowRaytrace::temporalFiltering, 0x71008c6420); original member name
@@ -615,10 +659,13 @@ public:
   f32 unknown1044;  // Inferred role: value of the system ini key shwHalfLamParm; original member name unknown.
   f32 unknown1048;  // Inferred role: temporal shadow buffer scale; original member name unknown.
   bool unknown104c; // Inferred role: renders every shadow cache object; original member name unknown.
-  u8 _104d[0x105c - 0x104d];
+  u8 _104d[0x1050 - 0x104d];
+  f32 unknown1050;  // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown1054;  // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  f32 unknown1058;  // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   bool unknown105c; // Inferred role: turns the fog bit of the light shaders off; original member name unknown.
   bool unknown105d; // Inferred role: turns the fog bit of the light shaders off; original member name unknown.
-  u8 _105e[0x105f - 0x105e];
+  bool unknown105e; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   bool unknown105f; // Inferred role: fade direction flag of the global IBL direct render (DrShdLgtGlobalIBL::renderDirect, `ldrb w8, [x8, x9]` with x9 = 0x105f at 0x7100898558); original member name
                     // unknown.
   bool unknown1060; // Inferred role: jitter offset flag of the global IBL gScreenInfo (DrShdLgtGlobalIBL::renderByLinkList, 0x7100896f80); original member name unknown.
@@ -627,10 +674,11 @@ public:
   u8 _1063[0x1064 - 0x1063];
   f32 unknown1064;  // Inferred role: toon gradation value set from the ambient light data; original member name unknown.
   bool unknown1068; // Inferred role: keeps the toon gradation value from the time data; original member name unknown.
-  u8 _1069[0x106a - 0x1069];
+  bool unknown1069; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   bool unknown106a; // Inferred role: enables unknown2f4; original member name unknown.
-  u8 _106b[0x1074 - 0x106b];
-  bool unknown1074; // Inferred role: 3D LUT debug display flag, read by DrPixlPostObj3dLut::debugRender; original member name unknown.
+  u8 _106b[0x106c - 0x106b];
+  unknown040 unknown106c; // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown1074;       // Inferred role: 3D LUT debug display flag, read by DrPixlPostObj3dLut::debugRender; original member name unknown.
   u8 _1075[0x1078 - 0x1075];
   s32 unknown1078; // Inferred role: 3D LUT debug display slice, read by DrPixlPostObj3dLut::debugRender; original member name unknown.
   s32 m_lightNum;  // Inferred role: light num; named after the game accessor ml::ScnRenderDrSysParmAcc::getLightNum.
@@ -638,20 +686,18 @@ public:
   u8 _1081[0x1084 - 0x1081];
   s32 m_weather; // Inferred role: weather; named after the game accessor ml::ScnRenderDrSysParmAcc::getWeather.
   f32 m_weatherFrame[2];
-  f32 unknown1090;  // Inferred role: wetness, the product of unknown10a4 and unknown10ac (0x71007d2ccc); original member name unknown.
-  f32 unknown1094;  // Inferred role: wet surface parameter, one minus it is the second value of gWetParm (DrShdLgtGlobalIBL::renderByLinkList); original member name unknown.
-  f32 unknown1098;  // Inferred role: wet surface parameter, third value of gWetParm (DrShdLgtGlobalIBL::renderByLinkList); original member name unknown.
-  f32 unknown109c;  // Inferred role: wetness value, its ini default is the fallback of DrIniSys::getWetnessSetting; original member name unknown.
-  f32 unknown10a0;  // Inferred role: second wetness ratio (0x71007d2cd0); original member name unknown.
-  f32 unknown10a4;  // Inferred role: first wetness ratio; original member name unknown.
-  f32 unknown10a8;  // Inferred role: second wetness ratio; original member name unknown.
-  f32 unknown10ac;  // Inferred role: rain wetness, moved by the rain fade frames; original member name unknown.
-  f32 unknown10b0;  // Inferred role: first wetness step per frame; original member name unknown.
-  f32 unknown10b4;  // Inferred role: second wetness step per frame; original member name unknown.
-  u32 unknown10b8;  // Inferred role: rain wetness frames when getting wet; original member name unknown.
-  u32 unknown10bc;  // Inferred role: rain wetness frames when drying; original member name unknown.
-  u32 unknown10c0;  // Inferred role: rain drop fade frames; original member name unknown.
-  bool unknown10c4; // Inferred role: the rain drop render uses the shadow cache work table 3 (else 1); original member name unknown.
+  unknown040 unknown1090; // Inferred role: wetness (product of unknown10a4 and unknown10ac, 0x71007d2ccc) and the second value of gWetParm (DrShdLgtGlobalIBL::renderByLinkList).
+  unknown040 unknown1098; // Inferred role: third value of gWetParm and the wetness value whose ini default is the fallback of DrIniSys::getWetnessSetting.
+  f32 unknown10a0;        // Inferred role: second wetness ratio (0x71007d2cd0); original member name unknown.
+  f32 unknown10a4;        // Inferred role: first wetness ratio; original member name unknown.
+  f32 unknown10a8;        // Inferred role: second wetness ratio; original member name unknown.
+  f32 unknown10ac;        // Inferred role: rain wetness, moved by the rain fade frames; original member name unknown.
+  f32 unknown10b0;        // Inferred role: first wetness step per frame; original member name unknown.
+  f32 unknown10b4;        // Inferred role: second wetness step per frame; original member name unknown.
+  u32 unknown10b8;        // Inferred role: rain wetness frames when getting wet; original member name unknown.
+  u32 unknown10bc;        // Inferred role: rain wetness frames when drying; original member name unknown.
+  u32 unknown10c0;        // Inferred role: rain drop fade frames; original member name unknown.
+  bool unknown10c4;       // Inferred role: the rain drop render uses the shadow cache work table 3 (else 1); original member name unknown.
   u8 _10c5[0x10c8 - 0x10c5];
   f32 unknown10c8;    // Inferred role: value of the system ini key leafSpecColMinShiness; original member name unknown.
   f32 unknown10cc;    // Inferred role: value of the system ini key leafSpecColMaxShiness; original member name unknown.
@@ -660,16 +706,18 @@ public:
   f32 unknown10d8;    // Inferred role: second area parameter, set from the seam resource area table; original member name unknown.
   f32 unknown10dc;    // Inferred role: third area parameter, set from the seam resource area table; original member name unknown.
   s32 unknown10e0[4]; // Inferred role: g buff debug counts; original member name unknown.
-  u8 _10f0[0x10f5 - 0x10f0];
-  bool unknown10f5; // Inferred role: value of the system ini key tmaaNewUpScale; original member name unknown.
-  u8 _10f6[0x10fc - 0x10f6];
+  s32 unknown10f0;    // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown10f4;   // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  bool unknown10f5;   // Inferred role: value of the system ini key tmaaNewUpScale; original member name unknown.
+  u8 _10f6[0x10f8 - 0x10f6];
+  f32 unknown10f8;      // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
   bool unknown10fc;     // Inferred role: attri menu closed; original member name unknown.
   u8 unknown10fd;       // Inferred role: tone map compute mode flag read by DrPixlPostObjToneMap::fastRender (0x710084ff98); original member name unknown.
   bool m_dispReduction; // Inferred role: disp reduction; named after the game accessor ml::ScnRenderDrSysParmAcc::isDispReduction.
-  u8 _10ff[0x1100 - 0x10ff];
-  s32 unknown1100;     // Inferred role: render spec mode last applied by updateSpec (0x710085c788); original member name unknown.
-  bool unknown1104;    // Inferred role: SSR disable by scene; original member name unknown.
-  bool unknown1105[2]; // Inferred role: reset scenes; original member name unknown.
+  bool unknown10ff;     // Inferred role: set by DrPixlPostParm::reset; original member name unknown.
+  s32 unknown1100;      // Inferred role: render spec mode last applied by updateSpec (0x710085c788); original member name unknown.
+  bool unknown1104;     // Inferred role: SSR disable by scene; original member name unknown.
+  bool unknown1105[2];  // Inferred role: reset scenes; original member name unknown.
   u8 _1107[0x1110 - 0x1107];
 };
 
@@ -775,8 +823,7 @@ static_assert(offsetof(DrPixlPostParm, m_doFLens) == 0x0230, "");
 static_assert(offsetof(DrPixlPostParm, m_doFBlend) == 0x0234, "");
 static_assert(offsetof(DrPixlPostParm, m_dofPixlLv) == 0x0238, "");
 static_assert(offsetof(DrPixlPostParm, m_dOFFocusNum) == 0x023c, "");
-static_assert(offsetof(DrPixlPostParm, m_dOFFocusRatio) == 0x0240, "");
-static_assert(offsetof(DrPixlPostParm, m_dOFFocusMin) == 0x0244, "");
+static_assert(offsetof(DrPixlPostParm, unknown240) == 0x0240, "");
 static_assert(offsetof(DrPixlPostParm, m_dispGlobalIBLTex) == 0x0248, "");
 static_assert(offsetof(DrPixlPostParm, unknown24c) == 0x024c, "");
 static_assert(offsetof(DrPixlPostParm, unknown269) == 0x0269, "");
@@ -880,9 +927,7 @@ static_assert(offsetof(DrPixlPostParm, m_inOut) == 0x1080, "");
 static_assert(offsetof(DrPixlPostParm, m_weather) == 0x1084, "");
 static_assert(offsetof(DrPixlPostParm, m_weatherFrame) == 0x1088, "");
 static_assert(offsetof(DrPixlPostParm, unknown1090) == 0x1090, "");
-static_assert(offsetof(DrPixlPostParm, unknown1094) == 0x1094, "");
 static_assert(offsetof(DrPixlPostParm, unknown1098) == 0x1098, "");
-static_assert(offsetof(DrPixlPostParm, unknown109c) == 0x109c, "");
 static_assert(offsetof(DrPixlPostParm, unknown10a0) == 0x10a0, "");
 static_assert(offsetof(DrPixlPostParm, unknown10c0) == 0x10c0, "");
 static_assert(offsetof(DrPixlPostParm, unknown10d4) == 0x10d4, "");

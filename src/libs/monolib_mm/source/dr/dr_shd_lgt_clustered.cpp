@@ -389,6 +389,8 @@ static void setViewLightDir(mm::Vec4 &out, const mm::Mat44 &view, const mm::Vec3
   out.w = w;
 }
 
+// The texture locations are written out like the other post passes (ruling 8, measured: a name table and a loop over it also gives 1115 instructions here, but not in
+// DrPixlPostObjSSR::raymarch2, 804 against 801). The toon gradation block as one static inline helper for both lights leaves 3 differing rows.
 void DrShdLgtClustered::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
   s32 cate = unknown08;
@@ -401,7 +403,7 @@ void DrShdLgtClustered::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
     fogDecl = 2;
   }
   u32 wetDecl = 1;
-  if (!(postParm->unknown1090 > 0.0f)) {
+  if (!(postParm->unknown1090.unknown00 > 0.0f)) {
     wetDecl = postParm->unknown10a0 > 0.0f ? 1 : 2;
   }
   bool isFit = m_drMan->unknown1e11;
@@ -472,7 +474,7 @@ void DrShdLgtClustered::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
     }
     {
       f32 wet10a0 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown10a0;
-      f32 wetDamp = postParm->unknown1094;
+      f32 wetDamp = postParm->unknown1090.unknown04;
       // Read through the accessor into two locals, which gives the product below its operand order.
       mm::Vec2 wetPair = postParm->unknown002();
       f32 wetThird = wetPair.x;
@@ -481,7 +483,7 @@ void DrShdLgtClustered::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
       if (wetDamp > 0.99f) {
         wetDamp = 0.99f;
       }
-      f32 wet1090 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown1090;
+      f32 wet1090 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown1090.unknown00;
       mm::Vec4 wetness[2];
       wetness[0] = mm::Vec4(wet1090, wetDamp, wetThird, wet1090 * wetScale);
       wetness[1] = mm::Vec4(1.25f / (1.0f - wetDamp), wet10a0, 0.0f, 0.0f);

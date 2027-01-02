@@ -214,6 +214,8 @@ void DrPixlPostObjDepthofField::renderDepthSample() {
   unknown38->setColorInvalidate();
 }
 
+// The two passes are written out like the other post passes (ruling 8, measured): a static inline helper for the last three calls of a pass gives 263 instructions against
+// the game's 255. A helper for the first two calls matches, but the other passes do not use one.
 void DrPixlPostObjDepthofField::renderDepthAllSample() {
   DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
   f32 blend;
@@ -289,8 +291,8 @@ void DrPixlPostObjDepthofField::renderDepthAllSample() {
     f32 ratio[4];
     ratio[0] = viewWork->unknown430.x;
     ratio[1] = viewWork->unknown430.y;
-    ratio[2] = postParm->m_dOFFocusMin;
-    ratio[3] = postParm->m_dOFFocusRatio;
+    ratio[2] = postParm->unknown240.m_dOFFocusMin;
+    ratio[3] = postParm->unknown240.m_dOFFocusRatio;
     uniform.setF32SetVec4(ratioOffset, ratio);
     int calcLocation = shader->unknown001()->getTextureLocation("calc");
     apCache->beginTexSampling(2, 0);

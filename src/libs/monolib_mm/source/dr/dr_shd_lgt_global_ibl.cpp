@@ -519,7 +519,7 @@ void DrShdLgtGlobalIBL::renderByLinkList(DrShdLgtMan *man) {
     DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
     shdList->bindTriangleTex();
     DrShdLgtObj *shader = man->getGlobalIBLShader(DrShdLgtMan::GIBL_SHADER_TYPE_UNKNOWN_2);
-    f32 wetFirst = postParm->unknown1090;
+    f32 wetFirst = postParm->unknown1090.unknown00;
     f32 wetSecond = postParm->unknown10a0;
     bool isWet = wetFirst > 0.0f || wetSecond > 0.0f;
     bool isSSROn = postParm->getSSROn();
@@ -573,9 +573,9 @@ void DrShdLgtGlobalIBL::renderByLinkList(DrShdLgtMan *man) {
       }
       if (isWet) {
         u32 wetOffset = uniform.unknown001("gWetParm[0]");
-        f32 wetDamp = postParm->unknown1094;
-        f32 wetThird = postParm->unknown1098;
-        f32 wetScale = postParm->unknown109c;
+        f32 wetDamp = postParm->unknown1090.unknown04;
+        f32 wetThird = postParm->unknown1098.unknown00;
+        f32 wetScale = postParm->unknown1098.unknown04;
         wetDamp = 1.0f - wetDamp;
         if (wetDamp > 0.99f) {
           wetDamp = 0.99f;
@@ -773,7 +773,7 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLDirectFadeParameter(DrShdLgtObj *shade
   DrPixlMan *pixlMan = m_drMan->m_drPixlMan;
   DrShdLgtGlobalIBL *globalIBL = m_drMan->m_drShdMan->m_drShdLgtMan->m_drShdLgtGlobalIBL;
   DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
-  f32 wetFirst = postParm->unknown1090;
+  f32 wetFirst = postParm->unknown1090.unknown00;
   f32 wetSecond = postParm->unknown10a0;
   postParm->getSSROn();
   u32 invViewOffset = fadeUniform.unknown001("gInvView");
@@ -798,9 +798,9 @@ void DrShdLgtGlobalIBL::setShaderGlobalIBLDirectFadeParameter(DrShdLgtObj *shade
   }
   if (wetFirst > 0.0f || wetSecond > 0.0f) {
     u32 wetOffset = fadeUniform.unknown001("gWetParm[0]");
-    f32 wetDamp = postParm->unknown1094;
-    f32 wetThird = postParm->unknown1098;
-    f32 wetScale = postParm->unknown109c;
+    f32 wetDamp = postParm->unknown1090.unknown04;
+    f32 wetThird = postParm->unknown1098.unknown00;
+    f32 wetScale = postParm->unknown1098.unknown04;
     wetDamp = 1.0f - wetDamp;
     if (wetDamp > 0.99f) {
       wetDamp = 0.99f;

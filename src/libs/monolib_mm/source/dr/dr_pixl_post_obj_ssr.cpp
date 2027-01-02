@@ -120,7 +120,7 @@ void DrPixlPostObjSSR::raymarch2() {
   grlib::CGLibColorCtl::setBlendControl(
       GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_BLEND_FUNC_UNKNOWN_2, GRL_BLEND_FUNC_UNKNOWN_1, GRL_BLEND_COMBINE_UNKNOWN_1, GRL_LOGIC_TYPE_UNKNOWN_3);
   DrPixlPostParm *wetParm = m_drMan->unknown120[m_drMan->unknown1c98];
-  f32 wetFirst = wetParm->unknown1090;
+  f32 wetFirst = wetParm->unknown1090.unknown00;
   f32 wetSecond = wetParm->unknown10a0;
   bool isWet = wetFirst > 0.0f || wetSecond > 0.0f;
   DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
@@ -175,9 +175,9 @@ void DrPixlPostObjSSR::raymarch2() {
   uniform.setMat44SetMat44(toPrevScreen, matrix);
   if (isWet) {
     u32 wetOffset = uniform.unknown001("gWetParm[0]");
-    f32 wetDamp = wetParm->unknown1094;
-    f32 wetThird = wetParm->unknown1098;
-    f32 wetScale = wetParm->unknown109c;
+    f32 wetDamp = wetParm->unknown1090.unknown04;
+    f32 wetThird = wetParm->unknown1098.unknown00;
+    f32 wetScale = wetParm->unknown1098.unknown04;
     wetDamp = 1.0f - wetDamp;
     if (wetDamp > 0.99f) {
       wetDamp = 0.99f;

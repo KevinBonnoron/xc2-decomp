@@ -1197,7 +1197,7 @@ void DrEnvColiParameter::calcParams(u32 index, s32 num, bool isReset) {
   }
   f32 wetnessFirst = postParm->unknown10a4;
   f32 wetnessSecond = postParm->unknown10a8;
-  f32 wetness = postParm->unknown109c;
+  f32 wetness = postParm->unknown1098.unknown04;
   f32 step = m_drMan->m_glbSpd * 0.033333335f;
   DrIniSys::WetSetting wet;
   m_drMan->m_drIniSys->getWetnessSetting(m_drEnvColiMan->unknown74, wet);
@@ -1228,11 +1228,11 @@ void DrEnvColiParameter::calcParams(u32 index, s32 num, bool isReset) {
   f32 rainStep = (selected->unknown08 & EnvColiPostData::FLAG_UNKNOWN_0) != 0 ? down : up;
   rainWetness = mm::clamp(rainWetness + step * rainStep, 0.0f, 1.0f);
   f32 wetnessRatio = wetnessFirst * rainWetness;
-  postParm->unknown1090 = wetnessRatio;
+  postParm->unknown1090.unknown00 = wetnessRatio;
   postParm->unknown10a0 = wetnessSecond;
   postParm->unknown10a4 = wetnessFirst;
   postParm->unknown10a8 = wetnessSecond;
-  postParm->unknown109c = wetness;
+  postParm->unknown1098.unknown04 = wetness;
   postParm->unknown10b0 = firstStep;
   postParm->unknown10b4 = secondStep;
   postParm->unknown10ac = rainWetness;
@@ -1350,8 +1350,8 @@ void DrEnvColiParameter::calcParams(u32 index, s32 num, bool isReset) {
           static_cast<s32>(rate * ((ratio * static_cast<f32>(from->unknown10c[0]) + inverse * static_cast<f32>(to->unknown10c[0])) - static_cast<f32>(postParm->m_dofPixlLv))) + postParm->m_dofPixlLv;
       postParm->m_dOFFocusNum = static_cast<s32>(rate * ((ratio * static_cast<f32>(from->unknown10c[1]) + inverse * static_cast<f32>(to->unknown10c[1])) - static_cast<f32>(postParm->m_dOFFocusNum))) +
                                 postParm->m_dOFFocusNum;
-      postParm->m_dOFFocusRatio = postParm->m_dOFFocusRatio + rate * ((ratio * from->unknown114[0] + inverse * to->unknown114[0]) - postParm->m_dOFFocusRatio);
-      postParm->m_dOFFocusMin = postParm->m_dOFFocusMin + rate * ((ratio * from->unknown114[1] + inverse * to->unknown114[1]) - postParm->m_dOFFocusMin);
+      postParm->unknown240.m_dOFFocusRatio = postParm->unknown240.m_dOFFocusRatio + rate * ((ratio * from->unknown114[0] + inverse * to->unknown114[0]) - postParm->unknown240.m_dOFFocusRatio);
+      postParm->unknown240.m_dOFFocusMin = postParm->unknown240.m_dOFFocusMin + rate * ((ratio * from->unknown114[1] + inverse * to->unknown114[1]) - postParm->unknown240.m_dOFFocusMin);
     }
     {
       f32 rate = m_drEnvColiMan->unknown6c;
@@ -1383,6 +1383,7 @@ void DrEnvColiParameter::calcParams(u32 index, s32 num, bool isReset) {
       }
       // The fifteen values go through the helper, once per row: a nested loop over the five rows stays rolled (2952 instructions against 3064) and a flat loop
       // over the 15 values too (2943); the helper, with its loop or its three statements, gives 3064.
+      // One call per row (ruling 8, measured): a loop over the five rows gives 2952 instructions against the game's 3064.
       blendLayerValues(postParm->unknown40c[0], from->unknown1b0[0].unknown00, to->unknown1b0[0].unknown00, rate, ratio, inverse);
       blendLayerValues(postParm->unknown40c[1], from->unknown1b0[1].unknown00, to->unknown1b0[1].unknown00, rate, ratio, inverse);
       blendLayerValues(postParm->unknown40c[2], from->unknown1b0[2].unknown00, to->unknown1b0[2].unknown00, rate, ratio, inverse);
@@ -1459,8 +1460,8 @@ void DrEnvColiParameter::calcParams(u32 index, s32 num, bool isReset) {
       postParm->m_doFBlend += rate * (from->unknownf4[5] - postParm->m_doFBlend);
       postParm->m_dofPixlLv = static_cast<s32>(rate * static_cast<f32>(from->unknown10c[0] - postParm->m_dofPixlLv)) + postParm->m_dofPixlLv;
       postParm->m_dOFFocusNum = static_cast<s32>(rate * static_cast<f32>(from->unknown10c[1] - postParm->m_dOFFocusNum)) + postParm->m_dOFFocusNum;
-      postParm->m_dOFFocusRatio += rate * (from->unknown114[0] - postParm->m_dOFFocusRatio);
-      postParm->m_dOFFocusMin += rate * (from->unknown114[1] - postParm->m_dOFFocusMin);
+      postParm->unknown240.m_dOFFocusRatio += rate * (from->unknown114[0] - postParm->unknown240.m_dOFFocusRatio);
+      postParm->unknown240.m_dOFFocusMin += rate * (from->unknown114[1] - postParm->unknown240.m_dOFFocusMin);
     }
     {
       f32 rate = m_drEnvColiMan->unknown6c;
@@ -1573,8 +1574,8 @@ void DrEnvColiParameter::calcParams(u32 index, s32 num, bool isReset) {
     sceneParm.m_doFBlend = postParm->m_doFBlend;
     sceneParm.m_doFPixlLv = postParm->m_dofPixlLv;
     sceneParm.m_doFocusNum = postParm->m_dOFFocusNum;
-    sceneParm.m_doFDofFocusRat = postParm->m_dOFFocusRatio;
-    sceneParm.m_dofFocusMin = postParm->m_dOFFocusMin;
+    sceneParm.m_doFDofFocusRat = postParm->unknown240.m_dOFFocusRatio;
+    sceneParm.m_dofFocusMin = postParm->unknown240.m_dOFFocusMin;
   }
   saveGroupWithoutParameters(sceneParm.unknown250);
   if (!sceneParm.m_overrideColorFilter) {
@@ -1741,8 +1742,8 @@ void DrEnvColiParameter::calcParams(u32 index, s32 num, bool isReset) {
     postParm->m_doFBlend = sceneParm.m_doFBlend;
     postParm->m_dofPixlLv = sceneParm.m_doFPixlLv;
     postParm->m_dOFFocusNum = sceneParm.m_doFocusNum;
-    postParm->m_dOFFocusRatio = sceneParm.m_doFDofFocusRat;
-    postParm->m_dOFFocusMin = sceneParm.m_dofFocusMin;
+    postParm->unknown240.m_dOFFocusRatio = sceneParm.m_doFDofFocusRat;
+    postParm->unknown240.m_dOFFocusMin = sceneParm.m_dofFocusMin;
   }
   if (sceneParm.unknown250) {
     sceneParm.unknown250 = false;

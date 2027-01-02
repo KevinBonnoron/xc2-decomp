@@ -258,6 +258,8 @@ static mm::Vec4 calcSunAxis(const DrCalcViewWork *viewWork, const DrLightMan *li
   return result;
 }
 
+// The texture locations are written out like the other post passes (ruling 8, measured: a name table and a loop over it also gives 1262 instructions here, but not in
+// DrPixlPostObjSSR::raymarch2, 804 against 801). The toon gradation block as one static inline helper for both lights leaves 3 differing rows.
 void DrShdLgtTileBasedDr::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
   s32 cate = unknown08;
   unknown001 &view = unknown18[cate];
@@ -278,7 +280,7 @@ void DrShdLgtTileBasedDr::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
     hasShadowMap = 0.0f < lightMan->unknown160;
   }
   bool flag1d77 = m_drMan->unknown1d77;
-  f32 wet1090 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown1090;
+  f32 wet1090 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown1090.unknown00;
   f32 wet10a0 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown10a0;
   bool flag1d70 = m_drMan->unknown1d70;
   s32 value1da8 = m_drMan->unknown1da8;
@@ -401,7 +403,7 @@ void DrShdLgtTileBasedDr::render(DrShdLgtMan *shdLgtMan, DrLightMan *lightMan) {
   bool isLight1da8 = value1da8 > 0;
   grlib::ShdVec4SetVec4(params->unknown1c0, calcSunAxis(viewWork, lightMan));
   {
-    f32 wetDamp = postParm->unknown1094;
+    f32 wetDamp = postParm->unknown1090.unknown04;
     mm::Vec2 wetPair = postParm->unknown002();
     f32 wetThird = wetPair.x;
     f32 wetScale = wetPair.y;

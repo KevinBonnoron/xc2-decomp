@@ -295,9 +295,9 @@ bool ScnRenderDrSysParmAcc::isDOFAutoFocus() const { return m_drPixlPostParm->m_
 
 s32 ScnRenderDrSysParmAcc::getDOFFocusNum() const { return m_drPixlPostParm->m_dOFFocusNum; }
 
-f32 ScnRenderDrSysParmAcc::getDOFFocusMin() const { return m_drPixlPostParm->m_dOFFocusMin; }
+f32 ScnRenderDrSysParmAcc::getDOFFocusMin() const { return m_drPixlPostParm->unknown240.m_dOFFocusMin; }
 
-f32 ScnRenderDrSysParmAcc::getDOFFocusRatio() const { return m_drPixlPostParm->m_dOFFocusRatio; }
+f32 ScnRenderDrSysParmAcc::getDOFFocusRatio() const { return m_drPixlPostParm->unknown240.m_dOFFocusRatio; }
 
 bool ScnRenderDrSysParmAcc::isDOFFocusDebug() const { return m_drPixlPostParm->m_DOFAutoFocusDebug; }
 

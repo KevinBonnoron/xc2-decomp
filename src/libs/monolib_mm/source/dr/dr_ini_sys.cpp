@@ -547,7 +547,7 @@ void DrIniSys::getWetnessSetting(u16 index, WetSetting &setting) const {
     setting.unknown00 = false;
     setting.unknown04 = 0;
     setting.unknown08 = 0;
-    setting.unknown0c = m_drPixlPostParm.unknown109c;
+    setting.unknown0c = m_drPixlPostParm.unknown1098.unknown04;
   } else {
     if (index != 0 && index >= unknown1b88->GetRowCount()) {
       index = 0;
@@ -555,7 +555,7 @@ void DrIniSys::getWetnessSetting(u16 index, WetSetting &setting) const {
     setting.unknown00 = unknown1b88->GetInt(index, 0) == 1;
     setting.unknown04 = unknown1b88->GetInt(index, 1);
     setting.unknown08 = unknown1b88->GetInt(index, 2);
-    setting.unknown0c = unknown1b88->GetColumCount(index) >= 4 ? unknown1b88->GetFloat(index, 3) : m_drPixlPostParm.unknown109c;
+    setting.unknown0c = unknown1b88->GetColumCount(index) >= 4 ? unknown1b88->GetFloat(index, 3) : m_drPixlPostParm.unknown1098.unknown04;
   }
 }
 
@@ -1078,13 +1078,13 @@ void DrIniSys::setupIni() {
               parm.unknown1044 = getFloatWork(&line[equal + 1]);
               break;
             case ATTR_WETMAXSHINESS:
-              parm.unknown1094 = getFloatWork(&line[equal + 1]);
+              parm.unknown1090.unknown04 = getFloatWork(&line[equal + 1]);
               break;
             case ATTR_WETDARKNESS:
-              parm.unknown1098 = getFloatWork(&line[equal + 1]);
+              parm.unknown1098.unknown00 = getFloatWork(&line[equal + 1]);
               break;
             case ATTR_WETSHINESSSCALE:
-              parm.unknown109c = getFloatWork(&line[equal + 1]);
+              parm.unknown1098.unknown04 = getFloatWork(&line[equal + 1]);
               break;
             case ATTR_WETTOINSIDEFRAME:
               parm.unknown10b8 = getIntWork(&line[equal + 1]);
